@@ -434,7 +434,7 @@
       }
     },
     "assumptions": {
-      "description": "Human-supplied or explicitly confirmed Initial and Outcome Assumptions. Absence means not collected; explicit empty sets mean the human identified none.",
+      "description": "Human-supplied or explicitly confirmed Assumptions and Expectations. Absence means not collected; explicit empty sets mean the human identified none.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -449,6 +449,7 @@
           "maxLength": 4000
         },
         "initial": {
+          "description": "Assumptions: premises the chosen approach relies on.",
           "type": "array",
           "maxItems": 200,
           "items": {
@@ -456,6 +457,7 @@
           }
         },
         "outcome": {
+          "description": "Expectations: consequences expected from the finished implementation.",
           "type": "array",
           "maxItems": 200,
           "items": {

@@ -28,7 +28,7 @@ func TestPlanCreationAsksHumanWithoutInventingAssumptions(t *testing.T) {
 	if err := json.Unmarshal([]byte(output), &result); err != nil || !result.OK || len(result.Questions) != 2 {
 		t.Fatalf("creation: %s %v", output, err)
 	}
-	if !strings.Contains(result.Questions[0], "Initial Assumptions") || !strings.Contains(result.Questions[1], "Outcome Assumptions") || !strings.Contains(result.Next, "human") {
+	if !strings.HasPrefix(result.Questions[0], "Assumptions:") || !strings.HasPrefix(result.Questions[1], "Expectations:") || !strings.Contains(result.Next, "human") {
 		t.Fatal("missing human interview")
 	}
 	if loadedPlan(t, root, "new").Assumptions != nil {
@@ -107,7 +107,7 @@ func TestPlanAssumptionsPublicationQueriesAndJudgmentsStaySeparate(t *testing.T)
 	value.Initial[0].Evidence = "The scoped contract probe contradicted the premise."
 	save()
 	run(t, Plan, "set", "--plan", "first", "--assumptions-source", input, root)
-	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "Initial Assumption premise is refuted") {
+	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "Assumption premise is refuted") || !strings.Contains(report, "Expectation result remains unverified") {
 		t.Fatal(report)
 	}
 	if ready := run(t, Task, "list", "--plan", "first", "--ready", root); !strings.Contains(ready, "Chosen implementation") {

@@ -356,15 +356,15 @@ completion checks. Each Task names a user story or unblocks a Task that leads
 to one.
 
 The reader has five sections: **Overview** explains the goal and approach;
-**Assumptions** records human-supplied Initial Assumptions (premises shaping the
-approach) and Outcome Assumptions (expected consequences); **Data Model** shows
+**Assumptions & Expectations** records human-supplied Assumptions (premises shaping the
+approach) and Expectations (expected consequences); **Data Model** shows
 proposed relationship changes on a whiteboard; **Tasks** shows the work and its
 dependencies; **Walkthrough** teaches the design in slides linked to those Tasks.
 Every Task stays visible as a peer, including completed, blocked and future
 work. Dependencies and checkpoints order execution without hiding Tasks or
 creating subtasks.
 
-Ask the human for both assumption sets while drafting. Record only statements
+Ask the human for Assumptions and Expectations while drafting. Record only statements
 they supplied or explicitly confirmed, with checks and affected Tasks; completed
 Tasks do not prove outcomes. For multi-agent work, a manager maintains the Plan,
 reviews commits and verification against its goal, and replans affected work

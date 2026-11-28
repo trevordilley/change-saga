@@ -117,7 +117,7 @@ func planCreate(_ context.Context, args []string, out io.Writer) error {
 			Next      string   `json:"next"`
 		}{
 			livingMutationOutput: livingMutationOutput{OK: true, Operation: name, Resource: urn, Path: path, Created: created, EventIDs: []string{}},
-			Questions:            planAssumptionQuestions, Next: "Ask the human for Initial and Outcome Assumptions before drafting implementation-ready Tasks; record only their supplied or explicitly confirmed statements with plan set --assumptions-source.",
+			Questions:            planAssumptionQuestions, Next: "Ask the human for Assumptions and Expectations before drafting implementation-ready Tasks; record only their supplied or explicitly confirmed statements with plan set --assumptions-source.",
 		})
 	}
 	if err := writeLivingMutation(out, name, urn, path, created, nil, false, *jsonOutput); err != nil {
@@ -267,7 +267,7 @@ Do not put research, discovery, spikes or prototype-building Tasks in that Plan.
 All Tasks are peers and always visible; dependencies are ordering, not subtasks.
 Checkpoints can hold work, but never hide it.
 
-Begin by asking the human for Initial and Outcome Assumptions unless they have
+Begin by asking the human for Assumptions and Expectations unless they have
 already supplied or explicitly confirmed both sets in this conversation. Reuse
 those answers; do not ask again just to fill a form. Explain the two kinds and help
 clarify their scope before research and design harden into implementation Tasks.
@@ -320,8 +320,9 @@ Never infer a missing answer or treat silence as “none.”
    Give each work element an Item whose record names its Task: a node's Item selects it
    and lets the reader open the Task. Link every Task from each slide that explains it.
    Existing code evidence lives on Tasks, not Plan Items; future code is not evidence.
-6. Assumptions. Record the earlier human input: Initial Assumptions (premises that shape the
-   approach) and Outcome Assumptions (consequences expected from finished work).
+6. Assumptions and Expectations. Record the earlier human input: Assumptions
+   (premises that shape the approach) and Expectations (consequences expected
+   from finished work).
    Explain what makes them useful and clarify ambiguous scope or checks. Never
    invent them: record only statements the human supplied or explicitly confirmed.
    Use plan set --assumptions-source FILE for both sets, human_input, affected Task
@@ -366,7 +367,7 @@ func planGuide(ctx context.Context, args []string, out io.Writer) error {
 	}
 	fmt.Fprint(out, planGuideWorkflow)
 	fmt.Fprint(out, "\n"+rawAuthoringGuidance)
-	fmt.Fprint(out, "\nHuman-supplied assumptions:\n"+planHumanAssumptionGuidance)
+	fmt.Fprint(out, "\nHuman-supplied Assumptions and Expectations:\n"+planHumanAssumptionGuidance)
 	if *plan == "" {
 		return nil
 	}
@@ -573,7 +574,7 @@ func planSet(_ context.Context, args []string, out io.Writer) error {
 	title := flags.String("title", "", "Plan and deck display title; stable identities are preserved")
 	objective := flags.String("objective", "", "what the Plan's deck explains, in 1 to 240 characters")
 	passer := flags.String("checkpoint-passer", "", "who passes the Plan's checkpoints: person, or agent, which passes them unless what it found is surprising or urgent")
-	assumptionsSource := flags.String("assumptions-source", "", "JSON Initial/Outcome Assumptions supplied or explicitly confirmed by the human; replaces both sets")
+	assumptionsSource := flags.String("assumptions-source", "", "JSON Assumptions and Expectations supplied or explicitly confirmed by the human; replaces both sets")
 	dataModelSource := flags.String("data-model-source", "", "JSON relationship assessment with native whiteboard source and bindings; file or - for stdin; replaces the Plan's Data Model")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err

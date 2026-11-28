@@ -306,7 +306,7 @@ func planSections(planID, current string) []planSectionView {
 	base := planHref(planID)
 	return []planSectionView{
 		{Title: "Overview", Href: base, Icon: "list", Current: current == "overview"},
-		{Title: "Assumptions", Href: base + "/assumptions", Icon: "list", Current: current == "assumptions"},
+		{Title: "Assumptions & Expectations", Href: base + "/assumptions", Icon: "list", Current: current == "assumptions"},
 		{Title: "Data Model", Href: base + "/data-model", Icon: "split", Current: current == "data-model"},
 		{Title: "Tasks", Href: base + "/tasks", Icon: "split", Current: current == "tasks"},
 		{Title: "Walkthrough", Href: base + "/walkthrough", Icon: "list", Current: current == "walkthrough"},

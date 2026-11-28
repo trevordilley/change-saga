@@ -178,7 +178,7 @@ test("slide Task references deduplicate and both Task surfaces link to every sli
   await expect(page.locator('.review-deck-slide.active')).toHaveAttribute('data-slide-title', 'Second');
 });
 
-test("Assumptions collect human premises and outcomes without inferring answers or success",async({page,saga},testInfo)=>{
+test("Assumptions and Expectations collect human premises and consequences without inferring answers or success",async({page,saga},testInfo)=>{
   createPlan(saga);
   await page.goto(saga.baseURL+"/plans/reader/assumptions");
   await expect(page.locator('[data-plan-assumptions-uncollected]')).toContainText('Ask the human');
@@ -190,14 +190,17 @@ test("Assumptions collect human premises and outcomes without inferring answers 
   await page.reload();await expect(page.locator('[data-plan-assumptions-uncollected]')).toBeVisible();
   run(saga,'plan','set','--plan','reader','--assumptions-source',file);
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Assumptions', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Expectations', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Assumptions & Expectations', exact: true })).toBeVisible();
   const initial=page.locator('[data-plan-assumption="contract"]');
   const outcome=page.locator('[data-plan-assumption="behavior"]');
   await expect(initial).toHaveAttribute('data-assumption-status','unverified');
   await expect(outcome).toHaveAttribute('data-assumption-status','unverified');
   await expect(page.locator('[data-plan-assumptions-human-input]')).toContainText('Synthetic test scenario');
   await initial.getByRole('link',{name:'Read the tide table',exact:true}).click();
-  await expect(page.locator('[data-task="work"] [data-task-assumptions]')).toContainText('Initial: Existing contract');
-  await page.locator('[data-task="work"] [data-task-assumptions]').getByRole('link',{name:'Outcome: Expected behavior',exact:true}).click();
+  await expect(page.locator('[data-task="work"] [data-task-assumptions]')).toContainText('Assumption: Existing contract');
+  await page.locator('[data-task="work"] [data-task-assumptions]').getByRole('link',{name:'Expectation: Expected behavior',exact:true}).click();
   await expect(page).toHaveURL(/assumptions#/);await expect(outcome).toBeVisible();
   run(saga,'task','done','--plan','reader','--task','work');
   await page.reload();await expect(outcome).toHaveAttribute('data-assumption-status','unverified');
@@ -217,7 +220,7 @@ test("Assumptions collect human premises and outcomes without inferring answers 
   writeFileSync(file,JSON.stringify({human_input:'Synthetic test scenario: human explicitly identified none in either set.',initial:[],outcome:[]}));
   run(saga,'plan','set','--plan','reader','--assumptions-source',file);await page.reload();
   await expect(page.locator('[data-plan-assumption]')).toHaveCount(0);
-  await expect(page.locator('[data-plan-assumptions-initial]')).toContainText('identified no Initial Assumptions');
-  await expect(page.locator('[data-plan-assumptions-outcome]')).toContainText('identified no Outcome Assumptions');
+  await expect(page.locator('[data-plan-assumptions-initial]')).toContainText('identified no Assumptions');
+  await expect(page.locator('[data-plan-assumptions-outcome]')).toContainText('identified no Expectations');
   await expect(page.locator('[data-plan-assumptions-uncollected]')).toHaveCount(0);
 });

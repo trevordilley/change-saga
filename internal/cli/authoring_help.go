@@ -33,7 +33,7 @@ Plan and Task writing guidance:
   Run "change-saga plan guide <saga>" before drafting Plans or Tasks. It explains
   concrete implementation Tasks (research and prototypes happen before the Plan),
   always-visible peer Tasks, evidence-based walkthroughs, visual styling,
-  human-supplied Initial/Outcome Assumptions and manager-agent coordination.
+  human-supplied Assumptions and Expectations and manager-agent coordination.
   Run "change-saga plan guide --plan ID <saga>" to identify structural omissions
   in an existing Plan. The guidance is read-only; it does not create or edit records.
 `)

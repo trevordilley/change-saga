@@ -92,10 +92,10 @@ code-referenced Task essays, and explicit assumptions linked to affected Tasks.
 For authorized multi-agent work, recommend a manager that maintains the Plan,
 reviews workers' commits and evaluates progress against its goal.
 
-Ask the human for Initial Assumptions (premises shaping the approach) and Outcome
-Assumptions (expected consequences of finished work) during creation. Explain good
-examples and clarify their meaning; never author assumptions the human has not
-supplied or explicitly confirmed. Record their input, affected Tasks and checks;
+Ask the human for Assumptions (premises shaping the approach) and Expectations
+(expected consequences of finished work) during creation. Explain good examples
+and clarify their meaning; never author assumptions or expectations the human has
+not supplied or explicitly confirmed. Record their input, affected Tasks and checks;
 done Tasks never prove outcomes. Read
 [writing a Plan](references/plans.md) before drafting or executing one.
 

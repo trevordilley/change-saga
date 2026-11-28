@@ -167,7 +167,7 @@ replaces the reference set, so supply all references that should remain. Keep
 Tasks coherent and confidently within two human developer days; split by
 deliverable behavior rather than creating a bookkeeping Task for every file.
 
-## Human-supplied Initial and Outcome Assumptions
+## Human-supplied Assumptions and Expectations
 
 Ask the human for **both sets while creating the Plan**, before drafting
 implementation-ready Tasks. Reuse explicit answers already supplied in the current
@@ -175,10 +175,10 @@ conversation; do not ask again merely to fill a form. The creator prints both qu
 as `questions` in JSON output. `plan guide` explains the interview and reports
 uncollected sets. A missing answer is not permission to invent one or assume none.
 
-- **Initial Assumptions** are premises relied on when choosing the approach.
+- **Assumptions** are premises relied on when choosing the approach.
   Ask: “What must already be true for this approach to work? Which premise,
   if false, would make us stop and rethink part or all of the Plan?”
-- **Outcome Assumptions** are consequences the human expects from the finished
+- **Expectations** are consequences the human expects from the finished
   implementation. Ask: “What should be true because this work is finished?
   How would we check it against an agreed baseline and scope?”
 
@@ -192,26 +192,28 @@ as real assumptions for the repository.
 
 Help the human make the statements useful:
 
-- An Initial Assumption should describe a consequential, falsifiable premise,
+- An Assumption should describe a consequential, falsifiable premise,
   with its scope and affected design. For an identity/account-boundary premise,
   clarify which users, accounts and reuse behavior are intended; verify the
   actual platform constraints. For an endpoint premise, clarify the expected
   DNS, routing and HTTPS responsibilities. Do not accept a service capability
   as established just because it appears in a proposed assumption.
-- An Outcome Assumption should describe an observable consequence, not an
+- An Expectation should describe an observable consequence, not an
   implementation action or “all Tasks are done.” For search latency, ask which
   baseline, workload, metric and acceptable regression the human means; do not
   choose a threshold for them. For “two users cannot access the same cheese
   record,” ask whether they mean exclusive ownership, authorization or concurrent
   access. These lead to different implementations; the AI must not choose one.
 - Keep statements small enough to check. Ask follow-ups before finalizing ambiguous
-  wording. Research material Initial Assumptions before calling implementation
+  wording. Research material Assumptions before calling implementation
   Tasks ready. Record actual results and remaining limits rather than presenting
   assumptions as facts. Outcome checks belong in the verification work.
 
 Publish the human's answers with
 `plan set --plan ID --assumptions-source FILE|- [--dry-run] [--json] SAGA`.
-The JSON object replaces both sets atomically. Omission preserves existing data;
+The JSON object replaces both sets atomically. The storage keys remain `initial` for
+Assumptions and `outcome` for Expectations; query record kinds use these same
+values. Omission preserves existing data;
 `null` is refused. Explicit empty arrays mean the human explicitly identified none.
 Older Plans without the field remain readable and show that input is uncollected.
 Do not convert old assumption prose into human-supplied records without asking.
@@ -236,12 +238,12 @@ independent records or use it to create a second user story.
 Assessment starts `unverified`. An author may record `supported` or `refuted` only
 with nonempty `evidence` describing the actual observation and its limits. Human
 agreement defines the assumption; it does not establish that it is true. Task
-completion never establishes an Outcome Assumption automatically. Preserve the
+completion never establishes an Expectation automatically. Preserve the
 human-confirmed statement while assessing it; changed requirements need another
 human confirmation. Keep checks and evidence specific and reproducible.
 
-A refuted Initial Assumption calls for human/manager replanning before dependent
-work continues. A refuted Outcome Assumption means an expected consequence has
+A refuted Assumption calls for human/manager replanning before dependent
+work continues. A refuted Expectation means an expected consequence has
 not been achieved. The reader and guide show warnings and link affected Tasks;
 these records do not change Task state, pass a checkpoint, or assert delivery.
 Ask the human about ambiguous responses and update the affected approach, Tasks,
@@ -253,9 +255,9 @@ judgment. Git retains previous values, not a new assumption history store.
 its applicable records. Use the returned assumption target URNs to link from the
 overview, walkthrough and Task essays to the corresponding card. Do not write the
 derived target/kind fields back into the
-source JSON. The reader offers an Assumptions sidebar destination with separate
-Initial and Outcome sections. Upgrade strict readers before publishing this optional
-field; `doctor --json` reports the Plan `assumptions` capability.
+source JSON. The reader offers an Assumptions & Expectations sidebar destination
+with separate Assumptions and Expectations sections. Upgrade strict readers before
+publishing this optional field; `doctor --json` reports the Plan `assumptions` capability.
 
 ## Authoring
 
@@ -388,8 +390,8 @@ review is (`plan list --all` shows it), still reads, and no longer changes.
 
 ## Reader sections and relationship changes
 
-A Plan opens on its Overview essay. Its sidebar then offers Assumptions, Data Model, Tasks,
-and Walkthrough. The walkthrough shows the slides, and every Item whose `record`
+A Plan opens on its Overview essay. Its sidebar then offers Assumptions & Expectations,
+Data Model, Tasks, and Walkthrough. The walkthrough shows the slides, and every Item whose `record`
 names a Task contributes a slide-to-Task link and that Task's reverse link. Several
 Items naming the same Task count once per slide. Author these links deliberately;
 never infer them from matching names or source paths.

@@ -10,8 +10,13 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-28
+
 ### Changed
 
+- Plan premises are titled **Assumptions** and expected consequences **Expectations**
+  throughout the reader, CLI guidance and authoring docs; existing JSON fields
+  and links stay compatible.
 - Plan Tasks always remain visible, including across checkpoints and on individual
   Task pages. Checkpoint folding and its controls are removed; dependencies still
   highlight the path and checkpoints still hold later work.
@@ -1461,7 +1466,8 @@ bottom. Group entries under Added / Changed / Deprecated / Removed / Fixed /
 Security, and mark anything that changes the on-disk format as **Format**.
 -->
 
-[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/trevordilley/change-saga/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/trevordilley/change-saga/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/trevordilley/change-saga/compare/v0.8.0...v0.9.1
 [0.8.0]: https://github.com/trevordilley/change-saga/compare/v0.7.0...v0.8.0

@@ -356,8 +356,8 @@ for matching saved appearances. ERD links preserve the board content digest and
 instance path. Repeated appearances stay distinct. Missing or mismatching sources
 stay explicit; labels never establish identity, and navigation grants no coverage.
 
-Plans have an Assumptions sidebar destination with separate Initial and Outcome
-sets. Missing human input prompts both questions; explicit empty sets show that
+Plans have an Assumptions & Expectations sidebar destination with separate
+Assumptions and Expectations sets. Missing human input prompts both questions; explicit empty sets show that
 the human identified none. Cards retain the statement, check, false-result response,
 affected Tasks and evidence-backed assessment. Task pages/drawers link back, and
 refuted records produce replanning/goal warnings without changing Task state or

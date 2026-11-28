@@ -1880,7 +1880,7 @@ the Plan rather than inserting discovery Tasks into its execution queue.
 | `prototypes` | URNs of prototypes showing what the Plan builds. |
 | `reviews` | IDs of the pull request reviews that implement the Plan. |
 | `data_model` | Optional authored application-relationship assessment; see below. Absence means unassessed. |
-| `assumptions` | Optional human-supplied Initial/Outcome Assumption sets, with checks and affected Tasks; absence means input has not been collected. |
+| `assumptions` | Optional human-supplied Assumption and Expectation sets, with checks and affected Tasks; absence means input has not been collected. |
 | `delivered_at` | Set only by `plan deliver`. |
 
 `task.json` conforms to [`schema/v5/task.schema.json`](schema/v5/task.schema.json):
@@ -1902,7 +1902,7 @@ essays, pinned code or walkthrough links, a Plan without Tasks or a data-relatio
 assessment, and a deck without slides or an essay. These are advisory omissions,
 not format errors or automatic execution gates. The guide cannot establish the
 quality of an explanation, validity of assumptions or fitness of the implementation.
-Authors ask the human for Initial and Outcome Assumptions while drafting, record
+Authors ask the human for Assumptions and Expectations while drafting, record
 only their supplied or explicitly confirmed statements in the typed Plan sets,
 and explain their consequences in the overview essay and walkthrough. The guide
 reports uncollected sets and unverified/refuted records without inventing answers
@@ -1948,10 +1948,10 @@ ownership and confer no coverage. Drawing and bindings publish atomically with
 the assessment. Older text-only assessments remain readable with an explicit
 missing-whiteboard state. No entities or relationships are inferred from prose.
 
-### Plan assumptions
+### Plan Assumptions and Expectations
 
-Initial and Outcome Assumptions are separate required arrays inside an optional
-`assumptions` object, with required `human_input` naming the source of the human's
+Assumptions (`initial`) and Expectations (`outcome`) are separate required arrays
+inside an optional `assumptions` object, with required `human_input` naming the source of the human's
 supplied or explicitly confirmed set. Nulls and unknown fields are refused. An
 absent object means not collected; explicit empty arrays mean the human identified
 none. Creation returns both interview questions, including in JSON output. Agents
@@ -1963,7 +1963,7 @@ Each record has a stable `id`, `title`, `statement`, `check`, `if_false`, option
 `tasks` (same-Plan Task IDs; empty means Plan-wide), optional `status` and `evidence`.
 IDs are unique across both sets. Status defaults to `unverified`; `supported` and
 `refuted` require actual evidence. Task completion does not establish any assumption.
-An Initial Assumption states a premise of the chosen approach; an Outcome Assumption
+An Assumption states a premise of the chosen approach; an Expectation
 states an expected consequence of finished implementation. Refuted records generate
 replanning/goal warnings and links to affected Tasks, without modifying execution
 state or checkpoint judgments. Unknown Task links and deletion of referenced Tasks
@@ -1975,7 +1975,7 @@ unique Task links per record.
 `plan set --assumptions-source FILE|-` replaces both sets with preview, replay and
 delivered-Plan guards. Omission preserves the records and every other Plan field.
 `query plan` returns the source object and derived kind/target rows; `query task`
-returns applicable assumptions. The reader's Assumptions sidebar destination separates
+returns applicable assumptions. The reader's Assumptions & Expectations sidebar destination separates
 the two sets, shows uncollected versus explicit-none states, and links Tasks both
 ways. Existing prose is never automatically promoted to human-supplied records.
 
@@ -1983,7 +1983,7 @@ ways. Existing prose is never automatically promoted to human-supplied records.
 
 `plan set --data-model-source FILE|-` replaces this assessment through the checked,
 previewable Plan writer. Omission preserves it; delivered Plans refuse edits.
-The reader exposes Overview, Assumptions, Data Model, Tasks and Walkthrough as sidebar destinations.
+The reader exposes Overview, Assumptions & Expectations, Data Model, Tasks and Walkthrough as sidebar destinations.
 Slide-to-Task links come from Items' `record` fields; Task backlinks use those same
 records, deduplicated per slide. Reading never creates such associations.
 

@@ -30,14 +30,14 @@ func TestPlanAssumptionsKeepUncollectedNoneAndRefutedDistinct(t *testing.T) {
 	path := filepath.Join(plan.Directory, saga.PlanManifestName)
 	writeServerJSON(t, path, plan.PlanManifest)
 	status, body = technicalGet(t, mux, "/plans/premises/assumptions")
-	if status != 200 || strings.Contains(body, `data-plan-assumptions-uncollected`) || !strings.Contains(body, "identified no Initial Assumptions") || !strings.Contains(body, "identified no Outcome Assumptions") {
+	if status != 200 || strings.Contains(body, `data-plan-assumptions-uncollected`) || !strings.Contains(body, "identified no Assumptions") || !strings.Contains(body, "identified no Expectations") {
 		t.Fatalf("explicit none: %d %s", status, body)
 	}
 	plan.Assumptions.Initial = []saga.PlanAssumption{{ID: "premise", Title: "Existing premise", Statement: "<script>unsafe()</script>", Tasks: []string{"work"}, Check: "Run the scoped probe", IfFalse: "Revisit the chosen approach", Status: "refuted", Evidence: "The probe contradicted the premise"}}
 	plan.Assumptions.Outcome = []saga.PlanAssumption{{ID: "outcome", Title: "Expected consequence", Statement: "The human-agreed result holds", Check: "Compare to the agreed baseline", IfFalse: "Further implementation is needed"}}
 	writeServerJSON(t, path, plan.PlanManifest)
 	status, body = technicalGet(t, mux, "/plans/premises/assumptions")
-	for _, want := range []string{`data-plan-assumption="premise"`, `data-assumption-status="refuted"`, `data-assumption-status="unverified"`, `data-plan-assumption-warning`, `href="/plans/premises/tasks/work"`, `&lt;script&gt;unsafe()`} {
+	for _, want := range []string{`<h2>Assumptions</h2>`, `<h2>Expectations</h2>`, `Assumption: Existing premise`, `data-plan-assumption="premise"`, `data-assumption-status="refuted"`, `data-assumption-status="unverified"`, `data-plan-assumption-warning`, `href="/plans/premises/tasks/work"`, `&lt;script&gt;unsafe()`} {
 		if status != 200 || !strings.Contains(body, want) {
 			t.Fatalf("missing %q at %d", want, status)
 		}
@@ -52,7 +52,7 @@ func TestPlanAssumptionsKeepUncollectedNoneAndRefutedDistinct(t *testing.T) {
 		t.Fatal("assumption URN did not open its own card")
 	}
 	status, body = technicalGet(t, mux, "/plans/premises/tasks/work")
-	if status != 200 || !strings.Contains(body, `data-task-assumptions`) || !strings.Contains(body, "/plans/premises/assumptions#") || !strings.Contains(body, "Expected consequence") {
+	if status != 200 || !strings.Contains(body, `data-task-assumptions`) || !strings.Contains(body, "/plans/premises/assumptions#") || !strings.Contains(body, "Expectation: Expected consequence") {
 		t.Fatal("missing Task backlinks or Plan-wide outcome")
 	}
 	status, body = technicalGet(t, mux, "/plans/premises")
