@@ -1860,6 +1860,15 @@ scoped to the Plan, so their IDs never collide across Plans:
 urn:change-saga:<saga>:plan:<plan>[:deck:<deck>|:slide:<slide>[:item:<item>]|:task:<task>]
 ```
 
+Tasks form a flat, always-visible set of concrete implementation work. Dependencies
+express execution order, not subtask ownership. The Tasks board and individual Task
+pages retain every Task, including done, blocked, future and independent work;
+checkpoints never replace Tasks with folded summaries. Selection highlights a path
+without filtering the board. Research, discovery, experiments and prototypes precede
+creation of the concrete Plan; completed results can be linked as design evidence.
+If new evidence invalidates the approach, pause affected implementation and revisit
+the Plan rather than inserting discovery Tasks into its execution queue.
+
 ### Plan and Task records
 
 `plan.json` conforms to [`schema/v5/plan.schema.json`](schema/v5/plan.schema.json):

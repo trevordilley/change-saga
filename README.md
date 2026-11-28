@@ -362,8 +362,9 @@ Draft a change's technical design before building it. A Plan combines an essay,
 a slide deck, and Tasks arranged in phases. Each Task names a user story or
 unblocks a Task that leads to one; dependencies make the order of work explicit.
 
-Research and prototype before drafting implementation-ready Tasks. The walkthrough
-onboards its reader to what will change, why and how the work will proceed, using
+Complete research and prototypes before creating the concrete Plan. Its Tasks
+are always-visible peers describing clear, actionable implementation work. The
+walkthrough onboards its reader to what will change, why and how the work will proceed, using
 named sections, meaningful colors, visible explanations and explicit surprises.
 Tasks use plain language and thorough implementation steps, with exact references
 to affected and reference code and observable completion checks. During drafting,

@@ -10,6 +10,14 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+### Changed
+
+- Plan Tasks always remain visible, including across checkpoints and on individual
+  Task pages. Checkpoint folding and its controls are removed; dependencies still
+  highlight the path and checkpoints still hold later work.
+- Plan guidance requires research, discovery and prototypes before the concrete
+  Plan. Tasks are visible peers describing clear, actionable implementation work.
+
 ## [0.10.0] - 2026-11-28
 
 ### Changed

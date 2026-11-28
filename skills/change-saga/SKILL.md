@@ -83,8 +83,11 @@ upkeep nobody asked for. A deck that lags the branch between PR updates is
 expected. When the user asks for Saga work directly, do it then.
 
 A Plan is the deliberate exception: it is written before the code exists, and its
-Tasks are marked done as the work happens. Research precedes implementation-ready
-Tasks; the Plan teaches the chosen approach with an evidence-based walkthrough,
+Tasks are marked done as the work happens. Complete research, discovery, experiments
+and prototypes before creating the concrete Plan. Its Tasks are always-visible peers,
+with clear, concrete, actionable implementation outcomes; dependencies and checkpoints
+never create subtasks or hide work. The Plan teaches the chosen approach with an
+evidence-based walkthrough,
 code-referenced Task essays, and explicit assumptions linked to affected Tasks.
 For authorized multi-agent work, recommend a manager that maintains the Plan,
 reviews workers' commits and evaluates progress against its goal.

@@ -24,10 +24,20 @@ again. A different body of work gets its own Plan.
 
 The reader should be able to explain what will be built, why, how the work will
 proceed, and how completion will be demonstrated from the Plan and its Tasks.
-Do the research needed to choose the implementation before drafting executable
-Tasks. A well-sized queue of vague investigation tickets is not a ready Plan.
+Complete research, discovery, experiments and prototypes before creating the
+concrete Plan. Every Task is clear, understandable, concrete and actionable
+implementation work that moves the feature toward completion. Do not create
+research, investigation, spike or prototype-building Tasks in an implementation
+Plan. Completed research and prototypes can be linked as evidence for its chosen
+approach.
 
 ## The rules
+
+- **Every Task is a visible peer.** There are no subtasks or hidden Tasks.
+  Prerequisites are ordinary Tasks shown alongside the work they unblock;
+  dependencies specify order, not parent-child ownership. Completed, blocked
+  and future Tasks stay on the board. Checkpoints gate execution without folding
+  away any work, and selecting a Task highlights its path without removing others.
 
 - **Every Task leads to a user story.** A Task names one with `--story`, or
   unblocks a Task that leads to one, with `--unblocks`. Anything else is refused,
@@ -43,9 +53,9 @@ Tasks. A well-sized queue of vague investigation tickets is not a ready Plan.
   piece of work that one human developer, coding it without AI help, would finish
   in two days or less, which implies it is well understood. Judge it as that
   developer, not by how long an agent would take. If you are not confident,
-  research or prototype until you are, or split it, but not so finely that a Task
-  stops being a meaningful unit of work. Record the judgment with `--sizing`, and
-  never mark a Task `within-2-days` to get past this.
+  finish the research or prototype before creating the concrete Plan. Split
+  understood work that is too large into meaningful implementation outcomes. Record
+  the judgment with `--sizing`, and never mark a Task `within-2-days` to get past this.
 - **Done is a report.** `task done` says the work was finished; it never proves
   the work is correct. Mark Tasks done as you finish them, and update the Plan as
   you learn. A Plan is a working document until it is delivered.
@@ -70,9 +80,10 @@ and the exact source or command that supports it. A proposed design and an
 observation about current behavior are different claims.
 
 Resolve questions that determine the architecture or implementation sequence
-before calling the Tasks ready. Ask the user about product intent that evidence
-cannot settle. If essential discovery remains, say which part of the Plan is
-still a draft; do not disguise it as an implementation Task titled “Investigate,”
+before drafting the concrete Plan and its Tasks. Ask the user about product intent
+that evidence cannot settle. If essential discovery remains, finish it before
+creating the concrete Plan;
+do not disguise it as an implementation Task titled “Investigate,”
 “Figure out,” or “Implement whatever we discover.” Normal reading while coding
 is expected, but a Task must already name a chosen change and how to verify it.
 
@@ -317,7 +328,8 @@ story, what it needs and unblocks, its essay, and its code references, each open
 its pinned lines. A node with no such Item is only a drawing. An Item naming a story
 opens that story the same way, and a callout stays in the list under the slide.
 
-Attach prototypes with `plan add-prototype`.
+Attach completed pre-Plan prototypes as design evidence with `plan add-prototype`;
+this link does not make prototyping an implementation Task.
 
 ## While the work happens
 

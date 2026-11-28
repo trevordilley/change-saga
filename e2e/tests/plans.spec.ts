@@ -13,7 +13,7 @@ function run(saga: SagaFixture, ...args: string[]): void {
   expect(result.status, `${args[0]} failed\n${result.stdout}\n${result.stderr}`).toBe(0);
 }
 
-test("checkpoint gates hold later tasks and the board expands by clicking", async ({ page, saga }, testInfo) => {
+test("checkpoint gates hold later tasks without hiding any work", async ({ page, saga }, testInfo) => {
   run(saga, "plan", "create", "--id", "gated", "--title", "Review before implementation");
   run(saga, "plan", "add-phase", "--plan", "gated", "--id", "design", "--title", "Design");
   run(saga, "plan", "add-phase", "--plan", "gated", "--id", "security", "--title", "Security review", "--checkpoint");
@@ -26,11 +26,13 @@ test("checkpoint gates hold later tasks and the board expands by clicking", asyn
   await page.goto(`${saga.baseURL}/plans/gated/tasks`);
   await waitForSettledSaga(page);
   await expect(page.locator('[data-plan-node="checkpoint:security"]')).toHaveCount(1);
-  await expect(page.locator('[data-plan-node="stretch:later"]')).toHaveCount(1);
-  await page.getByRole("link", { name: "Show every task" }).click();
-  await expect(page.locator('[data-plan-node="task:implementation"]')).toHaveCount(1);
+  await expect(page.locator('[data-plan-node="stretch:later"]')).toHaveCount(0);
+  await expect(page.locator("[data-plan-fold]")).toHaveCount(0);
+  await expect(page.locator('[data-plan-node="task:design-work"]')).toBeVisible();
+  await expect(page.locator('[data-plan-node="task:implementation"]')).toBeVisible();
   await page.locator('[data-plan-node="task:implementation"]').click();
   await expect(page.locator('.diff-drawer.open')).toContainText("Held by checkpoint Security review");
+  await expect(page.locator('[data-plan-node="task:design-work"]')).toHaveCSS("opacity", "1");
   await page.screenshot({ path: testInfo.outputPath("checkpoint-board.png"), fullPage: true });
 });
 
@@ -77,18 +79,22 @@ test("selecting a node on Tasks marks its path and shows its detail", async ({ p
   await expect(page.locator('[data-plan-node="task:tide-source"]')).toHaveClass(/plan-path/);
 });
 
-test("a Task's page shows it selected on the board, within its chain", async ({ page, saga }) => {
+test("a Task's page highlights its chain while keeping independent work visible", async ({ page, saga }) => {
   run(saga, "plan", "create", "--id", "tides", "--title", "Plan the tides");
   run(saga, "task", "add", "--plan", "tides", "--id", "read-tides", "--title", "Read the tide table",
     "--story", "urn:change-saga:wave-one:story:read-the-tide");
   run(saga, "task", "add", "--plan", "tides", "--id", "tide-source", "--title", "Find a tide source", "--unblocks", "read-tides");
 
+  run(saga, "task", "add", "--plan", "tides", "--id", "independent", "--title", "Show tide timestamps",
+    "--story", "urn:change-saga:wave-one:story:read-the-tide");
   await page.goto(`${saga.baseURL}/plans/tides/tasks`);
   await waitForSettledSaga(page);
   await page.locator('[data-plan-node="task:tide-source"]').click();
   await page.locator(".diff-drawer.open").getByRole("link", { name: "Open this task" }).click();
 
   const board = page.locator("[data-plan-task-board]");
+  await expect(board.locator('[data-plan-node="task:independent"]')).toBeVisible();
+  await expect(board.locator('[data-plan-node="task:independent"]')).toHaveCSS("opacity", "1");
   await expect(board.locator('[data-plan-node="task:tide-source"]')).toHaveClass(/plan-selected/);
   await expect(board.locator('[data-plan-node="task:read-tides"]')).toHaveClass(/plan-onward/);
   await expect(board.locator('[data-plan-node^="story:"]')).toHaveClass(/plan-onward/);

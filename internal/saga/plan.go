@@ -165,7 +165,8 @@ type TaskSizing struct {
 	Reason        string `json:"reason,omitempty"`
 }
 
-// TaskManifest is task.json.
+// TaskManifest is task.json: one peer in the Plan's flat set of concrete
+// implementation Tasks. DependsOn expresses order, never subtask ownership.
 type TaskManifest struct {
 	Schema  string `json:"$schema"`
 	Version int    `json:"version"`

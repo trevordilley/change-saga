@@ -113,16 +113,17 @@ func TestCheckpointGatesAppearOnTheBoardAndInTheirReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, handler := reviewApp(t, fixture, gitdiff.Range{})
-	folded := getPage(t, handler, "/plans/first/tasks").Body.String()
-	for _, want := range []string{`data-plan-node="checkpoint:security"`, `data-plan-node="stretch:later"`, `data-plan-fold`, `Show every task`} {
-		if !strings.Contains(folded, want) {
-			t.Errorf("folded board is missing %q", want)
+	for _, suffix := range []string{"", "?fold=0", "?fold=1"} {
+		page := getPage(t, handler, "/plans/first/tasks"+suffix).Body.String()
+		for _, want := range []string{`data-plan-node="checkpoint:security"`, `data-plan-node="task:design-work"`, `data-plan-node="task:ship-work"`, "Held by checkpoint Security review"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("board %s is missing %q", suffix, want)
+			}
 		}
-	}
-	expanded := getPage(t, handler, "/plans/first/tasks?fold=0").Body.String()
-	for _, want := range []string{`data-plan-node="task:ship-work"`, "Held by checkpoint Security review"} {
-		if !strings.Contains(expanded, want) {
-			t.Errorf("expanded board is missing %q", want)
+		for _, removed := range []string{`data-plan-node="stretch:`, `data-plan-fold`, `Show every task`} {
+			if strings.Contains(page, removed) {
+				t.Errorf("board %s still folds Tasks: %q", suffix, removed)
+			}
 		}
 	}
 	review := getPage(t, handler, "/reviews/pr-7").Body.String()
@@ -213,7 +214,7 @@ func TestPlanTasksEndAtStoriesAndSayWhatEachTakes(t *testing.T) {
 		`0 of 2 tasks done`,
 		`id="plan-node-task-refactor"`,
 		`It takes these 2 tasks, 0 done.`,
-		"its tasks can run in parallel",
+		"Every task is shown.",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the Tasks view has no %q", want)
@@ -221,7 +222,7 @@ func TestPlanTasksEndAtStoriesAndSayWhatEachTakes(t *testing.T) {
 	}
 }
 
-func TestATaskPageDrawsOnlyItsChain(t *testing.T) {
+func TestATaskPageHighlightsItsChainWithoutHidingOtherTasks(t *testing.T) {
 	t.Parallel()
 	fixture := newServerReviewFixture(t)
 	addServerPlan(t, fixture.root, "first")
@@ -235,8 +236,8 @@ func TestATaskPageDrawsOnlyItsChain(t *testing.T) {
 	if !strings.Contains(page, `data-plan-node="story:`+story+`"`) {
 		t.Error("the chain does not reach its story")
 	}
-	if strings.Contains(page, `data-plan-node="task:elsewhere"`) {
-		t.Error("a Task outside the chain was drawn")
+	if !strings.Contains(page, `data-plan-node="task:elsewhere"`) {
+		t.Error("a Task outside the chain was hidden")
 	}
 }
 

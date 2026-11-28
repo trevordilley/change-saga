@@ -373,8 +373,14 @@ func TestPlanGuideNamesWhatIsNotReady(t *testing.T) {
 	t.Parallel()
 	fixture := newPlanFixture(t)
 	root := fixture.root
-	if workflow := run(t, Plan, "guide", root); !strings.Contains(workflow, "Research.") || !strings.Contains(workflow, "whose record names its Task") || strings.Contains(workflow, "Plan first:") {
+	workflow := run(t, Plan, "guide", root)
+	if !strings.Contains(workflow, "Research.") || !strings.Contains(workflow, "whose record names its Task") || strings.Contains(workflow, "Plan first:") {
 		t.Fatalf("workflow = %q", workflow)
+	}
+	for _, principle := range []string{"BEFORE creating the concrete Plan", "Do not put research, discovery, spikes or prototype-building Tasks", "All Tasks are peers and always visible", "Checkpoints can hold work, but never hide it"} {
+		if !strings.Contains(workflow, principle) {
+			t.Errorf("Plan guide omitted %q", principle)
+		}
 	}
 	run(t, Task, "add", "--plan", "first", "--id", "feature-work", "--title", "Feature work", "--story", planStoryURN, root)
 	before := entityFiles(t, root)

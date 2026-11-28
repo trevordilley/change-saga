@@ -255,13 +255,17 @@ func plansFeatureList(features []string) string {
 }
 
 // planGuideWorkflow sets the editorial standard alongside structural advice.
-// Research establishes the approach before implementation Tasks become ready;
+// Research establishes the approach before the concrete Plan is created;
 // neither the command nor a worker's completion report proves the Plan is sound.
 const planGuideWorkflow = `Guide to a Plan you can be confident in
 
 Someone reading the Plan and Tasks should understand what will be built, why, how
-the work will proceed, and how completion will be demonstrated. Research comes before
-implementation-ready Tasks; do not hand unresolved design research to implementers.
+the work will proceed, and how completion will be demonstrated. Complete research,
+experiments and prototypes BEFORE creating the concrete Plan. Every Task is clear,
+understandable, concrete and actionable implementation work toward the finished feature.
+Do not put research, discovery, spikes or prototype-building Tasks in that Plan.
+All Tasks are peers and always visible; dependencies are ordering, not subtasks.
+Checkpoints can hold work, but never hide it.
 
 Begin by asking the human for Initial and Outcome Assumptions unless they have
 already supplied or explicitly confirmed both sets in this conversation. Reuse
@@ -273,9 +277,10 @@ Never infer a missing answer or treat silence as “none.”
    then inspect the affected code, tests and data relationships. Trace current behavior,
    including failures and boundaries. Record exact sources, checks and actual results;
    distinguish observations about existing code from proposed behavior.
-2. Resolve. Prototype uncertain mechanisms and attach them with plan add-prototype.
-   Resolve questions that determine the design before calling Tasks ready. Ask the
-   user about intent evidence cannot settle. Minimize assumptions through investigation;
+2. Resolve. Prototype uncertain mechanisms before creating the concrete Plan;
+   later attach completed prototypes as design evidence with plan add-prototype.
+   Resolve questions that determine the design before drafting implementation Tasks.
+   Ask the user about intent evidence cannot settle. Minimize assumptions through investigation;
    do not turn "figure out the approach" into an executable implementation Task.
 3. Draft. Every Task must lead to a real story; write a missing story first. Create the
    Plan with plan create and phases with plan add-phase (a phase's
@@ -290,8 +295,9 @@ Never infer a missing answer or treat silence as “none.”
    fabricate evidence for future code. If no existing code applies, explain that.
 4. Size. Each Task should be a coherent deliverable one human developer coding without
    AI help can finish in two days or less. Record the judgment with task set --sizing.
-   Research or split work that is not understood or too big; do not split by file just
-   for bookkeeping. Never record within-2-days to get past this step.
+   Finish missing research before creating the concrete Plan; split understood work
+   that is too big into meaningful implementation outcomes, not file bookkeeping.
+   Never record within-2-days to get past this step.
 5. Explain. Write the overview essay with deck overview --plan and a detailed walkthrough
    with apply-slide --plan. Onboard the reader to the current system, the intended
    outcome, and how each phase changes behavior, ownership, data and control flow.
@@ -334,8 +340,9 @@ Never infer a missing answer or treat silence as “none.”
    exact commits and checks actually run. The manager reviews their diffs and results
    against Task outcomes and the overall goal, requests corrections, and updates the
    Plan. A worker's "done" is not proof. Pause affected work and replan when a premise
-   fails; independent work can continue. This recommendation grants no authority to
-   spawn agents, pass checkpoints, merge or publish.
+   fails; research the affected approach outside the Task queue, then revise the Plan.
+   Independent implementation work can continue. This recommendation grants no
+   authority to spawn agents, pass checkpoints, merge or publish.
 9. Check. Run plan guide --plan ID for structural omissions, then read the Plan and
    Tasks as a newcomer. Can you follow the actual implementation without redoing the
    research? Judge explanation quality, assumptions and goal fit explicitly; the guide
