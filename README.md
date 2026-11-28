@@ -32,6 +32,7 @@ Change Saga is experimental, and its format may change before 1.0.
 <details>
 <summary>Contents</summary>
 
+- [Why](#why)
 - [Install](#install)
 - [See an example Saga](#see-an-example-saga)
 - [Start with a review](#start-with-a-review)
@@ -44,22 +45,14 @@ Change Saga is experimental, and its format may change before 1.0.
 - [Deliver Roadmap extensions](#deliver-roadmap-extensions)
 - [Working with your coding agent](#working-with-your-coding-agent)
 - [Status, check and reconcile](#status-check-and-reconcile)
-- [Structured access for AI](#structured-access-for-ai)
-- [Authoring by hand](#authoring-by-hand)
+- [Advanced authoring](#advanced-authoring): [direct editing and merging](#direct-editing-and-merging), [structured access for AI](#structured-access-for-ai), [authoring by hand](#authoring-by-hand)
 - [CLI reference](#cli-reference)
+- [Security](#security)
+- [Building from source](#building-from-source)
+- [Project links](#project-links)
+- [License](#license)
 
 </details>
-
-## Direct editing and merging
-
-AI agents and people can inspect, edit and merge raw `.saga` data directly. The
-format is open and Git-friendly; CLI commands are conveniences, not an exclusive
-write API. Within an authorized task, an AI should resolve data conflicts directly
-rather than stop or ask for a bespoke writer or separate permission because a CLI
-operation is missing. Use `change-saga spec --json`, the matching JSON schemas and `SPEC.md`
-to understand persisted data. After editing or combining contributions, validate
-and inspect the rendered pages and diagrams. See the
-[direct editing workflow](skills/change-saga/references/raw-data.md).
 
 ## Why
 
@@ -113,29 +106,26 @@ change-saga version
 change-saga help
 ```
 
-This source checkout uses normalized current records that released readers up
-through v0.8.0 reject, even though they support phased Plans. Use a compatible
-pinned source build to read or author this checkout's Saga; a matching release
-binary can read its own release's example. See [build compatibility and
-diagnostics](docs/plan-cli-compatibility.md) before selecting a build.
+Use v0.10.0 or newer for current records and the new Plan fields. Upgrade older
+readers before authoring Data Model or Assumptions content. If a build rejects
+fields, use `change-saga doctor --json change.saga` to check its capabilities;
+do not remove data to make it load.
 
 ## See an example Saga
 
 This repository documents itself with [`change.saga`](change.saga): its
 product requirements, designs, quality cases, implementation explanations, and
-exact code references. [Build this checkout's reader](#building-from-source),
-then open it with that binary:
+exact code references. Clone the repository and open it with v0.10.0 or newer:
 
 ```sh
-./bin/change-saga open change.saga
+change-saga open change.saga
 ```
 
-[Download the example ZIP](https://github.com/trevordilley/change-saga/releases/latest/download/change-saga-example.saga.zip)
-from the same published release as your binary, without cloning. This checkout's
-packaging uses the separately authored [`examples/offline/change.saga`](examples/offline/change.saga):
-a fictional planned product with current records and an unpassed checkpoint.
-Older releases packaged their repository Saga instead. The full repository Saga
-and its exact historical pins require the corresponding Git checkout:
+To try it without cloning, [download the example ZIP](https://github.com/trevordilley/change-saga/releases/latest/download/change-saga-example.saga.zip)
+from the same release as your binary. It contains the separately authored
+[`offline example`](examples/offline/change.saga), a fictional planned product
+with a checkpoint awaiting a pass. The full repository Saga and its historical
+code references require the Git checkout.
 
 ```sh
 curl -fL https://github.com/trevordilley/change-saga/releases/latest/download/change-saga-example.saga.zip \
@@ -144,20 +134,19 @@ unzip change-saga-example.saga.zip
 change-saga open change.saga
 ```
 
-In the full repository checkout, one concrete path follows the story **Trace a requirement to
-current evidence and back** and its criterion **Each criterion shows its
-current code path**:
+In the full repository checkout, follow the story **Follow product intent into
+the application** and its **current-paths** criterion:
 
 ```sh
-change-saga query requirements --saga change.saga --requirement evidence-traversal
+change-saga query requirements --saga change.saga --requirement product-intent-path
 change-saga query traceability --saga change.saga \
-  --criterion urn:change-saga:app:story:evidence-traversal:criterion:criterion-code
+  --criterion urn:change-saga:change-saga:story:product-intent-path:criterion:current-paths
 ```
 
-In the reviewer, open `/requirements/evidence-traversal/criteria/criterion-code`,
-follow **Current criterion evidence paths** to its implementation Item, and
-select the Item to open the exact source it references: requirement → design →
-quality → implementation → code.
+In the reader, open `/requirements/product-intent-path/criteria/current-paths`
+and follow its design and implementation links. Selecting a linked Item opens
+its pinned code. The query returns those paths and reports gaps, including
+missing Task links and delivery evidence.
 
 ## Start with a review
 
@@ -185,7 +174,7 @@ What you get:
 - The surprises called out. Whatever would break a reviewer's reasonable
   expectation is a callout on the responsible part of the diagram: what you
   would expect, what the change does instead, why, and the consequence.
-  Reviewers see them in a Surprises panel on each slide, and
+  Reviewers open them from warning controls on the visual, and
   `change-saga review list` names them.
 - Every changed line linked to the slide Item that explains it.
   `change-saga check --covers review` exits 0 only when nothing is left out.
@@ -282,7 +271,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Install change-saga
         env:
-          # Replace with the release tag to pin (v0.2.0-rc.6 or later).
+          # Replace with the release tag to pin (v0.10.0 or later).
           CHANGE_SAGA_VERSION: vX.Y.Z
         run: |
           curl -fsSL "https://raw.githubusercontent.com/trevordilley/change-saga/$CHANGE_SAGA_VERSION/scripts/install.sh" | sh -s -- --version "$CHANGE_SAGA_VERSION" --dir "$HOME/.local/bin"
@@ -358,48 +347,40 @@ items in parallel and merge cleanly.
 
 ## Plan work with Tasks
 
-Draft a change's technical design before building it. A Plan combines an essay,
-a slide deck, and Tasks arranged in phases. Each Task names a user story or
-unblocks a Task that leads to one; dependencies make the order of work explicit.
+A Plan explains a chosen change before implementation. Complete research,
+discovery, experiments and prototypes **before creating the concrete Plan**;
+link their findings as evidence for the approach. Tasks describe concrete,
+actionable implementation work, with steps, exact code references and observable
+completion checks. Each Task names a user story or unblocks a Task that leads
+to one.
 
-Complete research and prototypes before creating the concrete Plan. Its Tasks
-are always-visible peers describing clear, actionable implementation work. The
-walkthrough onboards its reader to what will change, why and how the work will proceed, using
-named sections, meaningful colors, visible explanations and explicit surprises.
-Tasks use plain language and thorough implementation steps, with exact references
-to affected and reference code and observable completion checks. During drafting,
-ask the human for Initial Assumptions (premises shaping the approach) and Outcome
-Assumptions (expected consequences of finished work). Record only their supplied
-or explicitly confirmed statements, checks and affected Tasks. The reader separates
-both sets and shows refuted premises or unmet outcomes as warnings; done Tasks do
-not verify an outcome. Use `plan set --assumptions-source` to record their answers.
+The reader has five sections: **Overview** explains the goal and approach;
+**Assumptions** records human-supplied Initial Assumptions (premises shaping the
+approach) and Outcome Assumptions (expected consequences); **Data Model** shows
+proposed relationship changes on a whiteboard; **Tasks** shows the work and its
+dependencies; **Walkthrough** teaches the design in slides linked to those Tasks.
+Every Task stays visible as a peer, including completed, blocked and future
+work. Dependencies and checkpoints order execution without hiding Tasks or
+creating subtasks.
 
-For multi-agent work, use a manager agent to maintain the Plan and Tasks, review
-reported commits and verification, and evaluate whether the work meets its goal.
-Implementation agents report progress and blockers to it; a failed assumption
-prompts replanning of dependent work rather than silently continuing.
+Ask the human for both assumption sets while drafting. Record only statements
+they supplied or explicitly confirmed, with checks and affected Tasks; completed
+Tasks do not prove outcomes. For multi-agent work, a manager maintains the Plan,
+reviews commits and verification against its goal, and replans affected work
+when an assumption fails. This role does not grant checkpoint-passing, merging
+or publication authority.
 
-In the reader, diagram nodes linked to Tasks are interactive: open a node to
-inspect its story, dependencies, essay, and pinned code. Finished Tasks show a
-check on their nodes. The Tasks board shows how the work connects, and linked
-reviews explain what was delivered or departed from the Plan.
-`diagram describe` names the Task or story behind each linked Item, so an agent
-can follow the same path from the terminal.
-
-Start with `plan guide` for the authoring workflow. Agents can read the Plan
-and inspect which Tasks are ready directly:
+Start with the [Plan authoring guide](skills/change-saga/references/plans.md)
+for the workflow, Task sizing, assumptions and delivery:
 
 ```sh
 change-saga plan guide change.saga
 change-saga query plans --saga change.saga
 change-saga query plan --saga change.saga --plan PLAN_ID
-change-saga query task --saga change.saga --plan PLAN_ID --task TASK_ID
 change-saga task list --plan PLAN_ID --ready change.saga
 ```
 
-Replace the example IDs with those in your Saga. See
-[writing a Plan](skills/change-saga/references/plans.md) for authoring,
-Task sizing, dependencies, and delivery.
+Replace the example IDs with those returned by your Saga.
 
 ## Explore technical design on whiteboards
 
@@ -533,7 +514,20 @@ coverage, documentation diff coverage, and HEAD currency, with reasons and
 typed repair paths. Reassess before editing; current pins cannot prove the
 explanation is correct.
 
-## Structured access for AI
+## Advanced authoring
+
+### Direct editing and merging
+
+AI agents and people can inspect, edit and merge raw `.saga` data directly. The
+format is open and Git-friendly; CLI commands are conveniences, not an exclusive
+write API. Within an authorized task, an AI should resolve data conflicts directly
+rather than stop or ask for a bespoke writer or separate permission because a CLI
+operation is missing. Use `change-saga spec --json`, the matching JSON schemas and `SPEC.md`
+to understand persisted data. After editing or combining contributions, validate
+and inspect the rendered pages and diagrams. See the
+[direct editing workflow](skills/change-saga/references/raw-data.md).
+
+### Structured access for AI
 
 Agents do not need to crawl the Saga's files. `query` is a bounded, read-only
 JSON interface over the overview, hierarchy, content, reviews, coverage gaps,
@@ -577,7 +571,7 @@ change-saga repin --onto <landed-commit> --branch <branch> change.saga
 See [the AI-facing interface](docs/ai-facing-interface.md) for the complete
 contract and [SPEC.md](SPEC.md) for the format.
 
-## Authoring by hand
+### Authoring by hand
 
 Most people should let their coding agent run these commands; exhaustive
 coverage and pinned evidence are tedious bookkeeping that AI is good at. If you
