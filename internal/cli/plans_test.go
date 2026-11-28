@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -277,6 +278,58 @@ func TestPlanDeckOverviewIsAuthoredLikeAnyOther(t *testing.T) {
 	}
 }
 
+func TestPlanQueriesLinkTasksAndSlidesInBothDirections(t *testing.T) {
+	fixture := newPlanFixture(t)
+	run(t, Task, "add", "--plan", "first", "--id", "work", "--title", "Work", "--story", planStoryURN, fixture.root)
+	target := saga.TaskTarget("app", "first", "work")
+	for _, id := range []string{"first-slide", "second-slide"} {
+		request := planSlideRequest(target)
+		request.RequestID, request.Slide.ID = id, id
+		second := request.Diagram.Elements[1]
+		second.ID, second.X = "second", 500
+		request.Diagram.Elements = append(request.Diagram.Elements, second)
+		item := request.Items[0]
+		item.ID, item.Rank, item.Selector.ElementID = "second", 20, "second"
+		request.Items = append(request.Items, item)
+		request.Slide.ReadingOrder = append(request.Slide.ReadingOrder, "second")
+		if _, err := ApplySlideTransaction(context.Background(), fixture.root, t.TempDir(), fixture.repo, request, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out bytes.Buffer
+	if err := queryPlan([]string{"--saga", fixture.root, "--plan", "first"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var plan struct {
+		Data struct {
+			Plan planQueryRecord `json:"plan"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := queryTask([]string{"--saga", fixture.root, "--task", target}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var task struct {
+		Data struct {
+			Task taskQueryRecord `json:"task"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &task); err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Data.Plan.SlideRows) != 2 || len(task.Data.Task.Slides) != 2 {
+		t.Fatalf("missing bidirectional links: plan=%+v task=%+v", plan.Data.Plan.SlideRows, task.Data.Task.Slides)
+	}
+	for index, slide := range plan.Data.Plan.SlideRows {
+		if len(slide.Tasks) != 1 || slide.Tasks[0] != target || task.Data.Task.Slides[index].Target != slide.Target {
+			t.Fatalf("inconsistent or duplicate references: %+v / %+v", slide, task.Data.Task.Slides[index])
+		}
+	}
+}
+
 func TestPlanDeliverIsRefusedUntilTheWorkIsDone(t *testing.T) {
 	t.Parallel()
 	fixture := newPlanFixture(t)
@@ -324,23 +377,49 @@ func TestPlanGuideNamesWhatIsNotReady(t *testing.T) {
 		t.Fatalf("workflow = %q", workflow)
 	}
 	run(t, Task, "add", "--plan", "first", "--id", "feature-work", "--title", "Feature work", "--story", planStoryURN, root)
+	before := entityFiles(t, root)
 	report := run(t, Plan, "guide", "--plan", "first", root)
-	if !strings.Contains(report, "Not sized yet: feature-work") || !strings.Contains(report, "no slides yet") || strings.Contains(report, "Every task is judged") {
-		t.Fatalf("report = %q", report)
+	for _, omission := range []string{"Not sized yet: feature-work", "No implementation essay: feature-work", "No pinned code references: feature-work", "No walkthrough links: feature-work", "no slides yet", "Data relationship changes are unassessed"} {
+		if !strings.Contains(report, omission) {
+			t.Fatalf("report omitted %q: %s", omission, report)
+		}
+	}
+	if strings.Contains(report, "Every task is judged") || !reflect.DeepEqual(before, entityFiles(t, root)) {
+		t.Fatal("guide reported complete structure or wrote missing content")
 	}
 	run(t, Task, "set", "--plan", "first", "--task", "feature-work", "--sizing", "over-2-days", root)
 	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "split it: feature-work") {
 		t.Fatalf("report = %q", report)
 	}
 	run(t, Task, "set", "--plan", "first", "--task", "feature-work", "--sizing", "within-2-days", root)
-	if _, err := ApplySlideTransaction(context.Background(), root, t.TempDir(), fixture.repo, planSlideRequest(""), false); err != nil {
+	if _, err := ApplySlideTransaction(context.Background(), root, t.TempDir(), fixture.repo, planSlideRequest(saga.TaskTarget("app", "first", "feature-work")), false); err != nil {
 		t.Fatal(err)
 	}
 	overview := t.TempDir() + "/overview.json"
 	writeFile(t, overview, `{"body":"How we build it: [the work](annotation:work).","annotations":[{"id":"work","label":"The work","slide":"the-work"}]}`)
 	run(t, Deck, "overview", "--plan", "first", "--file", overview, root)
+	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "No implementation essay: feature-work") || strings.Contains(report, "No walkthrough links: feature-work") || strings.Contains(report, "Every task is judged") {
+		t.Fatalf("sizing and a linked deck hid missing implementation context: %s", report)
+	}
+	essay := filepath.Join(t.TempDir(), "task.md")
+	writeFile(t, essay, "Change the queue write at the linked entry point, retaining one write per request. Verify repeated requests do not add a second entry.")
+	run(t, Task, "set", "--plan", "first", "--task", "feature-work", "--essay-source", essay, "--code", "queue.go:3-3=Existing queue write to change", "--repo", fixture.repo, root)
+	model := filepath.Join(t.TempDir(), "model.json")
+	writeFile(t, model, `{"summary":"Only the request handling changes; entity relationships remain unchanged.","changes":[]}`)
+	run(t, Plan, "set", "--plan", "first", "--data-model-source", model, root)
+	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "have not been collected") {
+		t.Fatal("guide inferred a human answer")
+	}
+	assumptions := filepath.Join(t.TempDir(), "assumptions.json")
+	writeFile(t, assumptions, `{"human_input":"Synthetic human test response: neither set has entries","initial":[],"outcome":[]}`)
+	run(t, Plan, "set", "--plan", "first", "--assumptions-source", assumptions, root)
+
+	before = entityFiles(t, root)
 	if report := run(t, Plan, "guide", "--plan", "first", root); !strings.Contains(report, "Every task is judged two days or less") {
 		t.Fatalf("report = %q", report)
+	}
+	if !reflect.DeepEqual(before, entityFiles(t, root)) {
+		t.Fatal("guide changed the authored Plan while assessing it")
 	}
 }
 

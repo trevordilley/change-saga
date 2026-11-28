@@ -29,11 +29,15 @@ type doctorBuild struct {
 
 type doctorCapabilities struct {
 	Plans struct {
-		Layout      string   `json:"layout"`
-		Authoring   bool     `json:"authoring"`
-		Queries     []string `json:"queries"`
-		Checkpoints bool     `json:"checkpoints"`
-		LegacyWaves bool     `json:"legacy_waves"`
+		Layout               string   `json:"layout"`
+		Authoring            bool     `json:"authoring"`
+		Queries              []string `json:"queries"`
+		Checkpoints          bool     `json:"checkpoints"`
+		DataModel            bool     `json:"data_model"`
+		Assumptions          bool     `json:"assumptions"`
+		DataModelEntityLinks bool     `json:"data_model_entity_links"`
+		DataModelWhiteboard  bool     `json:"data_model_whiteboard"`
+		LegacyWaves          bool     `json:"legacy_waves"`
 	} `json:"plans"`
 	Saga struct {
 		ManifestVersion int  `json:"manifest_version"`
@@ -79,6 +83,10 @@ func Doctor(_ context.Context, args []string, out io.Writer) error {
 	report.Capabilities.Plans.Layout = "phases"
 	report.Capabilities.Plans.Authoring = true
 	report.Capabilities.Plans.Checkpoints = true
+	report.Capabilities.Plans.DataModel = true
+	report.Capabilities.Plans.DataModelWhiteboard = true
+	report.Capabilities.Plans.DataModelEntityLinks = true
+	report.Capabilities.Plans.Assumptions = true
 	report.Capabilities.Plans.Queries = []string{"plans", "plan", "task"}
 	report.Capabilities.Saga.ManifestVersion = saga.SagaVersion
 	report.Capabilities.Saga.CurrentRecords = true

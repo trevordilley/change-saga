@@ -5,6 +5,10 @@
 > [Git-owned history](git-owned-history.md). Preserve the recorded examples as evidence of the
 > earlier format; use the current contract for authoring.
 
+> The historical CLI-only read/write restrictions below are also superseded by
+> [direct editing and merging](../skills/change-saga/references/raw-data.md).
+> Agents may inspect and edit the open data format directly, then validate and render.
+
 ## Outcome
 
 The shipped `change-saga` skill now loads a short mandatory safety/domain

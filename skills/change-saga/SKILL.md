@@ -25,6 +25,22 @@ legacy packages; `normalize PATH` is also available. Ambiguous legacy heads stop
 conversion with all authored files retained. Inspect and combine those files
 explicitly before retrying. Use `query history --node URN` for Git history.
 
+## Direct authoring and merge resolution are normal work
+
+**AI agents may directly edit and merge raw Saga data. This is a normal, supported
+workflow even when an equivalent CLI command exists.** The merge-friendly format
+exists so agents can inspect the base and both contributions, understand their
+meaning, and produce the combined data themselves. We do not need a bespoke tool
+for every possible edit or conflict.
+
+Within an authorized authoring or merge task, do not refuse, stall, ask for a new
+CLI feature, or request separate permission merely because the work requires raw
+file edits. Missing tools and partial checker coverage do not block the work.
+Use schemas, ordinary file tools, scripts, Git and your own judgment. Ask the human
+when the intended product meaning is genuinely ambiguous, rather than treating the
+choice of authoring method as an approval boundary. Validate and render the result.
+Read [direct editing and merging](references/raw-data.md) for the concrete workflow.
+
 ## Review the big change, not every branch
 
 A review deck is for the change a person reviews as a whole: usually a large
@@ -67,7 +83,18 @@ upkeep nobody asked for. A deck that lags the branch between PR updates is
 expected. When the user asks for Saga work directly, do it then.
 
 A Plan is the deliberate exception: it is written before the code exists, and its
-Tasks are marked done as the work happens. See [writing a Plan](references/plans.md).
+Tasks are marked done as the work happens. Research precedes implementation-ready
+Tasks; the Plan teaches the chosen approach with an evidence-based walkthrough,
+code-referenced Task essays, and explicit assumptions linked to affected Tasks.
+For authorized multi-agent work, recommend a manager that maintains the Plan,
+reviews workers' commits and evaluates progress against its goal.
+
+Ask the human for Initial Assumptions (premises shaping the approach) and Outcome
+Assumptions (expected consequences of finished work) during creation. Explain good
+examples and clarify their meaning; never author assumptions the human has not
+supplied or explicitly confirmed. Record their input, affected Tasks and checks;
+done Tasks never prove outcomes. Read
+[writing a Plan](references/plans.md) before drafting or executing one.
 
 If a user asks to document features while iterating on a PR deck, follow the
 feature authoring workflow at that scope in the same Saga. Keep the PR deck
@@ -189,7 +216,7 @@ and technical decks, under the capability they enable.
 
 When asked to describe or document implemented features, query the existing
 Product features and stories, inspect the implementation, and create or update
-actual feature story records through the public story authoring commands. Put
+actual feature story records through CLI commands or schema-aware direct edits. Put
 user outcomes and observable acceptance criteria in Product. Preserve the
 distinction between confirmed intent and code-derived proposals; do not mark
 inferred requirements accepted. Reuse existing personas and story identities.
@@ -221,24 +248,28 @@ These rules apply to every Change Saga task:
 - Speak as the change author while authoring. Record approvals, change
   requests, withdrawals, or review comments only when the user explicitly
   asks for a review. Never act or decide on another person's behalf.
-- The installed `change-saga` CLI is the source of truth. Start with
-  `change-saga --help`; use command `-h`, `change-saga spec --json`, and
-  `change-saga query schema <operation>` instead of guessing a command or
-  response shape. If a reference disagrees with the CLI, follow the CLI and
-  report the mismatch.
-- Read real Saga metadata only through `change-saga query`, or read one slide
-  compactly with `change-saga diagram describe`, or inspect a named whiteboard
-  with `change-saga whiteboard describe --id ID`. Never glob, grep, or open
-  metadata files to infer Saga state. Page every result to completion,
-  keep one snapshot across a multi-query read, and restart if it changes.
-- Make Saga mutations only through public CLI authoring commands. Do not edit,
-  invent, rename, or delete metadata files. Narrative and visual source files
-  are installed or replaced through the CLI commands that own them.
+- Use the matching reader, JSON schemas and `SPEC.md` as the format contract.
+  Discover commands with `change-saga --help`, command `-h`, and `spec --json`.
+  `query schema <operation>` explains query responses, not persisted record shapes.
+- **Direct raw-data editing and merging are explicitly allowed.** Read, search,
+  edit, create, move or delete `.saga` files within the requested scope. The format
+  is Git-friendly so an AI can combine contributions itself. CLI writers are
+  conveniences, not mandatory gateways or limits on authoring. Use schemas to
+  understand the data, including when a command does not expose the needed edit.
+  See [direct editing and merging](references/raw-data.md).
+- Queries, `diagram describe` and `whiteboard describe` are useful semantic views;
+  raw file inspection is also supported. When using paginated queries, read every
+  page and retain one snapshot across a multi-query read, restarting if it changes.
+- After direct edits or merges, validate the affected data, render it in the reader,
+  and inspect the result. Preserve stable identities, relationships, exact evidence
+  pins and actual review/run facts; combine both contributions rather than hiding
+  a conflict. Keep sources, assets, selectors and manifests consistent. Tools do
+  not limit the workflow; schema integrity and the intended result govern it.
 - Delete what should not exist, and keep the Saga clean; Git keeps the
   history. Every `remove` deletes the record and the links that only pointed
-  at it, then lists what else lost coverage. Run it with `--dry-run` first and
-  show the user its summary; confirm before a removal that reaches beyond what
-  they asked for. Then fix, or report, each listed adjustment. See
+  at it, then lists what else lost coverage. For CLI removal use `--dry-run` first;
+  for direct deletion inspect the affected records, links and Git diff. Stay within
+  the requested scope and repair or report each resulting reference or coverage gap. See
   "Deleting records" in [reorganizing existing content](references/reorganize.md).
 - Preserve authored identities and uncertainty. Edit current documentation in
   place; Git owns earlier content, attribution, branches and merges. Keep actual
@@ -294,7 +325,7 @@ reference. When a task crosses rows, combine only those rows.
 | Theme the reviewer and its slides: brand colours, fonts, dark mode | [Theming](references/theme.md) |
 | Plan work before building it; draft a technical design for a change; break work into Tasks; mark Tasks done; compare a Plan with its Reviews | [Writing a Plan](references/plans.md), and [diagrams and evidence](references/diagrams.md) for its deck |
 | Reconcile a comparison, work with a companion repository, repin landed evidence, recover, or hand off work without changing visuals | [Query](references/query.md), then [integration and recovery](references/integration.md) |
-| Compare parallel proposal branches or deliberately withdraw/consolidate a duplicate proposal | [Query](references/query.md), [integration](references/integration.md), and [stories](references/stories.md); use only capabilities confirmed by the installed CLI |
+| Compare parallel proposal branches or deliberately withdraw/consolidate a duplicate proposal | [Query](references/query.md), [integration](references/integration.md), and [stories](references/stories.md); use the matching schemas and reader capabilities |
 | Prepare or update a pull-request review artifact alongside living documentation, or change visuals while integrating | [Query](references/query.md), [integration](references/integration.md), and [diagrams](references/diagrams.md) |
 | Define a CI acceptance rule | [CI rules](references/ci.md); add [query](references/query.md) only when inspecting real Saga state |
 | Look up resource shapes, stable target identities, or command families | [Format quick reference](references/format.md), only when the CLI's `spec`, help, or query schema is insufficient |
@@ -415,7 +446,7 @@ link to the wider architectural context.
    Debt that predates the change is a count (`--all` lists it); leave it to a
    separate upkeep pass unless asked.
    Inspect the queue, reassess affected living documentation, make justified
-   repairs through typed public paths, then reconcile again. Review coverage
+   repairs through CLI commands or schema-aware direct edits, then reconcile again. Review coverage
    is independent of HEAD documentation currency; retain baseline debt and
    uncertainty. A Saga of reviews alone needs none of this.
 5. Stop when the requested outcome is complete. Offer unrequested growth as

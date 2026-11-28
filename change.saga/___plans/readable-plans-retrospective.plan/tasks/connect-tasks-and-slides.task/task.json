@@ -1,0 +1,41 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "connect-tasks-and-slides",
+  "title": "Make one authored association link Tasks and slides both ways",
+  "phase": "reader",
+  "story": "urn:change-saga:change-saga:story:see-done-on-slides",
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 380,
+      "end": 441,
+      "digest": "sha256:c5d48ca14064c0cd08b6462cd6a7209dcae08e83494c6b7de22fe0914097f978",
+      "note": "Original per-Item slide Task projection and completion counts"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 1144,
+      "end": 1235,
+      "digest": "sha256:2e6ca684e9e5d03ea59b91d4887511ccd1fd717bf8fc05603aaed2f7b93110cc",
+      "note": "Original Task page and slide backlink derivation"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/query_plans.go",
+      "start": 57,
+      "end": 61,
+      "digest": "sha256:4a896a4b204f6492297a6bb2b53389bf9a461058d9f6780ed0b5475eec7f8ec5",
+      "note": "Original compact query slide row before Task targets"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One shared read-projection change across CLI and reader surfaces, estimated at one human developer day."
+  },
+  "state": "done",
+  "summary": "Implemented deduplicated forward counts and derived reverse links across full Task pages, drawers and Plan/Task query projections.",
+  "created_at": "2026-11-27T20:15:56.340986Z"
+}

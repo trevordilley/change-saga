@@ -162,6 +162,7 @@ func statusOf(task *saga.Task, ready *planReadiness) taskStatus {
 
 type planTaskLink struct {
 	ID, Title, Href string
+	Assumptions     []planAssumptionLink
 	Status          taskStatus
 }
 
@@ -181,7 +182,7 @@ func planReady(plan *saga.Plan) *planReadiness {
 }
 
 func taskLink(plan *saga.Plan, task *saga.Task, ready *planReadiness) planTaskLink {
-	return planTaskLink{ID: task.ID, Title: task.Title, Href: taskHref(plan.ID, task.ID), Status: statusOf(task, ready)}
+	return planTaskLink{ID: task.ID, Title: task.Title, Href: taskHref(plan.ID, task.ID), Status: statusOf(task, ready), Assumptions: planTaskAssumptions(plan, task.ID)}
 }
 
 type planPhaseTasks struct {
@@ -201,6 +202,7 @@ type planTaskRow struct {
 	Depends  []planTaskLink
 	Unblocks []planTaskLink
 	Code     []taskCodeRow
+	Slides   []planLink
 	// Essay is only filled for a Task's own slide-out; see planTaskBoardFor.
 	Essay template.HTML
 }
@@ -269,37 +271,45 @@ func planTaskDrawer(taskID string) string { return "plan-node-task-" + taskID }
 func planStoryDrawer(urn string) string { return "plan-node-story-" + domID(urn) }
 
 type planPageView struct {
-	Plan       *saga.Plan
-	Overview   *deckOverviewView
-	Saga       *saga.Saga
-	Slides     []planDeckSlide
-	Ready      []planTaskLink
-	Unsized    []planTaskLink
-	Done, All  int
-	Touches    string
-	Reviews    []planReviewLink
-	Comparison []planComparisonRow
-	Unplanned  []planReviewSlide
-	Prototypes []planLink
-	TaskBoard  *planTaskBoard
+	Plan               *saga.Plan
+	Overview           *deckOverviewView
+	Saga               *saga.Saga
+	Slides             []planDeckSlide
+	Ready              []planTaskLink
+	Unsized            []planTaskLink
+	Done, All          int
+	Touches            string
+	Reviews            []planReviewLink
+	Comparison         []planComparisonRow
+	Unplanned          []planReviewSlide
+	Prototypes         []planLink
+	TaskBoard          *planTaskBoard
+	Navigation         []planSectionView
+	LegacyAnchors      string
+	Model              *planModelView
+	InitialAssumptions []planAssumptionView
+	OutcomeAssumptions []planAssumptionView
+	AssumptionWarnings []planAssumptionLink
 }
 
 type planLink struct {
 	Title, Href string
 }
 
-// planTabView is one of a Plan's views in the header. They are separate pages,
-// so each is a link rather than one of the shell's client-side views.
-type planTabView struct {
+// planSectionView describes a stable sidebar destination within a Plan.
+type planSectionView struct {
 	Title, Href, Icon string
 	Current           bool
 }
 
-func planTabs(planID, current string) []planTabView {
+func planSections(planID, current string) []planSectionView {
 	base := planHref(planID)
-	return []planTabView{
-		{Title: "Deck", Href: base, Icon: "list", Current: current == "deck"},
+	return []planSectionView{
+		{Title: "Overview", Href: base, Icon: "list", Current: current == "overview"},
+		{Title: "Assumptions", Href: base + "/assumptions", Icon: "list", Current: current == "assumptions"},
+		{Title: "Data Model", Href: base + "/data-model", Icon: "split", Current: current == "data-model"},
 		{Title: "Tasks", Href: base + "/tasks", Icon: "split", Current: current == "tasks"},
+		{Title: "Walkthrough", Href: base + "/walkthrough", Icon: "list", Current: current == "walkthrough"},
 	}
 }
 
@@ -317,6 +327,12 @@ func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView
 	stories := loadPlanStories(a.root, document)
 	ready := planReady(plan)
 	view := &planPageView{Plan: plan, Saga: document, All: len(plan.Tasks), Touches: stories.touches(plan), Overview: planOverview(plan)}
+	section := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, planHref(plan.ID)), "/")
+	if section == "" {
+		section = "overview"
+	}
+	view.Navigation = planSections(plan.ID, section)
+	view.AssumptionWarnings = planRefutedAssumptions(plan)
 	for _, task := range plan.Tasks {
 		if task.State == saga.TaskDone {
 			view.Done++
@@ -331,8 +347,51 @@ func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView
 	return view, stories, ready
 }
 
-// planPage is a Plan's essay and deck, in the viewer a review's deck uses.
+// planPage opens the essay; the walkthrough has its own sidebar destination.
 func (a *app) planPage(w http.ResponseWriter, r *http.Request) {
+	view, _, ready := a.planPageFor(w, r)
+	if view == nil {
+		return
+	}
+	anchors := []string{}
+	for _, slide := range view.Plan.Deck.Slides {
+		anchors = append(anchors, domID(slide.Target))
+		for _, item := range slide.Items {
+			anchors = append(anchors, domID(item.Target))
+		}
+	}
+	view.LegacyAnchors = strings.Join(anchors, " ")
+	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
+	for _, prototype := range view.Plan.Prototypes {
+		id := prototype[strings.LastIndex(prototype, ":")+1:]
+		view.Prototypes = append(view.Prototypes, planLink{Title: id, Href: "/prototypes/" + url.PathEscape(id)})
+	}
+	planEssayLinks(view.Overview, view.Plan.ID)
+	a.inShell(w, r, "plan-overview", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title})
+}
+
+func (a *app) planDataModelPage(w http.ResponseWriter, r *http.Request) {
+	view, _, _ := a.planPageFor(w, r)
+	if view == nil {
+		return
+	}
+	resolver := a.planModelSources(r, view.Plan, view.Saga.Manifest.ID)
+	var model *planModelView
+	var err error
+	if resolver == nil {
+		model, err = makePlanModelView(view.Plan)
+	} else {
+		model, err = makePlanModelView(view.Plan, resolver)
+	}
+	if err != nil {
+		http.Error(w, "The Plan Data Model could not be opened: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	view.Model = model
+	a.inShell(w, r, "plan-data-model", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " data model"})
+}
+
+func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 	view, stories, ready := a.planPageFor(w, r)
 	if view == nil {
 		return
@@ -357,7 +416,7 @@ func (a *app) planPage(w http.ResponseWriter, r *http.Request) {
 		view.Prototypes = append(view.Prototypes, planLink{Title: id, Href: "/prototypes/" + url.PathEscape(id)})
 	}
 	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
-	a.inShell(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0, planTabs: planTabs(view.Plan.ID, "deck")})
+	a.inShell(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Walkthrough", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0})
 }
 
 // planTasksPage is the whiteboard of a Plan's Tasks ending at its stories.
@@ -368,7 +427,7 @@ func (a *app) planTasksPage(w http.ResponseWriter, r *http.Request) {
 	}
 	view.Reviews, view.Comparison, view.Unplanned = a.planComparison(r, view.Saga, view.Plan, ready)
 	view.TaskBoard = planTaskBoardFor(view.Plan, stories, ready, nil, r.URL.Query().Get("fold") != "0")
-	a.inShell(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " tasks", planTabs: planTabs(view.Plan.ID, "tasks")})
+	a.inShell(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " tasks"})
 }
 
 func planOverview(plan *saga.Plan) *deckOverviewView {
@@ -398,6 +457,7 @@ func planSlides(plan *saga.Plan, stories planStories, ready *planReadiness) []pl
 		}
 		notes := loadSlideNotes(slide.Directory, slide.Diagram, row.DOMID)
 		bound := map[string]bool{}
+		seenTasks := map[string]bool{}
 		for _, item := range slide.Items {
 			if item.Kind == "callout" {
 				row.Callouts = append(row.Callouts, item)
@@ -410,9 +470,12 @@ func planSlides(plan *saga.Plan, stories planStories, ready *planReadiness) []pl
 				selectable.Region = &saga.LandmarkRegion{X: item.Selector.X, Y: item.Selector.Y, Width: item.Selector.Width, Height: item.Selector.Height}
 			}
 			if task := plan.FindTask(item.Record); task != nil {
-				row.Tasks = append(row.Tasks, rows[task.ID])
-				if task.State == saga.TaskDone {
-					row.Done++
+				if !seenTasks[task.ID] {
+					row.Tasks = append(row.Tasks, rows[task.ID])
+					seenTasks[task.ID] = true
+					if task.State == saga.TaskDone {
+						row.Done++
+					}
 				}
 				status := statusOf(task, ready)
 				selectable.Drawer, selectable.DrawerTitle, selectable.Icon = planTaskDrawer(task.ID), "Task", "list"
@@ -449,7 +512,7 @@ func planTaskRows(plan *saga.Plan, stories planStories, ready *planReadiness) ma
 	}
 	rows := make(map[string]planTaskRow, len(plan.Tasks))
 	for _, task := range plan.Tasks {
-		value := planTaskRow{planTaskLink: taskLink(plan, task, ready), Summary: task.Summary, Phase: titles[task.Phase], Code: taskCodeRows(plan, task)}
+		value := planTaskRow{planTaskLink: taskLink(plan, task, ready), Summary: task.Summary, Phase: titles[task.Phase], Code: taskCodeRows(plan, task), Slides: planTaskSlides(plan, task.Target)}
 		chain := taskStoryChain(plan, task)
 		if last := chain[len(chain)-1]; last.Story != "" {
 			value.Story, value.HasStory = stories.info(last.Story), true
@@ -478,6 +541,23 @@ func planTaskRows(plan *saga.Plan, stories planStories, ready *planReadiness) ma
 		rows[task.ID] = value
 	}
 	return rows
+}
+
+// Walkthrough links are derived from the same Item records that expose Tasks
+// on slides. Several elements can name one Task without duplicating a backlink.
+func planTaskSlides(plan *saga.Plan, target string) []planLink {
+	links := []planLink{}
+	if plan.Deck != nil {
+		for _, slide := range plan.Deck.Slides {
+			for _, item := range slide.Items {
+				if item.Record == target {
+					links = append(links, planLink{Title: slide.Title, Href: planHref(plan.ID) + "/walkthrough#" + domID(slide.Target)})
+					break
+				}
+			}
+		}
+	}
+	return links
 }
 
 // planPhases orders rows by phase. A Task with no phase is listed last.
@@ -928,7 +1008,11 @@ func planBoard(plan *saga.Plan, stories []planStoryNode, ready *planReadiness, s
 	var out strings.Builder
 	fmt.Fprintf(&out, `<svg class="%s" data-plan-board-drawing role="group" aria-label="Tasks by phase, ending at the stories they lead to" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg"><defs><marker id="plan-board-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="plan-board-head"/></marker></defs>`, drawingClass, width, height)
 	heading := func(x int, title string) {
-		fmt.Fprintf(&out, `<rect class="plan-board-band" x="%d" y="%d" width="%d" height="%d" rx="12"/>`, x-12, 8, nodeWidth+24, height-16)
+		class := "plan-board-band"
+		if title == "User stories" {
+			class += " plan-board-stories"
+		}
+		fmt.Fprintf(&out, `<rect class="%s" x="%d" y="%d" width="%d" height="%d" rx="12"/>`, class, x-12, 8, nodeWidth+24, height-16)
 		for index, line := range wrapWords(title, 30, 2) {
 			fmt.Fprintf(&out, `<text class="plan-board-phase" x="%d" y="%d">%s</text>`, x, 32+index*lineHeight, html.EscapeString(line))
 		}
@@ -1029,24 +1113,25 @@ func planBoard(plan *saga.Plan, stories []planStoryNode, ready *planReadiness, s
 }
 
 type taskPageView struct {
-	Plan      *saga.Plan
-	Task      *saga.Task
-	Status    taskStatus
-	Phase     string
-	Essay     template.HTML
-	Story     planStoryInfo
-	HasStory  bool
-	Chain     []planTaskLink
-	Depends   []planTaskLink
-	Unblocks  []planTaskLink
-	Slides    []planLink
-	Code      []taskCodeRow
-	Sizing    string
-	Unsized   bool
-	Reason    string
-	DoneCmd   string
-	Delivered bool
-	TaskBoard *planTaskBoard
+	Assumptions []planAssumptionLink
+	Plan        *saga.Plan
+	Task        *saga.Task
+	Status      taskStatus
+	Phase       string
+	Essay       template.HTML
+	Story       planStoryInfo
+	HasStory    bool
+	Chain       []planTaskLink
+	Depends     []planTaskLink
+	Unblocks    []planTaskLink
+	Slides      []planLink
+	Code        []taskCodeRow
+	Sizing      string
+	Unsized     bool
+	Reason      string
+	DoneCmd     string
+	Delivered   bool
+	TaskBoard   *planTaskBoard
 }
 
 type taskCodeRow struct {
@@ -1185,16 +1270,8 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 			view.Unblocks = append(view.Unblocks, taskLink(plan, dependent, ready))
 		}
 	}
-	if plan.Deck != nil {
-		for _, slide := range plan.Deck.Slides {
-			for _, item := range slide.Items {
-				if item.Record == task.Target {
-					view.Slides = append(view.Slides, planLink{Title: slide.Title, Href: planHref(plan.ID) + "#" + domID(slide.Target)})
-					break
-				}
-			}
-		}
-	}
+	view.Slides = planTaskSlides(plan, task.Target)
+	view.Assumptions = planTaskAssumptions(plan, task.ID)
 	view.Code = taskCodeRows(plan, task)
 	switch {
 	case task.Sizing == nil:
@@ -1205,7 +1282,7 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 		view.Sizing, view.Unsized, view.Reason = "Judged larger than 2 days", true, task.Sizing.Reason
 	}
 	view.TaskBoard = planTaskBoardFor(plan, stories, ready, task, false)
-	a.inShell(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title, planTabs: planTabs(plan.ID, "tasks")})
+	a.inShell(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title})
 }
 
 func (a *app) planVisual(w http.ResponseWriter, r *http.Request) {
@@ -1268,15 +1345,17 @@ func plansTouching(document *saga.Saga, stories map[string]bool) []featureLinkVi
 func makePlansNav(document *saga.Saga) *navNodeView {
 	section := navSection("Plans", plansIndexPath, "nav-plans", "list", nil)
 	setAside := 0
+	delivered := []*navNodeView{}
 	for _, plan := range document.Plans {
 		if plan.Delivered() {
 			setAside++
+			delivered = append(delivered, planNav(plan))
 			continue
 		}
-		section.Children = append(section.Children, &navNodeView{Title: plan.Title, Href: planHref(plan.ID), NodeID: "nav-plan-" + domID(plan.ID), Icon: "list"})
+		section.Children = append(section.Children, planNav(plan))
 	}
 	if setAside > 0 {
-		section.Children = append(section.Children, &navNodeView{Title: strconv.Itoa(setAside) + " delivered", Href: plansIndexPath + "?archived=show", NodeID: "nav-plans-delivered", Icon: "list"})
+		section.Children = append(section.Children, &navNodeView{Title: strconv.Itoa(setAside) + " delivered", Href: plansIndexPath + "?archived=show", NodeID: "nav-plans-delivered", Icon: "list", Children: delivered})
 	}
 	if len(section.Children) > 0 {
 		section.Expanded = true
@@ -1284,22 +1363,30 @@ func makePlansNav(document *saga.Saga) *navNodeView {
 	return section
 }
 
-const planTemplateSource = checkpointReviewTemplates + `{{define "plan-index"}}<div class="review-surface plan-surface" data-plan-index><header class="review-top"><h1>Plans</h1><p>The work we intend to do. A Plan is one body of work, and each of its Tasks leads to a user story.</p></header>{{template "directory" .Directory}}</div>{{end}}
-{{define "plan-head"}}<header class="plan-head"><p class="plan-eyebrow">Plan, not a review. Describes intended work</p><h1>{{.Plan.Title}}</h1><p class="plan-summary">{{if .Plan.Delivered}}<span class="plan-state done" data-plan-delivered>Delivered</span> {{end}}{{.Done}} of {{.All}} tasks done. Touches {{.Touches}}.</p></header>{{end}}
+func planNav(plan *saga.Plan) *navNodeView {
+	node := &navNodeView{Title: plan.Title, Href: planHref(plan.ID), NodeID: "nav-plan-" + domID(plan.ID), Icon: "list"}
+	for _, entry := range planSections(plan.ID, "") {
+		node.Children = append(node.Children, &navNodeView{Title: entry.Title, Href: entry.Href, Icon: entry.Icon, NodeID: node.NodeID + "-" + domID(entry.Href)})
+	}
+	return node
+}
+
+const planTemplateSource = checkpointReviewTemplates + planReaderTemplates + planAssumptionTemplates + `{{define "plan-index"}}<div class="review-surface plan-surface" data-plan-index><header class="review-top"><h1>Plans</h1><p>The work we intend to do. A Plan is one body of work, and each of its Tasks leads to a user story.</p></header>{{template "directory" .Directory}}</div>{{end}}
+{{define "plan-head"}}<header class="plan-head"><p class="plan-eyebrow">Plan, not a review. Describes intended work</p><h1>{{.Plan.Title}}</h1><p class="plan-summary">{{if .Plan.Delivered}}<span class="plan-state done" data-plan-delivered>Delivered</span> {{end}}{{.Done}} of {{.All}} tasks done. Touches {{.Touches}}.</p></header>{{template "plan-assumption-warnings" .}}{{end}}
 {{define "plan-task-state"}}<span class="plan-state {{.Class}}">{{.Word}}</span>{{end}}
 {{define "plan-task-names"}}{{range $i,$t := .}}{{if $i}}, {{end}}<a href="{{.Href}}">{{.Title}}</a>{{end}}{{end}}
 {{define "plan-task-code"}}<ul class="plan-code" data-task-code-list>{{range .}}<li data-task-code-row><button type="button" class="plan-code-open" data-target-code-href="{{.Href}}" data-target-code-template="diffs-{{.DOMID}}" aria-label="Open the code at {{.Location}}" title="Open this code"><code>{{.Location}}</code></button>{{if .Note}}<span class="plan-note plan-code-note">{{.Note}}</span>{{end}}<span class="gap plan-code-note" data-task-code-error role="alert" hidden>This code could not be loaded. Select it to try again.</span></li>{{end}}</ul>{{end}}
 {{define "task-code"}}<span data-target-code-response data-target-code-target="{{.Target}}" data-target-code-count="1"><button type="button" class="plan-code-open" data-open-diffs="diffs-{{.DOMID}}" aria-label="Open the code at {{.Location}}" title="Open this code"><code>{{.Location}}</code></button><template id="diffs-{{.DOMID}}"><div class="attached-code observed-code" data-attached-title="{{.Title}}" data-task-code-view><header class="attached-code-summary"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-implementation"></use></svg><span>The lines this Task pinned, at commit <code>{{printf "%.12s" .Commit}}</code></span></header>{{template "documentation-code" .Observed}}</div></template></span>{{end}}
-{{define "plan-task-card"}}<article class="plan-task-card" data-plan-task-row="{{.ID}}"><header><a class="plan-task-title" href="{{.Href}}">{{.Title}}</a>{{template "plan-task-state" .Status}}{{if .Unsized}}<span class="plan-state warn">{{.Sizing}}</span>{{end}}</header>{{if .Summary}}<p class="plan-note">{{.Summary}}</p>{{end}}<dl class="plan-task-chain" data-plan-chain>{{if .Depends}}<div><dt>Needs</dt><dd>{{template "plan-task-names" .Depends}}</dd></div>{{end}}{{if .Unblocks}}<div><dt>Unblocks</dt><dd>{{template "plan-task-names" .Unblocks}}</dd></div>{{end}}{{if .HasStory}}<div><dt>{{if .Chain}}Leads to{{else}}Story{{end}}</dt><dd><a href="{{.Story.Href}}">{{.Story.Title}}</a>{{if .Chain}} <span class="plan-note">through {{range $i,$t := .Chain}}{{if $i}} → {{end}}<a href="{{.Href}}">{{.Title}}</a>{{end}}</span>{{end}}</dd></div>{{end}}{{if .Phase}}<div data-plan-task-phase><dt>Phase</dt><dd>{{.Phase}}</dd></div>{{end}}</dl>{{if .Code}}<section class="plan-task-card-code" data-task-code><h3>Code that matters</h3>{{template "plan-task-code" .Code}}</section>{{end}}</article>{{end}}
+{{define "plan-task-card"}}<article class="plan-task-card" data-plan-task-row="{{.ID}}">{{template "plan-assumption-links" .Assumptions}}<header><a class="plan-task-title" href="{{.Href}}">{{.Title}}</a>{{template "plan-task-state" .Status}}{{if .Unsized}}<span class="plan-state warn">{{.Sizing}}</span>{{end}}</header>{{if .Summary}}<p class="plan-note">{{.Summary}}</p>{{end}}<dl class="plan-task-chain" data-plan-chain>{{if .Depends}}<div><dt>Needs</dt><dd>{{template "plan-task-names" .Depends}}</dd></div>{{end}}{{if .Unblocks}}<div><dt>Unblocks</dt><dd>{{template "plan-task-names" .Unblocks}}</dd></div>{{end}}{{if .HasStory}}<div><dt>{{if .Chain}}Leads to{{else}}Story{{end}}</dt><dd><a href="{{.Story.Href}}">{{.Story.Title}}</a>{{if .Chain}} <span class="plan-note">through {{range $i,$t := .Chain}}{{if $i}} → {{end}}<a href="{{.Href}}">{{.Title}}</a>{{end}}</span>{{end}}</dd></div>{{end}}{{if .Phase}}<div data-plan-task-phase><dt>Phase</dt><dd>{{.Phase}}</dd></div>{{end}}</dl>{{if .Slides}}<section data-plan-task-slides><h3>Walkthrough slides</h3><ul>{{range .Slides}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul></section>{{end}}{{if .Code}}<section class="plan-task-card-code" data-task-code><h3>Code that matters</h3>{{template "plan-task-code" .Code}}</section>{{end}}</article>{{end}}
 {{define "plan-node-drawers"}}{{range .Tasks}}<template id="plan-node-task-{{.ID}}"><section class="plan-drawer" data-plan-node-detail="{{.ID}}">{{template "plan-task-card" .}}{{if .Essay}}<section data-plan-task-essay><h3>Essay</h3><div class="markdown">{{.Essay}}</div></section>{{end}}<p><a href="{{.Href}}">Open this task</a></p></section></template>{{end}}{{range .Stories}}<template id="{{.DrawerID}}"><section class="plan-drawer" data-plan-story-detail="{{.Story.Target}}"><h2>{{if .Story.Href}}<a href="{{.Story.Href}}">{{.Story.Title}}</a>{{else}}{{.Story.Title}}{{end}}</h2><p class="plan-note">{{if .Story.FeatureTitle}}In <a href="{{.Story.FeatureHref}}">{{.Story.FeatureTitle}}</a>. {{end}}{{if .All}}It takes these {{.All}} {{if eq .All 1}}task{{else}}tasks{{end}}, {{.Done}} done.{{else}}No Task of this Plan leads to it yet.{{end}}</p>{{range .Phases}}<h3>{{.Title}}</h3>{{range .Tasks}}{{template "plan-task-card" .}}{{end}}{{end}}</section></template>{{end}}{{end}}
-{{define "plan-page"}}{{$page := .}}{{if not .Slides}}<div class="review-surface plan-surface" data-plan="{{.Plan.ID}}">{{template "plan-head" .}}<p class="app-empty">This Plan has no slides yet. Publish the first with <code>change-saga apply-slide --plan {{.Plan.ID}} --from SLIDE.json</code>.</p><section class="deck-viewer review-empty-viewer" data-deck-viewer aria-label="{{.Plan.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}</div></div><footer class="deck-viewer-header">{{template "deck-face-controls" .}}</footer></section></div>{{else}}<div class="review-deck-page" data-plan="{{.Plan.ID}}" data-plan-deck><nav class="review-deck-rail slide-side" aria-label="Plan slides"><div class="review-sidebar-header"><a class="sidebar-title" href="/">{{.Saga.Manifest.Title}}</a>{{template "side-links" "plans"}}</div><a class="review-deck-title" href="/plans">{{.Plan.Title}}</a><p class="review-deck-pr plan-rail-note">Plan, not a review. {{if .Plan.Delivered}}<span data-plan-delivered>Delivered.</span> {{end}}{{.Done}} of {{.All}} tasks done. Touches {{.Touches}}.</p>{{range .Reviews}}<p class="review-deck-pr" data-plan-review>Implemented by {{if .Href}}<a href="{{.Href}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</p>{{end}}{{range .Prototypes}}<p class="review-deck-pr" data-plan-prototype>Prototype: <a href="{{.Href}}">{{.Title}}</a></p>{{end}}<section class="slide-rail-deck"><h2><a class="review-overview-link" href="#{{.Overview.DOMID}}">Plan deck</a></h2><ol class="review-thumbnail-list slide-thumbnail-list">{{range $index,$slide := .Slides}}<li>{{template "slide-section-divider" .Section}}<div class="slide-thumbnail-card{{if eq $index 0}} active{{end}}" data-slide-thumbnail-card><span class="slide-thumbnail-caption"><span class="slide-thumbnail-title">{{.Slide.Title}}</span></span><button type="button" class="slide-thumbnail-hit" data-slide-thumbnail data-slide-target="{{.Slide.Target}}" aria-current="{{if eq $index 0}}true{{else}}false{{end}}" aria-label="Show slide: {{.Slide.Title}}"></button></div></li>{{end}}</ol></section></nav><section class="deck-viewer review-deck-viewer" data-deck-viewer aria-label="{{.Plan.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}{{range $index,$slide := .Slides}}<section class="deck-viewer-slide review-deck-slide{{if eq $index 0}} active{{end}}" data-deck-slide data-deck-target="{{$page.Plan.Deck.Target}}" data-deck-role="plan" data-deck-title="{{$page.Plan.Title}}" data-slide-title="{{.Slide.Title}}" data-slide-target="{{.Slide.Target}}"{{if ne $index 0}} hidden{{end}}>{{template "slide-front" .Front}}<article class="fragment review-fragment" id="{{.DOMID}}" data-target="{{.Slide.Target}}" data-fragment-title="{{.Slide.Title}}" tabindex="0"><div class="fragment-head"><div class="fragment-actions">{{if .Tasks}}<button type="button" class="plan-slide-tasks-open" data-plan-drawer="plan-tasks-{{.DOMID}}" data-plan-drawer-title="Tasks on this slide" aria-label="Show this slide's {{len .Tasks}} tasks: {{.Done}} done" title="Tasks on this slide"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-list"></use></svg>{{.Done}} of {{len .Tasks}} tasks done</button>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Slide.Title}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a></div></div>{{if .Tasks}}<template id="plan-tasks-{{.DOMID}}"><section class="plan-drawer" data-plan-slide-tasks><h2>{{.Slide.Title}}</h2>{{range .Tasks}}{{template "plan-task-card" .}}{{end}}{{if .Stories}}<h3>Stories</h3><ul>{{range .Stories}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}</section></template>{{end}}{{range .Items}}<span id="{{.DOMID}}" class="landmark-target" data-plan-item="{{.Item.ID}}" data-landmark-target data-landmark-anchor="{{.DOMID}}" data-landmark-type="{{.Item.Selector.Type}}" data-element-id="{{.Item.Selector.ElementID}}"{{if .TaskState}} data-plan-task-state="{{.TaskState}}"{{end}}><template data-landmark-affordance-template>{{template "plan-item-affordance" .}}</template>{{template "element-note-template" .Popover}}</span>{{end}}{{template "element-note-targets" .ElementNotes}}<div class="fragment-stage">{{if .Interactive}}<iframe class="fragment-frame" data-fragment-frame sandbox="allow-scripts" src="{{.VisualURL}}" title="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}></iframe>{{else}}<img class="fragment-image" src="{{.VisualURL}}" alt="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}>{{end}}{{range .Items}}{{if .Region}}<div class="landmark-hotspot" data-landmark-visual="{{.DOMID}}"{{if .TaskState}} data-plan-task-state="{{.TaskState}}"{{end}} data-x="{{.Region.X}}" data-y="{{.Region.Y}}" data-width="{{.Region.Width}}" data-height="{{.Region.Height}}">{{template "plan-item-affordance" .}}</div>{{end}}{{end}}</div>{{if .Callouts}}<ul class="plan-callouts">{{range .Callouts}}<li><strong>{{.Label}}</strong> {{.Body}}</li>{{end}}</ul>{{end}}</article></section>{{end}}<nav class="deck-viewer-controls" aria-label="Slide navigation"><button type="button" class="slide-step" data-slide-previous aria-label="Previous slide" title="Previous slide">‹</button><button type="button" class="slide-step" data-slide-next aria-label="Next slide" title="Next slide">›</button></nav><button type="button" class="slide-exit-presentation" data-slide-exit-presentation hidden>Exit presentation</button></div></div><footer class="deck-viewer-header" aria-live="polite"><div><strong data-current-slide-title>{{(index .Slides 0).Slide.Title}}</strong></div><span data-slide-position></span>{{template "deck-face-controls" .}}</footer></section>{{template "plan-node-drawers" .TaskBoard}}</div>{{end}}{{end}}
+{{define "plan-page"}}{{$page := .}}{{if not .Slides}}<div class="review-surface plan-surface" data-plan="{{.Plan.ID}}">{{template "plan-head" .}}<h2>Walkthrough</h2><p class="app-empty">The walkthrough hasn’t been authored yet.</p></div>{{else}}<div class="review-deck-page" data-plan="{{.Plan.ID}}" data-plan-deck><nav class="review-deck-rail slide-side" aria-label="Plan slides"><div class="review-sidebar-header"><a class="sidebar-title" href="/">{{.Saga.Manifest.Title}}</a>{{template "side-links" "plans"}}</div><a class="review-deck-title" href="/plans">{{.Plan.Title}}</a><p class="review-deck-pr plan-rail-note">Plan, not a review. {{if .Plan.Delivered}}<span data-plan-delivered>Delivered.</span> {{end}}{{.Done}} of {{.All}} tasks done. Touches {{.Touches}}.</p>{{range .Reviews}}<p class="review-deck-pr" data-plan-review>Implemented by {{if .Href}}<a href="{{.Href}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</p>{{end}}{{range .Prototypes}}<p class="review-deck-pr" data-plan-prototype>Prototype: <a href="{{.Href}}">{{.Title}}</a></p>{{end}}{{template "plan-section-links" .}}<section class="slide-rail-deck"><h2>Walkthrough</h2><ol class="review-thumbnail-list slide-thumbnail-list">{{range $index,$slide := .Slides}}<li>{{template "slide-section-divider" .Section}}<div class="slide-thumbnail-card{{if eq $index 0}} active{{end}}" data-slide-thumbnail-card><span class="slide-thumbnail-caption"><span class="slide-thumbnail-title">{{.Slide.Title}}</span></span><button type="button" class="slide-thumbnail-hit" data-slide-thumbnail data-slide-target="{{.Slide.Target}}" aria-current="{{if eq $index 0}}true{{else}}false{{end}}" aria-label="Show slide: {{.Slide.Title}}"></button></div></li>{{end}}</ol></section></nav><section class="deck-viewer review-deck-viewer" data-deck-viewer aria-label="{{.Plan.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{range $index,$slide := .Slides}}<section class="deck-viewer-slide review-deck-slide{{if eq $index 0}} active{{end}}" data-deck-slide data-deck-target="{{$page.Plan.Deck.Target}}" data-deck-role="plan" data-deck-title="{{$page.Plan.Title}}" data-slide-title="{{.Slide.Title}}" data-slide-target="{{.Slide.Target}}"{{if ne $index 0}} hidden{{end}}>{{template "slide-front" .Front}}<article class="fragment review-fragment" id="{{.DOMID}}" data-target="{{.Slide.Target}}" data-fragment-title="{{.Slide.Title}}" tabindex="0"><div class="fragment-head"><div class="fragment-actions">{{if .Tasks}}<button type="button" class="plan-slide-tasks-open" data-plan-drawer="plan-tasks-{{.DOMID}}" data-plan-drawer-title="Tasks on this slide" aria-label="Show this slide's {{len .Tasks}} tasks: {{.Done}} done" title="Tasks on this slide"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-list"></use></svg>{{.Done}} of {{len .Tasks}} tasks done</button>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Slide.Title}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a></div></div>{{if .Tasks}}<template id="plan-tasks-{{.DOMID}}"><section class="plan-drawer" data-plan-slide-tasks><h2>{{.Slide.Title}}</h2>{{range .Tasks}}{{template "plan-task-card" .}}{{end}}{{if .Stories}}<h3>Stories</h3><ul>{{range .Stories}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}</section></template>{{end}}{{range .Items}}<span id="{{.DOMID}}" class="landmark-target" data-plan-item="{{.Item.ID}}" data-landmark-target data-landmark-anchor="{{.DOMID}}" data-landmark-type="{{.Item.Selector.Type}}" data-element-id="{{.Item.Selector.ElementID}}"{{if .TaskState}} data-plan-task-state="{{.TaskState}}"{{end}}><template data-landmark-affordance-template>{{template "plan-item-affordance" .}}</template>{{template "element-note-template" .Popover}}</span>{{end}}{{template "element-note-targets" .ElementNotes}}<div class="fragment-stage">{{if .Interactive}}<iframe class="fragment-frame" data-fragment-frame sandbox="allow-scripts" src="{{.VisualURL}}" title="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}></iframe>{{else}}<img class="fragment-image" src="{{.VisualURL}}" alt="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}>{{end}}{{range .Items}}{{if .Region}}<div class="landmark-hotspot" data-landmark-visual="{{.DOMID}}"{{if .TaskState}} data-plan-task-state="{{.TaskState}}"{{end}} data-x="{{.Region.X}}" data-y="{{.Region.Y}}" data-width="{{.Region.Width}}" data-height="{{.Region.Height}}">{{template "plan-item-affordance" .}}</div>{{end}}{{end}}</div>{{if .Callouts}}<ul class="plan-callouts">{{range .Callouts}}<li><strong>{{.Label}}</strong> {{.Body}}</li>{{end}}</ul>{{end}}</article></section>{{end}}<nav class="deck-viewer-controls" aria-label="Slide navigation"><button type="button" class="slide-step" data-slide-previous aria-label="Previous slide" title="Previous slide">‹</button><button type="button" class="slide-step" data-slide-next aria-label="Next slide" title="Next slide">›</button></nav><button type="button" class="slide-exit-presentation" data-slide-exit-presentation hidden>Exit presentation</button></div></div><footer class="deck-viewer-header" aria-live="polite"><div><strong data-current-slide-title>{{(index .Slides 0).Slide.Title}}</strong></div><span data-slide-position></span>{{template "plan-face-controls" .}}</footer></section>{{template "plan-node-drawers" .TaskBoard}}</div>{{end}}{{end}}
 {{define "plan-item-affordance"}}<span class="landmark-affordance review-item-affordance" data-landmark-affordance><button type="button" class="icon-button" data-plan-drawer="{{.Drawer}}" data-plan-drawer-title="{{.DrawerTitle}}" aria-label="{{.Action}}" title="{{.Action}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-{{.Icon}}"></use></svg></button></span>{{end}}
 {{define "plan-board"}}<section class="whiteboard plan-whiteboard" data-whiteboard-view data-plan-board data-whiteboard-id="plan-{{.Plan.ID}}" data-whiteboard-url="{{.TaskBoard.Href}}" data-whiteboard-revision="" aria-label="{{.Plan.Title}} tasks"><div hidden data-whiteboard-metadata="[]" data-whiteboard-opening=""></div><div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.TaskBoard.Board}}</div><header class="whiteboard-heading whiteboard-overlay plan-board-help"><details class="whiteboard-description"><summary>How to read this</summary><div class="whiteboard-description-body"><p>Each column is a phase: its tasks can run in parallel. Arrows point at what a task unblocks, and every path ends at a user story.</p><p>Select a node for its detail. The path to it is marked, and a dashed line shows where it leads.</p><p class="whiteboard-help">Scroll or drag to pan · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit</p></div></details></header><div class="whiteboard-toolbar whiteboard-overlay" role="toolbar" aria-label="Whiteboard navigation" hidden data-whiteboard-toolbar><button type="button" data-whiteboard-zoom="-1" aria-label="Zoom out whiteboard" title="Zoom out (-)">−</button><output data-whiteboard-level aria-live="polite"></output><button type="button" data-whiteboard-zoom="1" aria-label="Zoom in whiteboard" title="Zoom in (+)">+</button><button type="button" data-whiteboard-replay hidden>Replay</button><button type="button" data-whiteboard-fields hidden aria-pressed="false">Details</button><button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button><label hidden><select data-whiteboard-focus><option value="">Whole board</option></select></label><button type="button" data-whiteboard-evidence hidden>Evidence</button><span data-whiteboard-mode hidden aria-live="polite">Full board</span></div></section>{{template "plan-node-drawers" .TaskBoard}}{{end}}
 {{define "plan-tasks"}}<div class="plan-tasks-view" data-plan="{{.Plan.ID}}" data-plan-tasks><header class="plan-tasks-head"><h1>{{.Plan.Title}}</h1><p class="plan-note">{{len .TaskBoard.Stories}} {{if eq (len .TaskBoard.Stories) 1}}story{{else}}stories{{end}} reached by {{.All}} {{if eq .All 1}}task{{else}}tasks{{end}}, {{.Done}} done.{{range .TaskBoard.Gaps}} <a href="{{.Href}}">{{.Feature}}</a>: {{.Covered}} of {{.All}} stories have tasks{{if .Missing}} <span class="gap" data-plan-uncovered>(none yet for {{range $i,$s := .Missing}}{{if $i}}, {{end}}<a href="{{.Href}}">{{.Title}}</a>{{end}})</span>{{end}}.{{end}} Select a task or story to see the path to it.</p>{{if .Ready}}<p class="plan-note" data-plan-ready><strong>{{len .Ready}} {{if eq (len .Ready) 1}}task{{else}}tasks{{end}} can start now:</strong> {{template "plan-task-names" .Ready}}.</p>{{end}}{{if .Unsized}}<p class="plan-note" data-plan-unsized><strong>{{len .Unsized}} of {{.All}} tasks are not confidently two days or less:</strong> {{template "plan-task-names" .Unsized}}.</p>{{end}}<div class="plan-tasks-sections">{{if .TaskBoard.CanFold}}<a class="plan-tasks-section plan-fold-link" data-plan-fold href="{{planHref .Plan.ID}}/tasks?fold={{if .TaskBoard.Folded}}0{{else}}1{{end}}">{{if .TaskBoard.Folded}}Show every task{{else}}Fold the other checkpoints{{end}}</a>{{end}}<details class="plan-tasks-section" data-plan-stories><summary>Stories by feature</summary>{{range .TaskBoard.Gaps}}<h2><a href="{{.Href}}">{{.Feature}}</a></h2><ul>{{range .Stories}}<li><a href="{{.Story.Href}}">{{.Story.Title}}</a> <span class="plan-note">{{.Done}} of {{.All}} tasks done</span></li>{{end}}</ul>{{end}}</details><details class="plan-tasks-section" data-plan-comparison><summary>Plan vs Reviews</summary>{{if .Reviews}}<p class="plan-note">Implemented by {{range $i,$r := .Reviews}}{{if $i}}, {{end}}{{if .Href}}<a href="{{.Href}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}{{if .Merged}} (merged){{end}}{{if .Missing}} (missing){{end}}{{end}}. This reports differences. It never blocks a merge, and a person still judges whether the work matches.</p><table class="plan-table"><thead><tr><th>What we said</th><th>What we did</th></tr></thead><tbody>{{range .Comparison}}<tr data-plan-comparison-row="{{.Task.ID}}"><td><a href="{{.Task.Href}}">{{.Task.Title}}</a></td><td>{{range .Delivered}}<div><a href="{{.Href}}">{{.Slide}}</a> <span class="plan-note">{{.Review}}</span></div>{{end}}{{range .Departures}}<div class="plan-departure"><span class="plan-state working">Departed</span> <a href="{{.Href}}">{{.Label}}</a> <span class="plan-note">{{.Body}}</span></div>{{end}}{{if and (not .Delivered) (not .Departures)}}<span class="plan-state waiting">Not delivered</span>{{end}}</td></tr>{{end}}</tbody></table>{{if .Unplanned}}<h3>Not in the Plan</h3><ul class="plan-unplanned" data-plan-unplanned>{{range .Unplanned}}<li><a href="{{.Href}}">{{.Slide}}</a> <span class="plan-note">{{.Review}}</span></li>{{end}}</ul>{{end}}{{else}}<p class="plan-note">No Review implements this Plan yet. Link one with <code>change-saga plan link-review --plan {{.Plan.ID}} --review ID</code>.</p>{{end}}</details></div></header>{{if .TaskBoard.Board}}{{template "plan-board" .}}{{else}}<p class="app-empty">This Plan has no tasks yet. Add the first with <code>change-saga task add --plan {{.Plan.ID}}</code>.</p>{{end}}</div>{{end}}
-{{define "task-page"}}<div class="review-surface plan-surface" data-task="{{.Task.ID}}"><header class="plan-head"><p class="plan-eyebrow">Task in <a href="{{planHref .Plan.ID}}">{{.Plan.Title}}</a>{{if .Phase}}, {{.Phase}}{{end}}</p><h1>{{.Task.Title}}</h1><p>{{template "plan-task-state" .Status}} <span class="plan-state {{if .Unsized}}warn{{else}}done{{end}}">{{.Sizing}}</span></p>{{if .Reason}}<p class="plan-note">{{.Reason}}</p>{{end}}</header><section class="plan-task-chain-view"><div class="plan-task-board" data-plan-task-board>{{template "plan-board" .}}</div><p class="plan-note">This task's chain. <a href="{{planHref .Plan.ID}}/tasks">See the whole Plan</a>.</p></section><div class="plan-columns"><div>{{if .Essay}}<section data-task-essay><h2>Essay</h2><div class="markdown">{{.Essay}}</div></section>{{end}}{{if .Task.Summary}}<section><h2>What was done</h2><p>{{.Task.Summary}}</p></section>{{end}}{{if .Code}}<section data-task-code><h2>Code that matters</h2>{{template "plan-task-code" .Code}}</section>{{end}}{{if not .Delivered}}{{if ne .Task.State "done"}}<section><h2>Mark it done</h2><code class="plan-command">{{.DoneCmd}}</code></section>{{end}}{{end}}</div><aside class="plan-side"><h3>User story</h3>{{if .HasStory}}<p data-task-story><a href="{{.Story.Href}}">{{.Story.Title}}</a>{{if .Story.FeatureTitle}} <span class="plan-note">in <a href="{{.Story.FeatureHref}}">{{.Story.FeatureTitle}}</a></span>{{end}}</p>{{if .Chain}}<p class="plan-note">No story of its own. It leads there by unblocking:</p><ul data-task-chain>{{range .Chain}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{else}}<p class="plan-note">None.</p>{{end}}<h3>Depends on</h3>{{if .Depends}}<ul data-task-depends>{{range .Depends}}<li><a href="{{.Href}}">{{.Title}}</a> {{template "plan-task-state" .Status}}</li>{{end}}</ul>{{else}}<p class="plan-note">Nothing: it could start any time.</p>{{end}}<h3>Unblocks</h3>{{if .Unblocks}}<ul data-task-unblocks>{{range .Unblocks}}<li><a href="{{.Href}}">{{.Title}}</a> {{template "plan-task-state" .Status}}</li>{{end}}</ul>{{else}}<p class="plan-note">Nothing is waiting on it.</p>{{end}}{{if .Slides}}<h3>Slides that show it</h3><ul>{{range .Slides}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}</aside></div></div>{{end}}
+{{define "task-page"}}<div class="review-surface plan-surface" data-task="{{.Task.ID}}"><header class="plan-head"><p class="plan-eyebrow">Task in <a href="{{planHref .Plan.ID}}">{{.Plan.Title}}</a>{{if .Phase}}, {{.Phase}}{{end}}</p><h1>{{.Task.Title}}</h1><p>{{template "plan-task-state" .Status}} <span class="plan-state {{if .Unsized}}warn{{else}}done{{end}}">{{.Sizing}}</span></p>{{if .Reason}}<p class="plan-note">{{.Reason}}</p>{{end}}</header>{{template "plan-assumption-links" .Assumptions}}<section class="plan-task-chain-view"><div class="plan-task-board" data-plan-task-board>{{template "plan-board" .}}</div><p class="plan-note">This task's chain. <a href="{{planHref .Plan.ID}}/tasks">See the whole Plan</a>.</p></section><div class="plan-columns"><div>{{if .Essay}}<section data-task-essay><h2>Essay</h2><div class="markdown">{{.Essay}}</div></section>{{end}}{{if .Task.Summary}}<section><h2>What was done</h2><p>{{.Task.Summary}}</p></section>{{end}}{{if .Code}}<section data-task-code><h2>Code that matters</h2>{{template "plan-task-code" .Code}}</section>{{end}}{{if not .Delivered}}{{if ne .Task.State "done"}}<section><h2>Mark it done</h2><code class="plan-command">{{.DoneCmd}}</code></section>{{end}}{{end}}</div><aside class="plan-side"><h3>User story</h3>{{if .HasStory}}<p data-task-story><a href="{{.Story.Href}}">{{.Story.Title}}</a>{{if .Story.FeatureTitle}} <span class="plan-note">in <a href="{{.Story.FeatureHref}}">{{.Story.FeatureTitle}}</a></span>{{end}}</p>{{if .Chain}}<p class="plan-note">No story of its own. It leads there by unblocking:</p><ul data-task-chain>{{range .Chain}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{else}}<p class="plan-note">None.</p>{{end}}<h3>Depends on</h3>{{if .Depends}}<ul data-task-depends>{{range .Depends}}<li><a href="{{.Href}}">{{.Title}}</a> {{template "plan-task-state" .Status}}</li>{{end}}</ul>{{else}}<p class="plan-note">Nothing: it could start any time.</p>{{end}}<h3>Unblocks</h3>{{if .Unblocks}}<ul data-task-unblocks>{{range .Unblocks}}<li><a href="{{.Href}}">{{.Title}}</a> {{template "plan-task-state" .Status}}</li>{{end}}</ul>{{else}}<p class="plan-note">Nothing is waiting on it.</p>{{end}}{{if .Slides}}<h3>Walkthrough slides</h3><ul>{{range .Slides}}<li><a href="{{.Href}}">{{.Title}}</a></li>{{end}}</ul>{{end}}</aside></div></div>{{end}}
 `
 
-const planStyles = `
+const planStyles = planReaderStyles + planAssumptionStyles + `
 /* Plans: intended work, read beside Documentation and Reviews. */
 .plan-surface{max-width:1120px;margin:0 auto;padding:24px}
 .plan-head h1{margin:2px 0 6px}
@@ -1368,7 +1455,9 @@ body:has(.diff-drawer.open.plan-node-drawer) .plan-tasks-view,body:has(.diff-dra
 .plan-board-node.done rect{fill:var(--review-approved-bg);stroke:var(--review-approved-ink)}
 .plan-board-node.ready rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
 .plan-board-node.working rect{fill:var(--review-stale-bg);stroke:var(--review-stale-ink)}
-.plan-board-node.story rect{stroke-width:2;rx:18px}
+.plan-board-stories{fill:var(--diagram-green-tint);stroke:var(--diagram-green-accent)}
+.plan-board-node.story rect{fill:var(--diagram-green-sticky);stroke:var(--diagram-green-accent);stroke-width:2;rx:18px}
+.plan-board-node.story .plan-board-title{fill:var(--diagram-green-ink)}
 .plan-board-node:focus-visible{outline:none}
 .plan-board-node:focus-visible rect{stroke:var(--accent);stroke-width:3}
 .plan-board-title{fill:var(--ink);font-weight:600}
@@ -1412,6 +1501,13 @@ body:has(.diff-drawer.open.plan-node-drawer) .plan-tasks-view,body:has(.diff-dra
 // that must come before it, and more faintly where it leads.
 const planJavaScript = `
   let planDrawerShown = null;
+  document.addEventListener('whiteboard:activate', event => {
+    const opener = event.target.closest?.('[data-plan-model-element][data-plan-drawer]');
+    if (!opener) return;
+    const board = opener.closest('[data-whiteboard-view]');
+    qa('[data-plan-model-element]', board).forEach(node => node.classList.toggle('plan-model-selected', node === opener));
+    openPlanDrawer(opener);
+  });
   function openPlanDrawer(opener) {
     const template = document.getElementById(opener.dataset.planDrawer);
     if (!template) return;
@@ -1442,8 +1538,13 @@ const planJavaScript = `
     return back;
   }
   function openPlanEssay(root) {
-    const viewer = q('[data-plan-deck] [data-deck-viewer]', root);
-    if (viewer && !location.hash) setDeckFace('overview', viewer);
+    const overview = q('[data-plan-overview]', root);
+    if (!overview || !location.hash) return;
+    let anchor;
+    try { anchor = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    if ((overview.dataset.planLegacyAnchors || '').split(' ').includes(anchor)) {
+      location.replace(overview.dataset.planWalkthrough + location.hash);
+    }
   }
   let planPressed = null;
   document.addEventListener('pointerdown', event => { planPressed = {x: event.clientX, y: event.clientY}; }, true);
@@ -1479,6 +1580,13 @@ const planJavaScript = `
     const opener = event.target.closest?.('[data-plan-drawer]');
     if (opener) {
       event.preventDefault();
+      if (opener.dataset.planModelFocus) {
+        const board = q('[data-whiteboard-view]', opener.closest('[data-plan-data-model]'));
+        const focus = board && q('[data-whiteboard-focus]', board);
+        if (focus && [...focus.options].some(option => option.value === opener.dataset.planModelFocus)) {
+          focus.value = opener.dataset.planModelFocus; focus.dispatchEvent(new Event('change'));
+        }
+      }
       if (opener.matches('[data-plan-node]')) markPlanPath(opener);
       openPlanDrawer(opener);
       return;

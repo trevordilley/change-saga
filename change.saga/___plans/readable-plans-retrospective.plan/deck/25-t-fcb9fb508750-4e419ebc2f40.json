@@ -1,0 +1,208 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "relationship-assessment",
+  "content": {
+    "asset": "24-a-6556e10f4aee55ab4d07aaa62b96223fac7349124e022bee3a4e.svg",
+    "asset_digest": "sha256:6556e10f4aee55ab4d07aaa62b96223fac7349124e022bee3a4eb487a8b701db",
+    "diagram": {
+      "source": "24-a-6f5019cc7884d4db601520ef28cfea9af71821b3a8d886712b1b.json",
+      "source_digest": "sha256:6f5019cc7884d4db601520ef28cfea9af71821b3a8d886712b1bac0d6ab13375",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "persisted-contract",
+          "slide": "relationship-assessment",
+          "rank": 10,
+          "kind": "region",
+          "label": "NEW PERSISTED CONTRACT",
+          "description": "Named responsibility or reading region: NEW PERSISTED CONTRACT.",
+          "selector": {
+            "type": "element",
+            "element_id": "persisted-contract"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "plan-record",
+          "slide": "relationship-assessment",
+          "rank": 20,
+          "kind": "node",
+          "label": "Plan",
+          "description": "Plan. Editable plan.json",
+          "selector": {
+            "type": "element",
+            "element_id": "plan-record"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "assessment",
+          "slide": "relationship-assessment",
+          "rank": 30,
+          "kind": "node",
+          "label": "Relationship assessment",
+          "description": "A Plan assessment owns change entries, the native diagram and explicit change-to-element bindings; it reuses the existing whiteboard canvas.",
+          "selector": {
+            "type": "element",
+            "element_id": "assessment"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "optional-assessment",
+          "slide": "relationship-assessment",
+          "rank": 40,
+          "kind": "edge",
+          "label": "0 or 1; contained",
+          "description": "0 or 1; contained: plan-record to assessment.",
+          "selector": {
+            "type": "element",
+            "element_id": "optional-assessment"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "empty-states",
+          "slide": "relationship-assessment",
+          "rank": 50,
+          "kind": "region",
+          "label": "DO NOT CONFLATE",
+          "description": "Named responsibility or reading region: DO NOT CONFLATE.",
+          "selector": {
+            "type": "element",
+            "element_id": "empty-states"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "unassessed",
+          "slide": "relationship-assessment",
+          "rank": 60,
+          "kind": "node",
+          "label": "Assessment absent",
+          "description": "Assessment absent. We have not documented the impact",
+          "selector": {
+            "type": "element",
+            "element_id": "unassessed"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "no-changes",
+          "slide": "relationship-assessment",
+          "rank": 70,
+          "kind": "node",
+          "label": "Assessed: no changes",
+          "description": "Assessed: no changes. A summary explains why; changes is []",
+          "selector": {
+            "type": "element",
+            "element_id": "no-changes"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "format-warning",
+          "slide": "relationship-assessment",
+          "rank": 80,
+          "kind": "node",
+          "label": "New content needs an upgraded reader",
+          "description": "New content needs an upgraded reader. v0.9.1 rejects data_model; this local build supports it",
+          "selector": {
+            "type": "element",
+            "element_id": "format-warning"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "upgrade-surprise",
+          "slide": "relationship-assessment",
+          "rank": 90,
+          "kind": "callout",
+          "label": "Optional does not mean older readers accept it",
+          "description": "Existing Plans need no migration. Once an assessment is authored, strict older readers must be upgraded rather than stripping the field.",
+          "selector": {
+            "type": "element",
+            "element_id": "format-warning"
+          },
+          "about": "format-warning",
+          "body": "Existing Plans need no migration. Once an assessment is authored, strict older readers must be upgraded rather than stripping the field.",
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Create a Plan assessment with explicit changes, native source and visual bindings.",
+        "Retain Item.record as the only stored Task association; delete no data relationships."
+      ],
+      "version": 4,
+      "id": "relationship-assessment",
+      "deck": "readable-plans-retrospective",
+      "title": "Relationship changes are explicit, not inferred",
+      "rank": 20,
+      "section": "02 - Define the data contract",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-6556e10f4aee55ab4d07aaa62b96223fac7349124e022bee3a4e.svg",
+      "takeaway": "Missing assessment and explicitly assessed no changes are different states.",
+      "reading_order": [
+        "persisted-contract",
+        "plan-record",
+        "assessment",
+        "optional-assessment",
+        "empty-states",
+        "unassessed",
+        "no-changes",
+        "format-warning",
+        "upgrade-surprise"
+      ],
+      "exception_rationale": "One optional containment contract is contrasted with its two distinct empty states and reader compatibility limit; the supporting objects need separate selectable explanations."
+    }
+  }
+}

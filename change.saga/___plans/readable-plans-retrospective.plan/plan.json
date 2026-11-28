@@ -1,0 +1,933 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/plan.schema.json",
+  "version": 5,
+  "id": "readable-plans-retrospective",
+  "title": "Readable Plans - retrospective",
+  "phases": [
+    {
+      "id": "contract",
+      "title": "Define the handoff"
+    },
+    {
+      "id": "reader",
+      "title": "Build the reading surfaces"
+    },
+    {
+      "id": "discovery",
+      "title": "Make the guidance discoverable"
+    },
+    {
+      "id": "verification",
+      "title": "Verify the complete experience"
+    }
+  ],
+  "data_model": {
+    "summary": "Logical model for the local Plan reader and authoring change. New ownership is green, changed read projections are blue, unchanged context is gray, and ID references are purple dashed lines. This is the document model, not a proposal to create SQL tables. No persisted relationship is deleted. Select Slide, Item or their containment edge to inspect the canonical baseline and follow its exact appearance in the overall ERD.",
+    "changes": [
+      {
+        "id": "plan-relationship-assessment",
+        "operation": "create",
+        "relation": "Plan has an optional relationship assessment",
+        "after": "One Plan contains zero or one Data Model assessment in plan.json. Absence means unassessed; explicit no-change work has a summary and an empty changes array.",
+        "rationale": "Put foundational relationship decisions before implementation while preserving existing Plans without migration."
+      },
+      {
+        "id": "assessment-change-entries",
+        "operation": "create",
+        "relation": "An assessment contains explicitly explained relationship changes",
+        "after": "One assessment contains zero to 1,000 ordered change entries. Each entry has a unique stable ID, create/change/delete operation, relationship description, rationale and the appropriate before/after descriptions.",
+        "rationale": "A reader should see exactly what will change and why. Validation prevents silent nulls, duplicate identities and ambiguous before/after descriptions."
+      },
+      {
+        "id": "task-slide-read-projection",
+        "operation": "change",
+        "relation": "Task-to-slide associations are exposed consistently in both directions",
+        "before": "Items already named Tasks; slides projected Task rows per Item and Task pages derived backlinks to the combined Plan page. Drawers and compact slide queries did not all expose the same reverse navigation.",
+        "after": "The existing Item.record association produces deduplicated Task sets per slide and ordered reverse slide links on Task pages, drawers and queries. Each Item still names at most one record; no reverse-link table is stored.",
+        "rationale": "Preserve one authored source of truth while eliminating duplicate counts and missing navigation. Git remains history; no second relation ledger or revision graph is introduced."
+      },
+      {
+        "id": "assessment-authored-whiteboard",
+        "operation": "create",
+        "relation": "An assessment owns an authored native whiteboard",
+        "after": "One assessment contains zero or one self-contained native diagram document. It reuses the same entities, fields, cardinalities, sections and canvas controls as other Change Saga whiteboards.",
+        "rationale": "Foundational relationship changes need a visual map. Reuse the existing drawing format and canvas instead of displaying an essay or introducing a second whiteboard implementation."
+      },
+      {
+        "id": "explicit-visual-bindings",
+        "operation": "create",
+        "relation": "Assessed changes explicitly bind to visual elements",
+        "after": "Each change is bound to one or more nondecorative elements when a diagram is authored. One element can explain several changes. Every binding names an existing change ID and diagram element ID; duplicate pairs are refused.",
+        "rationale": "Selecting a real entity or connection should open its before/after assessment and rationale. Explicit IDs preserve intent without guessing relationships from prose, and the diagram and assessment publish together."
+      },
+      {
+        "id": "canonical-entity-baselines",
+        "operation": "create",
+        "relation": "Plan diagram elements reference exact canonical entity baselines",
+        "after": "Existing Slide and Item appearances pin their canonical entity target and content digest. The containment edge pins Item.on-slide. Selection exposes the assessed definition and matching overall-ERD appearances; those destinations retain the exact board digest and instance path.",
+        "rationale": "Ground proposed work in the overall data model while keeping future shapes and relationships distinct from recorded baselines. Navigation never refreshes pins or grants coverage."
+      }
+    ],
+    "diagram": {
+      "version": 1,
+      "width": 2500,
+      "height": 1430,
+      "styles": {
+        "blue": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 28
+        },
+        "blue-edge": {
+          "fill": "none",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 22
+        },
+        "derived": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 24
+        },
+        "gray": {
+          "fill": "@diagram-gray-tint",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@diagram-gray-ink",
+          "stroke_width": 2,
+          "font_size": 28
+        },
+        "gray-edge": {
+          "fill": "none",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "green": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 28
+        },
+        "green-edge": {
+          "fill": "none",
+          "stroke": "@diagram-green-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 22
+        },
+        "legend": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@muted",
+          "stroke_width": 0,
+          "font_size": 25
+        },
+        "note": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "stroke_width": 0,
+          "font_size": 24
+        },
+        "purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 2,
+          "font_size": 28
+        },
+        "purple-edge": {
+          "fill": "none",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 22
+        },
+        "section": {
+          "fill": "none",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 32
+        }
+      },
+      "elements": [
+        {
+          "id": "assessment-model",
+          "kind": "group",
+          "shape": "section",
+          "label": "NEW PLAN-OWNED MODEL",
+          "x": 40,
+          "y": 60,
+          "width": 1220,
+          "height": 1270,
+          "style": "section",
+          "color": "green"
+        },
+        {
+          "id": "existing-links",
+          "kind": "group",
+          "shape": "section",
+          "label": "EXISTING LINKS / CHANGED PROJECTIONS",
+          "x": 1320,
+          "y": 60,
+          "width": 1140,
+          "height": 1270,
+          "style": "section",
+          "color": "blue"
+        },
+        {
+          "id": "plan",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Plan",
+          "x": 60,
+          "y": 130,
+          "width": 360,
+          "height": 145,
+          "parent": "assessment-model",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            }
+          ]
+        },
+        {
+          "id": "assessment",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Assessment",
+          "x": 610,
+          "y": 130,
+          "width": 430,
+          "height": 180,
+          "parent": "assessment-model",
+          "style": "green",
+          "fields": [
+            {
+              "name": "summary",
+              "type": "text"
+            },
+            {
+              "name": "changes",
+              "type": "list"
+            }
+          ]
+        },
+        {
+          "id": "change-entry",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Change entry",
+          "x": 60,
+          "y": 590,
+          "width": 400,
+          "height": 230,
+          "parent": "assessment-model",
+          "style": "green",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            },
+            {
+              "name": "operation",
+              "type": "enum"
+            },
+            {
+              "name": "before",
+              "type": "text?"
+            },
+            {
+              "name": "after",
+              "type": "text?"
+            }
+          ]
+        },
+        {
+          "id": "native-diagram",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Native diagram",
+          "x": 660,
+          "y": 590,
+          "width": 400,
+          "height": 170,
+          "parent": "assessment-model",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "elements",
+              "type": "list"
+            }
+          ]
+        },
+        {
+          "id": "visual-binding",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Visual binding",
+          "x": 60,
+          "y": 990,
+          "width": 400,
+          "height": 170,
+          "parent": "assessment-model",
+          "style": "green",
+          "fields": [
+            {
+              "name": "change",
+              "type": "ID",
+              "key": "fk"
+            },
+            {
+              "name": "element",
+              "type": "ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "canvas-element",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Diagram element",
+          "x": 660,
+          "y": 940,
+          "width": 400,
+          "height": 170,
+          "parent": "assessment-model",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            },
+            {
+              "name": "kind",
+              "type": "type"
+            }
+          ]
+        },
+        {
+          "id": "plan-assessment",
+          "kind": "edge",
+          "label": "CREATE 0..1",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "green-edge",
+          "from": "plan",
+          "to": "assessment",
+          "points": [
+            {
+              "x": 420,
+              "y": 205
+            },
+            {
+              "x": 610,
+              "y": 205
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 425,
+            "y": 145,
+            "width": 180,
+            "height": 36
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "assessment-changes",
+          "kind": "edge",
+          "label": "CREATE 0..1,000",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "green-edge",
+          "from": "assessment",
+          "to": "change-entry",
+          "points": [
+            {
+              "x": 610,
+              "y": 255
+            },
+            {
+              "x": 530,
+              "y": 255
+            },
+            {
+              "x": 530,
+              "y": 705
+            },
+            {
+              "x": 460,
+              "y": 705
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 270,
+            "y": 530,
+            "width": 255,
+            "height": 38
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "assessment-diagram",
+          "kind": "edge",
+          "label": "CREATE 0..1",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "green-edge",
+          "from": "assessment",
+          "to": "native-diagram",
+          "points": [
+            {
+              "x": 1040,
+              "y": 255
+            },
+            {
+              "x": 1080,
+              "y": 255
+            },
+            {
+              "x": 1080,
+              "y": 520
+            },
+            {
+              "x": 860,
+              "y": 520
+            },
+            {
+              "x": 860,
+              "y": 590
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 870,
+            "y": 530,
+            "width": 200,
+            "height": 38
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "assessment-bindings",
+          "kind": "edge",
+          "label": "CREATE bindings",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "green-edge",
+          "from": "assessment",
+          "to": "visual-binding",
+          "points": [
+            {
+              "x": 1040,
+              "y": 275
+            },
+            {
+              "x": 1140,
+              "y": 275
+            },
+            {
+              "x": 1140,
+              "y": 1215
+            },
+            {
+              "x": 260,
+              "y": 1215
+            },
+            {
+              "x": 260,
+              "y": 1160
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 735,
+            "y": 1165,
+            "width": 330,
+            "height": 38
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "native-elements",
+          "kind": "edge",
+          "label": "native elements",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "gray-edge",
+          "from": "native-diagram",
+          "to": "canvas-element",
+          "points": [
+            {
+              "x": 860,
+              "y": 760
+            },
+            {
+              "x": 860,
+              "y": 940
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 895,
+            "y": 815,
+            "width": 250,
+            "height": 38
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "binding-change-id",
+          "kind": "edge",
+          "label": "change ID",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "purple-edge",
+          "from": "visual-binding",
+          "to": "change-entry",
+          "points": [
+            {
+              "x": 260,
+              "y": 990
+            },
+            {
+              "x": 260,
+              "y": 960
+            },
+            {
+              "x": 490,
+              "y": 960
+            },
+            {
+              "x": 490,
+              "y": 720
+            },
+            {
+              "x": 460,
+              "y": 720
+            }
+          ],
+          "head": "open",
+          "label_box": {
+            "x": 505,
+            "y": 880,
+            "width": 150,
+            "height": 36
+          },
+          "line": "dashed"
+        },
+        {
+          "id": "binding-element-id",
+          "kind": "edge",
+          "label": "element ID",
+          "x": 0,
+          "y": 0,
+          "parent": "assessment-model",
+          "style": "purple-edge",
+          "from": "visual-binding",
+          "to": "canvas-element",
+          "points": [
+            {
+              "x": 460,
+              "y": 1075
+            },
+            {
+              "x": 660,
+              "y": 1075
+            }
+          ],
+          "head": "open",
+          "label_box": {
+            "x": 465,
+            "y": 1015,
+            "width": 190,
+            "height": 36
+          },
+          "line": "dashed"
+        },
+        {
+          "id": "why-assessment",
+          "kind": "sticky",
+          "label": "WHY: make relationship impact\nexplicit before implementation,\nincluding an honest no-change result.",
+          "x": 60,
+          "y": 340,
+          "width": 440,
+          "height": 165,
+          "parent": "assessment-model",
+          "style": "note",
+          "color": "green"
+        },
+        {
+          "id": "why-entries",
+          "kind": "sticky",
+          "label": "WHY: keep before/after\nand the reason explicit.",
+          "x": 45,
+          "y": 840,
+          "width": 420,
+          "height": 110,
+          "parent": "assessment-model",
+          "style": "note",
+          "color": "green"
+        },
+        {
+          "id": "why-native",
+          "kind": "sticky",
+          "label": "WHY: reuse native diagrams\nand the existing canvas.\nOne visual implementation.",
+          "x": 660,
+          "y": 350,
+          "width": 380,
+          "height": 145,
+          "parent": "assessment-model",
+          "style": "note",
+          "color": "green"
+        },
+        {
+          "id": "slide",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Slide",
+          "x": 80,
+          "y": 130,
+          "width": 340,
+          "height": 145,
+          "parent": "existing-links",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            }
+          ],
+          "source": {
+            "target": "urn:change-saga:change-saga:data-entity:slide",
+            "revision": "sha256:7e48da8e2cb253785b4fc0745b71282d3fa85967a7ca968fa98510865aa43307"
+          }
+        },
+        {
+          "id": "item",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Item",
+          "x": 80,
+          "y": 540,
+          "width": 340,
+          "height": 175,
+          "parent": "existing-links",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            },
+            {
+              "name": "record",
+              "type": "URN?"
+            }
+          ],
+          "source": {
+            "target": "urn:change-saga:change-saga:data-entity:item",
+            "revision": "sha256:87933c75f0def7391f42f96ea0f19cf68cd3ee87e7449c0a4ec1f52d72685715"
+          }
+        },
+        {
+          "id": "task",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Task",
+          "x": 730,
+          "y": 540,
+          "width": 340,
+          "height": 175,
+          "parent": "existing-links",
+          "style": "gray",
+          "fields": [
+            {
+              "name": "id",
+              "type": "ID",
+              "key": "pk"
+            },
+            {
+              "name": "story",
+              "type": "URN?"
+            }
+          ]
+        },
+        {
+          "id": "derived-views",
+          "kind": "node",
+          "shape": "service",
+          "label": "Derived views",
+          "detail": "Task sets + reverse slide links\nCount each Task once per slide",
+          "x": 490,
+          "y": 990,
+          "width": 570,
+          "height": 170,
+          "parent": "existing-links",
+          "style": "derived"
+        },
+        {
+          "id": "slide-items",
+          "kind": "edge",
+          "label": "contains Items",
+          "x": 0,
+          "y": 0,
+          "parent": "existing-links",
+          "style": "gray-edge",
+          "from": "slide",
+          "to": "item",
+          "points": [
+            {
+              "x": 250,
+              "y": 275
+            },
+            {
+              "x": 250,
+              "y": 540
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 70,
+            "y": 390,
+            "width": 240,
+            "height": 40
+          },
+          "tail": "only-one",
+          "line": "solid",
+          "source": {
+            "target": "urn:change-saga:change-saga:data-entity:item",
+            "revision": "sha256:87933c75f0def7391f42f96ea0f19cf68cd3ee87e7449c0a4ec1f52d72685715",
+            "relationship": "on-slide"
+          }
+        },
+        {
+          "id": "item-task",
+          "kind": "edge",
+          "label": "record: existing",
+          "x": 0,
+          "y": 0,
+          "parent": "existing-links",
+          "style": "gray-edge",
+          "from": "item",
+          "to": "task",
+          "points": [
+            {
+              "x": 420,
+              "y": 630
+            },
+            {
+              "x": 730,
+              "y": 630
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 440,
+            "y": 565,
+            "width": 270,
+            "height": 40
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "derive-task-set",
+          "kind": "edge",
+          "label": "CHANGE read projection",
+          "x": 0,
+          "y": 0,
+          "parent": "existing-links",
+          "style": "blue-edge",
+          "from": "item",
+          "to": "derived-views",
+          "points": [
+            {
+              "x": 250,
+              "y": 715
+            },
+            {
+              "x": 250,
+              "y": 1075
+            },
+            {
+              "x": 490,
+              "y": 1075
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 60,
+            "y": 840,
+            "width": 370,
+            "height": 40
+          },
+          "line": "dotted"
+        },
+        {
+          "id": "derive-slide-links",
+          "kind": "edge",
+          "label": "derive reverse links",
+          "x": 0,
+          "y": 0,
+          "parent": "existing-links",
+          "style": "blue-edge",
+          "from": "task",
+          "to": "derived-views",
+          "points": [
+            {
+              "x": 900,
+              "y": 715
+            },
+            {
+              "x": 900,
+              "y": 990
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 550,
+            "y": 835,
+            "width": 340,
+            "height": 40
+          },
+          "line": "dotted"
+        },
+        {
+          "id": "why-derived",
+          "kind": "sticky",
+          "label": "WHY: derive both directions\nfrom the same Item.record.\n\nNo reverse-link table.\nNo new revision graph.",
+          "x": 610,
+          "y": 160,
+          "width": 460,
+          "height": 230,
+          "parent": "existing-links",
+          "style": "note",
+          "color": "blue"
+        },
+        {
+          "id": "why-bindings",
+          "kind": "sticky",
+          "label": "WHY: use explicit IDs.\nDo not infer relations\nfrom prose.",
+          "x": 80,
+          "y": 1075,
+          "width": 350,
+          "height": 150,
+          "parent": "existing-links",
+          "style": "note",
+          "color": "purple"
+        },
+        {
+          "id": "legend",
+          "kind": "text",
+          "label": "CREATE: green  |  CHANGE: blue  |  EXISTING CONTEXT: gray  |  ID REFERENCE: purple dashed  |  DELETIONS: none",
+          "x": 55,
+          "y": 1360,
+          "width": 2400,
+          "height": 45,
+          "style": "legend",
+          "decorative": true
+        }
+      ]
+    },
+    "bindings": [
+      {
+        "change": "plan-relationship-assessment",
+        "element": "plan-assessment"
+      },
+      {
+        "change": "assessment-change-entries",
+        "element": "assessment-changes"
+      },
+      {
+        "change": "assessment-authored-whiteboard",
+        "element": "assessment-diagram"
+      },
+      {
+        "change": "explicit-visual-bindings",
+        "element": "assessment-bindings"
+      },
+      {
+        "change": "explicit-visual-bindings",
+        "element": "binding-change-id"
+      },
+      {
+        "change": "explicit-visual-bindings",
+        "element": "binding-element-id"
+      },
+      {
+        "change": "task-slide-read-projection",
+        "element": "derive-task-set"
+      },
+      {
+        "change": "task-slide-read-projection",
+        "element": "derive-slide-links"
+      },
+      {
+        "change": "plan-relationship-assessment",
+        "element": "assessment"
+      },
+      {
+        "change": "assessment-change-entries",
+        "element": "change-entry"
+      },
+      {
+        "change": "assessment-authored-whiteboard",
+        "element": "native-diagram"
+      },
+      {
+        "change": "explicit-visual-bindings",
+        "element": "visual-binding"
+      },
+      {
+        "change": "task-slide-read-projection",
+        "element": "derived-views"
+      },
+      {
+        "change": "canonical-entity-baselines",
+        "element": "slide"
+      },
+      {
+        "change": "canonical-entity-baselines",
+        "element": "item"
+      },
+      {
+        "change": "canonical-entity-baselines",
+        "element": "slide-items"
+      }
+    ]
+  },
+  "created_at": "2026-11-27T20:15:45.672199Z"
+}

@@ -59,8 +59,8 @@ unfamiliar terms. Code proves behavior, not customer demand or a business case.
 If the beneficiary or value is unclear, ask a focused question rather than
 inventing a rationale or promoting a mechanism into a product requirement.
 
-For existing Sagas, improve display titles and Essays through public authoring
-commands when that work is requested. Preserve stable identities, story links
+For existing Sagas, improve display titles and Essays through commands or direct
+schema-aware edits when that work is requested. Preserve stable identities, story links
 and history; do not mass-rename or consolidate the catalog as an incidental
 cleanup. A guidance update alone does not authorize rewriting existing features.
 
@@ -137,7 +137,7 @@ does not require restarting discovery.
    Then offer to draft the remaining stories and observable criteria for their
    review. Do not present an exhaustive invented backlog as confirmed intent.
 4. Once the user has reviewed the drafts and agreed what to record, author the
-   stories in the repository's Saga through the public CLI, using existing
+   stories in the repository's Saga through CLI commands or direct edits, using existing
    persona and feature identities and truthful lifecycle state. Re-query and
    validate the records. Commit coherent documentation changes when requested or covered by
    the working agreement; stage only the intended changes and report the commit.

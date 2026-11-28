@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Different relationships should look different</title>
+  <desc id="diagram-desc">Use one visual vocabulary: ownership color can be shared while shape and line pattern explain different roles and relationships.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-next-build" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12.5" markerHeight="12.5" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-next-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12.5" markerHeight="12.5" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-read-request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12.5" markerHeight="12.5" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-returned-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12.5" markerHeight="12.5" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(45 30)" aria-hidden="true">
+    <text x="0" y="34" font-size="34" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="34">Different relationships should look different</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(45 96)" aria-hidden="true">
+    <text x="0" y="20" font-size="20" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="20">Illustrative workflow/S3 example for the guidance. This feature adds no S3 integration.</tspan></text>
+  </g>
+  <g id="footer" data-diagram-kind="text" transform="translate(45 850)" aria-hidden="true">
+    <text x="0" y="20" font-size="20" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="20">RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.</tspan></text>
+  </g>
+  <g id="workflow-region" data-diagram-kind="group" transform="translate(45 200)" role="group" aria-label="WORKFLOW ORDER - SOLID BLUE">
+    <rect width="1350" height="350" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H403.87A10 10 0 0 1 413.87 10V39.5Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">WORKFLOW ORDER - SOLID BLUE</tspan></text>
+    <g id="validate-input" data-diagram-kind="node" transform="translate(45 95)" role="group" aria-label="Check the input">
+      <rect width="330" height="145" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="166" y="40" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="166" y="40">Check the input</tspan></text>
+      <text x="165" y="73" font-size="15" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="165" y="73">Workflow step</tspan></text>
+    </g>
+    <g id="build-result" data-diagram-kind="node" transform="translate(510 95)" role="group" aria-label="Build the result">
+      <rect width="330" height="145" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="166" y="40" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="166" y="40">Build the result</tspan></text>
+      <text x="165" y="73" font-size="15" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="165" y="73">Workflow step; reads input data</tspan></text>
+    </g>
+    <g id="return-result" data-diagram-kind="node" transform="translate(975 95)" role="group" aria-label="Return the result">
+      <rect width="330" height="145" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="166" y="40" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="166" y="40">Return the result</tspan></text>
+      <text x="165" y="73" font-size="15" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="165" y="73">Workflow step</tspan></text>
+    </g>
+  </g>
+  <g id="next-build" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="next step" data-from="validate-input" data-to="build-result">
+    <path d="M420 368 L555 368" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#diagram-head-next-build)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="425" y="324" font-size="18" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="425" y="324">next step</tspan></text>
+  </g>
+  <g id="next-return" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="next step" data-from="build-result" data-to="return-result">
+    <path d="M885 368 L1020 368" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#diagram-head-next-return)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="890" y="324" font-size="18" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="890" y="324">next step</tspan></text>
+  </g>
+  <g id="storage-region" data-diagram-kind="group" transform="translate(385 615)" role="group" aria-label="DATA RESOURCE - SAME FAMILY, DIFFERENT ROLE">
+    <rect width="660" height="195" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H607.125A10 10 0 0 1 617.125 10V39.5Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">DATA RESOURCE - SAME FAMILY, DIFFERENT ROLE</tspan></text>
+    <g id="s3-object" data-diagram-kind="node" transform="translate(170 45)" role="group" aria-label="S3 input bucket">
+      <path d="M0 14C0 -4.667 330 -4.667 330 14V106C330 124.667 0 124.667 0 106Z" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M0 14C0 33 330 33 330 14" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="166" y="62" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="166" y="62">S3 input bucket</tspan></text>
+      <text x="165" y="95" font-size="15" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="165" y="95">Object storage</tspan></text>
+    </g>
+  </g>
+  <g id="read-request" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="read input object" data-from="build-result" data-to="s3-object">
+    <path d="M625 440 L625 580 L350 580 L350 720 L555 720" fill="none" stroke="#6d28d9" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-read-request)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="370" y="573" font-size="18" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="370" y="573">read input object</tspan></text>
+  </g>
+  <g id="returned-data" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="object bytes" data-from="s3-object" data-to="build-result">
+    <path d="M885 720 L1100 720 L1100 580 L815 580 L815 440" fill="none" stroke="#6d28d9" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-returned-data)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="1120" y="653" font-size="18" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="1120" y="653">object bytes</tspan></text>
+  </g>
+  <g id="visual-key" data-diagram-kind="text" transform="translate(75 685)" aria-hidden="true">
+    <text x="0" y="21" font-size="21" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="21">KEY</tspan><tspan x="0" y="47.25">Solid blue: next step</tspan><tspan x="0" y="73.5">Dashed purple: storage I/O</tspan></text>
+  </g>
+</svg>

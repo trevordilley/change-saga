@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "width": 1440,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 21
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 20
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 34
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "A failed premise pauses only the dependent work",
+      "x": 45,
+      "y": 30,
+      "width": 1350,
+      "height": 58,
+      "style": "title",
+      "decorative": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "Recommended multi-agent workflow. This retrospective was implemented by one agent; the worker roles below are illustrative.",
+      "x": 45,
+      "y": 96,
+      "width": 1350,
+      "height": 58,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "footer",
+      "kind": "text",
+      "label": "RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.",
+      "x": 45,
+      "y": 850,
+      "width": 1350,
+      "height": 38,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "manager-region",
+      "kind": "group",
+      "shape": "section",
+      "label": "MANAGER RESPONSIBILITY",
+      "x": 45,
+      "y": 210,
+      "width": 400,
+      "height": 580,
+      "style": "purple",
+      "color": "purple"
+    },
+    {
+      "id": "manager",
+      "kind": "node",
+      "shape": "service",
+      "label": "Maintain the Plan",
+      "detail": "Assign ready work; review diffs\nand outcome evidence",
+      "x": 30,
+      "y": 70,
+      "width": 340,
+      "height": 180,
+      "parent": "manager-region",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "assumption-record",
+      "kind": "node",
+      "shape": "document",
+      "label": "Assumptions in the\nessay",
+      "detail": "A1: reader comprehension\nA2: manager/prose workflow",
+      "x": 30,
+      "y": 330,
+      "width": 340,
+      "height": 175,
+      "parent": "manager-region",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "worker-region",
+      "kind": "group",
+      "shape": "section",
+      "label": "IMPLEMENTATION ROLES",
+      "x": 600,
+      "y": 210,
+      "width": 380,
+      "height": 580,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "dependent-worker",
+      "kind": "node",
+      "shape": "service",
+      "label": "Dependent Task",
+      "detail": "Pause if its premise fails",
+      "x": 30,
+      "y": 75,
+      "width": 320,
+      "height": 170,
+      "parent": "worker-region",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "independent-worker",
+      "kind": "node",
+      "shape": "service",
+      "label": "Independent Task",
+      "detail": "Continue when unaffected",
+      "x": 30,
+      "y": 360,
+      "width": 320,
+      "height": 155,
+      "parent": "worker-region",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "commit-evidence",
+      "kind": "node",
+      "shape": "document",
+      "label": "Commit + check\nresults",
+      "detail": "Review evidence, not a\ndone message",
+      "x": 1120,
+      "y": 300,
+      "width": 280,
+      "height": 180,
+      "style": "green",
+      "align": "middle"
+    },
+    {
+      "id": "assign-work",
+      "kind": "edge",
+      "label": "assign ready Task",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "manager",
+      "to": "dependent-worker",
+      "points": [
+        {
+          "x": 415,
+          "y": 342
+        },
+        {
+          "x": 630,
+          "y": 342
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 445,
+        "y": 275,
+        "width": 160,
+        "height": 50
+      },
+      "line": "solid"
+    },
+    {
+      "id": "report-discovery",
+      "kind": "edge",
+      "label": "premise failed",
+      "x": 0,
+      "y": 0,
+      "style": "blue-edge",
+      "from": "dependent-worker",
+      "to": "manager",
+      "points": [
+        {
+          "x": 630,
+          "y": 410
+        },
+        {
+          "x": 520,
+          "y": 410
+        },
+        {
+          "x": 520,
+          "y": 452
+        },
+        {
+          "x": 415,
+          "y": 452
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 440,
+        "y": 470,
+        "width": 160,
+        "height": 70
+      },
+      "line": "dotted"
+    },
+    {
+      "id": "submit-evidence",
+      "kind": "edge",
+      "label": "submit results",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "dependent-worker",
+      "to": "commit-evidence",
+      "points": [
+        {
+          "x": 950,
+          "y": 370
+        },
+        {
+          "x": 1120,
+          "y": 370
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 970,
+        "y": 305,
+        "width": 140,
+        "height": 50
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "manager-key",
+      "kind": "text",
+      "label": "KEY  Solid = assignment   |   Dotted = report   |   Dashed = evidence handoff",
+      "x": 535,
+      "y": 790,
+      "width": 850,
+      "height": 48,
+      "style": "text",
+      "decorative": true
+    }
+  ]
+}

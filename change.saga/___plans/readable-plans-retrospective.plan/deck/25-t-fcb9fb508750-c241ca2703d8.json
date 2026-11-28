@@ -1,0 +1,259 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "one-association",
+  "content": {
+    "asset": "24-a-20b3419997ffe2356fc6bcf48626d7da8f2c5ec4820cb342c2dd.svg",
+    "asset_digest": "sha256:20b3419997ffe2356fc6bcf48626d7da8f2c5ec4820cb342c2dd95b478385766",
+    "diagram": {
+      "source": "24-a-5cd38aea572abe45142f2a1fe807320551b43b7e4969e1739cd6.json",
+      "source_digest": "sha256:5cd38aea572abe45142f2a1fe807320551b43b7e4969e1739cd63e30f29de62c",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "authored-slide",
+          "slide": "one-association",
+          "rank": 10,
+          "kind": "region",
+          "label": "AUTHOR ON THE SLIDE",
+          "description": "Named responsibility or reading region: AUTHOR ON THE SLIDE.",
+          "selector": {
+            "type": "element",
+            "element_id": "authored-slide"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "first-item",
+          "slide": "one-association",
+          "rank": 20,
+          "kind": "node",
+          "label": "Item: load the Plan",
+          "description": "Item: load the Plan. record = Task URN",
+          "selector": {
+            "type": "element",
+            "element_id": "first-item"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "second-item",
+          "slide": "one-association",
+          "rank": 30,
+          "kind": "node",
+          "label": "Item: show the essay",
+          "description": "Item: show the essay. record = same Task URN",
+          "selector": {
+            "type": "element",
+            "element_id": "second-item"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "task-record",
+          "slide": "one-association",
+          "rank": 40,
+          "kind": "node",
+          "label": "One Task record",
+          "description": "One Task record. Story + essay + code + state",
+          "selector": {
+            "type": "element",
+            "element_id": "task-record"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "first-record",
+          "slide": "one-association",
+          "rank": 50,
+          "kind": "edge",
+          "label": "authored record",
+          "description": "authored record: first-item to task-record.",
+          "selector": {
+            "type": "element",
+            "element_id": "first-record"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "second-record",
+          "slide": "one-association",
+          "rank": 60,
+          "kind": "edge",
+          "label": "same identity",
+          "description": "same identity: second-item to task-record.",
+          "selector": {
+            "type": "element",
+            "element_id": "second-record"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "derived-views",
+          "slide": "one-association",
+          "rank": 70,
+          "kind": "region",
+          "label": "DERIVE WHILE READING",
+          "description": "Named responsibility or reading region: DERIVE WHILE READING.",
+          "selector": {
+            "type": "element",
+            "element_id": "derived-views"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "slide-task-set",
+          "slide": "one-association",
+          "rank": 80,
+          "kind": "node",
+          "label": "Slide Task set",
+          "description": "Slide Task set. 1 Task, not 2 Items",
+          "selector": {
+            "type": "element",
+            "element_id": "slide-task-set"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "task-slide-list",
+          "slide": "one-association",
+          "rank": 90,
+          "kind": "node",
+          "label": "Task slide links",
+          "description": "Task slide links. All slides in authored order",
+          "selector": {
+            "type": "element",
+            "element_id": "task-slide-list"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "derive-forward",
+          "slide": "one-association",
+          "rank": 100,
+          "kind": "edge",
+          "label": "deduplicate",
+          "description": "deduplicate: task-record to slide-task-set.",
+          "selector": {
+            "type": "element",
+            "element_id": "derive-forward"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "derive-reverse",
+          "slide": "one-association",
+          "rank": 110,
+          "kind": "edge",
+          "label": "scan Item records",
+          "description": "scan Item records: task-record to task-slide-list.",
+          "selector": {
+            "type": "element",
+            "element_id": "derive-reverse"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "projection-warning",
+          "slide": "one-association",
+          "rank": 120,
+          "kind": "node",
+          "label": "No reverse-link table is added",
+          "description": "No reverse-link table is added. Persisting both directions would create two sources to keep in sync.",
+          "selector": {
+            "type": "element",
+            "element_id": "projection-warning"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Item.record remains the single authored source of truth.",
+        "Task pages, drawers and queries all expose the corresponding slide links."
+      ],
+      "version": 4,
+      "id": "one-association",
+      "deck": "readable-plans-retrospective",
+      "title": "One authored association powers both directions",
+      "rank": 30,
+      "section": "03 - Build the reading surfaces",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-20b3419997ffe2356fc6bcf48626d7da8f2c5ec4820cb342c2dd.svg",
+      "takeaway": "Count a Task once per slide and derive ordered reverse links from the same Item records.",
+      "reading_order": [
+        "authored-slide",
+        "first-item",
+        "second-item",
+        "task-record",
+        "first-record",
+        "second-record",
+        "derived-views",
+        "slide-task-set",
+        "task-slide-list",
+        "derive-forward",
+        "derive-reverse",
+        "projection-warning"
+      ],
+      "exception_rationale": "Two authored Items converge on one Task and fan out into two derived projections; the edge semantics are the subject, so each is individually inspectable."
+    }
+  }
+}

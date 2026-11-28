@@ -117,6 +117,13 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 		if !nested {
 			return planHref(id)
 		}
+		if len(parts) == 4 && parts[2] == "assumption" {
+			for _, record := range plan.AssumptionRecords() {
+				if record.ID == parts[3] {
+					return planAssumptionHref(plan.ID, record.Target)
+				}
+			}
+		}
 		if len(parts) == 4 && parts[2] == "task" && plan.FindTask(parts[3]) != nil {
 			return taskHref(id, parts[3])
 		}

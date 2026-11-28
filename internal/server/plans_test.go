@@ -155,7 +155,7 @@ func TestPlansHaveTheirOwnSide(t *testing.T) {
 
 // A Plan's essay and slides are in the viewer a review's deck uses. Nothing in a
 // Plan can be deprecated, so the viewer's request for that must not fail.
-func TestAPlanPageHoldsItsEssayInTheDeckViewer(t *testing.T) {
+func TestAPlanOpensOnItsOverviewEssay(t *testing.T) {
 	t.Parallel()
 	fixture := newServerReviewFixture(t)
 	overview := &saga.DeckOverview{Body: "Why this work is shaped this way."}
@@ -168,8 +168,8 @@ func TestAPlanPageHoldsItsEssayInTheDeckViewer(t *testing.T) {
 	_, handler := reviewApp(t, fixture, gitdiff.Range{})
 
 	page := getPage(t, handler, "/plans/first").Body.String()
-	if !strings.Contains(page, `data-deck-overview=`) || !strings.Contains(page, "Why this work is shaped this way.") {
-		t.Errorf("the Plan's essay is not in the viewer:\n%s", page)
+	if !strings.Contains(page, `data-plan-overview`) || !strings.Contains(page, "Why this work is shaped this way.") {
+		t.Errorf("the Plan's overview essay is missing:\n%s", page)
 	}
 	target := "urn:change-saga:" + serverSagaID(t, fixture.root) + ":plan:first:deck:first"
 	if panel := getPage(t, handler, "/api/deprecations?compact=1&target="+url.QueryEscape(target)); panel.Code != http.StatusOK {
@@ -177,20 +177,19 @@ func TestAPlanPageHoldsItsEssayInTheDeckViewer(t *testing.T) {
 	}
 }
 
-func TestAPlanHasDeckAndTasksViews(t *testing.T) {
-	t.Parallel()
+func TestPlanSectionsLiveInSidebar(t *testing.T) {
 	fixture := newServerReviewFixture(t)
 	addServerPlan(t, fixture.root, "first")
 	_, handler := reviewApp(t, fixture, gitdiff.Range{})
-	for _, path := range []string{"/plans/first", "/plans/first/tasks"} {
+	for _, path := range []string{"/plans/first", "/plans/first/tasks", "/plans/first/data-model", "/plans/first/walkthrough"} {
 		page := getPage(t, handler, path).Body.String()
-		for _, want := range []string{`href="/plans/first"`, `href="/plans/first/tasks"`} {
-			if !strings.Contains(page, want) {
-				t.Errorf("%s has no header link %s", path, want)
-			}
+		if strings.Contains(page, `aria-label="Plan views"`) {
+			t.Fatal("Plan sections remain header tabs")
 		}
-		if !strings.Contains(page, `href="`+path+`" aria-current="page"`) {
-			t.Errorf("%s does not mark its own header link current", path)
+		for _, href := range []string{"/plans/first", "/plans/first/tasks", "/plans/first/data-model", "/plans/first/walkthrough"} {
+			if !strings.Contains(page, `href="`+href+`"`) {
+				t.Fatalf("%s lacks %s", path, href)
+			}
 		}
 	}
 }
@@ -538,7 +537,7 @@ func TestAPlanSlidesNodesOpenTheirTaskOrStory(t *testing.T) {
 	}
 	_, handler := reviewApp(t, fixture, gitdiff.Range{})
 
-	page := getPage(t, handler, "/plans/first").Body.String()
+	page := getPage(t, handler, "/plans/first/walkthrough").Body.String()
 	for _, want := range []string{
 		// The Task's node, and its done state on the node.
 		`data-plan-item="task-node" data-landmark-target`, `data-element-id="task-node" data-plan-task-state="done"`,
@@ -557,4 +556,66 @@ func TestAPlanSlidesNodesOpenTheirTaskOrStory(t *testing.T) {
 	if strings.Contains(page, `data-plan-item="surprise"`) {
 		t.Error("a callout keeps its place in the list instead of taking a node's hotspot")
 	}
+}
+
+func TestPlanReferencesDeduplicateTasksAndExposeEverySlide(t *testing.T) {
+	target := saga.TaskTarget("app", "p", "a")
+	plan := &saga.Plan{PlanManifest: saga.PlanManifest{ID: "p"}, Target: saga.PlanTarget("app", "p"), Tasks: []*saga.Task{{TaskManifest: saga.TaskManifest{ID: "a", Title: "A", State: saga.TaskDone}, Target: target}}, Deck: &saga.Deck{}}
+	for _, id := range []string{"first", "second"} {
+		plan.Deck.Slides = append(plan.Deck.Slides, &saga.Slide{SlideManifest: saga.SlideManifest{ID: id, Title: id, MediaType: "text/plain"}, Target: saga.PlanSlideTarget("app", "p", id), Items: []*saga.Item{{ItemManifest: saga.ItemManifest{ID: "one", Record: target}}, {ItemManifest: saga.ItemManifest{ID: "two", Record: target}}}})
+	}
+	rows := planSlides(plan, planStories{}, planReady(plan))
+	for _, row := range rows {
+		if len(row.Tasks) != 1 || row.Done != 1 || len(row.Tasks[0].Slides) != 2 {
+			t.Fatalf("duplicate Task counts or missing reverse links: %+v", row)
+		}
+		for _, link := range row.Tasks[0].Slides {
+			if !strings.HasPrefix(link.Href, "/plans/p/walkthrough#") {
+				t.Fatal(link.Href)
+			}
+		}
+	}
+}
+
+func TestPlanDataModelDistinguishesUnassessedAndExplicitNoChanges(t *testing.T) {
+	fixture := newServerReviewFixture(t)
+	addServerPlan(t, fixture.root, "first")
+	_, handler := reviewApp(t, fixture, gitdiff.Range{})
+	page := getPage(t, handler, "/plans/first/data-model").Body.String()
+	if !strings.Contains(page, "data-plan-data-model-unassessed") {
+		t.Fatal("unassessed Plan claims no changes")
+	}
+	plan := loadServerPlanForAssessment(t, fixture.root, "first")
+	plan.DataModel = &saga.PlanDataModel{Summary: "Only presentation changes.", Changes: []saga.PlanDataRelationChange{}}
+	writeServerJSON(t, filepath.Join(plan.Directory, saga.PlanManifestName), plan.PlanManifest)
+	_, handler = reviewApp(t, fixture, gitdiff.Range{})
+	page = getPage(t, handler, "/plans/first/data-model").Body.String()
+	if strings.Contains(page, "data-plan-data-model-unassessed") || !strings.Contains(page, "Only presentation changes.") {
+		t.Fatal("explicit no-change assessment was lost")
+	}
+	plan.DataModel.Changes = []saga.PlanDataRelationChange{
+		{ID: "a", Operation: "create", Relation: "Owner", After: "Account owns Project", Rationale: "Keep ownership explicit."},
+		{ID: "b", Operation: "change", Relation: "Membership", Before: "One member", After: "Several members", Rationale: "Allow collaboration."},
+		{ID: "c", Operation: "delete", Relation: "Legacy ownership", Before: "Old association", Rationale: "<script>unsafe()</script>"},
+	}
+	writeServerJSON(t, filepath.Join(plan.Directory, saga.PlanManifestName), plan.PlanManifest)
+	_, handler = reviewApp(t, fixture, gitdiff.Range{})
+	page = getPage(t, handler, "/plans/first/data-model").Body.String()
+	for _, want := range []string{">Create<", ">Change<", ">Delete<", "Account owns Project", "One member", "Several members", "&lt;script&gt;"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("missing %q", want)
+		}
+	}
+	if strings.Contains(page, "<script>unsafe()") {
+		t.Fatal("authored rationale rendered as executable HTML")
+	}
+}
+
+func loadServerPlanForAssessment(t *testing.T, root, id string) *saga.Plan {
+	t.Helper()
+	document, validation, err := saga.Load(root)
+	if err != nil || !validation.Valid {
+		t.Fatalf("%v %+v", err, validation)
+	}
+	return document.FindPlan(id)
 }

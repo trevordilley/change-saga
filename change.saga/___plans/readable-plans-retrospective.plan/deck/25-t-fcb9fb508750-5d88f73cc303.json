@@ -1,0 +1,243 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "manager-and-assumptions",
+  "content": {
+    "asset": "24-a-c05bbbb19db3cf9eee6966d3962da703cfa08c05c7ce6af13747.svg",
+    "asset_digest": "sha256:c05bbbb19db3cf9eee6966d3962da703cfa08c05c7ce6af137478db20562739e",
+    "diagram": {
+      "source": "24-a-9362cb562ef0b8f5ec5f2702eae1da5ab708ab55ada4252566f2.json",
+      "source_digest": "sha256:9362cb562ef0b8f5ec5f2702eae1da5ab708ab55ada4252566f2e89d05f4580d",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "manager-region",
+          "slide": "manager-and-assumptions",
+          "rank": 10,
+          "kind": "region",
+          "label": "MANAGER RESPONSIBILITY",
+          "description": "Named responsibility or reading region: MANAGER RESPONSIBILITY.",
+          "selector": {
+            "type": "element",
+            "element_id": "manager-region"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "manager",
+          "slide": "manager-and-assumptions",
+          "rank": 20,
+          "kind": "node",
+          "label": "Maintain the Plan",
+          "description": "Maintain the Plan. Assign ready work; review diffs and outcome evidence",
+          "selector": {
+            "type": "element",
+            "element_id": "manager"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "assumption-record",
+          "slide": "manager-and-assumptions",
+          "rank": 30,
+          "kind": "node",
+          "label": "Assumptions in the essay",
+          "description": "Assumptions in the essay. A1: reader comprehension\nA2: manager/prose workflow",
+          "selector": {
+            "type": "element",
+            "element_id": "assumption-record"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "worker-region",
+          "slide": "manager-and-assumptions",
+          "rank": 40,
+          "kind": "region",
+          "label": "IMPLEMENTATION ROLES",
+          "description": "Named responsibility or reading region: IMPLEMENTATION ROLES.",
+          "selector": {
+            "type": "element",
+            "element_id": "worker-region"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "dependent-worker",
+          "slide": "manager-and-assumptions",
+          "rank": 50,
+          "kind": "node",
+          "label": "Dependent Task",
+          "description": "Dependent Task. Pause if its premise fails",
+          "selector": {
+            "type": "element",
+            "element_id": "dependent-worker"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "independent-worker",
+          "slide": "manager-and-assumptions",
+          "rank": 60,
+          "kind": "node",
+          "label": "Independent Task",
+          "description": "Independent Task. Continue when unaffected",
+          "selector": {
+            "type": "element",
+            "element_id": "independent-worker"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "commit-evidence",
+          "slide": "manager-and-assumptions",
+          "rank": 70,
+          "kind": "node",
+          "label": "Commit + check results",
+          "description": "Commit + check results. Review evidence, not a done message",
+          "selector": {
+            "type": "element",
+            "element_id": "commit-evidence"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "assign-work",
+          "slide": "manager-and-assumptions",
+          "rank": 80,
+          "kind": "edge",
+          "label": "assign ready Task",
+          "description": "assign ready Task: manager to dependent-worker.",
+          "selector": {
+            "type": "element",
+            "element_id": "assign-work"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "report-discovery",
+          "slide": "manager-and-assumptions",
+          "rank": 90,
+          "kind": "edge",
+          "label": "premise failed",
+          "description": "premise failed: dependent-worker to manager.",
+          "selector": {
+            "type": "element",
+            "element_id": "report-discovery"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "submit-evidence",
+          "slide": "manager-and-assumptions",
+          "rank": 100,
+          "kind": "edge",
+          "label": "submit results",
+          "description": "submit results: dependent-worker to commit-evidence.",
+          "selector": {
+            "type": "element",
+            "element_id": "submit-evidence"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "authority-boundary",
+          "slide": "manager-and-assumptions",
+          "rank": 110,
+          "kind": "callout",
+          "label": "Managing the Plan does not grant merge or approval rights",
+          "description": "Workers report real commits and checks. The manager evaluates goal fit; checkpoint passes and publication still need their own authority.",
+          "selector": {
+            "type": "element",
+            "element_id": "manager"
+          },
+          "about": "manager",
+          "body": "Workers report real commits and checks. The manager evaluates goal fit; checkpoint passes and publication still need their own authority.",
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Assumptions name checked evidence, uncertainty, affected Tasks and invalidation signals.",
+        "Review commits and verification against the goal; independent work can continue during replanning."
+      ],
+      "version": 4,
+      "id": "manager-and-assumptions",
+      "deck": "readable-plans-retrospective",
+      "title": "A failed premise pauses only the dependent work",
+      "rank": 60,
+      "section": "04 - Make the work executable",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-c05bbbb19db3cf9eee6966d3962da703cfa08c05c7ce6af13747.svg",
+      "takeaway": "A manager owns the Plan and reviews evidence; workers report discoveries before silently changing the approach.",
+      "reading_order": [
+        "manager-region",
+        "manager",
+        "assumption-record",
+        "worker-region",
+        "dependent-worker",
+        "independent-worker",
+        "commit-evidence",
+        "assign-work",
+        "report-discovery",
+        "submit-evidence",
+        "authority-boundary"
+      ],
+      "exception_rationale": "The responsibility map distinguishes assignment, reports and evidence handoff, plus independent/dependent work; each edge has a different operational meaning."
+    }
+  }
+}

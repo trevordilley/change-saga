@@ -66,6 +66,9 @@ func writeTask(task *saga.Task) error {
 
 // Create writes a new Plan: plan.json and its deck record.
 func Create(root string, manifest saga.PlanManifest, deck saga.DeckManifest) error {
+	if err := saga.ValidatePlanAssumptionTasks(manifest.Assumptions, nil); err != nil {
+		return err
+	}
 	manifest.Schema, manifest.Version = saga.PlanSchemaURL, saga.PlanVersion
 	if manifest.CreatedAt.IsZero() {
 		manifest.CreatedAt = time.Now().UTC()
@@ -514,6 +517,9 @@ func RemoveTask(root, planID, taskID string) error {
 			candidate = append(candidate, other.TaskManifest)
 		}
 		if err := refuse(saga.PlanTaskProblems(plan.Phases, candidate)); err != nil {
+			return err
+		}
+		if err := saga.ValidatePlanAssumptionTasks(plan.Assumptions, candidate); err != nil {
 			return err
 		}
 		for _, dependent := range dependents {

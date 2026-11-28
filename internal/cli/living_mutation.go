@@ -132,6 +132,7 @@ func livingFamilyHelp(name string, operations []string, out io.Writer) error {
 		if description := commandDescription[name]; description != "" {
 			fmt.Fprintf(out, "\n%s\n", description)
 		}
+		printPlanningGuidance(name, out)
 		fmt.Fprint(out, "\nOperations:\n")
 		for _, operation := range operations {
 			fmt.Fprintf(out, "  %s\n", operation)

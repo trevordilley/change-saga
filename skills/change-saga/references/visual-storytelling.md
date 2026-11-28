@@ -52,6 +52,52 @@ Use theme-aware tokens and labeled shapes; inspect light and dark mode. Reserve
 strong emphasis for the changed mechanism or important consequence. Do not
 assign a different color to every box or reuse a domain color to mean failure.
 
+## Distinguish relationship types and element roles
+
+Decide what each connection means before choosing its appearance. “Next step,”
+“reads data,” “publishes an event,” “depends on” and “owns” are different
+relationships, even when they connect the same components. Give materially
+different relationships visibly different treatments, using line pattern,
+weight, arrow ends, color and explicit labels. Keep those meanings consistent
+across the deck or board, with a compact key when the distinction is not obvious.
+Color alone is insufficient.
+
+For example, a workflow's next-step arrows should remain a recognizable main
+path. If one step retrieves an object from S3, draw the storage access as a
+distinct side connection to a labeled bucket, not as another indistinguishable
+next-step arrow. A possible vocabulary is:
+
+| Relationship | Example treatment |
+| --- | --- |
+| Workflow sequence | Solid directional arrow along the main path; label important conditions |
+| Storage access | Dashed side connection labeled “read input object” or “write result,” with a distinct weight or accent |
+| Event delivery, when present | Dotted connection labeled with the event; identify its producer and consumer |
+| Entity relationship | Cardinality ends and a relationship name in the data model, distinct from runtime calls |
+
+These are example choices, not a universal meaning for dashed or dotted lines.
+If a line pattern already means “proposed,” “uncertain” or “asynchronous” in this
+diagram, choose another treatment rather than overloading it. Labels still name
+the operation or data. Direction must also be truthful: a read request goes from
+the step to the bucket; returned bytes go the other way. Show separate request
+and response arrows only when both help explain the mechanism, and identify
+which one each arrow represents.
+
+Do the same for elements. A process step, service, decision, actor, queue and
+durable store should have recognizable role differences through appropriate
+shapes, icons, outlines and labels. Related elements can share an ownership
+tint and enclosing section while retaining these differences: a processing step
+and its store can both be blue, with a rounded step shape versus a storage
+silhouette or storage icon. Similarity shows their family; shape and outline
+show what each member does. Do not make every element unique or flatten every
+role into an identical box.
+
+Give each visual channel a stable job, such as color for ownership, shape for
+role and line pattern for relationship type. Keep status or uncertainty markings
+distinct from those meanings. At reading size in both themes, check that a reader
+can distinguish sequence from data access, and process from storage, without
+opening notes. Include a representative mixed-relationship slide when calibrating
+the deck's visual language.
+
 ## Put the explanation on the canvas
 
 The title states the answer. The Front gives a short, self-contained summary.

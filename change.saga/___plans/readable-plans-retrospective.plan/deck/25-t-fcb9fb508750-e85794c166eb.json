@@ -1,0 +1,208 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "ready-task",
+  "content": {
+    "asset": "24-a-9849aceeaa129a0d06b9bfacd6ccd4e93d29efe595f0a79047ef.svg",
+    "asset_digest": "sha256:9849aceeaa129a0d06b9bfacd6ccd4e93d29efe595f0a79047efed52d0032d90",
+    "diagram": {
+      "source": "24-a-55eb0a7b91c561b33ba885aee66f9351ad2dbc5f055d207f5b3d.json",
+      "source_digest": "sha256:55eb0a7b91c561b33ba885aee66f9351ad2dbc5f055d207f5b3d15be78cd1252",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "task-handoff",
+          "slide": "ready-task",
+          "rank": 10,
+          "kind": "region",
+          "label": "TASK ESSAY",
+          "description": "Named responsibility or reading region: TASK ESSAY.",
+          "selector": {
+            "type": "element",
+            "element_id": "task-handoff"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "task-outcome",
+          "slide": "ready-task",
+          "rank": 20,
+          "kind": "node",
+          "label": "Outcome + boundaries",
+          "description": "Outcome + boundaries. What changes for the user; what this Task owns",
+          "selector": {
+            "type": "element",
+            "element_id": "task-outcome"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "chosen-edits",
+          "slide": "ready-task",
+          "rank": 30,
+          "kind": "node",
+          "label": "Chosen edits + implementation steps",
+          "description": "Chosen edits + implementation steps. Functions, invariants, failure behavior and dependencies",
+          "selector": {
+            "type": "element",
+            "element_id": "chosen-edits"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "completion-checks",
+          "slide": "ready-task",
+          "rank": 40,
+          "kind": "node",
+          "label": "Observable completion checks",
+          "description": "Observable completion checks. Commands, expected results, negative and edge cases",
+          "selector": {
+            "type": "element",
+            "element_id": "completion-checks"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "supporting-evidence",
+          "slide": "ready-task",
+          "rank": 50,
+          "kind": "region",
+          "label": "EVIDENCE AND LIMITS",
+          "description": "Named responsibility or reading region: EVIDENCE AND LIMITS.",
+          "selector": {
+            "type": "element",
+            "element_id": "supporting-evidence"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "starting-code",
+          "slide": "ready-task",
+          "rank": 60,
+          "kind": "node",
+          "label": "Exact starting-code pins",
+          "description": "Exact starting-code pins. Committed baseline 24dce698; current edits are uncommitted",
+          "selector": {
+            "type": "element",
+            "element_id": "starting-code"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "research-boundary",
+          "slide": "ready-task",
+          "rank": 70,
+          "kind": "node",
+          "label": "Resolve the approach",
+          "description": "Resolve the approach. If a material premise fails, revisit dependent work before continuing",
+          "selector": {
+            "type": "element",
+            "element_id": "research-boundary"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "source-reference",
+          "slide": "ready-task",
+          "rank": 80,
+          "kind": "edge",
+          "label": "read source",
+          "description": "read source: chosen-edits to starting-code.",
+          "selector": {
+            "type": "element",
+            "element_id": "source-reference"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prose-is-not-proof",
+          "slide": "ready-task",
+          "rank": 90,
+          "kind": "callout",
+          "label": "A complete form can still describe the wrong work",
+          "description": "The guide checks omissions. A manager must review the proposed edits and observed results against the intended outcome.",
+          "selector": {
+            "type": "element",
+            "element_id": "completion-checks"
+          },
+          "about": "completion-checks",
+          "body": "The guide checks omissions. A manager must review the proposed edits and observed results against the intended outcome.",
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Plain language should make precise technical work easier to follow.",
+        "Pin existing source; identify future paths as proposed rather than fabricating evidence."
+      ],
+      "version": 4,
+      "id": "ready-task",
+      "deck": "readable-plans-retrospective",
+      "title": "A ready Task names the edits and the checks",
+      "rank": 50,
+      "section": "04 - Make the work executable",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-9849aceeaa129a0d06b9bfacd6ccd4e93d29efe595f0a79047ef.svg",
+      "takeaway": "An essay connects the outcome, exact starting code, chosen edits, dependencies and completion evidence.",
+      "reading_order": [
+        "task-handoff",
+        "task-outcome",
+        "chosen-edits",
+        "completion-checks",
+        "supporting-evidence",
+        "starting-code",
+        "research-boundary",
+        "source-reference",
+        "prose-is-not-proof"
+      ],
+      "exception_rationale": "One Task handoff is read alongside its baseline-source evidence and research boundary; its component explanations and callout remain separately selectable."
+    }
+  }
+}

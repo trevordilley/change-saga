@@ -1,10 +1,12 @@
 # Reorganize an existing Saga
 
-Use public commands to change presentation or ownership while retaining stable
-identities. Discover selectors with `change-saga query`, inspect command `--help`
-and `change-saga spec --json`, and use returned IDs or URNs. Never rename metadata
-files to rename content. A title, position, parent, and navigation role are
-different properties.
+Use public commands or schema-aware direct edits to change presentation or ownership
+while retaining stable identities. Discover selectors with `change-saga query`,
+inspect command `--help` and `change-saga spec --json`, and use returned IDs or URNs.
+Direct file moves or renames must follow the persisted format and update coupled
+references; changing a display title alone should preserve identity. A title,
+position, parent and navigation role are different properties. See
+[direct editing and merging](../skills/change-saga/references/raw-data.md).
 
 ## Entity and capability matrix
 

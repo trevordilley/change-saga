@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "separate-reading-sections",
+  "title": "Give the essay, data model, Tasks and walkthrough their own sidebar entries",
+  "phase": "reader",
+  "story": "urn:change-saga:change-saga:story:find-plans-in-their-section",
+  "depends_on": [
+    "assess-relations"
+  ],
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 291,
+      "end": 304,
+      "digest": "sha256:75344198f76e0effb82c72c640ad04a679718c8c4a8ffec84493f0fdc5037157",
+      "note": "Old Deck/Tasks header-tab projection"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 306,
+      "end": 342,
+      "digest": "sha256:fb9fc14d58e1498341fa597f2cd21019de18f38f227781ccf62285576434d254",
+      "note": "Shared Plan page loading and heading data before the split"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One reader routing/navigation deliverable, estimated at up to two human developer days."
+  },
+  "state": "done",
+  "summary": "Implemented the four sidebar destinations and standalone overview/walkthrough, preserving citations, visual routes, detail selection and legacy bookmarks.",
+  "created_at": "2026-11-27T20:15:53.859537Z"
+}

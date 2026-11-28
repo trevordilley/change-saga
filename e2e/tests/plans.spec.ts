@@ -4,8 +4,7 @@ import { runCLI, type SagaFixture } from "../support/fixture-builder.js";
 import { expect, test, waitForSettledSaga } from "../support/test.js";
 
 /**
- * A Plan's tabs are separate pages. The shell keeps a page's own views on the
- * client without asking the server, so these must be followed by a real click:
+ * A Plan's sidebar sections are separate pages. Follow them by a real click:
  * loading their URLs directly would pass even when no click can reach them.
  */
 
@@ -35,26 +34,22 @@ test("checkpoint gates hold later tasks and the board expands by clicking", asyn
   await page.screenshot({ path: testInfo.outputPath("checkpoint-board.png"), fullPage: true });
 });
 
-test("a Plan's tabs can be followed, and back returns to the last one", async ({ page, saga }) => {
+test("Plan sections are sidebar links and browser history preserves them", async ({ page, saga }) => {
   run(saga, "plan", "create", "--id", "tides", "--title", "Plan the tides");
   run(saga, "task", "add", "--plan", "tides", "--id", "read-tides", "--title", "Read the tide table",
     "--story", "urn:change-saga:wave-one:story:read-the-tide");
-
   run(saga, "task", "add", "--plan", "tides", "--id", "tide-source", "--title", "Find a tide source", "--unblocks", "read-tides");
-
   await page.goto(`${saga.baseURL}/plans/tides`);
   await waitForSettledSaga(page);
-  const tabs = page.getByRole("navigation", { name: "Plan views" });
-
-  await tabs.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("navigation", { name: "Plan views" })).toHaveCount(0);
+  const sidebar = page.locator(".sidebar");
+  for (const label of ["Overview", "Assumptions", "Data Model", "Tasks", "Walkthrough"]) await expect(sidebar.getByRole("link", { name: label, exact: true })).toBeVisible();
+  await sidebar.getByRole("link", { name: "Tasks", exact: true }).click();
   await expect(page.locator('[data-plan-node="task:tide-source"]')).toHaveCount(1);
-  await expect(tabs.getByRole("link", { name: "Tasks" })).toHaveAttribute("aria-current", "page");
-  await expect(tabs.getByRole("link")).toHaveCount(2);
-
+  await expect(sidebar.getByRole("link", { name: "Tasks", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goBack();
-  await expect(page.locator('[data-plan-node="task:tide-source"]')).toHaveCount(0);
-  await expect(page.locator("[data-plan-deck], [data-plan] [data-deck-viewer]").first()).toBeVisible();
-
+  await expect(page.locator('[data-plan-overview]')).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goForward();
   await expect(page.locator('[data-plan-node="task:tide-source"]')).toHaveCount(1);
 });
@@ -124,7 +119,8 @@ test("a Plan opens on its essay, and a slide's Tasks appear in a slide-out", asy
 
   await page.goto(`${saga.baseURL}/plans/tides`);
   await waitForSettledSaga(page);
-  await expect(page.locator("[data-plan-deck] [data-deck-viewer]")).toHaveAttribute("data-deck-face", "overview");
+  await expect(page.locator("[data-plan-overview]")).toBeVisible();
+  await page.locator(".sidebar").getByRole("link", { name: "Walkthrough", exact: true }).click();
   await expect(page.locator("[data-plan-deck] .slide-thumbnail-list")).toContainText("First phase");
 
   await page.locator("[data-plan-deck] [data-slide-thumbnail]").click();
@@ -134,7 +130,7 @@ test("a Plan opens on its essay, and a slide's Tasks appear in a slide-out", asy
   // Marking the Task done changes what the slide says, with nothing republished.
   await expect(page.locator("[data-plan-drawer^=\"plan-tasks-\"]")).toContainText("0 of 1 tasks done");
   run(saga, "task", "done", "--plan", "tides", "--task", "read-tides");
-  await page.goto(`${saga.baseURL}/plans/tides`);
+  await page.goto(`${saga.baseURL}/plans/tides/walkthrough`);
   await waitForSettledSaga(page);
   await expect(page.locator("[data-plan-drawer^=\"plan-tasks-\"]")).toContainText("1 of 1 tasks done");
 });
@@ -188,7 +184,7 @@ function planWithInteractiveSlide(saga: SagaFixture): void {
 
 test("a Plan slide's node highlights, opens its Task, and its code opens in the drawer", async ({ page, saga }) => {
   planWithInteractiveSlide(saga);
-  await page.goto(`${saga.baseURL}/plans/tides`);
+  await page.goto(`${saga.baseURL}/plans/tides/walkthrough`);
   await waitForSettledSaga(page);
   await page.locator("[data-plan-deck] [data-slide-thumbnail]").click();
 
@@ -274,11 +270,14 @@ test("inline Plan essay images load by short ID and full Plan slide URN", async 
   run(saga, "deck", "overview", "--plan", "tides", "--file", overview);
   await page.goto(`${saga.baseURL}/plans/tides`);
   await waitForSettledSaga(page);
-  await expect(page.locator("[data-plan-deck] [data-deck-viewer]")).toHaveAttribute("data-deck-face", "overview");
+  await expect(page.locator("[data-plan-overview]")).toBeVisible();
   for (const alt of ["Plan by ID", "Plan by URN"]) {
     const image = page.getByAltText(alt, { exact: true });
     await expect(image).toHaveAttribute("src", "/plans/tides/visual/the-nodes");
     await expect.poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
   await page.screenshot({ path: testInfo.outputPath("inline-plan-images.png"), fullPage: true });
+  await page.locator('[data-essay-body]').getByRole('link', { name: 'The nodes', exact: true }).click();
+  await expect(page).toHaveURL(/\/plans\/tides\/walkthrough#/);
+  await expect(page.locator('.review-deck-slide.active')).toHaveAttribute('data-slide-title', 'The nodes');
 });

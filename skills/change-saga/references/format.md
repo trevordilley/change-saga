@@ -4,7 +4,9 @@ Use this reference only to orient around resource shapes and stable target
 identities. The installed CLI remains authoritative: use `change-saga spec
 --json` for resources and legal relation endpoints, command `-h` for mutation
 syntax, and `change-saga query schema <operation>` for response shape. Do not
-infer a storage filename or edit metadata from this summary.
+guess storage constraints from this summary alone. Read the matching persisted
+JSON schemas and `SPEC.md`; [direct editing and merging](raw-data.md) is explicitly
+supported alongside CLI commands.
 
 ## App shape
 
@@ -37,8 +39,8 @@ change.saga/
   ___merges/
 ```
 
-The layout is descriptive, not an authoring API. Use queries to discover
-resources and public commands to change them.
+The layout is part of the open authoring format. Use queries or raw inspection to
+discover resources, and CLI commands or schema-aware direct edits to change them.
 
 ## Windows path portability
 
@@ -55,8 +57,8 @@ total length, and reduction needed for compatibility. On Windows, use a shorter
 checkout/worktree or Saga location to resolve the warning. Preserve uncommitted
 work and managed workspaces; use a separate checkout at a shorter path when
 appropriate instead of moving an active managed workspace behind its manager.
-Before creating a new record, shorter deck or review IDs can also help. Do not
-rename existing IDs or hand-edit generated storage files. Run
+Before creating a new record, shorter deck or review IDs can also help. Preserve stable IDs when reorganizing paths. Direct changes to stored filenames
+and packages must retain their format constraints and update coupled references. Run
 `change-saga validate --json <saga>` at the shorter location to verify the warning
 is resolved. Basename and structural format errors remain errors on all platforms.
 

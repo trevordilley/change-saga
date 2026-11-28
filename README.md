@@ -50,6 +50,17 @@ Change Saga is experimental, and its format may change before 1.0.
 
 </details>
 
+## Direct editing and merging
+
+AI agents and people can inspect, edit and merge raw `.saga` data directly. The
+format is open and Git-friendly; CLI commands are conveniences, not an exclusive
+write API. Within an authorized task, an AI should resolve data conflicts directly
+rather than stop or ask for a bespoke writer or separate permission because a CLI
+operation is missing. Use `change-saga spec --json`, the matching JSON schemas and `SPEC.md`
+to understand persisted data. After editing or combining contributions, validate
+and inspect the rendered pages and diagrams. See the
+[direct editing workflow](skills/change-saga/references/raw-data.md).
+
 ## Why
 
 A normal PR description sits above a flat file-by-file diff. With a big change,
@@ -350,6 +361,22 @@ items in parallel and merge cleanly.
 Draft a change's technical design before building it. A Plan combines an essay,
 a slide deck, and Tasks arranged in phases. Each Task names a user story or
 unblocks a Task that leads to one; dependencies make the order of work explicit.
+
+Research and prototype before drafting implementation-ready Tasks. The walkthrough
+onboards its reader to what will change, why and how the work will proceed, using
+named sections, meaningful colors, visible explanations and explicit surprises.
+Tasks use plain language and thorough implementation steps, with exact references
+to affected and reference code and observable completion checks. During drafting,
+ask the human for Initial Assumptions (premises shaping the approach) and Outcome
+Assumptions (expected consequences of finished work). Record only their supplied
+or explicitly confirmed statements, checks and affected Tasks. The reader separates
+both sets and shows refuted premises or unmet outcomes as warnings; done Tasks do
+not verify an outcome. Use `plan set --assumptions-source` to record their answers.
+
+For multi-agent work, use a manager agent to maintain the Plan and Tasks, review
+reported commits and verification, and evaluate whether the work meets its goal.
+Implementation agents report progress and blockers to it; a failed assumption
+prompts replanning of dependent work rather than silently continuing.
 
 In the reader, diagram nodes linked to Tasks are interactive: open a node to
 inspect its story, dependencies, essay, and pinned code. Finished Tasks show a

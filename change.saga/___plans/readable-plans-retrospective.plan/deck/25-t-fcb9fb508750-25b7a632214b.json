@@ -1,0 +1,280 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "reading-path",
+  "content": {
+    "asset": "24-a-4c13284786ae50c8142011326f47d0a500eeaf58ff32c848375a.svg",
+    "asset_digest": "sha256:4c13284786ae50c8142011326f47d0a500eeaf58ff32c848375a08982012cd3a",
+    "diagram": {
+      "source": "24-a-351efdfffa37ee98855c64071341e669488bff236a5269d0fe5f.json",
+      "source_digest": "sha256:351efdfffa37ee98855c64071341e669488bff236a5269d0fe5fbf4a880ad047",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "starting-point",
+          "slide": "reading-path",
+          "rank": 10,
+          "kind": "region",
+          "label": "BEFORE: TWO VIEWS",
+          "description": "Named responsibility or reading region: BEFORE: TWO VIEWS.",
+          "selector": {
+            "type": "element",
+            "element_id": "starting-point"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "old-deck",
+          "slide": "reading-path",
+          "rank": 20,
+          "kind": "node",
+          "label": "Deck + essay",
+          "description": "Deck + essay. One combined reading surface",
+          "selector": {
+            "type": "element",
+            "element_id": "old-deck"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "old-tasks",
+          "slide": "reading-path",
+          "rank": 30,
+          "kind": "node",
+          "label": "Tasks tab",
+          "description": "Tasks tab. Separate header navigation",
+          "selector": {
+            "type": "element",
+            "element_id": "old-tasks"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "reading-sections",
+          "slide": "reading-path",
+          "rank": 40,
+          "kind": "region",
+          "label": "NEW SIDEBAR",
+          "description": "Named responsibility or reading region: NEW SIDEBAR.",
+          "selector": {
+            "type": "element",
+            "element_id": "reading-sections"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:separate-reading-sections"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "overview",
+          "slide": "reading-path",
+          "rank": 50,
+          "kind": "node",
+          "label": "Overview",
+          "description": "Overview. Why this approach; what changes",
+          "selector": {
+            "type": "element",
+            "element_id": "overview"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:separate-reading-sections"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "data-model",
+          "slide": "reading-path",
+          "rank": 60,
+          "kind": "node",
+          "label": "Data Model",
+          "description": "Data Model. Relationships and their rationale",
+          "selector": {
+            "type": "element",
+            "element_id": "data-model"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "tasks",
+          "slide": "reading-path",
+          "rank": 70,
+          "kind": "node",
+          "label": "Tasks",
+          "description": "Tasks. Chosen edits and completion checks",
+          "selector": {
+            "type": "element",
+            "element_id": "tasks"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:connect-tasks-and-slides"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "walkthrough",
+          "slide": "reading-path",
+          "rank": 80,
+          "kind": "node",
+          "label": "Walkthrough",
+          "description": "Walkthrough. Explain the mechanism slide by slide",
+          "selector": {
+            "type": "element",
+            "element_id": "walkthrough"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:separate-reading-sections"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "move-navigation",
+          "slide": "reading-path",
+          "rank": 90,
+          "kind": "edge",
+          "label": "split views",
+          "description": "split views: old-deck to overview.",
+          "selector": {
+            "type": "element",
+            "element_id": "move-navigation"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "reader-outcome",
+          "slide": "reading-path",
+          "rank": 100,
+          "kind": "region",
+          "label": "WHAT STAYS CONNECTED",
+          "description": "Named responsibility or reading region: WHAT STAYS CONNECTED.",
+          "selector": {
+            "type": "element",
+            "element_id": "reader-outcome"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "stable-plan",
+          "slide": "reading-path",
+          "rank": 110,
+          "kind": "node",
+          "label": "Same Plan identity",
+          "description": "Same Plan identity. Existing Tasks, stories and source pins stay in place",
+          "selector": {
+            "type": "element",
+            "element_id": "stable-plan"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "old-bookmarks",
+          "slide": "reading-path",
+          "rank": 120,
+          "kind": "node",
+          "label": "Old slide bookmarks",
+          "description": "Old slide bookmarks. Known slide and Item hashes open the new walkthrough",
+          "selector": {
+            "type": "element",
+            "element_id": "old-bookmarks"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:separate-reading-sections"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "bookmark-surprise",
+          "slide": "reading-path",
+          "rank": 130,
+          "kind": "callout",
+          "label": "A route change can break a saved reading path",
+          "description": "Redirect only recognized slide and Item hashes. Ordinary essay anchors must stay in the essay.",
+          "selector": {
+            "type": "element",
+            "element_id": "old-bookmarks"
+          },
+          "about": "old-bookmarks",
+          "body": "Redirect only recognized slide and Item hashes. Ordinary essay anchors must stay in the essay.",
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:separate-reading-sections"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Overview teaches the approach; Data Model makes relationship decisions explicit.",
+        "Tasks and Walkthrough stay connected without competing header tabs."
+      ],
+      "version": 4,
+      "id": "reading-path",
+      "deck": "readable-plans-retrospective",
+      "title": "A Plan should teach the work before assigning it",
+      "rank": 10,
+      "section": "01 - Orient the reader",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-4c13284786ae50c8142011326f47d0a500eeaf58ff32c848375a.svg",
+      "takeaway": "The essay, relationship assessment, Tasks and walkthrough answer different reader questions.",
+      "reading_order": [
+        "starting-point",
+        "old-deck",
+        "old-tasks",
+        "reading-sections",
+        "overview",
+        "data-model",
+        "tasks",
+        "walkthrough",
+        "move-navigation",
+        "reader-outcome",
+        "stable-plan",
+        "old-bookmarks",
+        "bookmark-surprise"
+      ],
+      "exception_rationale": "A matched old/new reading map keeps navigation, identity and bookmark consequences together; the selectable regions and work elements support one reader-orientation argument."
+    }
+  }
+}

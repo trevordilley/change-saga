@@ -40,16 +40,25 @@ context is already clear. A Saga lookup should answer a concrete question.
 
 Use the Saga path supplied by the user or repository guidance, usually
 `change.saga` at the repository root. A directory existence check is enough
-for initial discovery; do not crawl Saga metadata. If no Saga exists, continue
+for initial discovery; then inspect the relevant scope. If no Saga exists, continue
 with code and other documentation without creating one. If the CLI is missing
 or a query fails, state a material limitation and use available sources;
 ordinary context gathering does not require installation or repair.
 
 Use the installed CLI's help and `change-saga query schema <operation>` to
-discover supported flags and response paths. Read Saga records through
-`change-saga query`, `change-saga diagram describe`, or
-`change-saga whiteboard describe --id ID`, never by opening,
-grepping, or globbing metadata files.
+discover supported flags and response paths. `query`, `diagram describe` and
+`whiteboard describe --id ID` provide useful semantic views. You may also open,
+search and inspect raw metadata with ordinary file tools. Use `spec --json`, the
+record's `$schema`, matching JSON schemas and `SPEC.md` to understand storage;
+query schema describes query responses rather than persisted records.
+
+This context skill remains read-only in purpose. When authoring or merging is
+requested, direct raw-data edits are explicitly supported alongside CLI writers;
+use the authoring skill's schema, validation and rendered-inspection workflow.
+A missing CLI operation does not make the open data format off-limits. Within an
+authorized authoring or merge task, do not refuse raw edits or seek separate
+permission merely because no dedicated writer exists. CLI coverage is not an
+authoring boundary; use the schema, Git and judgment, then validate and render.
 
 | Question | Starting read |
 | --- | --- |

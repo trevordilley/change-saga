@@ -2,7 +2,9 @@
 
 `change-saga query` is the versioned query API. Use it for Saga record reads;
 use the dedicated diagram and whiteboard reads below for visual documents.
-Never glob, grep, or read metadata files. The query API is
+Raw metadata may also be opened, searched and edited directly under the
+[direct editing and merging workflow](raw-data.md). Queries are a useful semantic
+view, not an exclusive gateway to the data. The query API is
 deterministic, paginated, and safe to call concurrently; it never starts a
 server and never mutates either repository.
 
@@ -237,7 +239,7 @@ covered lines are not proof of a correct explanation.
   `change-saga query term-references --saga PATH --term ID|URN [--cursor TOKEN] [--limit N] [--conflict-cursor TOKEN] [--conflict-limit N] [--repo PATH] [--against REV [--head REV]]`
 - `plans`: the current Plans with their progress and links; delivered Plans only with --all.
   `change-saga query plans --saga PATH [--all] [--cursor TOKEN] [--limit N]`
-- `plan`: one Plan in full: its essay, phases, compact Tasks with their dependencies and what can start, and its slides.
+- `plan`: one Plan in full: its essay, relationship assessment, phases, compact Tasks with their dependencies and what can start, and slides with Task references.
   `change-saga query plan --saga PATH --plan ID|URN`
 - `task`: one Task in full: its essay, story, code references, what it depends on and unblocks, and the slides that name it.
   `change-saga query task --saga PATH --task ID|URN [--plan ID|URN]`

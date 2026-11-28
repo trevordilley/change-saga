@@ -56,6 +56,12 @@ Use labels and line styles as well as color:
 | Dashed amber | Permitted exceptional coupling or divergence from intent; explicitly say which |
 | Red with a violation label | Observed dependency forbidden by a cited rule |
 
+Keep these dependency kinds distinct from workflow sequence or storage access
+when those appear on the same board. Related components can share an ownership
+color while shapes, icons and outlines distinguish a process, adapter, queue and
+store. Follow the [shared visual vocabulary](visual-storytelling.md#distinguish-relationship-types-and-element-roles);
+do not let a common group style erase differences in role or relationship.
+
 An allowed dependency is not automatically an observed dependency. Make that
 distinction explicit; do not draw hypothetical violations as if they exist.
 
@@ -110,10 +116,11 @@ important limitations visible without hovering. Readers explore sections through
    discover supported tokens rather than hard-coding hex colors. Estimate text
    height and reserve lanes and space for titles, labels and callouts.
 3. **Iterate on a scratch copy.** Copy the Saga intact to a temporary workspace;
-   use only public CLI mutations there, with the original repository supplied to
-   readers that need code. Preserve source identity and history. Do not copy
-   generated metadata back into the real Saga. Publish generated diagram JSON to
-   the scratch Saga. Read overflow errors and adjust the named element, its
+   use CLI commands or schema-aware direct edits there, with the original repository
+   supplied to readers that need code. Preserve source identity and history. You may
+   merge the validated authored changes back into the real Saga, retaining its
+   identities and references; exclude disposable caches and unrelated scratch data.
+   Publish or directly edit diagram source in the scratch Saga. Read overflow errors and adjust the named element, its
    containing section and affected routes together. Failed validation is not a
    reason to shrink everything. Scratch updates replace current content without revision IDs or parent lists. Bound automated repair retries; if
    fitting stalls, redesign the section rather than growing boxes indefinitely.

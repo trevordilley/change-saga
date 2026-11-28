@@ -349,6 +349,11 @@ Growing the Saga, if and when the team wants it (never required):
 
 Records are Git-native and partitioned so parallel workspaces can author them
 and merge cleanly; "plan" and "task" lay out larger work before it is built.
+Direct editing and merging of raw Saga data are explicitly supported. CLI writers
+are conveniences, not mandatory gateways. Within an authorized task, edit and merge
+the data yourself; a missing writer or partial checker is not a reason to stop or
+request separate permission just for raw editing. Use spec --json and the matching
+JSON schemas, validate the data, and inspect its rendered result.
 
 Usage:
 `)
@@ -357,6 +362,9 @@ Usage:
 	}
 	fmt.Fprint(out, `
 Run "change-saga <command> -h" for command-specific options.
+`)
+	printPlanningGuidance("plan", out)
+	fmt.Fprint(out, `
 
 Using a coding agent?
   Ask it to "create a review for this PR" (or branch) with the Change Saga
@@ -391,6 +399,7 @@ func commandFlags(name, usage string, out io.Writer) *flag.FlagSet {
 		if description := commandDescription[name]; description != "" {
 			fmt.Fprintf(out, "\n%s\n", description)
 		}
+		printPlanningGuidance(name, out)
 		count := 0
 		flags.VisitAll(func(*flag.Flag) { count++ })
 		if count > 0 {
@@ -416,7 +425,7 @@ var commandDescription = map[string]string{
 	"status":                      "Report how completely the change's review deck explains it (--against), or each\nopen review its range, then coverage by area, stale records, and ordered next\nactions: required work first (keep what exists healthy, explain every changed\nline), then optional growth suggestions. A Saga that holds only reviews is\nreported review first, without its documentation areas or growth suggestions;\n--full (and --json) gives the full report. Status has no verdict: it exits 0\nwhenever its report can be trusted, and 1 only when the Saga is malformed (for\nexample, a duplicate ID) or the checkout does not match the declared repository.\nTeams write their own rules over --json, or ask check. Use reconcile --against REV\nfor a documentation repair queue with independent HEAD currency and baseline debt.",
 	"check":                       "Ask whether the named coverage areas are fully covered in scope: the change\nwith --against, the whole app without, narrowed by --feature. It exits 0 when\nthey are, 3 with only those areas' gaps when they are not, and 1 when the\nreport cannot be trusted. Nothing is required unless someone asks.\n\nThe review area asks about the pull request's review deck alone; the others\nfollow the chain persona -> story -> design -> code:\n  review          every changed line of the change is explained by its review\n                  deck (the open review that follows HEAD); a change with no\n                  review is uncovered\n  implementation  every changed line is referenced by the implementation deck\n                  (or narrative), or test code by its test case's evidence\n  stories         every changed line reaches a story through the chain\n  personas        every changed line reaches a persona\n  design          every story in scope has design\n  quality         every acceptance criterion in scope has a test\n  health          nothing that already existed went stale or broke\n\nComparison coverage can use deleted-line evidence valid at base. Check HEAD\nhealth separately without --against; use reconcile for debt and repair paths.",
 	"visual-qa":                   "Render selected implementation or onboarding slides, or with --review a pull request\nreview's slides, both as raw assets and inside the actual reviewer at 1280x720 and\n1024x576. The managed output includes screenshots, a contact sheet, and visual-qa.json\nwith mechanical clipping, text-overflow, missing-selector, and reliable Item-overlap\nfindings. The command is read-only with respect to the Saga and\nexits 3 when error-severity findings exist. It does not judge whether semantic arrows or\nrelationships are correct.",
-	"preintegrate":                "Read committed Saga snapshots from two or more explicit Git refs and report\nstable-ID collisions, different current heads, and deterministic text-overlap\ncandidates with exact ref/commit provenance. It is advisory and read-only: it\nnever chooses semantic equivalence, updates a ref, checks out, or merges Git.",
+	"preintegrate":                "Read committed Saga snapshots from two or more explicit Git refs and report\nstable-ID collisions and deterministic overlapping-story-intent candidates with exact ref/commit provenance. It is advisory and read-only: it\nnever chooses semantic equivalence, updates a ref, checks out, or merges Git.",
 	"label":                       "Manage shared feature labels; features reference their stable IDs.",
 	"milestone":                   "Manage shared milestones; features reference their stable IDs.",
 	"feature-theme":               "Author optional product themes: Markdown overview and many-to-many feature membership. Use add-deck --feature-theme ID for the normal rationale deck; theme still controls visual styling.",
@@ -1014,8 +1023,22 @@ func validateSaga(root string) (*saga.Saga, saga.Validation, error) {
 	appendAppIssues(root, document, &validation)
 	appendInventoryIssues(root, document, &validation)
 	appendWhiteboardIssues(root, document, &validation)
+	appendPlanModelIssues(root, document, &validation)
 	appendThemeIssues(root, &validation)
 	return document, validation, nil
+}
+
+// Plan baselines use the same exact canonical entity pins as the overall ERD.
+func appendPlanModelIssues(root string, document *saga.Saga, validation *saga.Validation) {
+	if document == nil {
+		return
+	}
+	for _, plan := range document.Plans {
+		if err := requirements.ValidatePlanDataModelSources(root, document.Manifest.ID, plan.DataModel); err != nil {
+			path, _ := filepath.Rel(root, filepath.Join(plan.Directory, saga.PlanManifestName))
+			appendLoadIssues(validation, filepath.ToSlash(path), err)
+		}
+	}
 }
 
 // appendPrototypeIssues reports the prototype capability through
@@ -1400,9 +1423,18 @@ func Spec(args []string, out io.Writer) error {
 		whiteboardDiagram["storage"] = "editable document inside " + requirements.WhiteboardDir + "/<board-id>/current.json"
 		return writeJSON(out, map[string]any{
 			"version": saga.SagaVersion, "manifest": saga.ManifestName, "component_version": saga.ComponentVersion, "chapter_suffix": ".chapter", "chapter_manifest": "chapter.json", "fragment_suffix": ".fragment", "fragment_manifest": "fragment.json",
-			"hierarchy":            []string{"overview", "chapter", "section", "fragment"},
-			"media_types":          []string{"text/markdown", "text/html", "text/plain", "image/svg+xml", "image/*"},
-			"target_scheme":        "urn:change-saga",
+			"hierarchy":     []string{"overview", "chapter", "section", "fragment"},
+			"media_types":   []string{"text/markdown", "text/html", "text/plain", "image/svg+xml", "image/*"},
+			"target_scheme": "urn:change-saga",
+			"authoring": map[string]any{
+				"direct_raw_data_edits":                  true,
+				"cli_writers_required":                   false,
+				"ai_may_resolve_merge_conflicts":         true,
+				"missing_cli_operation_blocks_authoring": false,
+				"workflow":                               "Within an authorized task, resolve raw-data conflicts yourself using Git, schemas, file tools, scripts and AI judgment. Do not refuse or request separate permission merely because a writer is missing or checker coverage is partial. Preserve intended contributions, identities and real evidence; validate, render and inspect the result.",
+				"schema_discovery":                       []string{"spec --json resource schema references and storage layouts", "the record's $schema and matching schema/v5 JSON schemas", "SPEC.md", "query schema OPERATION for query responses, not persisted data"},
+				"after_edit":                             []string{"validate --json SAGA", "applicable integrity and coverage checks", "render in the matching reader and inspect the changed views"},
+			},
 			"code_reference":       map[string]any{"fields": []string{"commit", "path", "start", "end", "digest"}, "location": "<commit>:<path>[#L<start>[-L<end>]]", "digest": coderef.DigestPrefix + "<hex>"},
 			"reviewer_bootstrap":   "README.md",
 			"reserved_directories": []string{saga.CodeDirName, "___claims", "___verifications", saga.MergesDir, saga.ReviewsDir, saga.PlansDir},
@@ -2183,6 +2215,7 @@ const defaultHTMLFragment = `<!doctype html>
 // follow it. The files are the skills package's embedded copies, so the
 // installed skills and the repository's reference skills are the same bytes.
 const installSkillPreamble = `Install or update two project-local agent skills named "change-saga" and "change-saga-context" using this coding agent's native skill mechanism. Keep them separately discoverable: change-saga-context reads existing documentation during everyday work; change-saga authors documentation when requested or near the end of the work. Do not create a Change Saga as part of installation. Each file header begins with the skill directory and then the path relative to it. Write every file exactly as given: SKILL.md is each skill's entrypoint, agents/openai.yaml carries its interface metadata, and supporting references are included where used.
+Direct editing and merging of raw Saga files are explicitly supported alongside CLI authoring. Use the matching schemas to understand the data, preserve identities and real evidence, then validate and inspect the rendered result. The CLI is a convenience, not a limit on the authoring workflow. Within an authorized task, do not refuse raw edits, request a bespoke tool, or seek separate permission merely because a writer is missing or checker coverage is partial; resolve the data using Git, schemas and AI judgment.
 `
 
 // installSkillFileHeader introduces one skill file in the install-skill prompt.
@@ -2209,6 +2242,7 @@ const defaultSVGFragment = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 
 const specText = `Change Saga format (experimental)
 
+` + rawAuthoringGuidance + `
 A Change Saga is one directory whose saga.json declares version 5. It carries
 the whole of a big change: prototypes and user stories under ___requirements,
 UX/UI and technical design under ___design, 

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "teach-ready-tasks",
+  "title": "Teach authors to hand off chosen edits rather than unresolved research",
+  "phase": "contract",
+  "story": "urn:change-saga:change-saga:story:understand-a-task",
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/plans.go",
+      "start": 246,
+      "end": 282,
+      "digest": "sha256:e3705b6fec11006b7768e5eb37a7bd4b016564dda93c9cc080f9477046f1f54b",
+      "note": "Previous guided workflow and its sizing/deck checks"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "skills/change-saga/references/visual-storytelling.md",
+      "start": 33,
+      "end": 70,
+      "digest": "sha256:106bb0eb08616115429e94d0b4d24809868bc54b842d5eac9d2b93c23218408d",
+      "note": "Existing ownership/color/canvas conventions to refine"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "A coherent authoring-contract and advisory-output update, estimated at one to two human developer days."
+  },
+  "state": "done",
+  "summary": "Updated implementation-ready guidance, assumptions and manager oversight, including the shared Data Model whiteboard and explicit change bindings; verified packaged instructions and help discoverability.",
+  "created_at": "2026-11-27T20:15:51.406447Z"
+}

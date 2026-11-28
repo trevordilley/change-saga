@@ -58,4 +58,5 @@ supplied; `--clear-labels` removes them, and `--milestone ""` clears the milesto
 Omitted fields are preserved. References stay canonical URNs in the feature plan;
 renaming a shared record changes every displayed name without changing membership.
 Legacy free-text milestones remain readable; new assignments require a shared
-record. Use public authoring commands, never direct metadata edits.
+record. Use authoring commands or schema-aware direct edits; preserve canonical references
+and validate and render the result. See [direct editing and merging](raw-data.md).

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "assess-relations",
+  "title": "Describe relationship changes before changing the reader",
+  "phase": "contract",
+  "story": "urn:change-saga:change-saga:story:draft-design-in-the-plan",
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/saga/plan.go",
+      "start": 137,
+      "end": 160,
+      "digest": "sha256:7fb9d3c91ea4c9799ae22f18c42b0c0654e6e39e0890b2ad4cd8d4de5de89b33",
+      "note": "Committed Plan fields before the optional relationship assessment"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/plans.go",
+      "start": 465,
+      "end": 520,
+      "digest": "sha256:4fa29e4822383b017594238c4eabdb0b240e5a0887a80083748a42020037662d",
+      "note": "Existing checked Plan metadata writer to extend"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One bounded schema/writer/read projection change, estimated at at most two human developer days."
+  },
+  "state": "done",
+  "summary": "Implemented a native Data Model whiteboard using the shared diagram renderer and canvas, explicit validated bindings and before/after/why inspection; preserved existing assessments without inferred drawings.",
+  "created_at": "2026-11-27T20:15:49.253153Z"
+}

@@ -27,6 +27,7 @@ type whiteboardView struct {
 	Name, Revision        string
 	Historical            bool
 	Note                  string
+	Description           string
 	Frames                []whiteboardFrameView
 	Sections              []whiteboardSectionView
 	StaleElements         []whiteboardStaleElement
@@ -288,16 +289,21 @@ func inlineDiagramSVG(data []byte, prefix string) (string, error) {
 }
 
 const whiteboardTemplates = `
-{{define "erd-whiteboard"}}{{$model := .}}{{with .Whiteboard}}
+{{define "erd-whiteboard"}}{{$model := .}}{{with .Whiteboard}}{{template "whiteboard-start" .}}
+{{with $model.Overview}}{{template "fragment" .}}{{else}}<p>Focus a section to explore this document. Linked entities open their saved definitions.</p>{{end}}
+{{template "whiteboard-end" .}}{{end}}{{end}}
+{{define "plan-whiteboard"}}{{with .Whiteboard}}{{template "whiteboard-start" .}}<p>{{.Description}}</p>{{template "whiteboard-end" .}}{{end}}{{end}}
+{{define "whiteboard-start"}}
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
 <div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}">{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
 <div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}</div>
 <header class="whiteboard-heading whiteboard-overlay">
 <h1>{{if .Name}}{{.Name}}{{else}}Whiteboard{{end}}</h1>
-<div class="whiteboard-deprecations whiteboard-overlay" data-deprecation-load hx-get="/api/deprecations?compact=1&amp;target={{urlquery .DeprecationTarget}}&amp;children=1&amp;content_digest={{urlquery .Revision}}" hx-trigger="load, saga:deprecations" hx-target="this" hx-swap="innerHTML" aria-live="polite"></div>
+{{if .DeprecationTarget}}<div class="whiteboard-deprecations whiteboard-overlay" data-deprecation-load hx-get="/api/deprecations?compact=1&amp;target={{urlquery .DeprecationTarget}}&amp;children=1&amp;content_digest={{urlquery .Revision}}" hx-trigger="load, saga:deprecations" hx-target="this" hx-swap="innerHTML" aria-live="polite"></div>{{end}}
 {{if .StaleElements}}<details class="whiteboard-stale-elements"><summary>{{len .StaleElements}} stale {{if eq (len .StaleElements) 1}}element{{else}}elements{{end}} · reassessment required</summary><p>Referenced code changed. Reassess each element and update the whiteboard.</p><ul>{{range .StaleElements}}<li><button type="button" data-whiteboard-focus-frame="{{.Path}}">{{.Label}}</button></li>{{end}}</ul></details>{{end}}
 <details class="whiteboard-description"><summary>Description</summary><div class="whiteboard-description-body">
-{{with $model.Overview}}{{template "fragment" .}}{{else}}<p>Focus a section to explore this document. Linked entities open their saved definitions.</p>{{end}}
+{{end}}
+{{define "whiteboard-end"}}
 <p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit</p>
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
@@ -324,7 +330,7 @@ const whiteboardTemplates = `
 </li>{{end}}</ul>
 
 </div></details>{{end}}
-</section>{{end}}{{end}}
+</section>{{end}}
 `
 
 const whiteboardStyles = `

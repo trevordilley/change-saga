@@ -1,0 +1,49 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "verify-the-handoff",
+  "title": "Verify the complete reading and implementation handoff",
+  "phase": "verification",
+  "story": "urn:change-saga:change-saga:story:draft-design-in-the-plan",
+  "depends_on": [
+    "assess-relations",
+    "teach-ready-tasks",
+    "separate-reading-sections",
+    "connect-tasks-and-slides",
+    "highlight-story-outcomes",
+    "expose-the-guide"
+  ],
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans_test.go",
+      "start": 180,
+      "end": 202,
+      "digest": "sha256:3bbc9a0c7d0bcedfdc439ae608254516dd5502e6cba192c4543007b0a060723c",
+      "note": "Baseline tests for the old two-view Plan navigation"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans_test.go",
+      "start": 506,
+      "end": 557,
+      "digest": "sha256:dff541273b7afb3b9a2a9878cca6a98042f120309f18d2a74098140d084e61a4",
+      "note": "Baseline interactive Plan Item and callout reader coverage"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/plans_test.go",
+      "start": 319,
+      "end": 347,
+      "digest": "sha256:42ce9590aab7826c5bcd328271a720d562cb7bdec06cb13201e0badbfadad62c",
+      "note": "Baseline structural guide test before the new omissions"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One integrated regression and reader-inspection deliverable, estimated at one to two human developer days."
+  },
+  "state": "done",
+  "summary": "Verified the native model, binding refusals and shared-canvas regressions, including keyboard inspection, focus/zoom, themes and narrow layout, alongside Plan navigation and Task associations.",
+  "created_at": "2026-11-27T20:16:03.682976Z"
+}

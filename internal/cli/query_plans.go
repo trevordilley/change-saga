@@ -17,28 +17,34 @@ import (
 
 // planQuerySummary is one Plan as query plans lists it.
 type planQuerySummary struct {
-	ID               string     `json:"id"`
-	Target           string     `json:"target"`
-	Title            string     `json:"title"`
-	Objective        string     `json:"objective,omitempty"`
-	Path             string     `json:"path"`
-	Phases           int        `json:"phase_count"`
-	Tasks            int        `json:"task_count"`
-	TasksDone        int        `json:"tasks_done"`
-	Slides           int        `json:"slide_count"`
-	Prototypes       []string   `json:"prototypes"`
-	Reviews          []string   `json:"reviews"`
-	DeliveredAt      *time.Time `json:"delivered_at,omitempty"`
-	CheckpointPasser string     `json:"checkpoint_passer"`
+	AssumptionsCollected bool       `json:"assumptions_collected"`
+	InitialAssumptions   int        `json:"initial_assumption_count"`
+	OutcomeAssumptions   int        `json:"outcome_assumption_count"`
+	ID                   string     `json:"id"`
+	Target               string     `json:"target"`
+	Title                string     `json:"title"`
+	Objective            string     `json:"objective,omitempty"`
+	Path                 string     `json:"path"`
+	Phases               int        `json:"phase_count"`
+	Tasks                int        `json:"task_count"`
+	TasksDone            int        `json:"tasks_done"`
+	Slides               int        `json:"slide_count"`
+	Prototypes           []string   `json:"prototypes"`
+	Reviews              []string   `json:"reviews"`
+	DeliveredAt          *time.Time `json:"delivered_at,omitempty"`
+	CheckpointPasser     string     `json:"checkpoint_passer"`
 }
 
 // planQueryRecord is one Plan with its essay, phases, and compact Tasks.
 type planQueryRecord struct {
+	AssumptionRecords []saga.PlanAssumptionRecord `json:"assumption_records"`
 	planQuerySummary
-	Essay     *saga.DeckOverview  `json:"essay,omitempty"`
-	PhaseRows []planQueryPhase    `json:"phases"`
-	TaskRows  []planQueryTaskRow  `json:"tasks"`
-	SlideRows []planQuerySlideRow `json:"slides"`
+	Essay       *saga.DeckOverview    `json:"essay,omitempty"`
+	PhaseRows   []planQueryPhase      `json:"phases"`
+	TaskRows    []planQueryTaskRow    `json:"tasks"`
+	SlideRows   []planQuerySlideRow   `json:"slides"`
+	Assumptions *saga.PlanAssumptions `json:"assumptions,omitempty"`
+	DataModel   *saga.PlanDataModel   `json:"data_model,omitempty"`
 }
 
 type planQueryPhase struct {
@@ -55,13 +61,15 @@ type planQueryTaskRow struct {
 }
 
 type planQuerySlideRow struct {
-	ID     string `json:"id"`
-	Target string `json:"target"`
-	Title  string `json:"title"`
+	ID     string   `json:"id"`
+	Target string   `json:"target"`
+	Title  string   `json:"title"`
+	Tasks  []string `json:"tasks"`
 }
 
 // taskQueryRecord is one Task with its essay and where it appears.
 type taskQueryRecord struct {
+	Assumptions []saga.PlanAssumptionRecord `json:"assumptions"`
 	taskRow
 	Path   string              `json:"path"`
 	Plan   string              `json:"plan"`
@@ -75,6 +83,11 @@ func queryPlanSummary(plan *saga.Plan) planQuerySummary {
 		Phases: len(plan.Phases), Tasks: len(plan.Tasks), DeliveredAt: plan.DeliveredAt,
 		Prototypes: append([]string{}, plan.Prototypes...), Reviews: append([]string{}, plan.Reviews...),
 		CheckpointPasser: firstNonEmpty(plan.CheckpointPasser, saga.CheckpointPasserPerson),
+	}
+	if plan.Assumptions != nil {
+		summary.AssumptionsCollected = true
+		summary.InitialAssumptions = len(plan.Assumptions.Initial)
+		summary.OutcomeAssumptions = len(plan.Assumptions.Outcome)
 	}
 	for _, task := range plan.Tasks {
 		if task.State == saga.TaskDone {
@@ -193,7 +206,7 @@ func queryPlan(args []string, out io.Writer) error {
 	if plan == nil {
 		return writeQueryFailure(out, &queryError{Code: "not_found", Message: "plan does not exist"})
 	}
-	record := planQueryRecord{planQuerySummary: queryPlanSummary(plan), PhaseRows: []planQueryPhase{}, TaskRows: []planQueryTaskRow{}, SlideRows: []planQuerySlideRow{}}
+	record := planQueryRecord{planQuerySummary: queryPlanSummary(plan), PhaseRows: []planQueryPhase{}, TaskRows: []planQueryTaskRow{}, SlideRows: []planQuerySlideRow{}, DataModel: plan.DataModel, Assumptions: plan.Assumptions, AssumptionRecords: plan.AssumptionRecords()}
 	rows := taskRows(plan)
 	for _, phase := range plan.Phases {
 		row := planQueryPhase{ID: phase.ID, Title: phase.Title, Checkpoint: phase.Checkpoint, Tasks: []string{}}
@@ -210,7 +223,7 @@ func queryPlan(args []string, out io.Writer) error {
 	if plan.Deck != nil {
 		record.Essay = plan.Deck.Overview
 		for _, slide := range plan.Deck.Slides {
-			record.SlideRows = append(record.SlideRows, planQuerySlideRow{ID: slide.ID, Target: slide.Target, Title: slide.Title})
+			record.SlideRows = append(record.SlideRows, queryPlanSlide(plan, slide))
 		}
 	}
 	return writeQuerySuccess(out, snapshot, map[string]any{"plan": record}, nil)
@@ -269,16 +282,28 @@ func queryTask(args []string, out io.Writer) error {
 	if len(holders) > 1 {
 		return writeQueryFailure(out, &queryError{Code: "invalid_argument", Message: "task ID is used in several Plans; pass --plan", Details: map[string]any{"plans": holders}})
 	}
-	record := taskQueryRecord{taskRow: taskRows(owner)[task.ID], Path: task.Path, Plan: owner.Target, Essay: task.Essay, Slides: []planQuerySlideRow{}}
+	record := taskQueryRecord{taskRow: taskRows(owner)[task.ID], Path: task.Path, Plan: owner.Target, Essay: task.Essay, Slides: []planQuerySlideRow{}, Assumptions: owner.AssumptionsForTask(task.ID)}
 	if owner.Deck != nil {
 		for _, slide := range owner.Deck.Slides {
 			for _, item := range slide.Items {
 				if item.Record == task.Target {
-					record.Slides = append(record.Slides, planQuerySlideRow{ID: slide.ID, Target: slide.Target, Title: slide.Title})
+					record.Slides = append(record.Slides, queryPlanSlide(owner, slide))
 					break
 				}
 			}
 		}
 	}
 	return writeQuerySuccess(out, snapshot, map[string]any{"task": record}, nil)
+}
+
+func queryPlanSlide(plan *saga.Plan, slide *saga.Slide) planQuerySlideRow {
+	row := planQuerySlideRow{ID: slide.ID, Target: slide.Target, Title: slide.Title, Tasks: []string{}}
+	seen := map[string]bool{}
+	for _, item := range slide.Items {
+		if task := plan.FindTask(item.Record); task != nil && !seen[task.Target] {
+			row.Tasks = append(row.Tasks, task.Target)
+			seen[task.Target] = true
+		}
+	}
+	return row
 }

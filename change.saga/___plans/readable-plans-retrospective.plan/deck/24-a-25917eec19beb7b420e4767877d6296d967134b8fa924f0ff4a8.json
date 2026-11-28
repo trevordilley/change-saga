@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "width": 1440,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 21
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 20
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 34
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "Relationship changes are explicit, not inferred",
+      "x": 45,
+      "y": 30,
+      "width": 1350,
+      "height": 58,
+      "style": "title",
+      "decorative": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "A small optional object makes the foundational design visible without inventing a second history store.",
+      "x": 45,
+      "y": 96,
+      "width": 1350,
+      "height": 58,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "footer",
+      "kind": "text",
+      "label": "RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.",
+      "x": 45,
+      "y": 850,
+      "width": 1350,
+      "height": 38,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "persisted-contract",
+      "kind": "group",
+      "shape": "section",
+      "label": "NEW PERSISTED CONTRACT",
+      "x": 45,
+      "y": 200,
+      "width": 850,
+      "height": 390,
+      "style": "purple",
+      "color": "purple"
+    },
+    {
+      "id": "plan-record",
+      "kind": "node",
+      "shape": "document",
+      "label": "Plan",
+      "detail": "Editable plan.json",
+      "x": 30,
+      "y": 85,
+      "width": 290,
+      "height": 145,
+      "parent": "persisted-contract",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "assessment",
+      "kind": "node",
+      "shape": "document",
+      "label": "Relationship\nassessment",
+      "detail": "Summary + changes[]",
+      "x": 490,
+      "y": 85,
+      "width": 320,
+      "height": 145,
+      "parent": "persisted-contract",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "optional-assessment",
+      "kind": "edge",
+      "label": "0 or 1; contained",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "plan-record",
+      "to": "assessment",
+      "points": [
+        {
+          "x": 365,
+          "y": 358
+        },
+        {
+          "x": 535,
+          "y": 358
+        }
+      ],
+      "head": "zero-or-one",
+      "label_box": {
+        "x": 370,
+        "y": 300,
+        "width": 165,
+        "height": 45
+      },
+      "line": "solid"
+    },
+    {
+      "id": "entry-contract",
+      "kind": "text",
+      "label": "Each entry: stable ID + operation + before/after + why\nZero to 1,000 entries; no separate relationship database.",
+      "x": 85,
+      "y": 480,
+      "width": 760,
+      "height": 75,
+      "style": "caption",
+      "decorative": true
+    },
+    {
+      "id": "empty-states",
+      "kind": "group",
+      "shape": "section",
+      "label": "DO NOT CONFLATE",
+      "x": 965,
+      "y": 200,
+      "width": 430,
+      "height": 610,
+      "style": "yellow",
+      "color": "yellow"
+    },
+    {
+      "id": "unassessed",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Assessment absent",
+      "detail": "We have not documented the impact",
+      "x": 30,
+      "y": 70,
+      "width": 370,
+      "height": 140,
+      "parent": "empty-states",
+      "style": "gray",
+      "align": "middle"
+    },
+    {
+      "id": "no-changes",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Assessed: no changes",
+      "detail": "A summary explains why; changes is\n[]",
+      "x": 30,
+      "y": 270,
+      "width": 370,
+      "height": 155,
+      "parent": "empty-states",
+      "style": "green",
+      "align": "middle"
+    },
+    {
+      "id": "format-warning",
+      "kind": "node",
+      "shape": "rect",
+      "label": "New content needs an upgraded reader",
+      "detail": "v0.9.1 rejects data_model; this local build supports it",
+      "x": 75,
+      "y": 650,
+      "width": 810,
+      "height": 145,
+      "style": "yellow",
+      "align": "middle"
+    }
+  ]
+}

@@ -177,8 +177,6 @@ type pageData struct {
 	ReviewSide bool
 	// PlanSide says the page is on the Plans side of the header.
 	PlanSide bool
-	// PlanTabs are the views of the Plan on screen, shown in the header.
-	PlanTabs []planTabView
 	// DeckLabel names the Review side's first view: the reviews themselves,
 	// or one review's deck.
 	DeckLabel string
@@ -542,6 +540,9 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /", application.page)
 	page("GET /plans", application.planIndex)
 	page("GET /plans/{id}", application.planPage)
+	page("GET /plans/{id}/data-model", application.planDataModelPage)
+	page("GET /plans/{id}/assumptions", application.planAssumptionsPage)
+	page("GET /plans/{id}/walkthrough", application.planWalkthroughPage)
 	page("GET /plans/{id}/tasks/{task}", application.taskPage)
 	page("GET /plans/{id}/tasks", application.planTasksPage)
 	handle("GET /plans/{id}/visual/{slide}", application.planVisual)
@@ -1551,6 +1552,11 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	rootNavLinks(data.Nav)
 	if route.kind != "overview" && !data.TermsMode {
 		activeHref := r.URL.Path
+		if data.PlanSide {
+			if at := strings.Index(activeHref, "/tasks/"); at >= 0 {
+				activeHref = activeHref[:at+len("/tasks")]
+			}
+		}
 		if route.kind == "technical-essay" {
 			activeHref = technicalPath
 		}

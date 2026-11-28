@@ -98,37 +98,43 @@ revisions, code references, or declared chains. They may remain valid after
 reassessment. Code groups
 changed atoms beneath their current owners and reports unreferenced lines.
 
-Follow returned record URNs and evidence record paths. Do not compare prose,
-SVG, HTML, or raw metadata bytes to infer impact. Query history for why a
-record changed. Re-author stale evidence through `repin --accept-proposed` or
-the supported replace/remove commands; do not hand-edit it. Read current diff context before assigning a
-new owner, and update visual content when behavior changes even if an old code
-reference remaps cleanly.
+Follow returned record URNs and evidence record paths. Inspect prose, SVG, HTML,
+raw metadata and code to understand the meaning of the change; byte differences
+alone do not establish semantic impact. Query history for why a record changed.
+Re-author stale evidence through commands or schema-aware direct edits after
+reassessment. Do not change a pin merely to hide stale evidence. Read current diff
+context before assigning a new owner, and update visual content when behavior
+changes even if an old code reference remaps cleanly.
 
-Preserve concurrent heads, stale relations, and explicit work conflicts. Do
-not collapse them to one result during handoff. A recovery note should state
-the verified snapshot/comparison, completed mutations, remaining heads or
-conflicts, stale evidence, validation state, and the smallest safe next query
-or command.
+Preserve both contributions, stale relations, and explicit work conflicts until
+they are semantically resolved. A recovery note should state the verified Git
+refs/comparison, completed edits, remaining conflicts, stale evidence, validation
+state, and the smallest useful next inspection or action. Git retains history;
+resolving a conflict produces the coherent current record, not a Saga revision DAG.
 
 Parallel authoring is a core property: partition ownership by stable resource
-boundaries and merge the authored records with the code. It reduces shared-file
-conflicts but does not erase semantic conflicts; report both competing heads.
+boundaries and merge authored records with the code. **Resolve data conflicts
+through direct edits whenever useful.** The CLI does not need to anticipate every
+possible merge. Within the authorized task, use Git, schemas, file tools, scripts
+and AI judgment; validate and render the combined result. Do not refuse or ask for
+separate permission solely because a dedicated merge/edit command is missing.
+See [direct editing and merging](raw-data.md).
 
 ## Semantic pre-integration
 
-Discover `preintegrate` in the installed CLI before use; otherwise compare the
-available committed states through current read-only queries and report that the dedicated check
-is unavailable.
+`preintegrate --ref REF --ref REF [--repo PATH] [--json] SAGA` compares explicit
+committed Git snapshots. It reports certain stable-ID collisions and deterministic
+text-overlap candidates with exact ref, commit and Saga-path provenance. It is an
+advisory inspection helper with partial record coverage, not an automatic semantic
+merger or an authorization gate. It does not inspect unresolved working-tree files,
+choose meaning, check out branches or merge Git.
 
-When available, `preintegrate --ref REF --ref REF [--repo PATH] [--json]
-<saga>` reads the Saga from two or more explicit committed Git refs. It reports
-stable-ID collisions, different current heads, and deterministic text-overlap
-candidates with exact ref, commit, and Saga-path provenance. It never reads an
-uncommitted working-tree Saga, chooses semantic equivalence, updates refs,
-checks out a branch, or merges Git. Treat the overlap score as a review prompt,
-not a duplicate decision; use [stories.md](stories.md) for an explicitly
-authorized withdrawal or consolidation.
+Treat its candidates as prompts to investigate, not duplicate decisions. Whether
+or not that helper is available, inspect the merge base and both contributions,
+resolve the raw data yourself, and run validation and rendered inspection. Ask the
+human when the desired meaning cannot be established; do not confuse that with a
+tool gap. Use [stories.md](stories.md) for the meaning and provenance of deliberate
+withdrawal or consolidation.
 
 ## Pull-request review artifacts
 

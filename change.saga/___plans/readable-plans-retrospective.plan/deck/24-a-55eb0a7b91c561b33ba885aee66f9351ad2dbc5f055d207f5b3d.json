@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "width": 1440,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 21
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 20
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 34
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "A ready Task names the edits and the checks",
+      "x": 45,
+      "y": 30,
+      "width": 1350,
+      "height": 58,
+      "style": "title",
+      "decorative": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "Research selects the approach first. The Task is the implementation handoff, with enough context to avoid redoing discovery.",
+      "x": 45,
+      "y": 96,
+      "width": 1350,
+      "height": 58,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "footer",
+      "kind": "text",
+      "label": "RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.",
+      "x": 45,
+      "y": 850,
+      "width": 1350,
+      "height": 38,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "task-handoff",
+      "kind": "group",
+      "shape": "section",
+      "label": "TASK ESSAY",
+      "x": 45,
+      "y": 200,
+      "width": 620,
+      "height": 610,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "task-outcome",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Outcome + boundaries",
+      "detail": "What changes for the user; what this Task owns",
+      "x": 30,
+      "y": 60,
+      "width": 560,
+      "height": 115,
+      "parent": "task-handoff",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "chosen-edits",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Chosen edits + implementation steps",
+      "detail": "Functions, invariants, failure behavior and dependencies",
+      "x": 30,
+      "y": 220,
+      "width": 560,
+      "height": 145,
+      "parent": "task-handoff",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "completion-checks",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Observable completion checks",
+      "detail": "Commands, expected results, negative and edge cases",
+      "x": 30,
+      "y": 410,
+      "width": 560,
+      "height": 135,
+      "parent": "task-handoff",
+      "style": "green",
+      "align": "middle"
+    },
+    {
+      "id": "supporting-evidence",
+      "kind": "group",
+      "shape": "section",
+      "label": "EVIDENCE AND LIMITS",
+      "x": 795,
+      "y": 200,
+      "width": 600,
+      "height": 610,
+      "style": "purple",
+      "color": "purple"
+    },
+    {
+      "id": "starting-code",
+      "kind": "node",
+      "shape": "document",
+      "label": "Exact starting-code pins",
+      "detail": "Committed baseline 24dce698; current edits are\nuncommitted",
+      "x": 40,
+      "y": 70,
+      "width": 520,
+      "height": 165,
+      "parent": "supporting-evidence",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "research-boundary",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Resolve the approach",
+      "detail": "If a material premise fails, revisit dependent work\nbefore continuing",
+      "x": 40,
+      "y": 335,
+      "width": 520,
+      "height": 175,
+      "parent": "supporting-evidence",
+      "style": "yellow",
+      "align": "middle"
+    },
+    {
+      "id": "source-reference",
+      "kind": "edge",
+      "label": "read source",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "chosen-edits",
+      "to": "starting-code",
+      "points": [
+        {
+          "x": 635,
+          "y": 485
+        },
+        {
+          "x": 735,
+          "y": 485
+        },
+        {
+          "x": 735,
+          "y": 352
+        },
+        {
+          "x": 835,
+          "y": 352
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 675,
+        "y": 365,
+        "width": 150,
+        "height": 80
+      },
+      "line": "dashed"
+    }
+  ]
+}

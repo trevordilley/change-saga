@@ -94,7 +94,10 @@ it when its snapshot changes without changing the domain API.
 
 ## Resource and identifier model
 
-Clients address domain resources, never metadata paths.
+API clients address domain resources rather than synthesized metadata paths. This
+is an API addressing rule, not an authoring restriction: agents may also inspect,
+edit and merge raw data using its schemas, then validate and render it. See
+[direct editing and merging](../skills/change-saga/references/raw-data.md).
 
 - Saga, chapter, section, and fragment: the existing
   `urn:change-saga:<saga-id>:...` target URNs.

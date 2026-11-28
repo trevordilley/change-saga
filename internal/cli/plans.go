@@ -2,11 +2,13 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
@@ -108,11 +110,23 @@ func planCreate(_ context.Context, args []string, out io.Writer) error {
 	urn := saga.PlanTarget(sagaManifest.ID, *id)
 	path := saga.PlansDir + "/" + *id + saga.PlanSuffix
 	created := []string{urn, saga.PlanDeckTarget(sagaManifest.ID, *id, *id)}
+	if *jsonOutput {
+		return writeJSON(out, struct {
+			livingMutationOutput
+			Questions []string `json:"questions"`
+			Next      string   `json:"next"`
+		}{
+			livingMutationOutput: livingMutationOutput{OK: true, Operation: name, Resource: urn, Path: path, Created: created, EventIDs: []string{}},
+			Questions:            planAssumptionQuestions, Next: "Ask the human for Initial and Outcome Assumptions before drafting implementation-ready Tasks; record only their supplied or explicitly confirmed statements with plan set --assumptions-source.",
+		})
+	}
 	if err := writeLivingMutation(out, name, urn, path, created, nil, false, *jsonOutput); err != nil {
 		return err
 	}
 	if !*jsonOutput {
-		fmt.Fprintf(out, "Next: change-saga task add --plan %s --id ID --title TEXT --story URN %s, then change-saga apply-slide --plan %s --from SLIDE.json %s\n", *id, root, *id, root)
+		fmt.Fprintln(out, "Ask the human before drafting implementation-ready Tasks:\n"+assumptionPromptText())
+		fmt.Fprintf(out, "Record the human response with change-saga plan set --plan %s --assumptions-source ASSUMPTIONS.json %s.\n", *id, root)
+		fmt.Fprintf(out, "Then: change-saga task add --plan %s --id ID --title TEXT --story URN %s, then change-saga apply-slide --plan %s --from SLIDE.json %s\n", *id, root, *id, root)
 	}
 	return nil
 }
@@ -240,42 +254,92 @@ func plansFeatureList(features []string) string {
 	return strings.Join(features, ", ")
 }
 
-// planGuideWorkflow is the guided way to a Plan someone can be confident in. An
-// agent follows it with the person, researching and prototyping until each Task
-// is well understood. The command reports; the judgment stays with them.
+// planGuideWorkflow sets the editorial standard alongside structural advice.
+// Research establishes the approach before implementation Tasks become ready;
+// neither the command nor a worker's completion report proves the Plan is sound.
 const planGuideWorkflow = `Guide to a Plan you can be confident in
 
-Work through this with the person who asked. A Plan is well understood when each Task
-is reasonably granular: a coherent piece of work that one human developer, coding it
-without AI help, would finish in two days or less.
+Someone reading the Plan and Tasks should understand what will be built, why, how
+the work will proceed, and how completion will be demonstrated. Research comes before
+implementation-ready Tasks; do not hand unresolved design research to implementers.
+
+Begin by asking the human for Initial and Outcome Assumptions unless they have
+already supplied or explicitly confirmed both sets in this conversation. Reuse
+those answers; do not ask again just to fill a form. Explain the two kinds and help
+clarify their scope before research and design harden into implementation Tasks.
+Never infer a missing answer or treat silence as “none.”
 
 1. Research. Find the stories this work serves with change-saga query requirements,
-   and read the code they touch. Present what you found, including what does not exist
-   yet and what surprised you, before proposing anything.
-2. Ask. Settle what you cannot answer from the code. Do not invent intent. If the work
-   has no story to serve, write the story first: every Task must lead to one.
-3. Draft. Create the Plan with plan create, its phases with plan add-phase (a phase's
+   then inspect the affected code, tests and data relationships. Trace current behavior,
+   including failures and boundaries. Record exact sources, checks and actual results;
+   distinguish observations about existing code from proposed behavior.
+2. Resolve. Prototype uncertain mechanisms and attach them with plan add-prototype.
+   Resolve questions that determine the design before calling Tasks ready. Ask the
+   user about intent evidence cannot settle. Minimize assumptions through investigation;
+   do not turn "figure out the approach" into an executable implementation Task.
+3. Draft. Every Task must lead to a real story; write a missing story first. Create the
+   Plan with plan create and phases with plan add-phase (a phase's
    Tasks run in parallel, so a Task only depends on earlier phases), and its
    Tasks top-down with task add: the Task naming the story, then the prerequisites it
-   needs with --unblocks. Dependencies decide what can run in parallel.
-4. Prototype. Where an experience or an approach is unclear, build a prototype and
-   attach it with plan add-prototype. Research and prototypes are how confidence is
-   earned, so go back to step 1 whenever a Task is still vague.
-5. Size. Judge each Task as one human developer coding it without AI help, not by how
-   long an agent would take, and record it with task set --sizing. Split a Task that is
-   too big or not understood, but not so finely that it stops being a meaningful unit of
-   work. Never record within-2-days to get past this step.
-6. Explain. Write the technical design as the deck with apply-slide --plan and its
-   essay with deck overview --plan, organized by phase. Give each diagram node that
-   represents work an Item that selects the node and whose record names its Task: that
-   Item is what lets a reader select the node and open the Task.
+   needs with --unblocks. Dependencies decide what can run in parallel. Each Task gets
+   a plain-language action title and a thorough essay (--essay-source): outcome, scope,
+   current behavior, chosen edits, ordered steps, dependencies, assumptions, verification
+   commands and expected observable results. "Implement the design" is not a handoff.
+   Pin existing affected and reference code with repeatable --code PATH:START-END=WHY
+   and --repo; explain each reference's role. Identify new paths as proposed, never
+   fabricate evidence for future code. If no existing code applies, explain that.
+4. Size. Each Task should be a coherent deliverable one human developer coding without
+   AI help can finish in two days or less. Record the judgment with task set --sizing.
+   Research or split work that is not understood or too big; do not split by file just
+   for bookkeeping. Never record within-2-days to get past this step.
+5. Explain. Write the overview essay with deck overview --plan and a detailed walkthrough
+   with apply-slide --plan. Onboard the reader to the current system, the intended
+   outcome, and how each phase changes behavior, ownership, data and control flow.
+   Use named slide.section divisions, consistent semantic colors, labeled boundaries
+   and visible text annotations. Distinguish sequence, data access and dependencies by
+   line style and label; shared ownership colors should not erase shape and outline
+   differences between steps, decisions and stores. Data Model is a native whiteboard,
+   not an essay: author entities, cardinalities, changed connections and visible reasons.
+   Bind each change ID to its diagram elements and publish diagram, bindings and assessment
+   together with plan set --data-model-source FILE. Reuse the shared whiteboard canvas.
+   Pin existing entities with each native element's source.target and source.revision
+   (the exact content digest). Select them to inspect the baseline and follow matching
+   appearances in the overall ERD. Never infer identity from labels or refresh stale
+   baselines automatically. Proposed entities without a canonical definition have no
+   source pin; label them as new. Put implementation code evidence on Tasks.
+   Call out surprises: expected behavior, the actual or proposed difference, why, and
+   its consequence. Cover material failure/recovery and compatibility costs. Use as
+   many slides as needed, not a fixed total. Inspect the narrative and individual slides
+   at reading size in light and dark themes; hidden notes cannot carry the main story.
+   Give each work element an Item whose record names its Task: a node's Item selects it
+   and lets the reader open the Task. Link every Task from each slide that explains it.
+   Existing code evidence lives on Tasks, not Plan Items; future code is not evidence.
+6. Assumptions. Record the earlier human input: Initial Assumptions (premises that shape the
+   approach) and Outcome Assumptions (consequences expected from finished work).
+   Explain what makes them useful and clarify ambiguous scope or checks. Never
+   invent them: record only statements the human supplied or explicitly confirmed.
+   Use plan set --assumptions-source FILE for both sets, human_input, affected Task
+   IDs, checks and the response if false. Explicit [] means the human said none;
+   absence means not yet collected. Assessments start unverified and require evidence
+   to become supported or refuted. A refuted premise calls for replanning; done Tasks
+   do not prove outcomes. Keep these records, their walkthrough and Task essays aligned.
 7. Checkpoint. A large Plan is reviewed in stretches. After a few phases, add a
    checkpoint with plan add-phase --checkpoint [--after PHASE]: it holds no Tasks and
    covers every Task since the previous one. State what must be true by then with plan
-   expect: invariants of the work, not stories. Size each stretch so its review takes five
-   or six slides, about one per story, not ten to twenty. Ask who passes them, and record
-   it with plan set --checkpoint-passer person|agent.
-8. Check. Run plan guide --plan ID until it has nothing left to name.
+   expect: invariants of the work, not stories. Keep each stretch reviewable; split it
+   rather than omit necessary explanation to meet the estimated slide budget. Confirm
+   who passes it and record that with plan set --checkpoint-passer person|agent.
+8. Manage. For authorized multi-agent work, recommend one manager agent to maintain
+   the Plan and Task records. Workers report progress, blockers, changed assumptions,
+   exact commits and checks actually run. The manager reviews their diffs and results
+   against Task outcomes and the overall goal, requests corrections, and updates the
+   Plan. A worker's "done" is not proof. Pause affected work and replan when a premise
+   fails; independent work can continue. This recommendation grants no authority to
+   spawn agents, pass checkpoints, merge or publish.
+9. Check. Run plan guide --plan ID for structural omissions, then read the Plan and
+   Tasks as a newcomer. Can you follow the actual implementation without redoing the
+   research? Judge explanation quality, assumptions and goal fit explicitly; the guide
+   cannot establish them from fields, sizing or links.
 
 At a checkpoint, prove the stretch works, inspect plan checkpoint, and ask the
 Plan's designated person to pass it. An agent can pass only when explicitly allowed.
@@ -294,6 +358,8 @@ func planGuide(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	fmt.Fprint(out, planGuideWorkflow)
+	fmt.Fprint(out, "\n"+rawAuthoringGuidance)
+	fmt.Fprint(out, "\nHuman-supplied assumptions:\n"+planHumanAssumptionGuidance)
 	if *plan == "" {
 		return nil
 	}
@@ -303,6 +369,14 @@ func planGuide(ctx context.Context, args []string, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "\nPlan %s:\n", found.ID)
 	notReady := 0
+	linkedTasks := map[string]bool{}
+	if found.Deck != nil {
+		for _, slide := range found.Deck.Slides {
+			for _, item := range slide.Items {
+				linkedTasks[item.Record] = true
+			}
+		}
+	}
 	if len(found.Tasks) == 0 {
 		notReady++
 		fmt.Fprintln(out, "  It has no tasks yet.")
@@ -315,6 +389,18 @@ func planGuide(ctx context.Context, args []string, out io.Writer) error {
 		case !task.Sizing.WithinTwoDays:
 			notReady++
 			fmt.Fprintf(out, "  Judged larger than two days, so split it: %s (%s)\n", task.ID, task.Title)
+		}
+		if strings.TrimSpace(task.Essay) == "" {
+			notReady++
+			fmt.Fprintf(out, "  No implementation essay: %s (%s). Explain the chosen edits, steps and completion checks.\n", task.ID, task.Title)
+		}
+		if len(task.Code) == 0 {
+			notReady++
+			fmt.Fprintf(out, "  No pinned code references: %s (%s). Pin affected or reference code; if none applies, explain the proposed locations in its essay.\n", task.ID, task.Title)
+		}
+		if !linkedTasks[task.Target] {
+			notReady++
+			fmt.Fprintf(out, "  No walkthrough links: %s (%s). Link the Task from each slide that explains its work.\n", task.ID, task.Title)
 		}
 	}
 	var titles map[string]plancheckpoint.Story
@@ -345,8 +431,19 @@ func planGuide(ctx context.Context, args []string, out io.Writer) error {
 		notReady++
 		fmt.Fprintln(out, "  Its deck has no essay yet.")
 	}
+	if found.DataModel == nil {
+		notReady++
+		fmt.Fprintln(out, "  Data relationship changes are unassessed. Document creates, changes and deletes with why, or an explicit no-change assessment.")
+	} else if len(found.DataModel.Changes) != 0 && found.DataModel.Diagram == nil {
+		notReady++
+		fmt.Fprintln(out, "  Its Data Model has no authored whiteboard. Add native diagram source and bind every change to its visual elements; prose is not a substitute for the relationship map.")
+	}
+	for _, advice := range planAssumptionAdvice(found) {
+		notReady++
+		fmt.Fprintln(out, "  "+advice)
+	}
 	if notReady == 0 {
-		fmt.Fprintln(out, "  Every task is judged two days or less, and the deck has slides and an essay. Whether it is right is still for people to judge.")
+		fmt.Fprintln(out, "  Every task is judged two days or less, with an essay, pinned code and walkthrough links; the deck has slides and an essay, and data changes are assessed. These structural checks do not prove the explanation, assumptions or implementation are sound.")
 	}
 	return nil
 }
@@ -469,6 +566,8 @@ func planSet(_ context.Context, args []string, out io.Writer) error {
 	title := flags.String("title", "", "Plan and deck display title; stable identities are preserved")
 	objective := flags.String("objective", "", "what the Plan's deck explains, in 1 to 240 characters")
 	passer := flags.String("checkpoint-passer", "", "who passes the Plan's checkpoints: person, or agent, which passes them unless what it found is surprising or urgent")
+	assumptionsSource := flags.String("assumptions-source", "", "JSON Initial/Outcome Assumptions supplied or explicitly confirmed by the human; replaces both sets")
+	dataModelSource := flags.String("data-model-source", "", "JSON relationship assessment with native whiteboard source and bindings; file or - for stdin; replaces the Plan's Data Model")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err
 	}
@@ -476,8 +575,48 @@ func planSet(_ context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	hasTitle, hasObjective, hasPasser := flagWasSet(flags, "title"), flagWasSet(flags, "objective"), flagWasSet(flags, "checkpoint-passer")
-	if !hasTitle && !hasObjective && !hasPasser {
-		return fmt.Errorf("provide --title, --objective, or --checkpoint-passer")
+	hasDataModel := flagWasSet(flags, "data-model-source")
+	hasAssumptions := flagWasSet(flags, "assumptions-source")
+	if hasAssumptions && hasDataModel && *assumptionsSource == "-" && *dataModelSource == "-" {
+		return fmt.Errorf("use files when replacing both assessments and assumptions; standard input can supply only one source")
+	}
+	var assumptions *saga.PlanAssumptions
+	if hasAssumptions {
+		var err error
+		assumptions, err = readPlanAssumptions(*assumptionsSource)
+		if err != nil {
+			return err
+		}
+	}
+	if !hasTitle && !hasObjective && !hasPasser && !hasDataModel && !hasAssumptions {
+		return fmt.Errorf("provide --title, --objective, --checkpoint-passer, --data-model-source, or --assumptions-source")
+	}
+	var dataModel *saga.PlanDataModel
+	if hasDataModel {
+		var raw []byte
+		var err error
+		if *dataModelSource == "-" {
+			raw, err = io.ReadAll(io.LimitReader(os.Stdin, 4<<20+1))
+		} else if *dataModelSource != "" {
+			raw, err = os.ReadFile(*dataModelSource)
+		} else {
+			return fmt.Errorf("--data-model-source must name a JSON file or -")
+		}
+		if err != nil {
+			return err
+		}
+		if len(raw) > 4<<20 {
+			return fmt.Errorf("data model assessment exceeds 4 MiB")
+		}
+		if err := json.Unmarshal(raw, &dataModel); err != nil {
+			return fmt.Errorf("read data model assessment: %w", err)
+		}
+		if dataModel == nil {
+			return fmt.Errorf("data model assessment must be an object, not null")
+		}
+		if err := saga.ValidatePlanDataModel(dataModel); err != nil {
+			return err
+		}
 	}
 	*title, *objective = strings.TrimSpace(*title), strings.TrimSpace(*objective)
 	if hasTitle && *title == "" {
@@ -498,12 +637,24 @@ func planSet(_ context.Context, args []string, out io.Writer) error {
 			if found.Deck == nil {
 				return fmt.Errorf("plan %q has no editable deck", found.ID)
 			}
+			if hasAssumptions {
+				if err := saga.ValidatePlanAssumptionTasks(assumptions, found.Manifests()); err != nil {
+					return err
+				}
+			}
+			if hasDataModel {
+				if err := requirements.ValidatePlanDataModelSources(flags.Arg(0), document.Manifest.ID, dataModel); err != nil {
+					return err
+				}
+			}
 			result.Resource = found.Target
 			manifest, deck := found.PlanManifest, found.Deck.DeckManifest
 			result.Changed = applyFieldChanges([]fieldChange{
 				{name: "title", set: hasTitle, changed: manifest.Title != *title || deck.Title != *title, apply: func() { manifest.Title, deck.Title = *title, *title }},
 				stringField(flags, "objective", objective, &deck.Objective),
 				stringField(flags, "checkpoint-passer", passer, &manifest.CheckpointPasser),
+				{name: "data_model", set: hasDataModel, changed: !reflect.DeepEqual(manifest.DataModel, dataModel), apply: func() { manifest.DataModel = dataModel }},
+				{name: "assumptions", set: hasAssumptions, changed: !reflect.DeepEqual(manifest.Assumptions, assumptions), apply: func() { manifest.Assumptions = assumptions }},
 			})
 			if err := saga.ValidatePlanManifest(manifest); err != nil {
 				return err
@@ -512,7 +663,7 @@ func planSet(_ context.Context, args []string, out io.Writer) error {
 				result.Replayed = true
 				return nil
 			}
-			if manifest.Title != found.Title || manifest.CheckpointPasser != found.CheckpointPasser {
+			if manifest.Title != found.Title || manifest.CheckpointPasser != found.CheckpointPasser || !reflect.DeepEqual(manifest.DataModel, found.DataModel) || !reflect.DeepEqual(manifest.Assumptions, found.Assumptions) {
 				if err := edit.writeJSON(filepath.Join(found.Directory, saga.PlanManifestName), manifest); err != nil {
 					return err
 				}

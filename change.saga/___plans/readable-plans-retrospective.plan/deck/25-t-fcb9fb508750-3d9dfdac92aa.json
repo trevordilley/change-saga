@@ -1,0 +1,242 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "visual-language",
+  "content": {
+    "asset": "24-a-b7c13a0f8a14f2e411555b1c6627f468026e040da284b6c3e6de.svg",
+    "asset_digest": "sha256:b7c13a0f8a14f2e411555b1c6627f468026e040da284b6c3e6deab3aa82750f8",
+    "diagram": {
+      "source": "24-a-31bc838bae9aef8d39b14a0e0c3d88c1418fc5c0589ba1f763c9.json",
+      "source_digest": "sha256:31bc838bae9aef8d39b14a0e0c3d88c1418fc5c0589ba1f763c9e439af0a36f9",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "workflow-region",
+          "slide": "visual-language",
+          "rank": 10,
+          "kind": "region",
+          "label": "WORKFLOW ORDER - SOLID BLUE",
+          "description": "Named responsibility or reading region: WORKFLOW ORDER - SOLID BLUE.",
+          "selector": {
+            "type": "element",
+            "element_id": "workflow-region"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "validate-input",
+          "slide": "visual-language",
+          "rank": 20,
+          "kind": "node",
+          "label": "Check the input",
+          "description": "Check the input. Workflow step",
+          "selector": {
+            "type": "element",
+            "element_id": "validate-input"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "build-result",
+          "slide": "visual-language",
+          "rank": 30,
+          "kind": "node",
+          "label": "Build the result",
+          "description": "Build the result. Workflow step; reads input data",
+          "selector": {
+            "type": "element",
+            "element_id": "build-result"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "return-result",
+          "slide": "visual-language",
+          "rank": 40,
+          "kind": "node",
+          "label": "Return the result",
+          "description": "Return the result. Workflow step",
+          "selector": {
+            "type": "element",
+            "element_id": "return-result"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "next-build",
+          "slide": "visual-language",
+          "rank": 50,
+          "kind": "edge",
+          "label": "next step",
+          "description": "next step: validate-input to build-result.",
+          "selector": {
+            "type": "element",
+            "element_id": "next-build"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "next-return",
+          "slide": "visual-language",
+          "rank": 60,
+          "kind": "edge",
+          "label": "next step",
+          "description": "next step: build-result to return-result.",
+          "selector": {
+            "type": "element",
+            "element_id": "next-return"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "storage-region",
+          "slide": "visual-language",
+          "rank": 70,
+          "kind": "region",
+          "label": "DATA RESOURCE - SAME FAMILY, DIFFERENT ROLE",
+          "description": "Named responsibility or reading region: DATA RESOURCE - SAME FAMILY, DIFFERENT ROLE.",
+          "selector": {
+            "type": "element",
+            "element_id": "storage-region"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "s3-object",
+          "slide": "visual-language",
+          "rank": 80,
+          "kind": "node",
+          "label": "S3 input bucket",
+          "description": "S3 input bucket. Object storage",
+          "selector": {
+            "type": "element",
+            "element_id": "s3-object"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "read-request",
+          "slide": "visual-language",
+          "rank": 90,
+          "kind": "edge",
+          "label": "read input object",
+          "description": "read input object: build-result to s3-object.",
+          "selector": {
+            "type": "element",
+            "element_id": "read-request"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "returned-data",
+          "slide": "visual-language",
+          "rank": 100,
+          "kind": "edge",
+          "label": "object bytes",
+          "description": "object bytes: s3-object to build-result.",
+          "selector": {
+            "type": "element",
+            "element_id": "returned-data"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "direction-surprise",
+          "slide": "visual-language",
+          "rank": 110,
+          "kind": "callout",
+          "label": "A storage read is not the next workflow step",
+          "description": "The request points to storage; returned bytes point back. The bucket belongs off the workflow spine, with its role named explicitly.",
+          "selector": {
+            "type": "element",
+            "element_id": "s3-object"
+          },
+          "about": "s3-object",
+          "body": "The request points to storage; returned bytes point back. The bucket belongs off the workflow spine, with its role named explicitly.",
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:teach-ready-tasks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Solid arrows show the next workflow step; dashed arrows show storage access.",
+        "The process and store share a family color but keep different silhouettes and labels."
+      ],
+      "version": 4,
+      "id": "visual-language",
+      "deck": "readable-plans-retrospective",
+      "title": "Different relationships should look different",
+      "rank": 70,
+      "section": "05 - Give diagrams a visual language",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-b7c13a0f8a14f2e411555b1c6627f468026e040da284b6c3e6de.svg",
+      "takeaway": "Use one visual vocabulary: ownership color can be shared while shape and line pattern explain different roles and relationships.",
+      "reading_order": [
+        "workflow-region",
+        "validate-input",
+        "build-result",
+        "return-result",
+        "next-build",
+        "next-return",
+        "storage-region",
+        "s3-object",
+        "read-request",
+        "returned-data",
+        "direction-surprise"
+      ],
+      "exception_rationale": "One workflow spine is compared with bidirectional storage I/O; the distinct edges, storage role and direction callout must be visible and selectable together."
+    }
+  }
+}

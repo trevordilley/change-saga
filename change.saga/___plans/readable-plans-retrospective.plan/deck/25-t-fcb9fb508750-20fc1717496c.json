@@ -1,0 +1,203 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "stories-are-outcomes",
+  "content": {
+    "asset": "24-a-90435cc33ff759a10439dcb97dd4eabba78fa6973677d8ae6ba9.svg",
+    "asset_digest": "sha256:90435cc33ff759a10439dcb97dd4eabba78fa6973677d8ae6ba9e3bf8d4ae7db",
+    "diagram": {
+      "source": "24-a-a7a4024a67b544b8102036063069121c069b81e1fdd060bbca9f.json",
+      "source_digest": "sha256:a7a4024a67b544b8102036063069121c069b81e1fdd060bbca9f54f9d5c9e360",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "first-phase",
+          "slide": "stories-are-outcomes",
+          "rank": 10,
+          "kind": "region",
+          "label": "Existing Task link",
+          "description": "The existing Task-to-story contract gives the reader a real outcome to display.",
+          "selector": {
+            "type": "element",
+            "element_id": "first-phase"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "contract-task",
+          "slide": "stories-are-outcomes",
+          "rank": 20,
+          "kind": "node",
+          "label": "Task + story link",
+          "description": "The story association already exists; this Task retains it while changing the visual treatment.",
+          "selector": {
+            "type": "element",
+            "element_id": "contract-task"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:highlight-story-outcomes"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "later-phase",
+          "slide": "stories-are-outcomes",
+          "rank": 30,
+          "kind": "region",
+          "label": "Reader change",
+          "description": "Highlight the existing outcome without changing the Task graph.",
+          "selector": {
+            "type": "element",
+            "element_id": "later-phase"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "reader-task",
+          "slide": "stories-are-outcomes",
+          "rank": 40,
+          "kind": "node",
+          "label": "Highlight stories",
+          "description": "Apply the green story treatment using shared theme tokens.",
+          "selector": {
+            "type": "element",
+            "element_id": "reader-task"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:highlight-story-outcomes"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "story-column",
+          "slide": "stories-are-outcomes",
+          "rank": 50,
+          "kind": "region",
+          "label": "USER STORIES",
+          "description": "Named responsibility or reading region: USER STORIES.",
+          "selector": {
+            "type": "element",
+            "element_id": "story-column"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "story-outcome",
+          "slide": "stories-are-outcomes",
+          "rank": 60,
+          "kind": "node",
+          "label": "Trace every Task",
+          "description": "Trace every Task. to a real user story",
+          "selector": {
+            "type": "element",
+            "element_id": "story-outcome"
+          },
+          "record": "urn:change-saga:change-saga:story:link-tasks-to-stories"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "implementation-order",
+          "slide": "stories-are-outcomes",
+          "rank": 70,
+          "kind": "edge",
+          "label": "Build on existing contract",
+          "description": "The styling change builds on the existing Task-to-story association; this arrow is not a new stored Task dependency.",
+          "selector": {
+            "type": "element",
+            "element_id": "implementation-order"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "serves-story",
+          "slide": "stories-are-outcomes",
+          "rank": 80,
+          "kind": "edge",
+          "label": "serves outcome",
+          "description": "serves outcome: reader-task to story-outcome.",
+          "selector": {
+            "type": "element",
+            "element_id": "serves-story"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "accessible-story-cue",
+          "slide": "stories-are-outcomes",
+          "rank": 90,
+          "kind": "node",
+          "label": "Color reinforces the role; it does not replace it",
+          "description": "Color reinforces the role; it does not replace it. The story label, shape, focus ring and keyboard interaction must still communicate the destination.",
+          "selector": {
+            "type": "element",
+            "element_id": "accessible-story-cue"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:highlight-story-outcomes"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Use a green Stories band and story nodes in both themes.",
+        "Preserve phase structure, keyboard activation and Task state styling."
+      ],
+      "version": 4,
+      "id": "stories-are-outcomes",
+      "deck": "readable-plans-retrospective",
+      "title": "Green stories keep the user outcome in view",
+      "rank": 40,
+      "section": "03 - Build the reading surfaces",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-90435cc33ff759a10439dcb97dd4eabba78fa6973677d8ae6ba9.svg",
+      "takeaway": "Build story styling on the existing Task-to-story contract, preserving labels, selection and keyboard behavior.",
+      "reading_order": [
+        "first-phase",
+        "contract-task",
+        "later-phase",
+        "reader-task",
+        "story-column",
+        "story-outcome",
+        "implementation-order",
+        "serves-story",
+        "accessible-story-cue"
+      ],
+      "exception_rationale": "Two implementation regions and a story outcome show both prerequisite and outcome relationships while retaining role, grouping and accessibility explanations."
+    }
+  }
+}

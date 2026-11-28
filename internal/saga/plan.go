@@ -143,6 +143,10 @@ type PlanManifest struct {
 	Phases []PlanPhase `json:"phases,omitempty"`
 	// Prototypes are the URNs of the prototypes showing what the Plan builds.
 	Prototypes []string `json:"prototypes,omitempty"`
+	// DataModel records proposed relationship changes and why they are needed.
+	DataModel *PlanDataModel `json:"data_model,omitempty"`
+	// Assumptions are supplied or explicitly confirmed by the human drafting the Plan.
+	Assumptions *PlanAssumptions `json:"assumptions,omitempty"`
 	// Reviews are the ids of the pull request reviews that implement the Plan.
 	Reviews []string `json:"reviews,omitempty"`
 	// CheckpointPasser is who passes its checkpoints: a person, or an agent unless
@@ -301,6 +305,12 @@ func ValidTaskState(state string) bool {
 
 // ValidatePlanManifest checks plan.json.
 func ValidatePlanManifest(manifest PlanManifest) error {
+	if err := ValidatePlanAssumptions(manifest.Assumptions); err != nil {
+		return err
+	}
+	if err := ValidatePlanDataModel(manifest.DataModel); err != nil {
+		return err
+	}
 	switch {
 	case manifest.Schema != PlanSchemaURL:
 		return fmt.Errorf("$schema must be %s", PlanSchemaURL)
@@ -759,6 +769,9 @@ func loadPlan(root, dir, id string, manifest Manifest, options loadOptions, vali
 			}
 		}
 		sort.Slice(plan.Tasks, func(i, j int) bool { return plan.Tasks[i].ID < plan.Tasks[j].ID })
+	}
+	if err := ValidatePlanAssumptionTasks(plan.Assumptions, plan.Manifests()); err != nil {
+		addIssue(validation, "error", filepath.ToSlash(filepath.Join(plan.Path, PlanManifestName)), err.Error())
 	}
 	for _, problem := range PlanTaskProblems(plan.Phases, plan.Manifests()) {
 		addIssue(validation, "error", relativePath(root, filepath.Join(tasksDir, problem.Task+TaskSuffix)), "task "+problem.Task+": "+problem.Message)

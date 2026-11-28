@@ -7,8 +7,9 @@ exists. Use `change-saga --help`, command `-h`, and `change-saga spec --json`
 for current syntax.
 
 Before storyboarding, read [visual storytelling](visual-storytelling.md) for
-the first-draft standard: named ownership sections, meaningful color, visible
-mechanisms and consequences, concrete examples, and a connected deck narrative.
+the first-draft standard: named ownership sections, meaningful color, distinct
+relationship and element-role styles, visible mechanisms and consequences,
+concrete examples, and a connected deck narrative.
 Its worked compositions apply to slides and whiteboards; the API example below
 shows publication mechanics, not the target depth of a finished review.
 
@@ -186,6 +187,12 @@ card: a few short bullets with the main idea and takeaway.
   success and failure or alternate branches of a decision. Show an intentional
   absence when it matters to the explanation, such as "no further action",
   so readers can distinguish a completed path from an omitted one.
+- Distinguish relationship types, not just paths. A next-step arrow and a read
+  from object storage must not look interchangeable. Use different line patterns,
+  weights or arrow ends with explicit labels; distinguish element roles through
+  shapes, icons and outlines while shared colors and groups retain relatedness.
+  Follow the [shared visual vocabulary](visual-storytelling.md#distinguish-relationship-types-and-element-roles)
+  throughout the deck rather than inventing a new key on each slide.
 - Put useful text on the slide. Sentences, short paragraphs, and descriptions
   beside the elements they explain help readers understand responsibilities,
   behavior, reasons, and consequences. Text arranged within a slide's visual
@@ -291,6 +298,12 @@ diagram icons`.
   tail=zero-or-many head=only-one`.
 - `icon` names any bundled Lucide icon; search by what it depicts with
   `change-saga diagram icons --query storage`.
+- Use named styles for edge families and node roles. An edge's `line` accepts
+  `solid`, `dashed` or `dotted`; its style supplies `stroke` and `stroke_width`,
+  and `head`/`tail` specify meaningful ends. A style's `dash` is a boolean;
+  use the edge's `line` for the explicit pattern. Select supported `shape` and
+  `icon` values for role differences. Styling clarifies the relationship; it
+  does not establish whether that relationship exists.
 - Every coordinate is explicit and local to the parent group. Nothing is laid
   out, resized, or rerouted for you: moving a node leaves its edges where they
   are, so update their `points` in the same batch.
@@ -608,10 +621,11 @@ does not prove the diagram, evidence, or product claim is correct.
 
 ## Narrative fragments and landmarks
 
-Create chapters, sections, and fragments with their public commands. Install
-or replace a fragment entrypoint only with `set-fragment-content`; revise or
-remove the owning record with the matching command. Do not edit fragment
-package metadata directly.
+Create chapters, sections and fragments with their public commands or by editing
+schema-conforming packages directly. `set-fragment-content` installs entrypoints
+conveniently; direct edits may also update the entrypoint, assets and owning
+metadata together. Preserve identities and selectors, validate, and inspect the
+rendered result. See [direct editing and merging](raw-data.md).
 
 Create landmarks for independently discussable headings, concepts, states,
 controls, nodes, and edges, not decorative shapes or every sentence. Preserve
@@ -631,7 +645,8 @@ replace implementation evidence.
 
 Code references are pinned to a commit and digest of the exact bytes. Pure
 line movement may remap them; changed bytes make them stale. Repair or remove
-stale evidence through its public command while retaining its history.
+stale evidence through commands or justified direct edits while retaining its
+Git history and the actual evidence provenance.
 `references --stale`, `reconcile`, `review list`, and `review refresh-coverage`
 show each stale reference's proposed range (its start and end mapped through
 the diff, widened over lines inserted inside) with the diff inside it and the

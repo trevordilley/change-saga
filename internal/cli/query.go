@@ -244,7 +244,7 @@ var queryOperations = []string{
 var queryPurpose = map[string]string{
 	"prototype":            "one prototype's HTML as it was recorded, by byte range, with its current source, files, and annotations; a prototype hosted elsewhere returns its URLs",
 	"plans":                "the current Plans with their progress and links; delivered Plans only with --all",
-	"plan":                 "one Plan in full: its essay, phases, compact Tasks with their dependencies and what can start, and its slides",
+	"plan":                 "one Plan in full: its essay, relationship assessment, phases, compact Tasks with their dependencies and what can start, and slides with Task references",
 	"task":                 "one Task in full: its essay, story, code references, what it depends on and unblocks, and the slides that name it",
 	"whiteboards":          "Whiteboard identities, titles, current content and state and technical design role assignments without rendering source",
 	"deprecations":         "authored deprecation assertions, exact content and code scope, target health, optional story relations and current state; absence is no recorded deprecation, never proof of non-deprecation",
@@ -604,8 +604,8 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"term-references":      {"data.subject", "data.references", "data.counts", "data.completeness"},
 		"prototype":            {"data.prototype", "data.prototype.content.data", "data.prototype.content.next_offset", "data.prototype.files", "data.prototype.annotations"},
 		"plans":                {"data.plans", "data.plans[].tasks_done", "data.plans[].reviews"},
-		"plan":                 {"data.plan", "data.plan.essay", "data.plan.phases", "data.plan.phases[].checkpoint", "data.plan.checkpoint_passer", "data.plan.tasks", "data.plan.slides"},
-		"task":                 {"data.task", "data.task.essay", "data.task.code", "data.task.depends_on", "data.task.unblocks", "data.task.slides", "data.task.held_by"},
+		"plan":                 {"data.plan", "data.plan.essay", "data.plan.data_model", "data.plan.assumptions", "data.plan.assumptions.initial", "data.plan.assumptions.outcome", "data.plan.assumption_records", "data.plan.phases", "data.plan.phases[].checkpoint", "data.plan.checkpoint_passer", "data.plan.tasks", "data.plan.slides", "data.plan.slides[].tasks"},
+		"task":                 {"data.task", "data.task.essay", "data.task.code", "data.task.depends_on", "data.task.unblocks", "data.task.slides", "data.task.held_by", "data.task.assumptions"},
 		"layers":               {"data.summary", "data.changed", "data.affected", "data.code.groups", "data.code.unreferenced", "data.saga", "data.diagnostics"},
 	}
 	countedPaths := map[string]string{

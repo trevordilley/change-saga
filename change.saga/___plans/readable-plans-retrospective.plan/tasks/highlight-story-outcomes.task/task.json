@@ -1,0 +1,33 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "highlight-story-outcomes",
+  "title": "Make user stories visibly different from the implementation Tasks",
+  "phase": "reader",
+  "story": "urn:change-saga:change-saga:story:link-tasks-to-stories",
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 924,
+      "end": 942,
+      "digest": "sha256:dd090b8a3dd70f34e9c0d65d3caacbf46dc7e466a50a2a1e3b0fd66e14d9b11b",
+      "note": "Baseline board bands and phase headings"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/server/plans.go",
+      "start": 1349,
+      "end": 1373,
+      "digest": "sha256:43a852eebd020a3a57d88dcac5086e08e5842bb63f72fbb081463c5d37bdfea4",
+      "note": "Baseline Task/story node styling before the green role distinction"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "A focused accessible styling change, estimated at half a human developer day."
+  },
+  "state": "done",
+  "summary": "Added theme-aware green Stories bands and nodes while retaining labels, state/focus treatment and keyboard navigation.",
+  "created_at": "2026-11-27T20:15:58.759739Z"
+}

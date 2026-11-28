@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Relationship changes are explicit, not inferred</title>
+  <desc id="diagram-desc">Missing assessment and explicitly assessed no changes are different states.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--bg:#ffffff;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--diagram-yellow-accent:#a16207;--diagram-yellow-ink:#3f2d00;--diagram-yellow-tint:#fff8d6;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--diagram-yellow-accent:#e3b341;--diagram-yellow-ink:#fff5b1;--diagram-yellow-tint:#2b2508;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-marker-optional-assessment-head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto" overflow="visible">
+      <circle cx="2.5" cy="5" r="2" fill="#ffffff" stroke="#6d28d9" stroke-width="0.833" stroke-linejoin="round" style="fill:var(--bg,#ffffff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M7 0L7 10" fill="none" stroke="#6d28d9" stroke-width="0.833" stroke-linejoin="round" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(45 30)" aria-hidden="true">
+    <text x="0" y="34" font-size="34" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="34">Relationship changes are explicit, not inferred</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(45 96)" aria-hidden="true">
+    <text x="0" y="20" font-size="20" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="20">A small optional object makes the foundational design visible without inventing a second history store.</tspan></text>
+  </g>
+  <g id="footer" data-diagram-kind="text" transform="translate(45 850)" aria-hidden="true">
+    <text x="0" y="20" font-size="20" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="20">RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.</tspan></text>
+  </g>
+  <g id="persisted-contract" data-diagram-kind="group" transform="translate(45 200)" role="group" aria-label="NEW PERSISTED CONTRACT">
+    <rect width="850" height="390" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H339.65A10 10 0 0 1 349.65 10V39.5Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">NEW PERSISTED CONTRACT</tspan></text>
+    <g id="plan-record" data-diagram-kind="node" transform="translate(30 85)" role="group" aria-label="Plan">
+      <path d="M0 0H290V133.4C193.333 93.22 96.667 173.58 0 133.4Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="145" y="56.775" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="145" y="56.775">Plan</tspan></text>
+      <text x="145" y="83.275" font-size="15" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="145" y="83.275">Editable plan.json</tspan></text>
+    </g>
+    <g id="assessment" data-diagram-kind="node" transform="translate(490 85)" role="group" aria-label="Relationship&#10;assessment">
+      <path d="M0 0H320V133.4C213.333 93.22 106.667 173.58 0 133.4Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="160" y="43.025" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="160" y="43.025">Relationship</tspan><tspan x="160" y="70.525">assessment</tspan></text>
+      <text x="160" y="97.025" font-size="15" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="160" y="97.025">Summary + changes[]</tspan></text>
+    </g>
+  </g>
+  <g id="optional-assessment" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="0 or 1; contained" data-from="plan-record" data-to="assessment">
+    <path d="M365 358 L535 358" fill="none" stroke="#6d28d9" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#diagram-marker-optional-assessment-head)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="370" y="318" font-size="18" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="370" y="318">0 or 1; contained</tspan></text>
+  </g>
+  <g id="entry-contract" data-diagram-kind="text" transform="translate(85 480)" aria-hidden="true">
+    <text x="0" y="21" font-size="21" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="21">Each entry: stable ID + operation + before/after + why</tspan><tspan x="0" y="47.25">Zero to 1,000 entries; no separate relationship database.</tspan></text>
+  </g>
+  <g id="empty-states" data-diagram-kind="group" transform="translate(965 200)" role="group" aria-label="DO NOT CONFLATE">
+    <rect width="430" height="610" rx="10" fill="#fff8d6" stroke="#a16207" stroke-width="2" style="fill:var(--diagram-yellow-tint,#fff8d6);stroke:var(--diagram-yellow-accent,#a16207)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H231.36A10 10 0 0 1 241.36 10V39.5Z" fill="#a16207" style="fill:var(--diagram-yellow-accent,#a16207)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">DO NOT CONFLATE</tspan></text>
+    <g id="unassessed" data-diagram-kind="node" transform="translate(30 70)" role="group" aria-label="Assessment absent">
+      <rect width="370" height="140" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="186" y="40" font-size="22" fill="#0f172a" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="186" y="40">Assessment absent</tspan></text>
+      <text x="185" y="73" font-size="15" fill="#0f172a" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="185" y="73">We have not documented the impact</tspan></text>
+    </g>
+    <g id="no-changes" data-diagram-kind="node" transform="translate(30 270)" role="group" aria-label="Assessed: no changes">
+      <rect width="370" height="155" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="186" y="40" font-size="22" fill="#052e16" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="186" y="40">Assessed: no changes</tspan></text>
+      <text x="185" y="73" font-size="15" fill="#052e16" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="185" y="73">A summary explains why; changes is</tspan><tspan x="185" y="91.75">[]</tspan></text>
+    </g>
+  </g>
+  <g id="format-warning" data-diagram-kind="node" transform="translate(75 650)" role="group" aria-label="New content needs an upgraded reader">
+    <rect width="810" height="145" rx="8" fill="#fff8d6" stroke="#a16207" stroke-width="2" style="fill:var(--diagram-yellow-tint,#fff8d6);stroke:var(--diagram-yellow-accent,#a16207)"/>
+    <text x="406" y="40" font-size="22" fill="#3f2d00" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-yellow-ink,#3f2d00)"><tspan x="406" y="40">New content needs an upgraded reader</tspan></text>
+    <text x="405" y="73" font-size="15" fill="#3f2d00" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-yellow-ink,#3f2d00)"><tspan x="405" y="73">v0.9.1 rejects data_model; this local build supports it</tspan></text>
+  </g>
+</svg>

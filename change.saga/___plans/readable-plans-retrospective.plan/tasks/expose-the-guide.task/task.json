@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "expose-the-guide",
+  "title": "Point help directly to the Plan and Task writing guidance",
+  "phase": "discovery",
+  "story": "urn:change-saga:change-saga:story:plan-with-a-guide",
+  "depends_on": [
+    "teach-ready-tasks"
+  ],
+  "code": [
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/cli.go",
+      "start": 353,
+      "end": 382,
+      "digest": "sha256:0b995fa3c72c17abcc9077b72957a6d5870dc919982a5a765ef538fcdac67be4",
+      "note": "Baseline top-level help onboarding without an explicit Plan guide pointer"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/cli.go",
+      "start": 386,
+      "end": 408,
+      "digest": "sha256:25e19bf632b3b7afe38b0723c589519afbedb903b6d1b83ea94c4a02f7f7fb04",
+      "note": "Shared subcommand help renderer"
+    },
+    {
+      "commit": "24dce698191c6115838c00ff747d9a2ca0316587",
+      "path": "internal/cli/living_mutation.go",
+      "start": 128,
+      "end": 141,
+      "digest": "sha256:04c95494fa322a8e83eaeef2a178ad2fe72d85d043e19b0135f0c54d0c6c4f04",
+      "note": "Family help renderer used by Plans and Tasks"
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "A bounded help-discovery change, estimated at half a human developer day."
+  },
+  "state": "done",
+  "summary": "Added explicit guidance pointers to all six checked help entry points and rebuilt the local CLI with current bundled references.",
+  "created_at": "2026-11-27T20:16:01.684074Z"
+}

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "readable-plans-retrospective",
+  "slide": "proof-and-rollout",
+  "content": {
+    "asset": "24-a-8e0ebf7b5766355219e6e794fc9e0de75d3ff83e8e78d8d80a9f.svg",
+    "asset_digest": "sha256:8e0ebf7b5766355219e6e794fc9e0de75d3ff83e8e78d8d80a9ff97f6a50cde9",
+    "diagram": {
+      "source": "24-a-0a3ae89901bf13eb1062f786dceff72f8cd19eff35a232aafdc4.json",
+      "source_digest": "sha256:0a3ae89901bf13eb1062f786dceff72f8cd19eff35a232aafdc419d16adb6182",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "local-evidence",
+          "slide": "proof-and-rollout",
+          "rank": 10,
+          "kind": "region",
+          "label": "VERIFIED IN THIS WORKING TREE",
+          "description": "Named responsibility or reading region: VERIFIED IN THIS WORKING TREE.",
+          "selector": {
+            "type": "element",
+            "element_id": "local-evidence"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:assess-relations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "cli-and-reader-tests",
+          "slide": "proof-and-rollout",
+          "rank": 20,
+          "kind": "node",
+          "label": "Regular CLI + server suites passed",
+          "description": "Regular CLI + server suites passed. CLI 284.988s; final standalone server 257.112s",
+          "selector": {
+            "type": "element",
+            "element_id": "cli-and-reader-tests"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "browser-evidence",
+          "slide": "proof-and-rollout",
+          "rank": 30,
+          "kind": "node",
+          "label": "Navigation, links and themes passed",
+          "description": "Navigation, links and themes passed. 12 Chromium cases; 3 new cases also in Firefox and WebKit",
+          "selector": {
+            "type": "element",
+            "element_id": "browser-evidence"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:verify-the-handoff"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "help-discovery",
+          "slide": "proof-and-rollout",
+          "rank": 40,
+          "kind": "node",
+          "label": "Six help entry points recommend the guide",
+          "description": "Six help entry points recommend the guide. Top level, Plan/Task families and authoring commands",
+          "selector": {
+            "type": "element",
+            "element_id": "help-discovery"
+          },
+          "record": "urn:change-saga:change-saga:plan:readable-plans-retrospective:task:expose-the-guide"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "handoff-limits",
+          "slide": "proof-and-rollout",
+          "rank": 50,
+          "kind": "region",
+          "label": "REMAINING LIMITS",
+          "description": "Named responsibility or reading region: REMAINING LIMITS.",
+          "selector": {
+            "type": "element",
+            "element_id": "handoff-limits"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "installed-reader",
+          "slide": "proof-and-rollout",
+          "rank": 60,
+          "kind": "node",
+          "label": "Installed CLI: v0.9.1",
+          "description": "Installed CLI: v0.9.1. It lacks the new assessment and latest guidance",
+          "selector": {
+            "type": "element",
+            "element_id": "installed-reader"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "human-feedback",
+          "slide": "proof-and-rollout",
+          "rank": 70,
+          "kind": "node",
+          "label": "A1 and A2 need real use",
+          "description": "A1 and A2 need real use. Does this reading order teach the work?\nDoes manager-led upkeep stay useful?",
+          "selector": {
+            "type": "element",
+            "element_id": "human-feedback"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "release-boundary",
+          "slide": "proof-and-rollout",
+          "rank": 80,
+          "kind": "callout",
+          "label": "Use the updated local reader for this example",
+          "description": "Local checks do not prove installation, merge or release. Upgrade strict readers before sharing Plans that contain data_model.",
+          "selector": {
+            "type": "element",
+            "element_id": "installed-reader"
+          },
+          "about": "installed-reader",
+          "body": "Local checks do not prove installation, merge or release. Upgrade strict readers before sharing Plans that contain data_model."
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Regular CLI/server suites, focused races and browser cases passed.",
+        "The installed CLI remains older; usability assumptions and release integration remain open."
+      ],
+      "version": 4,
+      "id": "proof-and-rollout",
+      "deck": "readable-plans-retrospective",
+      "title": "A verified local build is still not a release",
+      "rank": 80,
+      "section": "06 - Verify and hand off",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-8e0ebf7b5766355219e6e794fc9e0de75d3ff83e8e78d8d80a9f.svg",
+      "takeaway": "Keep local verification, shared data compatibility and user acceptance as separate claims.",
+      "reading_order": [
+        "local-evidence",
+        "cli-and-reader-tests",
+        "browser-evidence",
+        "help-discovery",
+        "handoff-limits",
+        "installed-reader",
+        "human-feedback",
+        "release-boundary"
+      ],
+      "exception_rationale": "Observed local checks are aligned with unproven rollout/usability claims; selecting each evidence or limit explains the relevant Task without conflating the claims."
+    }
+  }
+}

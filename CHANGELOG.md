@@ -10,6 +10,50 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-28
+
+### Changed
+
+- AI guidance explicitly supports inspecting, editing and merging raw Saga data,
+  using persisted schemas and validating and rendering the result. CLI-only
+  authoring restrictions are removed from the shipped skills and help. Missing writers
+  and partial checker coverage do not block authorized raw edits or merge resolution.
+
+- **Format:** Plans collect human-supplied Initial and Outcome Assumptions, with drafting questions,
+  affected Task links, evidence-backed assessments and replanning warnings.
+
+- Plan Data Model entity source pins open their exact assessed definition and matching
+  appearances in the overall ERD; source currency and unavailable baselines remain explicit.
+
+- Plan Data Model uses the shared native whiteboard canvas with pan/zoom, section
+  focus and field details. Authored diagram source and explicit change bindings
+  connect the visual to before/after explanations in an inspector; older assessments
+  retain their content and show when a whiteboard has not been authored.
+- Top-level, Plan and Task help explicitly point to `plan guide` for authoring
+  standards and `plan guide --plan ID` for structural omissions.
+- Diagram guidance distinguishes relationship types through line styling and labels,
+  and element roles through shapes, icons and outlines while retaining shared grouping.
+- Plan authoring guidance calls for researched implementation Tasks, evidence-based
+  walkthroughs, explicit assumptions linked to affected Tasks, and a manager agent
+  that reviews contributions against the Plan's goal. `plan guide` also identifies
+  missing Task essays, code references and walkthrough links, and unassessed data changes.
+- Plans open on their overview essay, with Overview, Assumptions, Data Model, Tasks and
+  Walkthrough in the sidebar. Task drawers and pages link back to every
+  walkthrough slide that names them; repeated Task references count once per slide.
+- The Tasks board highlights its User stories column with theme-aware green.
+- **Format:** Plans optionally store an authored `data_model` relationship
+  assessment with create/change/delete operations, before/after descriptions and
+  rationale. `plan set --data-model-source FILE|-` publishes it and `query plan`
+  returns it. Existing Plans stay readable without migration; strict older
+  readers reject this field, so upgrade them before authoring assessments.
+
+### Compatibility
+
+- Existing Plans remain readable without migration. Upgrade readers before authoring
+  the new optional `data_model` or `assumptions` fields: strict older readers reject
+  them. `doctor --json` reports the supported capabilities. Existing prose assumptions
+  are not promoted to human-supplied records automatically.
+
 ## [0.9.1] - 2026-11-22
 
 ### Changed
@@ -1409,7 +1453,9 @@ bottom. Group entries under Added / Changed / Deprecated / Removed / Fixed /
 Security, and mark anything that changes the on-disk format as **Format**.
 -->
 
-[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/trevordilley/change-saga/compare/v0.9.1...v0.10.0
+[0.9.1]: https://github.com/trevordilley/change-saga/compare/v0.8.0...v0.9.1
 [0.8.0]: https://github.com/trevordilley/change-saga/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/trevordilley/change-saga/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/trevordilley/change-saga/compare/v0.5.0...v0.6.0

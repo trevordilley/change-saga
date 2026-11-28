@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "width": 1440,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 21
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 20
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 34
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 2.5,
+      "font_size": 18
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "A Plan should teach the work before assigning it",
+      "x": 45,
+      "y": 30,
+      "width": 1350,
+      "height": 58,
+      "style": "title",
+      "decorative": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "Replace two header views with four sibling reading destinations, while keeping one Plan identity.",
+      "x": 45,
+      "y": 96,
+      "width": 1350,
+      "height": 58,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "footer",
+      "kind": "text",
+      "label": "RETROSPECTIVE  |  Current working tree; source pins identify the committed starting point.",
+      "x": 45,
+      "y": 850,
+      "width": 1350,
+      "height": 38,
+      "style": "text",
+      "decorative": true
+    },
+    {
+      "id": "starting-point",
+      "kind": "group",
+      "shape": "section",
+      "label": "BEFORE: TWO VIEWS",
+      "x": 45,
+      "y": 200,
+      "width": 365,
+      "height": 410,
+      "style": "gray",
+      "color": "gray"
+    },
+    {
+      "id": "old-deck",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Deck + essay",
+      "detail": "One combined reading surface",
+      "x": 30,
+      "y": 75,
+      "width": 305,
+      "height": 125,
+      "parent": "starting-point",
+      "style": "gray",
+      "align": "middle"
+    },
+    {
+      "id": "old-tasks",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Tasks tab",
+      "detail": "Separate header navigation",
+      "x": 30,
+      "y": 245,
+      "width": 305,
+      "height": 125,
+      "parent": "starting-point",
+      "style": "gray",
+      "align": "middle"
+    },
+    {
+      "id": "reading-sections",
+      "kind": "group",
+      "shape": "section",
+      "label": "NEW SIDEBAR",
+      "x": 510,
+      "y": 200,
+      "width": 420,
+      "height": 610,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "overview",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Overview",
+      "detail": "Why this approach; what changes",
+      "x": 30,
+      "y": 55,
+      "width": 360,
+      "height": 105,
+      "parent": "reading-sections",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "data-model",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Data Model",
+      "detail": "Relationships and their rationale",
+      "x": 30,
+      "y": 185,
+      "width": 360,
+      "height": 105,
+      "parent": "reading-sections",
+      "style": "purple",
+      "align": "middle"
+    },
+    {
+      "id": "tasks",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Tasks",
+      "detail": "Chosen edits and completion checks",
+      "x": 30,
+      "y": 315,
+      "width": 360,
+      "height": 105,
+      "parent": "reading-sections",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "walkthrough",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Walkthrough",
+      "detail": "Explain the mechanism slide by\nslide",
+      "x": 30,
+      "y": 445,
+      "width": 360,
+      "height": 105,
+      "parent": "reading-sections",
+      "style": "blue",
+      "align": "middle"
+    },
+    {
+      "id": "move-navigation",
+      "kind": "edge",
+      "label": "split views",
+      "x": 0,
+      "y": 0,
+      "style": "gray-edge",
+      "from": "old-deck",
+      "to": "overview",
+      "points": [
+        {
+          "x": 380,
+          "y": 337
+        },
+        {
+          "x": 455,
+          "y": 337
+        },
+        {
+          "x": 455,
+          "y": 307
+        },
+        {
+          "x": 540,
+          "y": 307
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 395,
+        "y": 215,
+        "width": 150,
+        "height": 70
+      },
+      "line": "solid"
+    },
+    {
+      "id": "reader-outcome",
+      "kind": "group",
+      "shape": "section",
+      "label": "WHAT STAYS CONNECTED",
+      "x": 1010,
+      "y": 200,
+      "width": 385,
+      "height": 610,
+      "style": "green",
+      "color": "green"
+    },
+    {
+      "id": "stable-plan",
+      "kind": "node",
+      "shape": "document",
+      "label": "Same Plan identity",
+      "detail": "Existing Tasks, stories and\nsource pins stay in place",
+      "x": 30,
+      "y": 75,
+      "width": 325,
+      "height": 150,
+      "parent": "reader-outcome",
+      "style": "green",
+      "align": "middle"
+    },
+    {
+      "id": "old-bookmarks",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Old slide bookmarks",
+      "detail": "Known slide and Item hashes\nopen the new walkthrough",
+      "x": 30,
+      "y": 320,
+      "width": 325,
+      "height": 165,
+      "parent": "reader-outcome",
+      "style": "yellow",
+      "align": "middle"
+    }
+  ]
+}

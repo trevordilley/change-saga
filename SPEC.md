@@ -1870,6 +1870,8 @@ urn:change-saga:<saga>:plan:<plan>[:deck:<deck>|:slide:<slide>[:item:<item>]|:ta
 | `phases` | Ordered `{id, title}` entries with unique IDs. Optional. A phase's Tasks can run in parallel and the next phase follows, so a Task depends only on Tasks of earlier phases. |
 | `prototypes` | URNs of prototypes showing what the Plan builds. |
 | `reviews` | IDs of the pull request reviews that implement the Plan. |
+| `data_model` | Optional authored application-relationship assessment; see below. Absence means unassessed. |
+| `assumptions` | Optional human-supplied Initial/Outcome Assumption sets, with checks and affected Tasks; absence means input has not been collected. |
 | `delivered_at` | Set only by `plan deliver`. |
 
 `task.json` conforms to [`schema/v5/task.schema.json`](schema/v5/task.schema.json):
@@ -1886,8 +1888,99 @@ urn:change-saga:<saga>:plan:<plan>[:deck:<deck>|:slide:<slide>[:item:<item>]|:ta
 
 `done` is what an author reports; it never proves the work is correct. A Task can
 start when it is `planned` and every dependency is `done`. `plan guide --plan ID`
-reports a Task that is unsized or judged larger than two days, a Plan without
-Tasks, and a deck without slides or an essay. None of these is invalid.
+reports Tasks that are unsized or judged larger than two days, lack implementation
+essays, pinned code or walkthrough links, a Plan without Tasks or a data-relationship
+assessment, and a deck without slides or an essay. These are advisory omissions,
+not format errors or automatic execution gates. The guide cannot establish the
+quality of an explanation, validity of assumptions or fitness of the implementation.
+Authors ask the human for Initial and Outcome Assumptions while drafting, record
+only their supplied or explicitly confirmed statements in the typed Plan sets,
+and explain their consequences in the overview essay and walkthrough. The guide
+reports uncollected sets and unverified/refuted records without inventing answers
+or changing execution gates.
+
+### Plan data model assessments
+
+An optional `data_model` object contains `summary` text and a required `changes`
+array. Each change has a unique stable `id`, `operation` (`create`, `change`, or
+`delete`), a human-readable `relation`, and nonempty `rationale`. `before` and
+`after` describe the relationship, including endpoints, cardinality and ownership
+when known. They are authored descriptions, not inferred schema or deployment facts.
+
+A creation requires `after` and no nonempty `before`; a deletion requires `before`
+and no nonempty `after`. A change requires distinct nonempty before/after descriptions.
+An empty changes array requires a summary explaining the explicit no-change
+assessment. Missing assessment and explicitly assessed no changes are different.
+Unknown fields and null assessments are refused. At most 1,000 changes are permitted.
+
+The primary reading surface is a whiteboard, reusing the native diagram source
+and the shared whiteboard canvas. An optional `diagram` uses
+[`diagram.schema.json`](schema/v5/diagram.schema.json). Its entities, connections,
+cardinalities, sections and operation styles are authored explicitly. `bindings`
+is an array of `{change, element}` pairs associating assessed change IDs with
+nondecorative diagram element IDs. Every change needs a binding when a diagram
+is present; unknown IDs and duplicate pairs are refused. Several elements may
+explain one change and one element may explain several changes. At most 10,000
+bindings are permitted. Bindings require a diagram; explicit nulls are refused.
+The diagram is self-contained and does not own evidence or record links; exact
+code references stay on Tasks. Native nodes and edges may use the existing
+`source` object to pin a canonical data-entity target and exact SHA-256 content
+digest in `revision`. Only edges may add an owned `relationship` ID; field selectors,
+decorative sources and other source kinds are refused for Plan models. Publication
+and validation require the exact source to resolve in this Saga. A source records
+an assessed baseline, not a claim that the proposed drawing equals current content.
+Selecting it exposes source currency and the exact definition. The reader links
+matching semantic appearances in the assigned overall ERD by target, digest and
+optional relationship ID, preserving the board digest and focused instance path.
+Missing drawings, changed pins and unavailable content never cause name matching
+or substitution of current content. Proposed entities without a canonical record
+remain unpinned and should be visibly labeled new. These links transfer no code
+ownership and confer no coverage. Drawing and bindings publish atomically with
+the assessment. Older text-only assessments remain readable with an explicit
+missing-whiteboard state. No entities or relationships are inferred from prose.
+
+### Plan assumptions
+
+Initial and Outcome Assumptions are separate required arrays inside an optional
+`assumptions` object, with required `human_input` naming the source of the human's
+supplied or explicitly confirmed set. Nulls and unknown fields are refused. An
+absent object means not collected; explicit empty arrays mean the human identified
+none. Creation returns both interview questions, including in JSON output. Agents
+must ask and help clarify the statements; they must not invent assumptions or infer
+confirmation from silence. The source reference is authored provenance, not proof
+of identity or approval.
+
+Each record has a stable `id`, `title`, `statement`, `check`, `if_false`, optional
+`tasks` (same-Plan Task IDs; empty means Plan-wide), optional `status` and `evidence`.
+IDs are unique across both sets. Status defaults to `unverified`; `supported` and
+`refuted` require actual evidence. Task completion does not establish any assumption.
+An Initial Assumption states a premise of the chosen approach; an Outcome Assumption
+states an expected consequence of finished implementation. Refuted records generate
+replanning/goal warnings and links to affected Tasks, without modifying execution
+state or checkpoint judgments. Unknown Task links and deletion of referenced Tasks
+are refused. Stable targets are `<plan-URN>:assumption:<id>`; Git retains old content.
+At most 200 records are allowed per set. Bounds: human input 4,000 characters, title
+240, statement/check 8,000 each, if-false response 4,000, evidence 16,000, and 1,000
+unique Task links per record.
+
+`plan set --assumptions-source FILE|-` replaces both sets with preview, replay and
+delivered-Plan guards. Omission preserves the records and every other Plan field.
+`query plan` returns the source object and derived kind/target rows; `query task`
+returns applicable assumptions. The reader's Assumptions sidebar destination separates
+the two sets, shows uncollected versus explicit-none states, and links Tasks both
+ways. Existing prose is never automatically promoted to human-supplied records.
+
+### Plan authoring and navigation
+
+`plan set --data-model-source FILE|-` replaces this assessment through the checked,
+previewable Plan writer. Omission preserves it; delivered Plans refuse edits.
+The reader exposes Overview, Assumptions, Data Model, Tasks and Walkthrough as sidebar destinations.
+Slide-to-Task links come from Items' `record` fields; Task backlinks use those same
+records, deduplicated per slide. Reading never creates such associations.
+
+Existing Plans need no migration. Strict readers released before this optional field
+was introduced reject Plans that contain it. Upgrade all readers before authoring it;
+never delete an authored assessment to make an older reader appear compatible.
 
 ### The Task graph
 

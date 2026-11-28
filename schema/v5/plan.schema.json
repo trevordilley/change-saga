@@ -175,12 +175,383 @@
     "created_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "data_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Authored proposed application relationship changes. Absence means unassessed; an empty changes list requires a summary explaining the no-change assessment. Older strict readers must be upgraded before this field is authored.",
+      "required": [
+        "changes"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "operation",
+              "relation",
+              "rationale"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "operation": {
+                "enum": [
+                  "create",
+                  "change",
+                  "delete"
+                ]
+              },
+              "relation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "const": "create"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "after"
+                  ],
+                  "properties": {
+                    "before": {
+                      "maxLength": 0
+                    },
+                    "after": {
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "const": "change"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "before",
+                    "after"
+                  ],
+                  "properties": {
+                    "after": {
+                      "minLength": 1
+                    },
+                    "before": {
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "const": "delete"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "before"
+                  ],
+                  "properties": {
+                    "after": {
+                      "maxLength": 0
+                    },
+                    "before": {
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "diagram": {
+          "$ref": "https://changesaga.dev/schema/v5/diagram.schema.json",
+          "description": "Authored native Data Model whiteboard source, using the shared diagram grammar. No entities or relationships are inferred from assessment prose.",
+          "allOf": [
+            {
+              "properties": {
+                "elements": {
+                  "items": {
+                    "if": {
+                      "required": [
+                        "source"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "node",
+                            "edge"
+                          ]
+                        },
+                        "decorative": {
+                          "const": false
+                        },
+                        "source": {
+                          "properties": {
+                            "target": {
+                              "pattern": "^urn:change-saga:[A-Za-z0-9][A-Za-z0-9._-]{0,127}:data-entity:[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                            },
+                            "revision": {
+                              "pattern": "^sha256:[0-9a-f]{64}$"
+                            },
+                            "element": {
+                              "maxLength": 0
+                            }
+                          }
+                        }
+                      },
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "node"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "source": {
+                            "properties": {
+                              "relationship": {
+                                "maxLength": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "bindings": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "change",
+              "element"
+            ],
+            "properties": {
+              "change": {
+                "$ref": "#/$defs/id"
+              },
+              "element": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "Explicit change ID to semantic diagram element bindings. Each change must be covered when a diagram is present."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "changes": {
+                "maxItems": 0
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "summary"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "diagram"
+            ],
+            "properties": {
+              "changes": {
+                "minItems": 1
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bindings"
+            ],
+            "properties": {
+              "bindings": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "dependentRequired": {
+        "bindings": [
+          "diagram"
+        ]
+      }
+    },
+    "assumptions": {
+      "description": "Human-supplied or explicitly confirmed Initial and Outcome Assumptions. Absence means not collected; explicit empty sets mean the human identified none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_input",
+        "initial",
+        "outcome"
+      ],
+      "properties": {
+        "human_input": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "initial": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/assumption"
+          }
+        },
+        "outcome": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/assumption"
+          }
+        }
+      }
     }
   },
   "$defs": {
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "statement",
+        "check",
+        "if_false"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "tasks": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "check": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "if_false": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "status": {
+          "enum": [
+            "",
+            "unverified",
+            "supported",
+            "refuted"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 16000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "supported",
+                  "refuted"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence"
+            ],
+            "properties": {
+              "evidence": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

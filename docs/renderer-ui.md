@@ -120,6 +120,26 @@ pins honestly. Neither navigation nor a newer definition repins the Item or
 changes a decision. Inventory and interaction code are fetched on demand, never
 embedded as a graph in every review shell.
 
+## Plan reading
+
+A Plan's Overview essay, Data Model assessment, Tasks board and Walkthrough are
+sidebar destinations in that order. Tasks is not a header tab. Walkthrough slides
+list the Tasks explicitly named by their Items; full Task pages and drawers link
+back to every such slide. Count a Task once on a slide even when several elements
+name it. Keep existing Plan and Task identities and bookmarked slide links valid.
+
+Data Model is a whiteboard using the shared native diagram format and canvas,
+with pan/zoom, section focus and field-detail controls. Show entities, relationship
+ends, changed connections and why on the canvas. Explicit bindings connect visual
+elements to the assessment's change IDs; selection opens before/after details and
+rationale. Do not infer entities or cardinalities from prose or replace the board
+with an essay. Existing assessments without a drawing retain their data and show
+that the whiteboard has not been authored. Unassessed and explicitly
+assessed no-change Plans have different empty states. This is proposed design,
+not an inferred database diff or a delivery verdict. The Tasks board's Stories
+column and story nodes use the shared diagram green tokens, with legible light
+and dark variants; the text labels remain the non-color cue.
+
 ## Deck overview, Front, and Back
 
 A deck has three explicit reading surfaces: Overview, Front, and Back. Back is
@@ -328,3 +348,17 @@ callout's explanation and access to its linked code on demand. Multiple controls
 on one element sit alongside each other. Do not cover the diagram with an
 expanded Surprises panel. Escape dismisses the popover; linked code retains
 its existing drawer behavior.
+
+Plan Data Model entities may explicitly pin canonical data-entity content through
+native `source` values. The selection drawer shows the assessed baseline and its
+currency, with an independent exact-definition link and focused overall-ERD links
+for matching saved appearances. ERD links preserve the board content digest and
+instance path. Repeated appearances stay distinct. Missing or mismatching sources
+stay explicit; labels never establish identity, and navigation grants no coverage.
+
+Plans have an Assumptions sidebar destination with separate Initial and Outcome
+sets. Missing human input prompts both questions; explicit empty sets show that
+the human identified none. Cards retain the statement, check, false-result response,
+affected Tasks and evidence-backed assessment. Task pages/drawers link back, and
+refuted records produce replanning/goal warnings without changing Task state or
+checkpoint passes. Task completion never confirms an outcome automatically.

@@ -131,7 +131,9 @@ func TestInstallSkillPrintsPortableRoutedAuthoringContract(t *testing.T) {
 	for _, expected := range []string{
 		"project-local agent skill", "Do not create a Change Saga as part of installation", "existing PR templates",
 		"Author the thing submitted for human review, not the review verdict",
-		"Read real Saga metadata only through `change-saga query`",
+		"Direct raw-data editing and merging are explicitly allowed.", "CLI writers are conveniences",
+		"persisted schema", "Validate, render and inspect",
+		"do not refuse, stall", "even when an equivalent CLI command exists", "partial checker coverage do not block",
 		"Git owns documentation history", "Ambiguous legacy content stops normalization",
 		"Preserve provenance", "Keep evidence exact", "coverage as an omission check, not proof",
 		"Do not preload every reference", "stories and provenance", "overview and terms",
@@ -139,7 +141,7 @@ func TestInstallSkillPrintsPortableRoutedAuthoringContract(t *testing.T) {
 		"reasonable maintainer expectation", "exact evidence", "Do not manufacture novelty",
 		"system context", "state machine", "entity-relationship", "Silhouette", "Contact sheet",
 		"Requirement citations are immutable provenance records", "Git retains earlier values",
-		"Preserve concurrent heads, stale relations, and explicit work conflicts",
+		"Preserve both contributions, stale relations, and explicit work conflicts",
 		"definition maturity is `unknown`, `proposed`, or `accepted`",
 		"implementation evidence is `unknown`, `absent`, `partial`, or `present`",
 		"Evidence availability never proves", "Edit current documentation", "carries the current values of both axes forward",
@@ -147,6 +149,11 @@ func TestInstallSkillPrintsPortableRoutedAuthoringContract(t *testing.T) {
 	} {
 		if !strings.Contains(text, expected) {
 			t.Errorf("install-skill output omitted %q", expected)
+		}
+	}
+	for _, forbidden := range []string{"Read real Saga metadata only through", "Make Saga mutations only through public CLI", "Never glob, grep, or read metadata files", "use only public CLI mutations", "the supported replace/remove commands; do not hand-edit it", "Do not compare prose, SVG, HTML, or raw metadata bytes"} {
+		if strings.Contains(text, forbidden) {
+			t.Errorf("shipped authoring contract reinstated a CLI-only restriction: %s", forbidden)
 		}
 	}
 	for _, platformPath := range []string{".claude/", ".opencode/", ".codex/"} {
@@ -168,6 +175,10 @@ func TestSpecJSONExposesPurposeFitVisualFormsAndAudits(t *testing.T) {
 	var contract map[string]any
 	if err := json.Unmarshal(output.Bytes(), &contract); err != nil {
 		t.Fatal(err)
+	}
+	authoring, ok := contract["authoring"].(map[string]any)
+	if !ok || authoring["direct_raw_data_edits"] != true || authoring["cli_writers_required"] != false || authoring["ai_may_resolve_merge_conflicts"] != true || authoring["missing_cli_operation_blocks_authoring"] != false || !strings.Contains(fmt.Sprint(authoring["after_edit"]), "render") || !strings.Contains(fmt.Sprint(authoring["schema_discovery"]), "persisted") {
+		t.Fatalf("spec must expose schema-aware raw authoring and post-edit verification: %#v", authoring)
 	}
 	deck, ok := contract["implementation_deck"].(map[string]any)
 	if !ok {
