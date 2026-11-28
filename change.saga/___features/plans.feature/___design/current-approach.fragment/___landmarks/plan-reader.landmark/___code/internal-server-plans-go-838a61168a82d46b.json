@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "2fd9e04c5f8492fea3da988bd391cf8326ccb2d9",
       "path": "internal/server/plans.go",
       "start": 305,
       "end": 431,
-      "digest": "sha256:3aba176b5b0f2ca24e5abb24cd22967b427f2c1b8f4c1ca6f295ac073df40f2c",
+      "digest": "sha256:95398f2d5687b3bc7a0678dac7098fd71c7b9c1be072614e8d7bb89ddeafbaff",
       "note": "Separate sidebar destinations, Overview prototype listing without slides, and full Tasks board projection."
     },
     {

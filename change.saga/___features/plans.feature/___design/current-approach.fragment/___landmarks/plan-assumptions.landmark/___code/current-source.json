@@ -2,12 +2,12 @@
   "version": 2,
   "references": [
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "2fd9e04c5f8492fea3da988bd391cf8326ccb2d9",
       "path": "internal/server/plan_assumptions.go",
       "start": 17,
       "end": 71,
-      "digest": "sha256:8e53969c3a5e6d5b79ea5ce873a3eac0e8b85cd82325489dcf95437e2c288885",
-      "note": "Separate uncollected, explicit-none and assessed Initial/Outcome assumptions, preserve human provenance and link affected Tasks."
+      "digest": "sha256:f8f24d6d8162096cc030143583fa2ffe2de7fd4ead6c916d098caef3b8f65f46",
+      "note": "Separate uncollected, explicit-none and assessed Assumptions and Expectations, preserve human provenance and link affected Tasks."
     },
     {
       "commit": "447256cce540a956901e94436e82ea57be1ea5e9",

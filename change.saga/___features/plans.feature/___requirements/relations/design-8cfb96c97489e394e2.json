@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:fragment:plans-coverage-design",
   "to": "urn:change-saga:change-saga:story:see-done-on-slides",
   "scope": "self",
-  "rationale": "Reassessed against the unchanged story definition: Explicit Item records derive deduplicated Task sets and current done state per slide without diagram republication; reverse links expose every associated slide. This addresses the stated design obligation; it does not revise the original lifecycle decision or claim an execution result.",
+  "rationale": "Reassessed against the unchanged story definition: Explicit Item records derive deduplicated Task sets and current done state per slide without diagram republication; reverse links expose every associated slide. This addresses the stated design obligation; it does not revise the original lifecycle decision or claim an execution result. Reassessed after the terminology-only rename to Assumptions and Expectations; the described behavior and story obligation are unchanged.",
   "to_revision": "sha256:a3d3f9f4f0d7d230987d30dedfbf99d52d0deb36f29c4140919433889c985d50",
-  "from_content_digest": "sha256:884c31aac1608255c25c162dfe77210b01d6e2ca6e884218f75e5b96f343e1cc",
+  "from_content_digest": "sha256:8c5b2b2f4dc0f5169fb41ffab9b188da8609046d5c0ab38441c137aad58e0621",
   "state": "active",
   "created_at": "2026-11-26T04:02:43.740256Z"
 }

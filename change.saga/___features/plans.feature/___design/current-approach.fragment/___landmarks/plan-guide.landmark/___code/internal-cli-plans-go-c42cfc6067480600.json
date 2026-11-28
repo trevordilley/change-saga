@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "2fd9e04c5f8492fea3da988bd391cf8326ccb2d9",
       "path": "internal/cli/plans.go",
       "start": 257,
-      "end": 354,
-      "digest": "sha256:6146459b07b535afe662fc40317abc5746854a1b08fd8b4ca330a35de9764923",
+      "end": 356,
+      "digest": "sha256:24253f2d5a91b56c0e118055a8f982f1389d5276251145d6eba8d8ae4eb56a58",
       "note": "Research, discovery and prototypes precede concrete Plan creation; Tasks are concrete peers; guide and manager workflow report structure without authorizing execution."
     }
   ]

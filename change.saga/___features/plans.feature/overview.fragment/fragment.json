@@ -1,6 +1,6 @@
 {
-  "subtext": "Turn a researched approach into concrete peer Tasks, explicit assumptions and a visual design, then compare it with implementation.",
-  "abstract": "Complete research and prototypes before the concrete Plan. Read its Overview, human-supplied Initial/Outcome Assumptions, native Data Model, always-visible peer Tasks and linked Walkthrough; use dependencies and checkpoints to order execution, and compare explicit Review links with intended outcomes.",
+  "subtext": "Turn a researched approach into concrete peer Tasks, explicit assumptions and expectations and a visual design, then compare it with implementation.",
+  "abstract": "Complete research and prototypes before the concrete Plan. Read its Overview, human-supplied Assumptions and Expectations, native Data Model, always-visible peer Tasks and linked Walkthrough; use dependencies and checkpoints to order execution, and compare explicit Review links with intended outcomes.",
   "version": 2,
   "id": "plans--overview",
   "title": "Overview",

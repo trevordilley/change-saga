@@ -6,7 +6,7 @@ Complete research, discovery, experiments and prototypes **before creating the c
 
 ## Read the design and the work {#what-a-plan-is}
 
-A Plan opens on its **Overview** essay. Its sidebar offers **Overview, Assumptions, Data Model, Tasks and Walkthrough** as separate destinations. The Overview explains the approach and links its walkthrough references; the Walkthrough uses the same slide viewer as a Review and can group slides by phase. Prototypes are also listed on Overview when the Plan has no slides.
+A Plan opens on its **Overview** essay. Its sidebar offers **Overview, Assumptions & Expectations, Data Model, Tasks and Walkthrough** as separate destinations. The Overview explains the approach and links its walkthrough references; the Walkthrough uses the same slide viewer as a Review and can group slides by phase. Prototypes are also listed on Overview when the Plan has no slides.
 
 A **Task** is a clear, concrete, actionable implementation outcome, such as adding a specified ownership check at a known write boundary. Its essay explains the change, constraints and completion checks; exact code references open the pinned source context, or explain why it is unavailable. Sizing records an author's confidence that the work would have taken one developer two days or less before AI assistance. Sizing is a judgment about understanding, not proof of feasibility or correctness.
 
@@ -14,13 +14,13 @@ All Tasks are visible peers. Dependencies order work; they do not create subtask
 
 Walkthrough Items explicitly name Tasks through their stable record links. A slide lists each named Task once, even if several Items name it, and shows its current done state. Task pages and drawers link back to every walkthrough slide that names the Task. These links come from authored associations, never matching titles or file paths.
 
-## Ask the human about assumptions {#assumptions}
+## Ask the human about Assumptions and Expectations {#assumptions}
 
-**Initial Assumptions** are premises shaping the approach. **Outcome Assumptions** are consequences the human expects from the finished implementation. Ask for both sets, explain examples, clarify scope and checks, and save only statements the human supplies or explicitly confirms. A recorded human-input reference preserves that provenance; it does not establish that a premise or outcome is true.
+**Assumptions** are premises shaping the approach. **Expectations** are consequences the human expects from the finished implementation. Ask for both sets, explain examples, clarify scope and checks, and save only statements the human supplies or explicitly confirms. A recorded human-input reference preserves that provenance; it does not establish that a premise or outcome is true.
 
-Each assumption has a stable identity, statement, check, consequence if false and optional affected Tasks. With no Task list it applies to the whole Plan. The Assumptions page separates the two kinds, and affected Task pages and drawers link back to their cards. Missing input means uncollected; explicit empty sets mean the human identified none. Older Plans must not have an answer inferred from their prose.
+Each assumption or expectation has a stable identity, statement, check, consequence if false and optional affected Tasks. With no Task list it applies to the whole Plan. The Assumptions & Expectations page separates the two kinds, and affected Task pages and drawers link back to their cards. Missing input means uncollected; explicit empty sets mean the human identified none. Older Plans must not have an answer inferred from their prose. The compatible JSON keys remain `initial` for Assumptions and `outcome` for Expectations; the wording change requires no data migration.
 
-Assessment begins unverified. Supported or refuted assessments require actual evidence and its limits. A refuted Initial Assumption calls for replanning the dependent work; a refuted Outcome Assumption means an expected consequence has not been achieved. Warnings and links expose these conditions, but do not change Task state or pass checkpoints. Done Tasks never prove Outcome Assumptions.
+Assessment begins unverified. Supported or refuted assessments require actual evidence and its limits. A refuted Assumption calls for replanning the dependent work; a refuted Expectation means an expected consequence has not been achieved. Warnings and links expose these conditions, but do not change Task state or pass checkpoints. Done Tasks never prove Expectations.
 
 ## Show relationship changes visually {#data-model}
 

@@ -12,15 +12,15 @@ The Tasks board and individual Task pages draw the full set of Tasks and stories
 
 ## Separate reading surfaces, one authored source {#task-context}
 
-The Plan opens on Overview, with sidebar destinations for Assumptions, Data Model, Tasks and Walkthrough. Overview lists saved prototypes even without slides and routes essay annotations to the separate walkthrough. Task pages combine the essay, story path, dependencies and exact code references. Code links open their saved commit and lines or explain unavailability; they do not establish completion.[^reader]
+The Plan opens on Overview, with sidebar destinations for Assumptions & Expectations, Data Model, Tasks and Walkthrough. Overview lists saved prototypes even without slides and routes essay annotations to the separate walkthrough. Task pages combine the essay, story path, dependencies and exact code references. Code links open their saved commit and lines or explain unavailability; they do not establish completion.[^reader]
 
 An Item's explicit Task record association derives the slide's deduplicated Task set, done count, and reverse slide links on Task pages, drawers and queries. Two Items naming the same Task count once on that slide; another slide remains another destination. Done state is read from Tasks without republishing diagrams. Titles and code paths do not infer these associations. Plan-to-feature lists are also derived through Task story links, including after a story moves; no parallel membership list is authored.[^reader]
 
 ## Human statements and observed evidence are distinct {#assumptions}
 
-Plan assumptions retain human-input provenance and separate Initial premises from expected Outcome consequences. Their stable IDs, statements, checks, if-false consequences and affected Task IDs are authored together. An empty Task list means the whole Plan. Authors must ask for both sets and save only supplied or explicitly confirmed statements. Absent input is uncollected, unlike an explicit human answer of no assumptions.[^assumptions][^guide]
+Plan assumptions retain human-input provenance and separate Assumptions (premises) from Expectations (expected consequences). Their stable IDs, statements, checks, if-false consequences and affected Task IDs are authored together. An empty Task list means the whole Plan. Authors must ask for both sets and save only supplied or explicitly confirmed statements. Absent input is uncollected, unlike an explicit human answer of no assumptions.[^assumptions][^guide]
 
-Assessment defaults to unverified; supported or refuted states require evidence. Refutation produces warnings and affected-Task links, but never changes Task state or checkpoint judgments. A failed Initial premise calls for replanning dependent work; a failed Outcome means the expected consequence is unmet. Task completion cannot establish it. These are authored observations, not independently proven approval or an automatic execution gate.[^assumptions]
+Assessment defaults to unverified; supported or refuted states require evidence. Refutation produces warnings and affected-Task links, but never changes Task state or checkpoint judgments. A failed Assumption calls for replanning dependent work; a failed Expectation means the expected consequence is unmet. Task completion cannot establish it. These are authored observations, not independently proven approval or an automatic execution gate.[^assumptions]
 
 ## Native diagrams explain assessed relationships {#data-model}
 
