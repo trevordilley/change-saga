@@ -1,30 +1,51 @@
 # Plan CLI compatibility and diagnosis
 
-Phased Plans do not inherently require an unreleased CLI. v0.7.0 authors
-phased Plans; v0.8.0 adds `query plans`, `query plan`, and `query task`.
-That does **not** make either release a reader for every Saga in this checkout.
-The Git-owned-history refactor introduces current-record component layouts
-while the root manifest remains version 5. Released readers reject those
-layouts. See [the migration contract](git-owned-history.md).
+Use a pinned release that supports the fields in the actual Saga. **v0.9.1 ships
+Git-owned current records and native Plan checkpoints. v0.10.0 adds typed
+human-supplied assumptions and Plan Data Model assessments, including whiteboard
+sources, change bindings and entity/relationship source links.** Upgrade readers
+before writing those optional fields; v0.9.1 rejects them. Existing phased Plans without
+them remain readable by v0.10.0 without migration.
+
+The root manifest remains version 5 across these changes, so its version alone
+does not establish compatibility. Check the running executable with `doctor`,
+then validate the whole Saga without changing it. See
+[the migration contract](git-owned-history.md).
 
 ## Capability matrix
 
-| Build/data family | Plan layout | Plan authoring | Plan queries | Native checkpoint fields | Whole-Saga current records |
+| Release | Plan layout | Plan authoring | Plan queries | Native checkpoints | Current records | Assumptions and Data Model |
+| --- | --- | --- | --- | --- | --- | --- |
+| v0.9.1 | Phases | Yes | Yes | Yes | Yes; legacy reads retained | Rejected |
+| v0.10.0 | Phases | Yes | Yes | Yes | Yes; legacy reads retained | Yes; typed assumptions, whiteboard source/bindings and entity links |
+
+The following rows are historical compatibility evidence, not recommended builds
+for new authoring:
+
+| Historical build | Plan layout | Plan authoring | Plan queries | Native checkpoints | Current records |
 | --- | --- | --- | --- | --- | --- |
-| Observed `0.5.1-local.removal` binary | Legacy waves/work items | Old workflow; not phased Plan authoring | No | No verified support | No |
+| Observed `0.5.1-local.removal` binary | Legacy waves/work items | Old workflow | No | Not verified | No |
 | v0.7.0 (`0b399de788e8`) | Phases | Yes | No | Rejected | Rejected |
 | v0.8.0 (`cd8a55c74ffe`) | Phases | Yes | Yes | Rejected | Rejected |
 | Git-owned-history base `6536dafb9affaa8318a22adfcfddcf48aea48de7` and diagnostic build `ce8d796d` | Phases | Yes | Yes | Rejected | Yes; legacy reads retained |
-| This branch after checkpoint integration | Phases with optional checkpoints | Yes | Yes | Supported, with held readiness and explicit passes | Yes; legacy reads retained |
-| Unmerged `plan-live-activity` branch | Phases with optional checkpoints | Branch-specific | Verify exact commit | Branch-specific support | Not established; do not assume compatibility with normalized Sagas |
 
 Native fields include `phases[].checkpoint` and `checkpoint_passer`. Even an
 empty checkpoint object carries semantics. Strict JSON decoding is intentional:
 never strip unknown fields, replace checkpoints with ordinary phases, or retry
 through a reader that silently drops data. Wave/work-item data needs an explicit,
-reviewed migration; changing field names is not a supported conversion.
-The current reader supports native checkpoints, rejects unknown fields inside
-them, and adds a specific recovery hint for incompatible legacy waves.
+reviewed migration; changing field names is not a supported conversion. v0.9.1
+and v0.10.0 retain strict rejection of unknown checkpoint fields and legacy waves.
+Reads do not pass gates.
+
+### Format support and reader behavior
+
+Loading the records does not imply that an older reader has every later UI
+change. v0.10.0 supports the current Plan fields, but its Tasks board can fold
+work across checkpoints. The always-visible peer Tasks behavior was added after
+v0.10.0, together with guidance requiring completed research and prototypes
+before a concrete implementation Plan. Those changes add no persisted fields.
+Use an exact source build containing that change until a release includes it;
+do not diagnose the older UI behavior as an incompatible Saga format.
 
 ## Edit scope without replacing identities
 
@@ -81,7 +102,7 @@ does not prove authoring is absent. An unknown field is a data/reader mismatch,
 not a reason to delete content. On PowerShell use
 `Get-Command change-saga -All` for executable resolution.
 
-This follow-up adds:
+v0.9.1 and later provide:
 
 ```sh
 /absolute/path/to/change-saga doctor --json
@@ -90,8 +111,12 @@ This follow-up adds:
 
 `doctor` reports the executing file and symlink resolution, its SHA256, version,
 Go toolchain, available VCS revision/dirty state, and separate Plan and Saga
-capabilities. VCS fields can be unavailable; a version label by itself is not
-proof of source identity. A checksum identifies file bytes, not their provenance.
+capabilities. v0.10.0 reports `data_model`, `assumptions`,
+`data_model_whiteboard` and `data_model_entity_links` under `capabilities.plans`,
+in addition to checkpoint support; `capabilities.saga.current_records` describes
+current-record support. Older diagnostic reports can omit newer capability keys;
+absence is not evidence of support. VCS fields can be unavailable; a version label
+by itself is not proof of source identity. A checksum identifies file bytes, not their provenance.
 The JSON schema is `change-saga.doctor/v1`. With a Saga path, it runs the same
 whole-Saga validation as `validate`, including requirements, prototypes, quality,
 inventory and whiteboards. Invalid or unreadable data exits 1 with its findings
@@ -107,61 +132,89 @@ process. Restart a reader after deliberately changing builds.
 
 ## Pin one build for the data
 
-For a legacy-layout Saga without checkpoints, the v0.8.0 release is a candidate
-when queries are needed. Use its pinned installer/archive and checksum procedure
-in [the release](https://github.com/trevordilley/change-saga/releases/tag/v0.8.0),
-then validate that actual Saga before adopting it. Do not use `latest` or install
-over a working binary as a diagnostic step.
+Prefer a pinned released binary for supported data:
 
-For normalized Sagas without checkpoints, the known compatible source baseline
-is `6536dafb9affaa8318a22adfcfddcf48aea48de7`; this branch adds diagnostics and
-tests on top of it. Pin an exact reviewed commit of this follow-up when its
-diagnostics are needed. For checkpoint-enabled Sagas, pin the later checkpoint
-integration on this branch: it combines the native fields and their behavior
-with current records. Build in a separate checkout/output directory so neither
-PATH nor the working Saga is changed. For example, from a clean checkout of the
-reviewed commit, with this repository's pinned Go toolchain installed:
+- [v0.9.1](https://github.com/trevordilley/change-saga/releases/tag/v0.9.1)
+  supports current records and native checkpoints, without the later optional
+  Plan fields.
+- [v0.10.0](https://github.com/trevordilley/change-saga/releases/tag/v0.10.0)
+  also supports typed assumptions and the Data Model whiteboard and source links.
+  Use it for Sagas containing those fields.
+
+Download the platform archive and `SHA256SUMS` from the same release and verify
+the archive before extracting it into a separate directory. The pinned installer
+also checks the archive against that release's `SHA256SUMS`. See
+[release artifact verification](releasing.md#artifacts) for checksums and build
+provenance. Do not use `latest` or overwrite a working binary as a diagnostic
+step. Record the selected tag, binary path, checksum and validation result.
+
+Use an exact reviewed source commit when unreleased behavior is required, such
+as the always-visible Tasks change described above. Build from a separate clean
+checkout with the toolchain pinned by that checkout's `.go-version`, keeping
+PATH and the working Saga unchanged. From that checkout:
 
 ```sh
-BUILD_COMMIT=$(git rev-parse HEAD)
+SAGA_BUILD_COMMIT=$(git rev-parse HEAD)
 test -z "$(git status --porcelain)" || exit 1
-BUILD_DIR=$(mktemp -d)
+SAGA_BUILD_DIR=$(mktemp -d)
 GOTOOLCHAIN=local go build -trimpath \
-  -ldflags "-X github.com/twentyideas/changesaga/internal/cli.Version=0.8.0-checkpoints-dev -X github.com/twentyideas/changesaga/internal/cli.Commit=$BUILD_COMMIT" \
-  -o "$BUILD_DIR/change-saga" ./cmd/change-saga
-"$BUILD_DIR/change-saga" version
-"$BUILD_DIR/change-saga" doctor --json /path/to/change.saga
-"$BUILD_DIR/change-saga" query plans --saga /path/to/change.saga
+  -ldflags "-X github.com/twentyideas/changesaga/internal/cli.Version=source-$SAGA_BUILD_COMMIT -X github.com/twentyideas/changesaga/internal/cli.Commit=$SAGA_BUILD_COMMIT" \
+  -o "$SAGA_BUILD_DIR/change-saga" ./cmd/change-saga
+"$SAGA_BUILD_DIR/change-saga" version
+"$SAGA_BUILD_DIR/change-saga" doctor --json /path/to/change.saga
+"$SAGA_BUILD_DIR/change-saga" query plans --saga /path/to/change.saga
 ```
 
-Record the full reviewed commit, toolchain, binary path, SHA256 and validation
-result together in the handoff. The `checkpoints-dev` label is a local build label,
-not a release. Keep the selected file at a stable absolute path for ongoing use.
-The baseline predates `doctor`; use `version`, `validate --json` and the schema
-probes there. Neither that baseline nor `ce8d796d` supports checkpoints. This
-branch now integrates them; the old diagnostic binary must be rebuilt from the
-later commit before it can read such a Plan. Do not downgrade normalized data
-or delete gates. See [checkpoint integration and Git migration](checkpoint-integration.md).
+Record the full reviewed commit, toolchain, absolute binary path, SHA256 and
+validation result together. The `source-<commit>` version is a local build label,
+not a release. Keep that exact executable for authoring, queries and serving.
 
 Agree on the build **before writing**. Writers can normalize encountered legacy
 packages; upgrade all readers first. Git owns content history; preserve stable
-identities, actual review facts, exact commit/digest evidence and stale pins.
-No diagnostic should silently refresh evidence. To inspect a pre-normalization
-layout, use its Git commit in a separate checkout.
+identities, actual review facts, checkpoint authority and passes, exact
+commit/digest evidence and stale pins. Diagnosis must not normalize, delete gates,
+repin evidence or otherwise repair the Saga. To inspect a pre-normalization
+layout, use its Git commit in a separate checkout. See
+[checkpoint integration and Git migration](checkpoint-integration.md) for the
+historical integration and repair contract.
 
-## Audit evidence and limits (2026-11-20)
+## Release evidence (2026-11-28)
 
-- The authoritative [v0.8.0 release](https://github.com/trevordilley/change-saga/releases/tag/v0.8.0)
+The local release tags and their tagged changelogs, Plan schemas and `doctor`
+implementation establish the matrix above:
+
+- v0.9.1 resolves to `ee5b334c60ea39a0ca01e9858cf9f068a57149a1`.
+  Its changelog records current records, native checkpoints and read-only
+  diagnostics; its `doctor` reports checkpoint and current-record support.
+- v0.10.0 resolves to `e4a9b5fea3d70674cc21c39131c33b2cf2a94769`.
+  Its Plan schema accepts `assumptions` and `data_model`, including diagram,
+  binding and source-link fields; its `doctor` reports the corresponding
+  capabilities. Its changelog requires upgrading older readers before authoring
+  those optional fields.
+- Post-v0.10.0 commit `447256cce540a956901e94436e82ea57be1ea5e9`
+  removes Task folding and strengthens implementation-Task guidance. The diff
+  from v0.10.0 changes reader behavior and guidance without changing JSON schemas.
+
+These are tagged-source checks, not a fresh download or attestation verification
+of release assets. Validate the selected executable and actual Saga as described
+above.
+
+## Historical audit evidence and limits (2026-11-20)
+
+These observations were recorded before v0.9.1 and v0.10.0. They explain older
+failures and do not describe the current release or the reader on another machine.
+
+- The [v0.8.0 release](https://github.com/trevordilley/change-saga/releases/tag/v0.8.0)
   was published 2026-11-03 at 03:43:18 UTC. Its tag resolves to
   `cd8a55c74ffe109f3452071d6eb317081c98e53c`. The tagged changelog and
   `internal/cli/query.go` add the three Plan queries; v0.7.0 already defines
   `PlanPhase`, `phases`, `plan add-phase` and `task --phase`.
-- Downloaded the Darwin ARM64 release archive and verified it against its
-  release `SHA256SUMS`:
+- That audit downloaded the Darwin ARM64 release archive and verified it
+  against its release `SHA256SUMS`:
   `1c213962e845843534ed5310d8efb9d75861b4caa0b7c131612ad12a3658f4b8`.
   It reports `0.8.0 (cd8a55c74ffe)`, answers `query schema plans`, and exits 1
-  validating this normalized repository Saga, rejecting current-slide `$schema`
-  and unfamiliar current records. Release provenance was not independently
+  validating the then-current normalized repository Saga, rejecting current-slide
+  `$schema` and unfamiliar current records. Release provenance was not independently
   attestation-verified in this audit.
 - In an isolated legacy-layout Saga, the installed v0.7.0 successfully created
   a Plan and added a phase; the checksummed v0.8.0 release then read that phase
@@ -169,19 +222,14 @@ layout, use its Git commit in a separate checkout.
   `ce8d796d` reject the query, retaining the checkpoint bytes. That diagnostic
   build's whole-Saga `doctor` also validated the repository's normalized
   Saga successfully (235 warnings, no errors); it did not refresh any pins.
-- On this machine, `type -a` resolves `~/.local/bin/change-saga` first:
-  `0.7.0 (0b399de788e8)`, which rejects `query schema plans` as an unknown
-  schema operation. `/opt/homebrew/bin/change-saga` reports
-  `0.5.1-local.removal (4ba5fcad71d4-dirty)`; its schema catalog contains
+- In that audit environment, `type -a` resolved `~/.local/bin/change-saga` first:
+  `0.7.0 (0b399de788e8)`, which rejected `query schema plans` as an unknown
+  schema operation. `/opt/homebrew/bin/change-saga` reported
+  `0.5.1-local.removal (4ba5fcad71d4-dirty)`; its schema catalog contained
   `waves`, `work-items`, `work-events`, and `work-conflicts`, not Plan queries.
-  These observations concern this environment, **not Greyson's machine**.
-- Inspected `plan-live-activity` at
-  `ec1aff418dcc241056f544a87bbaddb1a9948b93` for checkpoint types. It is not
-  an ancestor of this branch. The native fields are absent from v0.7.0,
-  v0.8.0, and the Git-owned-history baseline. The initial diagnostic build did
-  not import checkpoints; the later integration was explicitly authorized.
+  These observations did not establish another user's executable or capabilities.
 
-Greyson's resolved executable, version/build, exact failing command and exact
-error are still unknown. Request those together with the three diagnostic
-outputs above before diagnosing his case or selecting his pinned build. Do not
-attribute this machine's observations to him or contact him without authorization.
+For a new report, collect that user's resolved executable, version/build, exact
+failing command and exact error together with the diagnostic output. Do not
+attribute these historical observations to their machine or select a build from
+an old environment snapshot.
