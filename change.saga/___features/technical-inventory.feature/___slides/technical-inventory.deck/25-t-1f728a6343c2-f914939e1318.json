@@ -39,11 +39,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
                 "path": "internal/cli/query.go",
                 "start": 245,
                 "end": 287,
-                "digest": "sha256:927c78d713b521e850b62d7c275201ebfc2ef96a6e49af96b4eaabc2398858b6",
+                "digest": "sha256:b42b9046567af5f6fdc447e713ca63451272f422300a4abf071caee85b108170",
                 "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
               }
             ]
@@ -78,11 +78,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
                 "path": "internal/cli/query.go",
                 "start": 573,
                 "end": 609,
-                "digest": "sha256:e9325d14aa5a06e265d6c6dc76aac2ed548eae275b5229624b9d17712999ecdb",
+                "digest": "sha256:90973e7ced32a3a6fadcdbd6dc3c2cb4c09449e79eb1458d015dfff81e9e79b8",
                 "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
               }
             ]

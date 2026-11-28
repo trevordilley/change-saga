@@ -10,20 +10,20 @@
     "preconditions": [],
     "steps": [
       {
-        "action": "Author a Plan essay and slide that name no code, and open the Plan.",
+        "id": "design-in-plan",
+        "action": "Author a Plan overview essay and walkthrough slide without code evidence; open the Overview and Walkthrough sidebar destinations.",
+        "expected_result": "The authored essay reads on Overview and its slide reads in Walkthrough without requiring implementation code evidence.",
         "criteria": [
           "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan"
-        ],
-        "expected_result": "The essay reads in the deck viewer and the slide owes no code evidence.",
-        "id": "design-in-plan"
+        ]
       },
       {
+        "id": "tasks-carry-out-design",
         "action": "Publish a Plan slide whose Item names a Task, and one naming a missing Task.",
+        "expected_result": "The slide records the Task, and the missing Task is refused.",
         "criteria": [
           "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:tasks-carry-out-design"
-        ],
-        "expected_result": "The slide records the Task, and the missing Task is refused.",
-        "id": "tasks-carry-out-design"
+        ]
       }
     ],
     "test_case": "urn:change-saga:change-saga:test-case:plans-draft-design-in-the-plan",

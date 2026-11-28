@@ -1,0 +1,26 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "evidence-guide-names-unready-tasks-2-v0100",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-plan-with-a-guide",
+  "test_revision": "sha256:e414d64d3346698e6a21782982695145c589a2a1e8e7209757571290b6a862b6",
+  "role": "test_implementation",
+  "steps": [
+    "guide-names-unready-tasks"
+  ],
+  "code": [
+    {
+      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "path": "internal/cli/plans_test.go",
+      "start": 372,
+      "end": 424,
+      "digest": "sha256:98b78c8751e9804f09c11dd0336d4f739dd42352a23ebe5e5ebd949902f5e7c6"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-plan-with-a-guide:evidence:evidence-guide-names-unready-tasks-2"
+  ],
+  "created_at": "2026-11-28T17:35:22Z"
+}

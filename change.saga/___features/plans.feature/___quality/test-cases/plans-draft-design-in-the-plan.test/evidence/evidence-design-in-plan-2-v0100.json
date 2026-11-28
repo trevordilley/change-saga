@@ -1,0 +1,40 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "evidence-design-in-plan-2-v0100",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-draft-design-in-the-plan",
+  "test_revision": "sha256:d25c22b98ad5f3406c410dd151323e3f4cbd27d6eef7d7eaae93cc7b7fc824bc",
+  "role": "test_implementation",
+  "steps": [
+    "design-in-plan"
+  ],
+  "code": [
+    {
+      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "path": "internal/server/plans_test.go",
+      "start": 51,
+      "end": 86,
+      "digest": "sha256:caacb05bbcabb923feaead683352abbc9ac1226c7e46bee0694dc077dda322bc"
+    },
+    {
+      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "path": "internal/cli/plans_test.go",
+      "start": 265,
+      "end": 279,
+      "digest": "sha256:18b05b213b7231ca2c8e45fcb99414f1ebd28f2aaf4a13aa7e0f3ce2619b4813"
+    },
+    {
+      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "path": "internal/cli/plans_test.go",
+      "start": 205,
+      "end": 263,
+      "digest": "sha256:6ccd05e5fc639b29497caebcb9d959dc84a0a5c086b9895c889e22e5a263b378"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-draft-design-in-the-plan:evidence:evidence-design-in-plan-2"
+  ],
+  "created_at": "2026-11-28T17:35:22Z"
+}

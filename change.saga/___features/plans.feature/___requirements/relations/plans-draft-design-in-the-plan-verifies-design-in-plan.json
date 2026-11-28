@@ -1,14 +1,14 @@
 {
   "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
-  "created_at": "2026-11-02T22:18:29.361406Z",
-  "from": "urn:change-saga:change-saga:test-case:plans-draft-design-in-the-plan",
-  "from_revision": "sha256:9568c4d6b2d7c450af6217668d4ef71df1b38d057471d81df638f5e9706b9ec7",
+  "version": 5,
   "id": "plans-draft-design-in-the-plan-verifies-design-in-plan",
-  "rationale": "Step design-in-plan checks this criterion. This relation makes no execution claim.",
-  "scope": "self",
-  "state": "active",
-  "to": "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan",
-  "to_revision": "sha256:731ed94b4f04e0172c3b4dfd84a4a7557eeb85a123214722b712ab7da837ceba",
   "type": "verifies",
-  "version": 5
+  "from": "urn:change-saga:change-saga:test-case:plans-draft-design-in-the-plan",
+  "to": "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan",
+  "scope": "self",
+  "rationale": "Reassessed for the Overview/Walkthrough sidebar split: the same stable step and criterion remain linked. The definition now names the actual reading destination; its no-code design, Task association, phase grouping and dependency assertions are preserved. This is a definition-to-criterion mapping, not a new execution result.",
+  "from_revision": "sha256:d25c22b98ad5f3406c410dd151323e3f4cbd27d6eef7d7eaae93cc7b7fc824bc",
+  "to_revision": "sha256:731ed94b4f04e0172c3b4dfd84a4a7557eeb85a123214722b712ab7da837ceba",
+  "state": "active",
+  "created_at": "2026-11-02T22:18:29.361406Z"
 }

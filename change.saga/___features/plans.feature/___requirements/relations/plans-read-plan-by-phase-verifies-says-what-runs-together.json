@@ -1,14 +1,14 @@
 {
   "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
-  "created_at": "2026-11-02T22:19:00.880964Z",
-  "from": "urn:change-saga:change-saga:test-case:plans-read-plan-by-phase",
-  "from_revision": "sha256:e79dd1aa51aa5bd74c4075a6cfe10d087977a01a904174f75248a400fe60c0d3",
+  "version": 5,
   "id": "plans-read-plan-by-phase-verifies-says-what-runs-together",
-  "rationale": "Step says-what-runs-together checks this criterion. This relation makes no execution claim.",
-  "scope": "self",
-  "state": "active",
-  "to": "urn:change-saga:change-saga:story:read-plan-by-phase:criterion:says-what-runs-together",
-  "to_revision": "sha256:7fa5b88ba47a10b3a47216fdefff9b2affded7c38777165cea429d95cf40097c",
   "type": "verifies",
-  "version": 5
+  "from": "urn:change-saga:change-saga:test-case:plans-read-plan-by-phase",
+  "to": "urn:change-saga:change-saga:story:read-plan-by-phase:criterion:says-what-runs-together",
+  "scope": "self",
+  "rationale": "Reassessed for the Overview/Walkthrough sidebar split: the same stable step and criterion remain linked. The definition now names the actual reading destination; its no-code design, Task association, phase grouping and dependency assertions are preserved. This is a definition-to-criterion mapping, not a new execution result.",
+  "from_revision": "sha256:ca649ebef14058bd02c63087548700a74bbe238ddde9472b36bd19bf64567467",
+  "to_revision": "sha256:7fa5b88ba47a10b3a47216fdefff9b2affded7c38777165cea429d95cf40097c",
+  "state": "active",
+  "created_at": "2026-11-02T22:19:00.880964Z"
 }

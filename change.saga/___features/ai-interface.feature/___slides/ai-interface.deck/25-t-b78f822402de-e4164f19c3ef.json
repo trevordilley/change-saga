@@ -95,11 +95,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
                 "path": "internal/cli/query.go",
                 "start": 566,
                 "end": 642,
-                "digest": "sha256:9548f80a2368b183d45dfe301400095029d51cb9813e5628096165b3bb2120bf",
+                "digest": "sha256:869e9007a1bc696f2db74f40dc717a4300f0fd9b5d49c6b83453b159639112fe",
                 "note": "Versioned query envelope and operation discovery"
               }
             ]
@@ -121,11 +121,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
                 "path": "internal/cli/query.go",
                 "start": 241,
                 "end": 334,
-                "digest": "sha256:1b11cc295218095c9e507fc245c3f78c5d98c74ea48c4cf507e1e17fb96e7fc9",
+                "digest": "sha256:ad2abc49b293696a4fe00e4469a56b885595e319014605acc88d0dbdf4b1b815",
                 "note": "Versioned query envelope and operation discovery"
               }
             ]

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "evidence-slide-lists-tasks-v0100",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-see-done-on-slides",
+  "test_revision": "sha256:d31c759a7c7b8c1f58305c3658688b45c9c909a64444cf7377f47079e5042ae0",
+  "role": "test_implementation",
+  "steps": [
+    "slide-lists-tasks"
+  ],
+  "code": [
+    {
+      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "path": "e2e/tests/plans.spec.ts",
+      "start": 102,
+      "end": 136,
+      "digest": "sha256:d7f20733bea4147cf23b82d36163faefc44d4ebb70da8ce3102f73e3ccb048ec"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-see-done-on-slides:evidence:evidence-slide-lists-tasks"
+  ],
+  "created_at": "2026-11-28T17:35:22Z"
+}
