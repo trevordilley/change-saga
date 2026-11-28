@@ -180,7 +180,8 @@ What you get:
   `change-saga check --covers review` exits 0 only when nothing is left out.
   Coverage is an omission check, not proof: reviewers still judge each slide.
 
-The handful of commands the agent runs (each one prints the next):
+The agent runs commands like these; each prints the next step. Replace the
+illustrative Saga ID `shop`, review ID `pr-42`, and file paths with your own:
 
 ```sh
 change-saga init                                   # creates change.saga
@@ -590,9 +591,11 @@ change-saga check --covers review --against main change.saga
 change-saga open --against main change.saga
 ```
 
-`review create` prints the review id it chose (here `pr-42`) and each command
-prints the next. A slide that needs hand-drawn SVG uses `add-slide --review`,
-`set-slide-content --review`, and `add-item --review` instead. A feature's
+The examples use illustrative IDs `shop` and `pr-42`; substitute your Saga's ID
+and the review ID printed by `review create`, along with your own file paths.
+Each command prints the next step. A slide that needs hand-drawn SVG uses
+`add-slide --review`, `set-slide-content --review`, and `add-item --review`
+instead. A feature's
 Technical deck explains the current code the same way (`add-deck`,
 `add-slide --deck`, `add-item --slide`, `cover --against main`). If the Saga
 lives in a separate repository, pass `--repo /path/to/source-checkout` to
