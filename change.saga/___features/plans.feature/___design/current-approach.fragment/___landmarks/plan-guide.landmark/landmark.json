@@ -1,10 +1,10 @@
 {
   "version": 2,
   "id": "plan-guide",
-  "label": "The Plan guide makes research, prototypes and sizing an explicit author workflow.",
+  "label": "Read-only guidance requires completed pre-Plan research and concrete peer Tasks; it reports structure, not semantic readiness.",
   "selector": {
     "type": "text",
-    "exact": "The Plan guide makes research, prototypes and sizing an explicit author workflow."
+    "exact": "Read-only guidance requires completed pre-Plan research and concrete peer Tasks; it reports structure, not semantic readiness."
   },
   "target": ""
 }

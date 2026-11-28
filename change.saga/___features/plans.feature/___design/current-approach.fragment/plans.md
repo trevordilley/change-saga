@@ -1,32 +1,49 @@
 # Plan ownership, execution context and review comparison {#plan-ownership}
 
-A Plan owns intended work under one stable identity; a Review explains the source change that implements it. The Plan's essay and phase-organized deck can exist before implementation. A diagram Item may name a Task so the reader can open the work behind a node. Changes edit that Plan's current records, while Git retains previous intentions. The reader exposes Plans separately from Documentation and Reviews.[^reader]
+A Plan owns intended work under one stable identity; a Review explains the source change that implements it. Research, discovery, experiments and prototypes precede the concrete Plan. The resulting overview and phase-organized walkthrough explain the chosen implementation using gathered evidence. Current records are edited in place and Git retains earlier intentions. The reader separates Plans from Documentation and Reviews.[^guide][^reader]
 
-## Tasks must lead to an outcome {#task-outcomes}
+## Tasks are concrete peer outcomes {#task-outcomes}
 
-Each Task belongs to one Plan. It either names a canonical story or unblocks Tasks that eventually reach one. The validator walks that graph before publication, rejecting unknown dependencies, cycles and changes that strand an existing Task. This allows prerequisite work without inventing a user story for every internal activity. A concrete example is a storage Task that unblocks a story-bearing UI Task: the storage Task's page shows the chain to that UI story rather than pretending it has direct product intent.[^graph]
+Each Task belongs to one Plan and describes clear, concrete, actionable implementation work, with an essay explaining edits, constraints and completion checks. Research, spikes and prototype building are not implementation Tasks. If new uncertainty appears, investigate outside the Task queue, then reassess the affected approach. The guide teaches this contract; graph validation cannot determine whether arbitrary prose describes a concrete outcome.[^guide]
 
-Dependencies, not completion percentages, determine which Tasks can start. Tasks assigned to a phase may run together; a dependency from a phased Task must point to an earlier phase. The reader projects both prerequisites and dependents and distinguishes ready work from work held by an unfinished prerequisite. One Plan may span several features because story identity does not include feature ownership.[^graph]
+A Task names a canonical story or unblocks Tasks that eventually reach one. Validation rejects unknown dependencies, cycles and edits that strand Tasks. A storage change can unblock a story-bearing UI change without inventing a new product requirement. Phased Tasks can depend only on earlier phases. All Tasks remain visible peers: the dependency graph orders execution, never creates nested subtasks.[^graph]
 
-## Context travels with the Task {#task-context}
+The Tasks board and individual Task pages draw the full set of Tasks and stories. Selection highlights dependencies and downstream outcomes; unrelated Task nodes retain full opacity. Checkpoints remain separate visible nodes, and the reader no longer folds stretches or filters a selected Task's board down to its chain. Execution readiness still respects both dependencies and checkpoint holds. Keeping a held Task visible does not authorize it to start.[^reader][^delivery]
 
-The Task page combines its authored essay, direct or transitive story path, dependencies and exact code references. Code opens in the selected pinned context; a link is evidence context, not a claim that the implementation is complete. The same graph derives the Plans shown from story and feature pages, including after a story moves. There is no separately maintained Plan-to-feature list to go out of sync.[^reader]
+## Separate reading surfaces, one authored source {#task-context}
 
-Task sizing records an author's confidence that the work is understandable and would take one developer at most two days before AI assistance. Missing or larger sizing remains visible. It is a judgment, not an automatic estimate. The guide instructs the author or agent to research existing stories and code, present findings and uncertainty, prototype an unclear experience, and revisit that research before recording confidence. The command supplies and checks a workflow; it is not an autonomous research service.[^guide]
+The Plan opens on Overview, with sidebar destinations for Assumptions, Data Model, Tasks and Walkthrough. Overview lists saved prototypes even without slides and routes essay annotations to the separate walkthrough. Task pages combine the essay, story path, dependencies and exact code references. Code links open their saved commit and lines or explain unavailability; they do not establish completion.[^reader]
 
-## Keep the explanation and progress connected {#plan-progress}
+An Item's explicit Task record association derives the slide's deduplicated Task set, done count, and reverse slide links on Task pages, drawers and queries. Two Items naming the same Task count once on that slide; another slide remains another destination. Done state is read from Tasks without republishing diagrams. Titles and code paths do not infer these associations. Plan-to-feature lists are also derived through Task story links, including after a story moves; no parallel membership list is authored.[^reader]
 
-Plan slides name their Tasks through semantic Items. The reader derives done state from the Tasks when displaying those slides, so marking work done does not require republishing a diagram. CLI updates pass through the same checked Plan/Task model: an agent can update content or mark a Task done, but it cannot bypass the story path and dependency rules merely by using machine-readable commands.[^reader][^graph]
+## Human statements and observed evidence are distinct {#assumptions}
 
-Prototypes are references attached to that same Plan. Several can coexist to explore alternatives, and each opens its own saved experience. They support design confidence without becoming a second Task system or a test result. Planning uses `plan` and `task`; the current record model has no separate workplan directory.[^reader][^guide]
+Plan assumptions retain human-input provenance and separate Initial premises from expected Outcome consequences. Their stable IDs, statements, checks, if-false consequences and affected Task IDs are authored together. An empty Task list means the whole Plan. Authors must ask for both sets and save only supplied or explicitly confirmed statements. Absent input is uncollected, unlike an explicit human answer of no assumptions.[^assumptions][^guide]
+
+Assessment defaults to unverified; supported or refuted states require evidence. Refutation produces warnings and affected-Task links, but never changes Task state or checkpoint judgments. A failed Initial premise calls for replanning dependent work; a failed Outcome means the expected consequence is unmet. Task completion cannot establish it. These are authored observations, not independently proven approval or an automatic execution gate.[^assumptions]
+
+## Native diagrams explain assessed relationships {#data-model}
+
+The optional Data Model assessment contains a summary, stable change records, an optional native diagram and explicit change-to-element bindings. Create requires after text, delete requires before text, and change requires distinct before and after text; each record explains why. A drawing uses shared entity shapes, fields, cardinality ends, sections and canvas controls. Every change must bind to explanatory elements when a drawing exists; one element can explain several changes. The selection inspector joins these explicit IDs, not prose.[^model]
+
+An absent assessment means unassessed; an explicit empty change list means no relationship changes. Legacy assessments without a drawing are preserved and disclose the missing visual. This is a document model, not database execution. Source code references stay on Tasks. Optional fields require a compatible reader rather than silently migrating older Plans.[^model][^guide]
+
+A diagram node can pin an existing data entity by target and exact content digest; an edge can also pin a stable relationship on its owning entity. The reader resolves that assessed baseline independently of the overall ERD. Overall-ERD navigation requires an assigned board and an appearance with the same source target, digest and relationship identity. Links retain the board digest and instance path, so repeated appearances stay distinct. Stale, retired, unresolved, unavailable or unmatched baselines are disclosed; a name match never substitutes current content. A new proposal has no invented canonical pin.[^sources]
 
 ## Compare intention with implementation {#plan-review-comparison}
 
-Explicit Review links connect a Plan to one or more implementations. The comparison places planned Tasks beside the Review slides that name them, reports planned work with no delivered explanation, and lists Review work outside the Plan. A person assesses the differences; the display does not decide that the change matches the intention. Checkpoints additionally preserve the designated passer and explicit expectations without merging or deploying code when a pass is recorded.[^reader][^delivery]
+Review Items naming Tasks explain delivered work; Task-linked callouts describe departures. Comparison shows Tasks without a delivering explanation and Review work outside the Plan. A person judges the differences. Checkpoints retain expectations and the designated passer; recording a pass neither merges nor deploys code.[^reader][^delivery]
 
-Delivery is explicit. Every Task must be done, every linked Review must have merged, and checkpoints must be passed before the writer records delivery. Delivered Plans are hidden by default but remain readable through the delivered filter and their stable links. Their history and comparisons remain available, while further edits are refused. Task completion alone is therefore neither Plan delivery nor proof that a story's implementation passed verification.[^delivery][^reader]
+Delivery requires every Task done, at least one linked Review, all linked Reviews merged and all checkpoints passed. Delivered Plans are hidden by default, remain readable, and refuse further edits. For authorized multi-agent execution, guidance recommends a manager that reviews actual commits, checks and goal fit; it grants no additional authority. Neither Task completion nor structural guide success proves an outcome.[^delivery][^guide]
 
-[^graph]: Plan Task graph validation and checked mutation preserve paths to stories.
-[^reader]: Plan reader projections join Tasks, stories, prototypes, slides and Reviews.
-[^guide]: The Plan guide makes research, prototypes and sizing an explicit author workflow.
-[^delivery]: Plan delivery and edit guards retain explicit completion boundaries.
+## Intent, historical artifacts and verification limits {#limits}
+
+Existing story criteria and lifecycle decisions remain intact. Code opening and prototype listing without slides are implemented; those former defects are no longer current limitations. Broader proposed wizard automation and story-page lists of prerequisite Tasks remain gaps. The illustrative Plans prototype and dated/retrospective Plans retain their original context, rather than being rewritten as the current interface. Quality definitions describe checks; exact implementation evidence and old runs retain their real source and provenance. This upkeep records no new execution or review decision.
+
+[^graph]: Plan Task graph validation preserves paths to stories and phase/dependency constraints.
+[^reader]: Plan pages, full Task boards, explicit Item associations and exact code-opening context.
+[^guide]: Read-only guidance requires completed pre-Plan research and concrete peer Tasks; it reports structure, not semantic readiness.
+[^delivery]: Explicit checkpoint and delivery guards preserve execution boundaries independently of visibility.
+[^assumptions]: Typed human-supplied sets, assessment evidence, warnings and affected-Task navigation.
+[^model]: Native Data Model rendering, explicit bindings and distinct unassessed/no-change/legacy states.
+[^sources]: Exact canonical baseline resolution and board-digest/instance-path ERD destinations.

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "gated-board",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-visible-peer-tasks",
+  "test_revision": "sha256:92bbd3d4fee9431d2bfdcf319328349b4185d8983701519cb0a847de2b4d3cc6",
+  "role": "test_implementation",
+  "steps": [
+    "gated-board"
+  ],
+  "code": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans_test.go",
+      "start": 88,
+      "end": 135,
+      "digest": "sha256:5b7a0316647f5862d9cbd31c41afe7e2a3642a7691cd6b7da80024dae8ccb223"
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "e2e/tests/plans.spec.ts",
+      "start": 16,
+      "end": 36,
+      "digest": "sha256:fb37a4768c4099016a26f4ffd4d4bf9afecea33f9632f5e927120fa61ffc7523"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

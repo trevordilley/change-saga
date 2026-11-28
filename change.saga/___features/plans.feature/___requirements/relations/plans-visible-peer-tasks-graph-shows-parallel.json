@@ -1,0 +1,14 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "plans-visible-peer-tasks-graph-shows-parallel",
+  "type": "verifies",
+  "from": "urn:change-saga:change-saga:test-case:plans-visible-peer-tasks",
+  "to": "urn:change-saga:change-saga:story:map-task-dependencies:criterion:graph-shows-parallel",
+  "scope": "self",
+  "rationale": "The selected-task step checks both graph readability and execution readiness: independent prerequisite Tasks remain visible and ready, while their dependent starts only after its prerequisites complete. Exact browser/server evidence checks full-opacity peer selection; the CLI readiness test checks both prerequisites and their dependent. This verifies the existing dependency-ordering criterion without treating visual selection as execution permission or recording a run.",
+  "from_revision": "sha256:92bbd3d4fee9431d2bfdcf319328349b4185d8983701519cb0a847de2b4d3cc6",
+  "to_revision": "sha256:142d106f4bbddab1c9cb6c9ee92a54b7c1a89d5fb8c556cc88bdd30d8b35806b",
+  "state": "active",
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

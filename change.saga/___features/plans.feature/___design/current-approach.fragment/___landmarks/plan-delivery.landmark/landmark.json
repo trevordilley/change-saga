@@ -1,10 +1,10 @@
 {
   "version": 2,
   "id": "plan-delivery",
-  "label": "Plan delivery and edit guards retain explicit completion boundaries.",
+  "label": "Explicit checkpoint and delivery guards preserve execution boundaries independently of visibility.",
   "selector": {
     "type": "text",
-    "exact": "Plan delivery and edit guards retain explicit completion boundaries."
+    "exact": "Explicit checkpoint and delivery guards preserve execution boundaries independently of visibility."
   },
   "target": ""
 }

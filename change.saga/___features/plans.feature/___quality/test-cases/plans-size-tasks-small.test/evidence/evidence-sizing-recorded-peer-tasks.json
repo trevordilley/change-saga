@@ -1,0 +1,26 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "evidence-sizing-recorded-peer-tasks",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-size-tasks-small",
+  "test_revision": "sha256:f5f22f029f77ca9f137778c3bf91becfa5322fa7e5cb03d3a45c00f3d73c0135",
+  "role": "test_implementation",
+  "steps": [
+    "sizing-recorded"
+  ],
+  "code": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/cli/plans_test.go",
+      "start": 372,
+      "end": 430,
+      "digest": "sha256:bb229a25895f7ef4a1c291493be5ceec379f1ec91f6f786e2ed86e8ebc50be72"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-size-tasks-small:evidence:evidence-sizing-recorded-2-v0100"
+  ],
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

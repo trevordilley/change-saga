@@ -1,0 +1,38 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "selected-task",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-visible-peer-tasks",
+  "test_revision": "sha256:92bbd3d4fee9431d2bfdcf319328349b4185d8983701519cb0a847de2b4d3cc6",
+  "role": "test_implementation",
+  "steps": [
+    "selected-task"
+  ],
+  "code": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans_test.go",
+      "start": 225,
+      "end": 242,
+      "digest": "sha256:0e04c4731f8b2d4a58e5d23ada8b64bfbb2b3ce9bf1d2988508e6cc4514b2682"
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "e2e/tests/plans.spec.ts",
+      "start": 89,
+      "end": 114,
+      "digest": "sha256:9c0d7ad30efbe1809945a5187b4bd85e870f3d206a2b6101a849f7ba0f55c554"
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/cli/plans_test.go",
+      "start": 123,
+      "end": 160,
+      "digest": "sha256:5872e17ae2924365e9464d1340be64e822fdd6172f06f2a7e7a7b7f01cc2d9db"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

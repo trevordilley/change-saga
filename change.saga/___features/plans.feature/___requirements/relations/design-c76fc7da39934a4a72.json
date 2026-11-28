@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:fragment:plans-coverage-design",
   "to": "urn:change-saga:change-saga:story:link-tasks-to-stories",
   "scope": "self",
-  "rationale": "This authored approach develops Trace every Task to a user story: it states ownership, the concrete reading/authoring flow and its failure or planning boundary. Proposed hosting and dependency behavior stays explicitly proposed; this is design coverage, not delivery proof.",
+  "rationale": "Reassessed against the unchanged story definition: Tasks are concrete implementation outcomes with direct or transitive canonical story paths; validation rejects cycles, unknown dependencies and stranded Tasks. This addresses the stated design obligation; it does not revise the original lifecycle decision or claim an execution result.",
   "to_revision": "sha256:4b0ad0a46c136fa7ce5e1e840310267339c6f552f507f4e9800f65a8f748b52e",
-  "from_content_digest": "sha256:57b1c5b2e7f6feefdb6162f5e6edeb90a7e3d5963a380c3f38a9ac589f5e90bf",
+  "from_content_digest": "sha256:884c31aac1608255c25c162dfe77210b01d6e2ca6e884218f75e5b96f343e1cc",
   "state": "active",
   "created_at": "2026-11-26T04:02:05.944286Z"
 }

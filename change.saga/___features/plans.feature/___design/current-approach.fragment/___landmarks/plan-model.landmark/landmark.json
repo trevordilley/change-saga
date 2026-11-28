@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "plan-model",
+  "label": "Native Data Model rendering, explicit bindings and distinct unassessed/no-change/legacy states.",
+  "selector": {
+    "type": "text",
+    "exact": "Native Data Model rendering, explicit bindings and distinct unassessed/no-change/legacy states."
+  },
+  "target": ""
+}

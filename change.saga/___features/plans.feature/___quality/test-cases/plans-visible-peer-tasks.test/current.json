@@ -1,0 +1,39 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "automation": "automated",
+    "coverage_kinds": [
+      "positive",
+      "edge"
+    ],
+    "expected_result": "Each assertion meets its stated reading contract. This is a verification definition and exact implementation map, not a recorded execution or acceptance decision.",
+    "preconditions": [
+      "Use isolated Plan/Saga fixtures with synthetic human responses explicitly labeled as test input. Never copy fixture assumptions into a real Plan."
+    ],
+    "steps": [
+      {
+        "id": "gated-board",
+        "action": "Open a Plan with Tasks on both sides of an unpassed checkpoint, including requests with old fold parameters.",
+        "expected_result": "Every Task and checkpoint is drawn individually; later work reports its checkpoint hold; there is no fold control or stretch summary.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:read-plan-by-phase:criterion:says-what-runs-together"
+        ]
+      },
+      {
+        "id": "selected-task",
+        "action": "Open a prerequisite Task page with another independent Task, then select another node while its drawer remains open. Inspect task list --ready before and after completing a prerequisite, with two independent prerequisites.",
+        "expected_result": "All Task nodes remain visible at full opacity; selected, prerequisite and downstream paths are highlighted and the new drawer opens. Both independent prerequisites can start; their dependent becomes ready only when its dependencies are done.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:map-task-dependencies:criterion:graph-shows-parallel"
+        ]
+      }
+    ],
+    "test_case": "urn:change-saga:change-saga:test-case:plans-visible-peer-tasks",
+    "title": "All peer Tasks remain readable while dependencies and checkpoints order work"
+  },
+  "state": {
+    "state": "proposed",
+    "test_case": "urn:change-saga:change-saga:test-case:plans-visible-peer-tasks"
+  }
+}

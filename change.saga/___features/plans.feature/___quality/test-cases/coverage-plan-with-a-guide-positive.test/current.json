@@ -14,16 +14,16 @@
     "steps": [
       {
         "id": "guide-researches",
-        "action": "In a fresh isolated scenario: Follow plan guide’s research stage against real story and source context in a disposable Plan.",
-        "expected_result": "The workflow presents the queried stories, code findings and gaps before proposing tasks.",
+        "action": "In a fresh isolated scenario: Follow the guided research stage against real stories and source context before creating a concrete Plan.",
+        "expected_result": "The author or agent presents queried stories, source findings and gaps before the concrete Plan and its implementation Tasks exist. The current read-only CLI guide supplies instructions; it does not itself produce this research report.",
         "criteria": [
           "urn:change-saga:change-saga:story:plan-with-a-guide:criterion:guide-researches"
         ]
       },
       {
         "id": "guide-prototypes",
-        "action": "In a fresh isolated scenario: At the guided prototype stage, author a small prototype and attach it using plan add-prototype.",
-        "expected_result": "The same Plan lists the prototype and the workflow can use it to examine the uncertain experience.",
+        "action": "In a fresh isolated scenario: Complete the prototype investigation before creating the concrete Plan, then attach that completed design evidence with plan add-prototype.",
+        "expected_result": "The Plan opens the completed prototype as evidence for the chosen approach. Prototype building is not queued as an implementation Task. Autonomous wizard creation remains proposed intent.",
         "criteria": [
           "urn:change-saga:change-saga:story:plan-with-a-guide:criterion:guide-prototypes"
         ]

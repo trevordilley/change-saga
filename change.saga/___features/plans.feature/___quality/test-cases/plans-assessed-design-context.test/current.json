@@ -1,0 +1,47 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "automation": "automated",
+    "coverage_kinds": [
+      "positive",
+      "edge"
+    ],
+    "expected_result": "Each assertion meets its stated reading contract. This is a verification definition and exact implementation map, not a recorded execution or acceptance decision.",
+    "preconditions": [
+      "Use isolated Plan/Saga fixtures with synthetic human responses explicitly labeled as test input. Never copy fixture assumptions into a real Plan."
+    ],
+    "steps": [
+      {
+        "id": "assumption-states",
+        "action": "Open an older Plan without assumptions, an explicit human answer of none, and a Plan with refuted Initial and unverified Outcome assumptions.",
+        "expected_result": "The reader distinguishes uncollected from none, preserves human-input text, escapes statements, shows refutation and links affected Tasks without proving outcomes.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan"
+        ]
+      },
+      {
+        "id": "native-model",
+        "action": "Open unassessed, explicit no-change, prose-only and native diagram assessments; select an explicitly bound relationship element.",
+        "expected_result": "Absence does not claim no changes; legacy prose discloses its missing visual; the shared whiteboard opens the bound before/after descriptions and rationale.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan"
+        ]
+      },
+      {
+        "id": "exact-erd",
+        "action": "Select an assessed entity and relationship with repeated exact overall-ERD appearances; repeat after baseline changes or when no overall ERD is assigned.",
+        "expected_result": "Only exact target/digest/relationship matches offer ERD links; each preserves board digest and instance path. Missing or stale baseline context is disclosed without name substitution.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan"
+        ]
+      }
+    ],
+    "test_case": "urn:change-saga:change-saga:test-case:plans-assessed-design-context",
+    "title": "A Plan exposes human assumptions and a native assessed Data Model"
+  },
+  "state": {
+    "state": "proposed",
+    "test_case": "urn:change-saga:change-saga:test-case:plans-assessed-design-context"
+  }
+}

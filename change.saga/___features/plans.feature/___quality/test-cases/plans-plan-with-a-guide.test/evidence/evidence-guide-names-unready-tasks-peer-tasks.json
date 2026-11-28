@@ -1,0 +1,26 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "evidence-guide-names-unready-tasks-peer-tasks",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-plan-with-a-guide",
+  "test_revision": "sha256:e414d64d3346698e6a21782982695145c589a2a1e8e7209757571290b6a862b6",
+  "role": "test_implementation",
+  "steps": [
+    "guide-names-unready-tasks"
+  ],
+  "code": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/cli/plans_test.go",
+      "start": 372,
+      "end": 430,
+      "digest": "sha256:bb229a25895f7ef4a1c291493be5ceec379f1ec91f6f786e2ed86e8ebc50be72"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-plan-with-a-guide:evidence:evidence-guide-names-unready-tasks-2-v0100"
+  ],
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

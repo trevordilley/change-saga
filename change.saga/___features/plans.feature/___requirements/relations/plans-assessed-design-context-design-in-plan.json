@@ -1,0 +1,14 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "plans-assessed-design-context-design-in-plan",
+  "type": "verifies",
+  "from": "urn:change-saga:change-saga:test-case:plans-assessed-design-context",
+  "to": "urn:change-saga:change-saga:story:draft-design-in-the-plan:criterion:design-in-plan",
+  "scope": "self",
+  "rationale": "Step assumption-states checks: The reader distinguishes uncollected from none, preserves human-input text, escapes statements, shows refutation and links affected Tasks without proving outcomes. Step native-model checks: Absence does not claim no changes; legacy prose discloses its missing visual; the shared whiteboard opens the bound before/after descriptions and rationale. Step exact-erd checks: Only exact target/digest/relationship matches offer ERD links; each preserves board digest and instance path. Missing or stale baseline context is disclosed without name substitution. These focused reading contracts support the existing pre-code design obligation, without inventing a separately accepted assumptions or Data Model requirement. No execution or overall requirement acceptance is asserted.",
+  "from_revision": "sha256:23df49097ccb9b2039ca0c63ffa92153273bf1f1fcf04f9c4be7ab610b8f256f",
+  "to_revision": "sha256:731ed94b4f04e0172c3b4dfd84a4a7557eeb85a123214722b712ab7da837ceba",
+  "state": "active",
+  "created_at": "2026-11-28T18:54:26.113762Z"
+}

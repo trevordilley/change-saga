@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "plan-model-sources",
+  "label": "Exact canonical baseline resolution and board-digest/instance-path ERD destinations.",
+  "selector": {
+    "type": "text",
+    "exact": "Exact canonical baseline resolution and board-digest/instance-path ERD destinations."
+  },
+  "target": ""
+}

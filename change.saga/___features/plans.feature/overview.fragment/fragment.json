@@ -1,6 +1,6 @@
 {
-  "subtext": "Lay out the work phase by phase, see what can run in parallel, and compare it with what ships.",
-  "abstract": "A Plan describes a body of work and how it can be executed in parallel: a phase-organized slide deck, prototypes, and Tasks with mapped dependencies, each leading to a user story. Comparing a Plan with the Reviews that implement it is the key value.",
+  "subtext": "Turn a researched approach into concrete peer Tasks, explicit assumptions and a visual design, then compare it with implementation.",
+  "abstract": "Complete research and prototypes before the concrete Plan. Read its Overview, human-supplied Initial/Outcome Assumptions, native Data Model, always-visible peer Tasks and linked Walkthrough; use dependencies and checkpoints to order execution, and compare explicit Review links with intended outcomes.",
   "version": 2,
   "id": "plans--overview",
   "title": "Overview",

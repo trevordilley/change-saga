@@ -2,12 +2,12 @@
   "version": 2,
   "references": [
     {
-      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
       "path": "internal/cli/plans.go",
       "start": 257,
-      "end": 347,
-      "digest": "sha256:13efdb05e6fb8d2a412bae4a88da30b48c990f3dda723ad6b34bc81630052f43",
-      "note": "The Plan guide makes research, prototypes and sizing an explicit author workflow."
+      "end": 354,
+      "digest": "sha256:6146459b07b535afe662fc40317abc5746854a1b08fd8b4ca330a35de9764923",
+      "note": "Research, discovery and prototypes precede concrete Plan creation; Tasks are concrete peers; guide and manager workflow report structure without authorizing execution."
     }
   ]
 }

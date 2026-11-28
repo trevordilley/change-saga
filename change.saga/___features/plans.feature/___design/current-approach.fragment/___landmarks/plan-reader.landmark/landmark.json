@@ -1,10 +1,10 @@
 {
   "version": 2,
   "id": "plan-reader",
-  "label": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews.",
+  "label": "Plan pages, full Task boards, explicit Item associations and exact code-opening context.",
   "selector": {
     "type": "text",
-    "exact": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
+    "exact": "Plan pages, full Task boards, explicit Item associations and exact code-opening context."
   },
   "target": ""
 }

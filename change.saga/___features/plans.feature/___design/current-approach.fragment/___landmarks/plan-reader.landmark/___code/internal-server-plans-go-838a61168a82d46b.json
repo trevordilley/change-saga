@@ -2,12 +2,12 @@
   "version": 2,
   "references": [
     {
-      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
       "path": "internal/server/plans.go",
-      "start": 317,
-      "end": 424,
-      "digest": "sha256:4d19113d1ceb33b3363bce4af4cd7e1e0f94207710dd7ba24a87e45c9cabe5da",
-      "note": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
+      "start": 305,
+      "end": 431,
+      "digest": "sha256:3aba176b5b0f2ca24e5abb24cd22967b427f2c1b8f4c1ca6f295ac073df40f2c",
+      "note": "Separate sidebar destinations, Overview prototype listing without slides, and full Tasks board projection."
     },
     {
       "commit": "ee5b334c60ea39a0ca01e9858cf9f068a57149a1",
@@ -18,12 +18,12 @@
       "note": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
     },
     {
-      "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
       "path": "internal/server/plans.go",
-      "start": 1232,
-      "end": 1286,
-      "digest": "sha256:5f0ffa64f1650e1820f1bf60a2a9ba49ada61eeac43235a2b996772862616b88",
-      "note": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
+      "start": 1141,
+      "end": 1198,
+      "digest": "sha256:ca25d1911b34312d996e0e016c068f498fe8f2382ff73b6b24e5edaea0178f57",
+      "note": "Task page joins essay, story chain, dependencies, reverse walkthrough links, assumptions, exact code and full-board selection."
     },
     {
       "commit": "ee5b334c60ea39a0ca01e9858cf9f068a57149a1",
@@ -32,6 +32,46 @@
       "end": 1266,
       "digest": "sha256:dad977e58a83828807a45e41e71c3f8bcdedbc233731db7172486ddcfef7a77f",
       "note": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans.go",
+      "start": 784,
+      "end": 864,
+      "digest": "sha256:cce3da7cd6a8c0b30cff6a2297178ca5d395534c4e6335befd95ee080d691083",
+      "note": "Selection highlights paths while retaining all peer Tasks and checkpoint columns."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans.go",
+      "start": 974,
+      "end": 1020,
+      "digest": "sha256:1f1db30e3a87e34d0fd87bcfcd03e483eb578790f40095a16c56d684ca464e31",
+      "note": "Every Task and checkpoint is drawn individually without folded stretch nodes."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans.go",
+      "start": 1379,
+      "end": 1386,
+      "digest": "sha256:9c48cb3d94fe012ab09c4e15956a4dfc75e0795dbfa4dd1a5d815c9dbe249373",
+      "note": "Selection dims unrelated edges only; Task nodes retain full opacity."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans.go",
+      "start": 439,
+      "end": 562,
+      "digest": "sha256:38aa3dd2e65d6c92d25b2e3c7b2a15c7da3afe183ae34b53e2fbaf8a343dcc99",
+      "note": "Explicit Item records derive deduplicated slide Task sets and reverse Task-to-slide destinations."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans.go",
+      "start": 1055,
+      "end": 1113,
+      "digest": "sha256:864d55e76b319ef6122c084b519932e5670fba7e7ffeff3e2faf4a66d18e246f",
+      "note": "Saved Task code references open pinned lines or disclose resolution failure."
     }
   ]
 }

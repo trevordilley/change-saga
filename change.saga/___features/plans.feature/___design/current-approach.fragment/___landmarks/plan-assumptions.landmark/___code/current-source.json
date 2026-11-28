@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plan_assumptions.go",
+      "start": 17,
+      "end": 71,
+      "digest": "sha256:8e53969c3a5e6d5b79ea5ce873a3eac0e8b85cd82325489dcf95437e2c288885",
+      "note": "Separate uncollected, explicit-none and assessed Initial/Outcome assumptions, preserve human provenance and link affected Tasks."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/saga/plan_assumptions.go",
+      "start": 1,
+      "end": 196,
+      "digest": "sha256:38e681ed008cddb9e3187bb7c6197c4770c863f5c0cc29544085fa885538c093",
+      "note": "Typed assumption validation and derived records preserve human input and require evidence for supported/refuted assessments."
+    }
+  ]
+}

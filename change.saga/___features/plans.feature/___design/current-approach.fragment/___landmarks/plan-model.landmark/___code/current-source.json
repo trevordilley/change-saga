@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plan_model.go",
+      "start": 36,
+      "end": 175,
+      "digest": "sha256:4b1ee3359a51efab66b1f812d3ea84e312fe0718cb3dcba5bcdea29c5047c168",
+      "note": "Native whiteboard renders explicit change bindings and source selections without inferring entities from prose."
+    },
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plan_reader.go",
+      "start": 27,
+      "end": 39,
+      "digest": "sha256:933ef2fe993db1e6f0c0738cc6335db871ea35710aff469e3d770867b15d9623",
+      "note": "Distinct unassessed, no-change and missing-visual reading states keep older assessments honest."
+    }
+  ]
+}

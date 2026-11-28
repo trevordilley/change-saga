@@ -1,75 +1,63 @@
-## The problem {#the-problem}
+## Decide the approach before assigning implementation {#the-problem}
 
-Change Saga explains a change after it is built. Before that, how the work will be done lives in chat, in someone's head, or in a document nothing links to. Work handed to agents suffers most: if a piece of work is not well understood, nobody finds out until it comes back wrong. And once the work ships, nothing can say whether what shipped is what was intended.
+A Plan describes a body of work and how its implementation can proceed, including in parallel. Documentation explains what exists; Plans explain intended work; Reviews explain changes. A Plan connects the chosen design to concrete Tasks, user stories, assumptions and the Reviews that implement it.
 
-## What a Plan is {#what-a-plan-is}
+Complete research, discovery, experiments and prototypes **before creating the concrete Plan**. Investigate the relevant stories and code, resolve material uncertainty, and use the findings to choose an approach. Attach completed prototypes as design evidence. Research, spikes and prototype building do not belong in the implementation Task queue. If later discoveries invalidate the approach, investigate outside that queue and revise the affected Plan before dependent implementation continues.
 
-**A Plan describes a body of work and how it can be executed effectively in parallel.** It is its own kind of document, in its own section: Documentation is what is, Plans is what we will do, Reviews is what we did.
+## Read the design and the work {#what-a-plan-is}
 
-A Plan is where the technical design for a change is drafted, and its Tasks are how the work gets done. It opens on an overview essay, then a slide deck in the viewer a review uses, usually organized by phase. It can have prototypes showing what will be built. Underneath it is a set of Tasks. When a Plan changes it is the same Plan, committed again; Git keeps every earlier version. A different body of work gets its own Plan.
+A Plan opens on its **Overview** essay. Its sidebar offers **Overview, Assumptions, Data Model, Tasks and Walkthrough** as separate destinations. The Overview explains the approach and links its walkthrough references; the Walkthrough uses the same slide viewer as a Review and can group slides by phase. Prototypes are also listed on Overview when the Plan has no slides.
 
-A **Task** is one well-understood piece of work. It has dependencies on other Tasks, and a phase is a set of Tasks that can run in parallel, so a Task can only depend on an earlier phase. It can have a small essay and references to the code that matters. The Plan's slides reference Tasks, and a slide's Tasks and their done state open in a slide-out.
+A **Task** is a clear, concrete, actionable implementation outcome, such as adding a specified ownership check at a known write boundary. Its essay explains the change, constraints and completion checks; exact code references open the pinned source context, or explain why it is unavailable. Sizing records an author's confidence that the work would have taken one developer two days or less before AI assistance. Sizing is a judgment about understanding, not proof of feasibility or correctness.
 
-A Plan has two views in its header. **Deck** is the essay and slides. **Tasks** is a whiteboard of the Tasks, by phase, ending at the stories they lead to: selecting a node marks the path to it, a Task shows its detail, and a story shows every Task it takes. A Task's own page shows it selected within its chain.
+All Tasks are visible peers. Dependencies order work; they do not create subtasks. The Tasks whiteboard shows every Task, its phase, checkpoints and the stories it leads to. Selecting a Task or story highlights its path without dimming other Task nodes. A Task's own page retains independent work on the board while highlighting its chain. Checkpoints still hold execution of later work until explicitly passed; they never fold Tasks into summary nodes or hide them.
 
-## Everything links to a story {#everything-links-to-a-story}
+Walkthrough Items explicitly name Tasks through their stable record links. A slide lists each named Task once, even if several Items name it, and shows its current done state. Task pages and drawers link back to every walkthrough slide that names the Task. These links come from authored associations, never matching titles or file paths.
 
-**Every Task must lead to a user story, with no exceptions for refactors or infrastructure.** A Task need not name a story itself. It can unblock a Task that does, or one that leads to one. But there has to be a story somewhere, and a Task that reaches none is refused. That also gives a clear chain of dependencies: a refactor with no story of its own can show exactly which story it exists to serve.
+## Ask the human about assumptions {#assumptions}
 
-A Plan belongs to no feature: its stories come from its Tasks, and its features come from those stories. So a Plan can cross features, a feature or story can list the Plans touching it, and nobody keeps those lists by hand.
+**Initial Assumptions** are premises shaping the approach. **Outcome Assumptions** are consequences the human expects from the finished implementation. Ask for both sets, explain examples, clarify scope and checks, and save only statements the human supplies or explicitly confirms. A recorded human-input reference preserves that provenance; it does not establish that a premise or outcome is true.
 
-Referential linking is the point of Change Saga. Keeping records this thoroughly was hard for people, even before AI, and is realistic when an agent does it. The cost is deliberate: a team that wants a Plan must have stories first, including a team that has used only Reviews until then.
+Each assumption has a stable identity, statement, check, consequence if false and optional affected Tasks. With no Task list it applies to the whole Plan. The Assumptions page separates the two kinds, and affected Task pages and drawers link back to their cards. Missing input means uncollected; explicit empty sets mean the human identified none. Older Plans must not have an answer inferred from their prose.
 
-The sizing goal is that a team is confident each Task would have taken two days or less before AI. That is a test of understanding: a Task someone can honestly size that small is one they understand.
+Assessment begins unverified. Supported or refuted assessments require actual evidence and its limits. A refuted Initial Assumption calls for replanning the dependent work; a refuted Outcome Assumption means an expected consequence has not been achieved. Warnings and links expose these conditions, but do not change Task state or pass checkpoints. Done Tasks never prove Outcome Assumptions.
 
-## What people can do {#what-people-can-do}
+## Show relationship changes visually {#data-model}
 
-- An **architect** can lay out a body of work phase by phase, map its dependencies, and be guided through research and prototypes until they are confident of each Task.
-- A **developer** can see what can start now, open a Task and find everything needed to begin it, and read how far along a Plan is from its slides.
-- As work happens, agents mark Tasks done and update the Plan, so it stays a working document.
-- A Plan and the Reviews that implement it reference each other, and share one Git history, so checking out a Review gives the Plan as it stood. Reviews come after the Plan's work is done. **Comparing them is the key value of keeping a Plan**: what we said we would do against what we did.
-- When every Task is done and its Reviews have merged, with at least one linked, an author marks the Plan delivered with an explicit command. It is then hidden from the Plans section and from the text of `plan list` by default, as merged Reviews are, and still there when someone asks for it.
+**Data Model is a native whiteboard**, using the shared diagram format and canvas. Draw entities, selected fields, ownership and cardinalities; distinguish existing context, creates, changes and deletions with labeled styles. Explicit bindings connect change IDs to the elements that explain them. Selecting a bound element opens the appropriate before/after descriptions and rationale. No graph is inferred from prose, and no database change is applied.
 
-## What is true today {#what-is-true-today}
+Existing entity nodes can pin an exact canonical entity target and content digest. Existing relationship edges can also name the relationship's stable identity on its owning entity. Selection opens the assessed definition and, when the assigned overall ERD depicts that exact baseline, offers links to each matching appearance with its board digest and instance path. Proposed new entities or relationships must remain labeled proposals; a baseline pin does not assert that the proposed state exists. Missing, stale or unavailable baselines are disclosed rather than replaced by a similarly named current entity.
 
-Plans and Tasks are built, and eleven of these stories are accepted because the code and tests do what they say. Four stay proposed because part of each is not built:
+An absent assessment means unassessed. An explicit summary with an empty changes array means the author assessed no relationship changes. Older prose-only assessments stay readable, with their missing visual disclosed; they are not a completed visual handoff. Strict older readers, including v0.9.1, cannot read these optional Plan fields.
 
-- [Show which Plans touch a story](/requirements/see-plans-from-stories): a story's page lists its Plans but not the Tasks that link to it or lead to those.
-- [Find everything needed to start a Task](/requirements/understand-a-task): a Task's page shows its code references but does not open them.
-- [See what a Plan will build](/requirements/show-plan-prototypes): a Plan with no slides yet does not list its prototypes.
-- [Get guided to a Plan you can be confident in](/requirements/plan-with-a-guide): `plan guide` names what is not ready and tells an agent to research and prototype, but does neither itself.
+## Trace every Task to a user outcome {#everything-links-to-a-story}
 
-[Plans and Tasks: first version](/plans/plans-first-version) is the first real Plan: it holds the technical design for this feature and the Tasks that built it. The [prototype](/prototypes/plans) shows the direction explored beforehand, and its content and done states are illustrative.
+Every Task must lead to a canonical user story. It can name one directly or unblock Tasks that eventually do; cycles, unknown dependencies and changes that strand a Task are refused. A prerequisite storage change can therefore explain which story-bearing UI Task it enables without inventing another user story. A phased Task may depend only on an earlier phase. Ready work has satisfied dependencies and no holding checkpoint.
 
-## One way to plan work {#one-way-to-plan-work}
+A Plan belongs to no feature. Its stories come from its Tasks, and its features from those stories, so one Plan can span features and survive story moves. Story and feature pages derive their Plan lists from these links. The concrete Plan requires existing stories even when a team previously authored only Reviews.
 
-Plans and Tasks replaced an earlier work plan that was built but never used. Git has it, and [the Plan](/plans/plans-first-version) says what its removal gave up. Each feature's `plan.json`, written by `feature set-plan`, is Roadmap status and is a separate thing, though the word means two things there.
+## Execute, compare and deliver {#what-people-can-do}
 
-## Using it {#using-it}
+For authorized multi-agent work, the guidance recommends one manager agent to maintain the Plan, review workers' commits and actual checks, and evaluate their combined work against Task outcomes and the overall goal. A worker's done message or a passing test alone does not establish that goal. This recommendation grants no delegation, checkpoint-passing, merge or publication authority.
 
-```sh
-change-saga plan create --id ID --title TEXT
-change-saga plan list [--feature ID] [--story URN] [--all]   # text hides delivered Plans without --all
-change-saga plan guide [--plan ID]                           # the workflow, and what a Plan still needs
-change-saga plan add-phase --plan ID --id ID --title TEXT    # a phase's Tasks run in parallel
-change-saga plan remove-phase --plan ID --id ID
-change-saga plan add-prototype --plan ID --prototype URN
-change-saga plan link-review --plan ID --review ID
-change-saga plan deliver --plan ID                           # refused until every Task is done and a linked Review, all merged
+Agents can update content and mark Tasks done through checked CLI writers. Checkpoints carry expectations and a designated person or explicitly authorized agent passer. Passing records a judgment; it does not merge or deploy anything. A Plan links to the Reviews that implement it. Review Items naming a Task explain delivery; Task-linked callouts explain departures. The comparison exposes planned work without delivery links and Review work outside the Plan; a person judges the differences.
 
-change-saga apply-slide --plan ID --from SLIDE.json          # slide.section names its phase
-change-saga deck overview --plan ID --file OVERVIEW.json
+Delivery remains explicit: every Task is done, at least one Review is linked, all linked Reviews have merged, and all checkpoints are passed. Delivered Plans are hidden by default in the reader and text CLI list, remain readable through stable links and the delivered filter, and refuse further changes. Git owns earlier Plan content; there is no Saga revision graph.
 
-change-saga task add --plan ID --phase ID --id ID --title TEXT (--story URN | --unblocks TASK)
-change-saga task depend --plan ID --task ID --on ID
-change-saga task set --plan ID --task ID --sizing within-2-days --sizing-reason TEXT --code PATH:START-END
-change-saga task done --plan ID --task ID [--summary TEXT]
-change-saga task list --plan ID [--ready]
-```
+## Current behavior and remaining intent {#what-is-true-today}
+
+The descriptions above reflect v0.10.0 and the Task visibility correction at `447256cc`. Existing story lifecycle decisions are retained as recorded; they are not new acceptance or execution decisions. In particular, the proposed [Task context](/requirements/understand-a-task) and [prototype](/requirements/show-plan-prototypes) stories now have implemented code-opening and no-slide Overview listing behavior. Their former limitations must not be presented as current defects.
+
+Two broader proposed obligations remain distinct from delivered behavior. [Show which Plans touch a story](/requirements/see-plans-from-stories) still asks for the story page to list direct and prerequisite Tasks, beyond its implemented Plan list. [Get guided to a confident Plan](/requirements/plan-with-a-guide) asks for a wizard that performs research and creates prototypes: the current read-only guide instructs authors or agents and names structural omissions, but does not perform that work or establish explanation quality.
+
+[Plans and Tasks: first version](/plans/plans-first-version) and [Readable Plans - retrospective](/plans/readable-plans-retrospective) retain their historical or retrospective context. The [old prototype](/prototypes/plans) illustrates earlier exploration; its navigation, content and done states are not a specification of the current reader. Plans replaced an earlier unused work-plan system. Feature `plan.json` metadata remains separate Roadmap placement, despite the shared word.
+
+## Authoring commands {#using-it}
+
+Run `change-saga plan guide change.saga` before drafting, then complete the research and prototypes before creating the concrete Plan. Use `plan create`, `plan add-phase`, `task add`, `task depend` and `task set` to record implementation work. `task list --ready` accounts for dependencies and checkpoint gates. `apply-slide --plan` and `deck overview --plan` author the explanation; Task essays own exact code references.
+
+`plan set --assumptions-source FILE` publishes both human-supplied sets atomically. `plan set --data-model-source FILE` publishes the assessment, native drawing and explicit bindings. Omitted fields preserve existing values; null is refused. `plan add-prototype` attaches completed design evidence. `plan guide --plan ID` reports structural gaps without editing records. `plan link-review` and `plan deliver` connect implementation and explicit delivery.
 
 ## Open questions {#open-questions}
 
-1. **Is a Plan discussed and approved, as a review is?** The original idea was yes, per slide. It is left out of this version, so no story covers it; the deck format would allow adding it later.
-2. **What happens when a Review departs from its Plan?** The comparison shows it, but nothing here says what should happen next.
-3. **How far can an agent update a Plan?** Marking Tasks done is clear. The commands also let it add Tasks or rewrite slides, and whether it should is untested.
-4. **What happens to a Plan's technical design when it ships?** It describes intent, and Documentation describes what is. Does it stay with the delivered Plan while someone writes the living documentation, or does some of it move?
+Per-slide Plan approval is not implemented. The comparison displays departures but does not prescribe a team's response. The manager workflow provides guidance, not an automatic evaluation of whether arbitrary content edits preserve intent. Delivered design also remains intended or retrospective work until an author reconciles the corresponding living documentation.

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "plan-assumptions",
+  "label": "Typed human-supplied sets, assessment evidence, warnings and affected-Task navigation.",
+  "selector": {
+    "type": "text",
+    "exact": "Typed human-supplied sets, assessment evidence, warnings and affected-Task navigation."
+  },
+  "target": ""
+}
