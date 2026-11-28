@@ -9,21 +9,22 @@
     "expected_result": "Each mapped assertion yields its stated observable result. Definition coverage is separate from execution, automation and delivery proof.",
     "preconditions": [
       "Use a disposable Saga/source fixture or an authorized staging environment; restore the fixture between independent assertion steps.",
-      "This is a proposed verification definition, not a recorded execution or assertion that planned hosting exists."
+      "This is a proposed verification definition, not a recorded execution or assertion that planned hosting exists.",
+      "This proposed case requires a wizard that performs research and creates prototypes. A human runs the verification procedure; the current read-only CLI guide does not supply the wizard outputs asserted below."
     ],
     "steps": [
       {
         "id": "guide-researches",
-        "action": "In a fresh isolated scenario: Follow the guided research stage against real stories and source context before creating a concrete Plan.",
-        "expected_result": "The author or agent presents queried stories, source findings and gaps before the concrete Plan and its implementation Tasks exist. The current read-only CLI guide supplies instructions; it does not itself produce this research report.",
+        "action": "In a fresh isolated scenario: Before creating a concrete Plan, give the proposed wizard real story and source context and invoke its research stage; inspect the report it produces.",
+        "expected_result": "The wizard researches the relevant stories and existing code and presents its own findings, cited source context, gaps and uncertainty before concrete Plan creation. A report assembled manually by the test operator does not satisfy this assertion.",
         "criteria": [
           "urn:change-saga:change-saga:story:plan-with-a-guide:criterion:guide-researches"
         ]
       },
       {
         "id": "guide-prototypes",
-        "action": "In a fresh isolated scenario: Complete the prototype investigation before creating the concrete Plan, then attach that completed design evidence with plan add-prototype.",
-        "expected_result": "The Plan opens the completed prototype as evidence for the chosen approach. Prototype building is not queued as an implementation Task. Autonomous wizard creation remains proposed intent.",
+        "action": "In a fresh isolated scenario: Before creating a concrete Plan, ask the proposed wizard to create a prototype that investigates an unclear experience; inspect and exercise the prototype it generates, then attach the completed evidence when creating the Plan.",
+        "expected_result": "The wizard creates and presents a usable prototype for the requested investigation before concrete implementation Tasks are authored. Merely attaching a prototype created independently of the wizard does not satisfy this assertion. Prototype building is not queued as an implementation Task.",
         "criteria": [
           "urn:change-saga:change-saga:story:plan-with-a-guide:criterion:guide-prototypes"
         ]
