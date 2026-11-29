@@ -1983,7 +1983,7 @@ ways. Existing prose is never automatically promoted to human-supplied records.
 
 `plan set --data-model-source FILE|-` replaces this assessment through the checked,
 previewable Plan writer. Omission preserves it; delivered Plans refuse edits.
-The reader exposes Overview, Assumptions & Expectations, Data Model, Tasks and Walkthrough as sidebar destinations.
+The reader exposes Overview, Assumptions & Expectations, Data Model, Walkthrough and Work Plan as sidebar destinations.
 Slide-to-Task links come from Items' `record` fields; Task backlinks use those same
 records, deduplicated per slide. Reading never creates such associations.
 

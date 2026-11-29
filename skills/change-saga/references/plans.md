@@ -391,7 +391,8 @@ review is (`plan list --all` shows it), still reads, and no longer changes.
 ## Reader sections and relationship changes
 
 A Plan opens on its Overview essay. Its sidebar then offers Assumptions & Expectations,
-Data Model, Tasks, and Walkthrough. The walkthrough shows the slides, and every Item whose `record`
+Data Model, Walkthrough, and Work Plan. Work Plan shows the Tasks and their dependencies.
+The walkthrough shows the slides, and every Item whose `record`
 names a Task contributes a slide-to-Task link and that Task's reverse link. Several
 Items naming the same Task count once per slide. Author these links deliberately;
 never infer them from matching names or source paths.

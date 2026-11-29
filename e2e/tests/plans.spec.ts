@@ -45,10 +45,12 @@ test("Plan sections are sidebar links and browser history preserves them", async
   await waitForSettledSaga(page);
   await expect(page.getByRole("navigation", { name: "Plan views" })).toHaveCount(0);
   const sidebar = page.locator(".sidebar");
-  for (const label of ["Overview", "Assumptions & Expectations", "Data Model", "Tasks", "Walkthrough"]) await expect(sidebar.getByRole("link", { name: label, exact: true })).toBeVisible();
-  await sidebar.getByRole("link", { name: "Tasks", exact: true }).click();
+  const labels = ["Overview", "Assumptions & Expectations", "Data Model", "Walkthrough", "Work Plan"];
+  await expect(sidebar.getByRole("link").filter({ hasText: /^(Overview|Assumptions & Expectations|Data Model|Walkthrough|Work Plan)$/ })).toHaveText(labels);
+  for (const label of labels) await expect(sidebar.getByRole("link", { name: label, exact: true })).toBeVisible();
+  await sidebar.getByRole("link", { name: "Work Plan", exact: true }).click();
   await expect(page.locator('[data-plan-node="task:tide-source"]')).toHaveCount(1);
-  await expect(sidebar.getByRole("link", { name: "Tasks", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(sidebar.getByRole("link", { name: "Work Plan", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goBack();
   await expect(page.locator('[data-plan-overview]')).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");

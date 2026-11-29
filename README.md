@@ -358,8 +358,8 @@ to one.
 The reader has five sections: **Overview** explains the goal and approach;
 **Assumptions & Expectations** records human-supplied Assumptions (premises shaping the
 approach) and Expectations (expected consequences); **Data Model** shows
-proposed relationship changes on a whiteboard; **Tasks** shows the work and its
-dependencies; **Walkthrough** teaches the design in slides linked to those Tasks.
+proposed relationship changes on a whiteboard; **Walkthrough** teaches the design
+in slides linked to Tasks; **Work Plan** shows those Tasks and their dependencies.
 Every Task stays visible as a peer, including completed, blocked and future
 work. Dependencies and checkpoints order execution without hiding Tasks or
 creating subtasks.

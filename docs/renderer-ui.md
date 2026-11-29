@@ -122,8 +122,9 @@ embedded as a graph in every review shell.
 
 ## Plan reading
 
-A Plan's Overview essay, Data Model assessment, Tasks board and Walkthrough are
-sidebar destinations in that order. Tasks is not a header tab. Walkthrough slides
+A Plan's Overview essay, Assumptions & Expectations, Data Model assessment,
+Walkthrough and Work Plan board are sidebar destinations in that order.
+Work Plan shows the Tasks and their dependencies. Walkthrough slides
 list the Tasks explicitly named by their Items; full Task pages and drawers link
 back to every such slide. Count a Task once on a slide even when several elements
 name it. Keep existing Plan and Task identities and bookmarked slide links valid.
@@ -136,7 +137,7 @@ rationale. Do not infer entities or cardinalities from prose or replace the boar
 with an essay. Existing assessments without a drawing retain their data and show
 that the whiteboard has not been authored. Unassessed and explicitly
 assessed no-change Plans have different empty states. This is proposed design,
-not an inferred database diff or a delivery verdict. The Tasks board's Stories
+not an inferred database diff or a delivery verdict. The Work Plan board's Stories
 column and story nodes use the shared diagram green tokens, with legible light
 and dark variants; the text labels remain the non-color cue.
 

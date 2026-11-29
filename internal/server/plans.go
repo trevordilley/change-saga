@@ -308,8 +308,8 @@ func planSections(planID, current string) []planSectionView {
 		{Title: "Overview", Href: base, Icon: "list", Current: current == "overview"},
 		{Title: "Assumptions & Expectations", Href: base + "/assumptions", Icon: "list", Current: current == "assumptions"},
 		{Title: "Data Model", Href: base + "/data-model", Icon: "split", Current: current == "data-model"},
-		{Title: "Tasks", Href: base + "/tasks", Icon: "split", Current: current == "tasks"},
 		{Title: "Walkthrough", Href: base + "/walkthrough", Icon: "list", Current: current == "walkthrough"},
+		{Title: "Work Plan", Href: base + "/tasks", Icon: "split", Current: current == "tasks"},
 	}
 }
 
@@ -427,7 +427,7 @@ func (a *app) planTasksPage(w http.ResponseWriter, r *http.Request) {
 	}
 	view.Reviews, view.Comparison, view.Unplanned = a.planComparison(r, view.Saga, view.Plan, ready)
 	view.TaskBoard = planTaskBoardFor(view.Plan, stories, ready, nil)
-	a.inShell(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " tasks"})
+	a.inShell(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " work plan"})
 }
 
 func planOverview(plan *saga.Plan) *deckOverviewView {

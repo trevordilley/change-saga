@@ -10,6 +10,12 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-11-28
+
+### Changed
+
+- The Plan sidebar places Walkthrough before the Tasks board, now titled **Work Plan**.
+
 ## [0.10.1] - 2026-11-28
 
 ### Changed
@@ -1466,7 +1472,8 @@ bottom. Group entries under Added / Changed / Deprecated / Removed / Fixed /
 Security, and mark anything that changes the on-disk format as **Format**.
 -->
 
-[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/trevordilley/change-saga/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/trevordilley/change-saga/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/trevordilley/change-saga/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/trevordilley/change-saga/compare/v0.8.0...v0.9.1
