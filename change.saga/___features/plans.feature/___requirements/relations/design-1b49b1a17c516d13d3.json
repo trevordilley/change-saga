@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:fragment:plans-coverage-design",
   "to": "urn:change-saga:change-saga:story:map-task-dependencies",
   "scope": "self",
-  "rationale": "Reassessed against the unchanged story definition: The full peer graph exposes prerequisites and dependents without hiding independent Tasks. Dependencies and checkpoint holds still determine readiness; visibility grants no execution permission. This addresses the stated design obligation; it does not revise the original lifecycle decision or claim an execution result. Reassessed after the terminology-only rename to Assumptions and Expectations; the described behavior and story obligation are unchanged.",
+  "rationale": "Reassessed against the unchanged story definition: The full peer graph exposes prerequisites and dependents without hiding independent Tasks. Dependencies and checkpoint holds still determine readiness; visibility grants no execution permission. This addresses the stated design obligation; it does not revise the original lifecycle decision or claim an execution result. Reassessed after the terminology-only rename to Assumptions and Expectations; the described behavior and story obligation are unchanged. Reassessed after moving Walkthrough before Work Plan in the sidebar and renaming the Tasks board; the described behavior and story obligation remain unchanged.",
   "to_revision": "sha256:142d106f4bbddab1c9cb6c9ee92a54b7c1a89d5fb8c556cc88bdd30d8b35806b",
-  "from_content_digest": "sha256:8c5b2b2f4dc0f5169fb41ffab9b188da8609046d5c0ab38441c137aad58e0621",
+  "from_content_digest": "sha256:cedf8ff4152e744ed5648345ce461e0c2687564fae25fac5c3c11190bcdce066",
   "state": "active",
   "created_at": "2026-11-26T04:02:13.403181Z"
 }

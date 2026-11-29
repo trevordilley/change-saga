@@ -6,11 +6,11 @@ Complete research, discovery, experiments and prototypes **before creating the c
 
 ## Read the design and the work {#what-a-plan-is}
 
-A Plan opens on its **Overview** essay. Its sidebar offers **Overview, Assumptions & Expectations, Data Model, Tasks and Walkthrough** as separate destinations. The Overview explains the approach and links its walkthrough references; the Walkthrough uses the same slide viewer as a Review and can group slides by phase. Prototypes are also listed on Overview when the Plan has no slides.
+A Plan opens on its **Overview** essay. Its sidebar offers **Overview, Assumptions & Expectations, Data Model, Walkthrough and Work Plan** as separate destinations. The Overview explains the approach and links its walkthrough references; the Walkthrough uses the same slide viewer as a Review and can group slides by phase. Prototypes are also listed on Overview when the Plan has no slides.
 
 A **Task** is a clear, concrete, actionable implementation outcome, such as adding a specified ownership check at a known write boundary. Its essay explains the change, constraints and completion checks; exact code references open the pinned source context, or explain why it is unavailable. Sizing records an author's confidence that the work would have taken one developer two days or less before AI assistance. Sizing is a judgment about understanding, not proof of feasibility or correctness.
 
-All Tasks are visible peers. Dependencies order work; they do not create subtasks. The Tasks whiteboard shows every Task, its phase, checkpoints and the stories it leads to. Selecting a Task or story highlights its path without dimming other Task nodes. A Task's own page retains independent work on the board while highlighting its chain. Checkpoints still hold execution of later work until explicitly passed; they never fold Tasks into summary nodes or hide them.
+All Tasks are visible peers. Dependencies order work; they do not create subtasks. The Work Plan whiteboard shows every Task, its phase, checkpoints and the stories it leads to. Selecting a Task or story highlights its path without dimming other Task nodes. A Task's own page retains independent work on the board while highlighting its chain. Checkpoints still hold execution of later work until explicitly passed; they never fold Tasks into summary nodes or hide them.
 
 Walkthrough Items explicitly name Tasks through their stable record links. A slide lists each named Task once, even if several Items name it, and shows its current done state. Task pages and drawers link back to every walkthrough slide that names the Task. These links come from authored associations, never matching titles or file paths.
 

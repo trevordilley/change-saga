@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:fragment:plans-coverage-design",
   "to": "urn:change-saga:change-saga:story:draft-design-in-the-plan",
   "scope": "self",
-  "rationale": "Reassessed after renaming Plan premises Assumptions and expected consequences Expectations. The chosen design still follows pre-Plan research and prototypes, then lives in Overview and Walkthrough with concrete Task associations, human-supplied Assumptions and Expectations, and a native assessed Data Model. The unchanged story obligation remains addressed; this records no execution or acceptance result.",
+  "rationale": "Reassessed after placing Walkthrough before the Tasks board and naming that board Work Plan. The chosen design still follows pre-Plan research and prototypes and uses Overview, Walkthrough, concrete Task associations, human-supplied Assumptions and Expectations, and a native assessed Data Model. The unchanged story obligation remains addressed; this records no execution or acceptance result.",
   "to_revision": "sha256:731ed94b4f04e0172c3b4dfd84a4a7557eeb85a123214722b712ab7da837ceba",
-  "from_content_digest": "sha256:8c5b2b2f4dc0f5169fb41ffab9b188da8609046d5c0ab38441c137aad58e0621",
+  "from_content_digest": "sha256:cedf8ff4152e744ed5648345ce461e0c2687564fae25fac5c3c11190bcdce066",
   "state": "active",
   "created_at": "2026-11-26T04:01:44.429875Z"
 }
