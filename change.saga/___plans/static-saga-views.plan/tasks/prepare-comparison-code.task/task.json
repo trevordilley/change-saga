@@ -89,6 +89,22 @@
       "end": 2122,
       "digest": "sha256:70594e7ac700bab3ec4610d301d9819576de6e0554b5c16fdd8c75d0b5596b94",
       "note": "File Ref embeds exact comparison OIDs."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/gitdiff.go",
+      "start": 270,
+      "end": 301,
+      "digest": "sha256:201fe072cb6b4861c5f72ef81ed5bab8e401505a82734078144e6689bda37ec1",
+      "note": "Existing separate I/O checkout and canonical declared repository identities must survive capture."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/coderef/repository.go",
+      "start": 13,
+      "end": 35,
+      "digest": "sha256:e1eea365e3e60cda359f13f68fc8ac26041a114d6b935911c37b3564396ab2fe",
+      "note": "Canonical declared repository URI; file URIs remain original path-specific identity."
     }
   ],
   "sizing": {
