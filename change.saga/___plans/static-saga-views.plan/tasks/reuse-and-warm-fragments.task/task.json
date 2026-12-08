@@ -55,6 +55,7 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About two human developer days for one handler, shared lookup-or-render orchestration, one bounded persistence worker and focused restart/order tests. Capture, key construction, storage, warming enumeration and cleanup are already separate Tasks; no transport or export is included."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed/integrated 8dee18b3. Exact captured lookup/render, owned 8-slot response-after-Write/Flush handoff, cancellation of both background lock waits and safe live fallback. Existing focused/store/fragmentcache and narrow race checks passed. Handler fixture cumulative capture/Markdown/template counts: cold 4/2/2, repeats 8/2/2, reconstructed app restart 12/2/2, one body commit 16/3/3, unrelated source commit 20/3/3. Separate native OS-process restart passed a controlled valid-digest cache-object comment probe; untouched fragment bytes matched, six authored fixture files unchanged, probe restored. Fixture cache 5732 bytes, no general cost/performance claim. In-flight OS write/fsync cannot be canceled; warming/retention/full UI remain later work.",
   "created_at": "2026-12-08T05:29:35.41778Z"
 }
