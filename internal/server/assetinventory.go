@@ -44,6 +44,16 @@ func assetRequest(kind SurfaceKind, logical string, args AssetArgs) SurfaceReque
 	return SurfaceRequest{Kind: kind, Representation: RepresentationAsset, LogicalPath: logical, CanonicalArgs: args}
 }
 
+func inventoryVisualPath(visual requirements.InventoryVisualInputs) string {
+	return "/technical/visuals/" + visual.Kind + "/" + visual.ID + "/" + visual.Revision + "/" + visual.Visual.Path
+}
+
+// InventoryVisualRequest identifies the existing deferred consistency-check
+// surface. Its logical identity does not create a live resource route.
+func InventoryVisualRequest(visual requirements.InventoryVisualInputs) SurfaceRequest {
+	return assetRequest(SurfaceAsset, (&url.URL{Path: inventoryVisualPath(visual)}).EscapedPath(), AssetArgs{Package: visual.Target + ":" + visual.Revision, File: visual.Visual.Path})
+}
+
 // CaptureAssetInventory reads a selected tree only during its callback lifetime.
 // It performs no Markdown/template/SVG render, cache write or source mutation.
 // Native manifests validate exact asset/source digests before bytes are copied.
@@ -309,13 +319,11 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 	}
 	visualDependencies := []SurfaceRequest{}
 	for _, visual := range visuals {
-		pkg := visual.Target + ":" + visual.Revision
-		logical := "/technical/visuals/" + visual.Kind + "/" + visual.ID + "/" + visual.Revision + "/" + visual.Visual.Path
-		args := AssetArgs{Package: pkg, File: visual.Visual.Path}
-		if err := add(SurfaceAsset, logical, args, AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: visual.Visual.Digest, Path: visual.Visual.Path}, InventoryVisual: &visual}); err != nil {
+		request := InventoryVisualRequest(visual)
+		if err := add(request.Kind, inventoryVisualPath(visual), request.CanonicalArgs.(AssetArgs), AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: visual.Visual.Digest, Path: visual.Visual.Path}, InventoryVisual: &visual}); err != nil {
 			return nil, err
 		}
-		visualDependencies = append(visualDependencies, assetRequest(SurfaceAsset, logical, args))
+		visualDependencies = append(visualDependencies, request)
 	}
 	ids, err := requirements.ListWhiteboardIDs(selected.SagaRoot)
 	if err != nil {
