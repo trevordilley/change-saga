@@ -80,6 +80,8 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 	}
 	before := state()
 	selection := SnapshotSelection{SagaRoot: root, SagaRevision: old, SourceRepository: linked, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/app.git"}}
+	var firstHistory string
+	var extractionRoots []string
 	for i := 0; i < 2; i++ {
 		err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
 			if selected.View.SourceCommit != old || selected.View.Snapshot.Source.Repository != selection.Repository {
@@ -88,6 +90,7 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 			if !changeview.SameRepository(ctx, repo, linked) || !changeview.SameRepository(ctx, repo, selected.SourceRoot) {
 				t.Fatal("repository identity changed under temp paths")
 			}
+			extractionRoots = append(extractionRoots, selected.SagaRoot)
 			doc := mustSelectedDocument(t, selected.SagaRoot)
 			historyOptions := selected.HistoryOptions(doc)
 			if historyOptions.OpenRoot != originalRoot || historyOptions.Location.Path != "app.saga" {
@@ -97,13 +100,31 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 			if err != nil || history.Uncommitted || len(history.Events) != 2 || history.Events[0].Head != old {
 				t.Fatalf("selected history = %+v, %v", history, err)
 			}
+			if history.Introduced == nil || history.Introduced.Head != first || !reflect.DeepEqual(history.Introduced.Open, history.Events[len(history.Events)-1].Open) {
+				t.Fatalf("introduced command lost retained location: %+v", history.Introduced)
+			}
 			encoded, err := json.Marshal(history)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(string(encoded), selected.SagaRoot) || strings.Contains(string(encoded), selected.SourceRoot) || history.Events[0].Open[len(history.Events[0].Open)-1] != originalRoot {
-				t.Fatalf("borrowed path escaped history: %s", encoded)
+			for _, borrowed := range []string{selected.SagaRoot, selected.SourceRoot} {
+				quoted, err := json.Marshal(borrowed)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if strings.Contains(string(encoded), string(quoted[1:len(quoted)-1])) {
+					t.Fatalf("borrowed path escaped history: %s", encoded)
+				}
 			}
+			if len(history.Events[0].Open) == 0 || history.Events[0].Open[len(history.Events[0].Open)-1] != originalRoot {
+				t.Fatalf("history command lost current original location: %s", encoded)
+			}
+			if i == 0 {
+				firstHistory = string(encoded)
+			} else if firstHistory != string(encoded) {
+				t.Fatalf("new extraction placement changed returned history:\n%s\n%s", firstHistory, encoded)
+			}
+
 			layers, _, err := changeview.Open(ctx, selected.ComparisonOptions(doc, gitdiff.ChangeSet{BaseOID: first, HeadOID: old}, coverage.Report{}))
 			if err != nil || layers.Saga.Base.Commit != first || layers.Saga.Head.Commit != old {
 				t.Fatalf("linked layers = %+v, %v", layers, err)
@@ -121,6 +142,9 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+	if len(extractionRoots) != 2 || extractionRoots[0] == extractionRoots[1] {
+		t.Fatalf("fixture reused extraction root: %v", extractionRoots)
 	}
 	if !reflect.DeepEqual(before, state()) {
 		t.Fatal("original branch/files/index/config changed")
