@@ -455,6 +455,7 @@ func (a *app) warmCaches(ctx context.Context, handler http.Handler) {
 		}
 		handler.ServeHTTP(&discardResponse{header: http.Header{}}, request)
 	}
+	a.warmNarrativeFragments(ctx)
 }
 
 // discardResponse is a response nobody reads.
