@@ -379,6 +379,10 @@ func (d *Inventory) LinkStatus(link DocumentationLink) string {
 }
 
 func LoadInventory(root, sagaID string, sources ...currentrecord.GitSource) (Inventory, error) {
+	return loadInventory(root, sagaID, true, sources...)
+}
+
+func loadInventory(root, sagaID string, renderConsistency bool, sources ...currentrecord.GitSource) (Inventory, error) {
 	d := Inventory{SagaID: sagaID, Format: 1, Records: []TechnicalRecord{}}
 	dir := filepath.Join(root, InventoryDir)
 	if present, err := realDirectory(dir); err != nil {
@@ -517,6 +521,9 @@ func LoadInventory(root, sagaID string, sources ...currentrecord.GitSource) (Inv
 				r.contentDigest = digest
 			}
 		}
+	}
+	if !renderConsistency {
+		return d, nil
 	}
 	// Structured ERDs retain their own readable source and explicit pins even
 	// when no whiteboard has been authored.

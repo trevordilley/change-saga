@@ -462,15 +462,7 @@ func resolveWhiteboard(root, sagaID string, v WhiteboardRevision) (*ResolvedWhit
 }
 
 func resolveWhiteboardWithOptions(root, sagaID string, v WhiteboardRevision, options LoadOptions) (*ResolvedWhiteboard, error) {
-	var sources []currentrecord.GitSource
-	if options.GitSource != nil {
-		sources = append(sources, *options.GitSource)
-	}
-	inventory, err := LoadInventory(root, sagaID, sources...)
-	if err != nil {
-		return nil, err
-	}
-	composition, err := resolveInventoryComposition(root, &inventory, v.Document, nil)
+	composition, err := captureWhiteboardComposition(root, sagaID, v, options, false)
 	if err != nil {
 		return nil, err
 	}
@@ -479,6 +471,37 @@ func resolveWhiteboardWithOptions(root, sagaID string, v WhiteboardRevision, opt
 		return nil, err
 	}
 	return &ResolvedWhiteboard{Revision: v, Composition: composition, SVG: svg}, nil
+}
+
+// LoadWhiteboardCompositionWithOptions resolves the native source closure without
+// rendering SVG. The returned inputs own every document and source byte.
+func LoadWhiteboardCompositionWithOptions(root, sagaID, boardID, revision string, options LoadOptions) (*WhiteboardRevision, diagram.CompositionInputs, error) {
+	v, err := LoadWhiteboardWithOptions(root, sagaID, boardID, revision, options)
+	if err != nil || v == nil {
+		return v, diagram.CompositionInputs{}, err
+	}
+	composition, err := captureWhiteboardComposition(root, sagaID, *v, options, true)
+	if err != nil {
+		return nil, diagram.CompositionInputs{}, err
+	}
+	inputs, err := composition.CaptureInputs()
+	return v, inputs, err
+}
+
+func captureWhiteboardComposition(root, sagaID string, v WhiteboardRevision, options LoadOptions, captureOnly bool) (*diagram.Composition, error) {
+	var sources []currentrecord.GitSource
+	if options.GitSource != nil {
+		sources = append(sources, *options.GitSource)
+	}
+	inventory, err := loadInventory(root, sagaID, !captureOnly, sources...)
+	if err != nil {
+		return nil, err
+	}
+	composition, err := resolveInventoryComposition(root, &inventory, v.Document, nil)
+	if err != nil {
+		return nil, err
+	}
+	return composition, nil
 }
 
 // ValidateWhiteboards validates every named document's complete history,

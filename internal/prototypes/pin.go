@@ -14,6 +14,16 @@ import (
 // Resolved historical values join this in-memory document only, so resource
 // serving uses the same selection and containment checks as the full viewer.
 func (d *Document) ResolvePin(target, digest string) (*Prototype, *Revision, error) {
+	return d.resolvePin(target, digest, nil)
+}
+
+// ResolvePinAt retains the original Git history when files are captured from a
+// selected tree. The source commit bounds lookup; no temporary path discovers Git.
+func (d *Document) ResolvePinAt(target, digest string, source currentrecord.GitSource) (*Prototype, *Revision, error) {
+	return d.resolvePin(target, digest, &source)
+}
+
+func (d *Document) resolvePin(target, digest string, source *currentrecord.GitSource) (*Prototype, *Revision, error) {
 	id, err := parsePrototypeURN(target, d.SagaID)
 	if err != nil {
 		return nil, nil, err
@@ -31,7 +41,12 @@ func (d *Document) ResolvePin(target, digest string) (*Prototype, *Revision, err
 			return p, &p.Revisions[i], nil
 		}
 	}
-	saved, err := currentrecord.FindGitContent(d.Root, prototypePath(p.Feature, id), digest)
+	var saved currentrecord.GitContent
+	if source == nil {
+		saved, err = currentrecord.FindGitContent(d.Root, prototypePath(p.Feature, id), digest)
+	} else {
+		saved, err = currentrecord.FindGitContentAt(*source, prototypePath(p.Feature, id), digest)
+	}
 	if err != nil {
 		return p, nil, err
 	}
