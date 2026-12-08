@@ -70,6 +70,7 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About 1 to 1.5 human developer days for the existing ordinary Markdown/plain-text fragment branch, using the preceding captured input interface and native template. No key discovery, store, worker, page shell, slide or prototype changes are included."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed 7e52d51d and e16c0afd: native template producer consumes captured DTO only, shared view base preserves disk/scoped/slide paths, unsupported media and template errors return no usable bytes. Operator equivalence/source-independence and note/SVG/scoped regression checks passed. HTTP/cache integration and browser demonstration remain later work.",
   "created_at": "2026-12-08T05:29:33.464305Z"
 }
