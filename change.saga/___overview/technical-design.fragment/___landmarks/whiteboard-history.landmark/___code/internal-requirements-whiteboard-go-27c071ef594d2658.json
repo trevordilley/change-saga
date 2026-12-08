@@ -2,12 +2,12 @@
   "version": 2,
   "references": [
     {
-      "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+      "commit": "092ceae6e6cdd3556c48fc761b282449e1d2b6fa",
       "path": "internal/requirements/whiteboard.go",
       "start": 321,
-      "end": 399,
-      "digest": "sha256:a668d9ffe4f54f18579b088a902912eda8cbe955fb8afb8ba4c422742e7f6648",
-      "note": "Complete current whiteboard publication validates exact source pins under the lock; legacy cleanup follows pin persistence, with ambiguous inputs first preserved in Git."
+      "end": 408,
+      "digest": "sha256:5fc0b0ae3e9fdeae4c2a00eebf70ff401f2841a51667e96e873f6c943df6a011",
+      "note": "Complete current whiteboard publication validates Item, composed source and prototype definition pins under the lock; legacy cleanup follows pin persistence, with ambiguous inputs first preserved in Git."
     }
   ]
 }
