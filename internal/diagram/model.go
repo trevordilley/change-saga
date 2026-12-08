@@ -529,7 +529,7 @@ func Contract() map[string]any {
 		"reveal_modes":         RevealModes(),
 		"terminators":          TerminatorNames(),
 		"composition": map[string]any{
-			"prototype":            "kind prototype with source target (canonical prototype URN) and revision (exact sha256 content digest), width >= 240, height >= 180, label and optional summary; whiteboards activate supported local HTML in place; other diagrams render a static preview",
+			"prototype":            "kind prototype with source target (canonical prototype URN) and revision (exact sha256 content digest), width >= 240, height >= 180, label and optional summary; whiteboards automatically run visible supported local HTML in place; other diagrams render a static preview",
 			"frame":                "kind frame with source target/revision, positive width/height, label and summary; children fit uniformly and center in the frame",
 			"connection":           "kind connection with from/to instance paths and optional element-local bends; semantic source is explicit, never inferred from a line",
 			"paths":                "slash-separated group/frame appearances; relative to the containing document or / for board-root paths",

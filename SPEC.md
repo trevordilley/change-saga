@@ -588,12 +588,16 @@ identity and exact saved definition; reads keep missing references explicit
 without removing surrounding board content. Ordinary groups, connections,
 notes and element metadata retain their meanings.
 
-Portable diagram rendering emits a static title/summary preview. In a whiteboard,
-focus/zoom can expose controls, but MUST NOT activate the app. Explicit Activate
-mounts one interactive frame in the node's transformed canvas bounds. Exit,
-camera navigation or leaving the page removes it. Canvas pan/zoom and prototype
-interaction have separate focus/pointer ownership. Repository and packaged HTML
-reuse the prototype viewer's opaque `allow-scripts` sandbox and contained `/p/`
+Portable diagram rendering emits a static title/summary preview. The whiteboard
+MUST automatically run visible supported local prototypes in their transformed
+canvas bounds without an activation click, selection or zoom threshold.
+Multiple visible nodes may run simultaneously. Camera updates MUST preserve
+frame identity and app state while a node remains visible. Viewport exit may
+unload it; re-entry automatically starts a fresh session. Page teardown cancels
+pending loads and removes all frames. Loading MUST NOT steal keyboard focus.
+An optional Navigate canvas mode may route input over live frames to board
+navigation without resetting them; direct prototype interaction is the default.
+Repository and packaged HTML reuse the prototype viewer's opaque `allow-scripts` sandbox and contained `/p/`
 resource routes. External/embed providers retain link-out behavior; this kind
 grants no new permissions. Open prototype links to `/prototypes/<id>` with the
 same `content_digest`, preserving the full viewer and its annotations. Stale,

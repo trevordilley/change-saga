@@ -53,7 +53,7 @@ def main():
         "primary": {"fill": "@diagram-primary-fill", "stroke": "@diagram-primary-stroke", "ink": "@diagram-primary-ink", "stroke_width": 2, "font_size": 42}
     }, "elements": [
         {"id": "title", "kind": "text", "label": "Try the architecture in place", "x": 100, "y": 100, "width": 2100, "height": 90, "style": "title"},
-        {"id": "intro", "kind": "text", "label": "Focus a counter, then Activate prototype. Open prototype keeps the full story annotations.", "x": 100, "y": 200, "width": 2100, "height": 70, "style": "normal"},
+        {"id": "intro", "kind": "text", "label": "Both counters run automatically. Navigate canvas lets you pan over them without resetting their state.", "x": 100, "y": 200, "width": 2100, "height": 70, "style": "normal"},
         *[{"id": id_, "kind": "prototype", "label": title, "summary": summary, "x": x, "y": 380, "width": 900, "height": 650, "style": "primary", "source": pins[id_]} for id_, title, summary, x in [
             ("packaged", "Packaged event counter", "HTML, CSS and JavaScript saved inside this Saga.", 100),
             ("repository", "Repository event counter", "The same working app, read from its exact source commit.", 1300)]],

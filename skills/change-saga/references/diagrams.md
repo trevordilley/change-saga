@@ -791,7 +791,10 @@ source package digest, commit, a URL, or a latest selector. Author a label,
 summary and geometry (minimum 240 × 180; about 900 × 650 works well for an app).
 Publish the complete board normally. Group transforms, connections, notes and
 ordinary code/story controls still apply. Exported/slide diagrams show static
-previews. Only the whiteboard explicitly activates supported local HTML in the
-node; Open prototype retains the full existing viewer and annotations. Never
+previews. The whiteboard automatically runs visible supported local HTML nodes
+without selection, activation or a zoom threshold. Several can run at once; pan
+and zoom preserve visible sessions. Navigate canvas routes input over live apps
+without resetting them. Viewport exit unloads a frame and re-entry restarts it
+automatically. Open prototype retains the full existing viewer and annotations. Never
 repin a stale or missing source implicitly. See the
 [whiteboard guide](../../../docs/whiteboards.md#interactive-prototype-nodes).

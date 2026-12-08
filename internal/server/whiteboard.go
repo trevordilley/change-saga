@@ -300,10 +300,10 @@ const whiteboardTemplates = `
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
 <div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}">{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
 <div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}" aria-label="{{.Title}} prototype" hidden>
-<header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button>{{if .FrameURL}}<button type="button" data-prototype-activate>Activate prototype</button><button type="button" data-prototype-exit hidden>Exit prototype</button>{{end}}<a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
+<header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button><a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
 {{if .Notice}}<p class="whiteboard-prototype-notice" role="status">{{.Notice}}</p>{{end}}
-<div class="whiteboard-prototype-body" data-prototype-body><p>{{.Summary}}</p><p class="whiteboard-prototype-hint">{{if .FrameURL}}Activate to interact. Exit to navigate the board.{{else}}Use Open prototype to inspect this saved reference.{{end}}</p></div>
-<footer data-prototype-active-help hidden><span>Tab leaves the app. Escape works when a board control has focus.</span><button type="button" data-prototype-exit>Return to board</button></footer>
+<div class="whiteboard-prototype-body" data-prototype-body><p>{{.Summary}}</p><p class="whiteboard-prototype-hint">{{if .FrameURL}}Loading the saved prototype automatically…{{else}}Use Open prototype to inspect this saved reference.{{end}}</p></div>
+{{if .FrameURL}}<footer><span>Live while visible. Tab leaves the app; use Navigate canvas to pan over it.</span><button type="button" data-prototype-navigate>Navigate canvas</button></footer>{{end}}
 </section>{{end}}</div></div>
 <header class="whiteboard-heading whiteboard-overlay">
 <h1>{{if .Name}}{{.Name}}{{else}}Whiteboard{{end}}</h1>
@@ -312,7 +312,7 @@ const whiteboardTemplates = `
 <details class="whiteboard-description"><summary>Description</summary><div class="whiteboard-description-body">
 {{end}}
 {{define "whiteboard-end"}}
-{{if .Prototypes}}<p class="whiteboard-help">Focus a prototype, then Activate to interact. Exit returns to the board; canvas navigation ends the session. Open prototype shows the full page and annotations.</p>{{end}}
+{{if .Prototypes}}<p class="whiteboard-help">Visible supported prototypes run automatically. Navigate canvas lets you pan over them without resetting their state. Leaving the viewport unloads a prototype. Open prototype shows its full page and annotations.</p>{{end}}
 <p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit</p>
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
@@ -328,6 +328,7 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
+{{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
 <span data-whiteboard-mode aria-live="polite">Full board</span>
 </div>
 {{if .Frames}}<details class="whiteboard-sources whiteboard-overlay"><summary>Source provenance</summary><div class="whiteboard-sources-body"><ul>
@@ -357,9 +358,9 @@ const whiteboardStyles = `
 .whiteboard-prototype-body{flex:1;min-height:0;padding:20px;overflow:auto}
 .whiteboard-prototype-hint{color:var(--muted)}
 .whiteboard-prototype-notice{margin:0;padding:10px 16px;background:var(--warning-bg,var(--bg));color:var(--ink);font-weight:600}
-.whiteboard-prototype[data-prototype-active=true]{pointer-events:auto}
 .whiteboard-prototype[data-prototype-active=true] .whiteboard-prototype-body{padding:0}
-.whiteboard-prototype iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.whiteboard-prototype iframe{display:block;width:100%;height:100%;border:0;background:#fff;pointer-events:auto}
+.whiteboard[data-prototype-navigation=true] .whiteboard-prototype iframe{pointer-events:none}
 .whiteboard-prototype footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-top:1px solid var(--line);font-size:13px}
 
 @font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}

@@ -54,13 +54,13 @@ func TestWhiteboardPrototypeExactSourcesAndCanonicalPage(t *testing.T) {
 		return recorder
 	}
 	board := get("/technical/whiteboards/architecture")
-	for _, want := range []string{`data-whiteboard-prototype="demo"`, `data-prototype-state="Retired"`, `Activate prototype`, `Exit prototype`, `Open prototype`, `Stale reference`, digest} {
+	for _, want := range []string{`data-whiteboard-prototype="demo"`, `data-prototype-state="Retired"`, `Navigate canvas`, `Open prototype`, `Stale reference`, digest} {
 		if !strings.Contains(board.Body.String(), want) {
 			t.Fatalf("board missing %s: %s", want, board.Body.String())
 		}
 	}
-	if strings.Contains(board.Body.String(), `<iframe`) {
-		t.Fatal("inactive board eagerly mounted prototype")
+	if strings.Contains(board.Body.String(), `<iframe`) || strings.Contains(board.Body.String(), `data-prototype-activate`) {
+		t.Fatal("board must load frames by viewport without activation controls")
 	}
 	href := prototypeHref("demo") + "?" + url.Values{"content_digest": {digest}}.Encode()
 	page := get(href)

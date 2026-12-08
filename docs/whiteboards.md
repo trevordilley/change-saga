@@ -214,13 +214,23 @@ usable app viewport, and large title styles for an overview. `source` takes no
 internal element or relationship selector. The title and summary form a cheap
 static preview, including in exported SVG and slide diagrams.
 
-The whiteboard's canvas or Focus section menu focuses the node. **Activate
-prototype** explicitly mounts the local HTML app inside its authored rectangle;
-focus and zoom alone never execute it. **Exit prototype** and **Return to board**
-remove the frame and restore canvas focus. Tab past the app reaches Return to
-board; Escape exits when a board control has focus. Keys inside the sandbox
-belong to the prototype. Pan, zoom, fit, changing focus or leaving the page ends
-the session. Only one interactive frame is mounted at a time.
+Supported local HTML prototypes run automatically when their nodes enter the
+visible viewport, including the board's opening overview. No selection,
+activation click or zoom threshold is required. Several visible nodes can run
+at once. Ordinary pan, zoom and optional section focus keep the same frame and
+app state while the node stays visible; only its canvas bounds change.
+
+Use the toolbar's **Navigate canvas** toggle to pan or scroll over interactive
+frames. It temporarily routes pointer and keyboard input to the board while
+keeping the apps running. Toggle it off to interact again. Tab past an app
+reaches its Navigate canvas button; Escape on a prototype control or the canvas
+also returns focus to canvas navigation. Keys inside a sandbox belong to that prototype.
+Automatic loading never moves keyboard focus into an app.
+
+Nodes outside the viewport unload their frames and cancel pending loads.
+Returning starts them automatically with a fresh session. Leaving the page
+cleans up all frames and pending requests. Missing or invalid saved resources
+show an error instead of loading a replacement.
 
 **Open prototype** opens the existing full prototype page in a new tab, selecting
 the same exact content digest and retaining its story/criterion annotations.

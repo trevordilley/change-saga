@@ -18,10 +18,14 @@ Run the printed `serve` command, then open
 The generator refuses an existing output directory and changes only its new
 fixture repository. No installed binary or application Saga is changed.
 
-Focus a counter using the canvas or Focus section menu. Choose **Activate
-prototype**, then Add event or Reset. **Exit prototype** removes the frame and
-returns keyboard focus to the board. Tab past the app's last control reaches
-**Return to board**. Escape exits when a board control has focus; keys inside
-the sandbox belong to the app. Pan, zoom, fit, focus changes and page navigation
-end the interactive session. **Open prototype** opens the exact saved prototype
-on its existing full page, including its story and criterion annotations.
+Both visible counters are already running when the board opens: use **Add event**
+or **Reset** directly, without selecting, focusing or activating either node.
+Pan and zoom keep each visible counter's state. The optional **Navigate canvas**
+toggle lets you drag or scroll over the apps while they keep running; toggle it
+off to use them again. Tab past an app reaches its Navigate canvas button.
+Escape returns to canvas navigation from prototype controls or the canvas; keys inside
+the sandbox belong to the app.
+
+Offscreen nodes unload, and returning starts a fresh session automatically.
+**Open prototype** opens the exact saved prototype on its existing full page,
+including its story and criterion annotations.

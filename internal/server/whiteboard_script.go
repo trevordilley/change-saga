@@ -3,6 +3,105 @@ package server
 // This runs inside the application shell and shares its page lifecycle and
 // pinned-definition drawer. It never persists a pan, focus, or selection.
 const whiteboardJavaScript = `
+  // Each visible node owns its exact sandbox and in-flight request. Camera
+  // paints update geometry; only a visibility transition tears a session down.
+  function prepareWhiteboardPrototypes(board, viewport, geometry, focus) {
+    const signal = pageScope.signal;
+    const states = qa('[data-whiteboard-prototype]', board).map(panel => ({
+      panel, box:geometry.get(panel.dataset.whiteboardPrototype)?.bounds,
+      preview:[...q('[data-prototype-body]',panel).childNodes],
+      visible:false, version:0, request:null, frame:null, failed:false
+    }));
+    const navigation = q('[data-prototype-navigation]',board);
+    let navigating = false;
+    function setNavigation(value) {
+      navigating = value;
+      board.dataset.prototypeNavigation = String(value);
+      navigation?.setAttribute('aria-pressed',String(value));
+      for (const state of states) if (state.frame) {
+        state.frame.inert = value;
+        state.frame.tabIndex = value ? -1 : 0;
+      }
+    }
+    function unmount(state) {
+      state.version++;
+      state.request?.abort(); state.request = null;
+      if (state.panel.contains(document.activeElement)) viewport.focus({preventScroll:true});
+      state.frame?.remove(); state.frame = null;
+      q('[data-prototype-body]',state.panel).replaceChildren(...state.preview);
+      state.panel.dataset.prototypeActive = 'false';
+      delete state.panel.dataset.prototypeLoaded;
+      state.failed = false;
+    }
+    function failed(state, message) {
+      state.failed = true;
+      let notice = q('[data-prototype-load-error]',state.panel);
+      if (!notice) {
+        notice = document.createElement('p'); notice.className = 'whiteboard-prototype-notice';
+        notice.dataset.prototypeLoadError = ''; notice.setAttribute('role','status');
+        q('[data-prototype-body]',state.panel).before(notice);
+      }
+      notice.textContent = message;
+    }
+    async function mount(state) {
+      if (state.frame || state.request || state.failed || !state.panel.dataset.prototypeFrameUrl) return;
+      const controller = new AbortController(), version = ++state.version;
+      state.request = controller;
+      try {
+        const response = await fetch(state.panel.dataset.prototypeFrameUrl,{method:'HEAD',signal:controller.signal});
+        if (signal.aborted || version !== state.version || !state.visible || !state.panel.isConnected) return;
+        if (!response.ok) {
+          failed(state,'The exact saved prototype source is unavailable. Nothing was substituted. Reload the board to inspect its current status.');
+          return;
+        }
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox','allow-scripts'); frame.title = state.panel.getAttribute('aria-label');
+        frame.inert = navigating; frame.tabIndex = navigating ? -1 : 0;
+        frame.src = state.panel.dataset.prototypeFrameUrl;
+        frame.addEventListener('load',()=>{if(state.frame === frame) state.panel.dataset.prototypeLoaded = 'true';},{once:true});
+        q('[data-prototype-load-error]',state.panel)?.remove();
+        state.frame = frame;
+        q('[data-prototype-body]',state.panel).replaceChildren(frame);
+        state.panel.dataset.prototypeActive = 'true';
+        // Automatic loading never steals the reader's focus.
+      } catch (error) {
+        if (!controller.signal.aborted && !signal.aborted && version === state.version)
+          failed(state,'The saved prototype could not be loaded. Reload the board to try again.');
+      } finally { if (state.request === controller) state.request = null; }
+    }
+    for (const state of states) {
+      q('[data-prototype-focus]',state.panel).addEventListener('click',()=>{focus(state.panel.dataset.whiteboardPrototype);viewport.focus({preventScroll:true});},{signal});
+      q('[data-prototype-navigate]',state.panel)?.addEventListener('click',()=>{setNavigation(true);viewport.focus({preventScroll:true});},{signal});
+    }
+    navigation?.addEventListener('click',()=>setNavigation(!navigating),{signal});
+    if (states.length) board.addEventListener('keydown',event=>{
+      if (event.key === 'Escape' && (event.target === viewport || event.target === navigation || event.target.closest('[data-whiteboard-prototype]'))) {
+        event.preventDefault();event.stopPropagation();setNavigation(true);viewport.focus({preventScroll:true});
+      }
+    },{capture:true,signal});
+    setNavigation(false);
+    return {
+      paint(view, rect, scale) {
+        for (const state of states) {
+          const {panel,box} = state;
+          const show = box && box.x+box.width > view.x && box.x < view.x+view.width && box.y+box.height > view.y && box.y < view.y+view.height;
+          if (!show) {
+            if (state.visible) unmount(state);
+            state.visible = false; panel.hidden = true;
+            continue;
+          }
+          state.visible = true; panel.hidden = false;
+          panel.style.width = box.width+'px'; panel.style.height = box.height+'px';
+          const x = (rect.width-view.width*scale)/2+(box.x-view.x)*scale;
+          const y = (rect.height-view.height*scale)/2+(box.y-view.y)*scale;
+          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale+')';
+          mount(state);
+        }
+      },
+      dispose() { for (const state of states) {state.visible=false;unmount(state);} }
+    };
+  }
+
   function prepareWhiteboards(root) {
     for (const board of within(root, '[data-whiteboard-view]')) {
       const viewport = q('[data-whiteboard-viewport]', board), svg = viewport && q('svg', viewport);
@@ -18,61 +117,7 @@ const whiteboardJavaScript = `
       let viewportRect = viewport.getBoundingClientRect();
       const frameRows = qa('[data-whiteboard-frame]', board);
       const geometry = new Map(JSON.parse(q('[data-whiteboard-metadata]', board).dataset.whiteboardMetadata).map(item => [item.path,item]));
-      const prototypes = qa('[data-whiteboard-prototype]', board).map(panel => ({panel, path:panel.dataset.whiteboardPrototype, box:geometry.get(panel.dataset.whiteboardPrototype)?.bounds, preview:qa('[data-instance-path]',svg).find(node=>node.dataset.instancePath===panel.dataset.whiteboardPrototype)}));
-      let activePrototype = null, prototypeActivation = 0;
-      function exitPrototype(restore = false) {
-        prototypeActivation++;
-        if (!activePrototype) return;
-        const {panel} = activePrototype;
-        const hadFocus = panel.contains(document.activeElement);
-        q('iframe',panel)?.remove();
-        q('[data-prototype-body]',panel).replaceChildren(...activePrototype.previewNodes);
-        panel.dataset.prototypeActive = 'false';
-        delete panel.dataset.prototypeLoaded;
-        q('[data-prototype-activate]',panel).hidden = false;
-        q('[data-prototype-exit]',panel).hidden = true;
-        q('[data-prototype-active-help]',panel).hidden = true;
-        activePrototype = null;
-        if (restore || hadFocus) viewport.focus({preventScroll:true});
-      }
-      for (const state of prototypes) {
-        const {panel,path} = state;
-        state.previewNodes = [...q('[data-prototype-body]',panel).childNodes];
-        q('[data-prototype-focus]',panel).addEventListener('click',()=>{focus(path);viewport.focus({preventScroll:true});});
-        q('[data-prototype-activate]',panel)?.addEventListener('click',async()=>{
-          exitPrototype(); stopMotion();
-          const activation = ++prototypeActivation, button = q('[data-prototype-activate]',panel);
-          button.disabled = true;
-          try {
-            const response = await fetch(panel.dataset.prototypeFrameUrl,{method:'HEAD',signal:pageScope.signal});
-            if (pageScope.signal.aborted || activation !== prototypeActivation || panel.hidden || !panel.isConnected) return;
-            if (!response.ok) {
-              let notice = q('.whiteboard-prototype-notice',panel);
-              if (!notice) {notice=document.createElement('p');notice.className='whiteboard-prototype-notice';notice.setAttribute('role','status');q('[data-prototype-body]',panel).before(notice);}
-              notice.textContent='The exact saved prototype source is unavailable. Nothing was substituted. Reload the board to inspect its current status.';
-              return;
-            }
-          } catch (error) {
-            if (!pageScope.signal.aborted && activation === prototypeActivation) q('.whiteboard-prototype-hint',panel).textContent='The saved prototype could not be loaded. Try activating it again.';
-            return;
-          } finally {button.disabled=false;}
-
-          const frame = document.createElement('iframe');
-          frame.setAttribute('sandbox','allow-scripts'); frame.title = panel.getAttribute('aria-label');
-          frame.src = panel.dataset.prototypeFrameUrl;
-          frame.addEventListener('load',()=>{ if (activePrototype === state) panel.dataset.prototypeLoaded = 'true'; },{once:true});
-          q('[data-prototype-body]',panel).replaceChildren(frame);
-          panel.dataset.prototypeActive = 'true';
-          q('[data-prototype-activate]',panel).hidden = true;
-          q('[data-prototype-exit]',panel).hidden = false;
-          q('[data-prototype-active-help]',panel).hidden = false;
-          activePrototype = state; frame.focus();
-        });
-        for (const button of qa('[data-prototype-exit]',panel)) button.addEventListener('click',()=>exitPrototype(true));
-      }
-      board.addEventListener('keydown',event=>{
-        if (activePrototype && event.key === 'Escape') {event.preventDefault();event.stopPropagation();exitPrototype(true);}
-      },{capture:true,signal:pageScope.signal});
+      const prototypeView = prepareWhiteboardPrototypes(board, viewport, geometry, focus);
       const frames = qa('[data-frame-path]', svg);
       const sections = new Set(qa('[data-whiteboard-section]', board).map(row => row.dataset.whiteboardSection));
       // Start compact while measuring the scene; the first paint reveals
@@ -207,7 +252,6 @@ const whiteboardJavaScript = `
         if (active) for (const node of revealNodes) node.getAnimations().forEach(animation => animation.cancel());
       }
       function paint() {
-        exitPrototype();
         // Keyboard pan, zoom buttons, Fit and resize move note owners too.
         // Clear their screen-space popovers before every camera mutation.
         interact(true);
@@ -217,7 +261,7 @@ const whiteboardJavaScript = `
         });
       }
       function renderScene() {
-        if (!(viewportRect.width > 0 && viewportRect.height > 0)) return;
+        if (!(viewportRect.width > 0 && viewportRect.height > 0)) { prototypeView.dispose(); return; }
         attribute(svg,'viewBox',[view.x,view.y,view.width,view.height].join(' '));
         const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
         text(level,Math.round(scale*100)+'%');
@@ -316,18 +360,7 @@ const whiteboardJavaScript = `
           }
           controlsDirty = false;
         }
-        for (const {panel,path,box,preview} of prototypes) {
-          if (!box) continue;
-          const hiddenOwner = preview?.closest('[aria-hidden="true"], [data-whiteboard-culled="true"]');
-          const detailed = scale >= .6 || focused === path;
-          const show = detailed && intersects(box) && !hiddenOwner;
-          if (!show && activePrototype?.panel === panel) exitPrototype();
-          panel.hidden = !show;
-          panel.style.width = box.width+'px'; panel.style.height = box.height+'px';
-          const x = (viewportRect.width-view.width*scale)/2+(box.x-view.x)*scale;
-          const y = (viewportRect.height-view.height*scale)/2+(box.y-view.y)*scale;
-          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale+')';
-        }
+        prototypeView.paint(view, viewportRect, scale);
         const sourceRow = rowFor(focused);
         if (evidence.hidden === Boolean(sourceRow)) evidence.hidden = !sourceRow;
         if (sourceRow) {
@@ -360,7 +393,7 @@ const whiteboardJavaScript = `
         if (moving) interact(false);
       }
       function travel(destination) {
-        exitPrototype(); stopMotion();
+        stopMotion();
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view = destination; paint(); return; }
         const start = {...view}, started = performance.now();
         attribute(board,'data-whiteboard-moving',true); interact(true);
@@ -537,7 +570,7 @@ const whiteboardJavaScript = `
       // after a camera change even when the viewport itself has not resized.
       resize.observe(q('[data-whiteboard-toolbar]', board));
       resize.observe(q('.whiteboard-description > summary', board));
-      pageScope.signal.addEventListener('abort', () => { exitPrototype(); resize.disconnect(); stopMotion(); cancelAnimationFrame(render); clearTimeout(interactionTimer); }, {once:true});
+      pageScope.signal.addEventListener('abort', () => { prototypeView.dispose(); resize.disconnect(); stopMotion(); cancelAnimationFrame(render); clearTimeout(interactionTimer); }, {once:true});
       q('[data-whiteboard-toolbar]', board).hidden = false;
       home();
       prepareWhiteboardNavigation(board, focus);

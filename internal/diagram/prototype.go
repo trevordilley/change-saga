@@ -18,7 +18,7 @@ func validatePrototype(e Element, fail func(string, ...any)) {
 }
 
 // A portable drawing carries a cheap authored preview, never executable HTML.
-// Only the whiteboard reader can mount a sandbox after explicit activation.
+// Only the whiteboard reader can mount a sandbox when its node is visible.
 func (r *renderer) prototypePreview(e Element, style Style, g *node) error {
 	paint(g.add("rect", "width", num(e.Width), "height", num(e.Height), "rx", "6"), style)
 	if err := r.text(g, e.Label, Box{X: 20, Y: 20, Width: e.Width - 40, Height: 60}, style.FontSize, style.Ink, true, "start"); err != nil {
