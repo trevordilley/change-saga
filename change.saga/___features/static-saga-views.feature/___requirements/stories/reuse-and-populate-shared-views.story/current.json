@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "remote-first",
+        "statement": "With a shared read source configured, the local reader checks the selected committed snapshot manifest and required published fragments before generating a missing view locally."
+      },
+      {
+        "id": "miss-generation",
+        "statement": "A remote miss or unavailable source can fall back to the compatible local cache or local generation without substituting another snapshot; failed lookups remain distinguishable from successful hits."
+      },
+      {
+        "id": "response-first",
+        "statement": "A locally generated response is written to the viewer before its optional disk-cache write and shared upload; persistence and upload do not block completion of that response."
+      },
+      {
+        "id": "commit-warming",
+        "statement": "While the local Change Saga server is running with shared sync configured, its background watcher observes new commits in the selected repository context and prepares and publishes their views without requiring page visits or a manual sync command."
+      },
+      {
+        "id": "team-reuse",
+        "statement": "Teammates using the same configured shared location can reuse compatible views published by another local server for the same repository snapshot and rendering context, without regenerating those views locally."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:static-views-cdn-first-direction",
+      "urn:change-saga:change-saga:citation:static-views-server-watch-direction"
+    ],
+    "overview": "This third user outcome was explicitly added after the initial two-story simplification. Shared reading and publication are opt-in; unconfigured local operation still works independently. Look up a manifest using known snapshot context, then verify and read its named objects. Newly rendered bytes can be handed off after the response to local persistence and then optional upload. Commit-driven publication must use the actual committed inputs, not dirty working files relabelled as that commit. The user chose a background sync/watch job owned by the running local Change Saga server. It checks shared artifacts on startup and when the selected committed context changes, prepares missing views and publishes through the configured destination. Every configured teammate can contribute and reuse this work through shared storage; a central rendering service is not required. Stopping the server stops its watcher; restarting reconciles the selected context with the shared store. No detached daemon, CI workflow, repository hook or automatic Git fetch is implied. Background failures and incomplete publication must remain observable, and a dropped best-effort cache write must never count as a completed publication. No specific remote timeout or warming SLA is agreed.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a developer, I can reuse Saga views from my configured CDN or static host while working locally and contribute prepared views for new commits so other readers can reuse the same work.",
+    "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+    "title": "Use and populate shared static views while working locally"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+  }
+}

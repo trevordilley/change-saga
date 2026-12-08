@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "static-views-cdn-first-direction",
+  "kind": "decision",
+  "title": "User direction: CDN-first reuse and commit-driven shared warming",
+  "reference": "User clarification in this workspace: when a remote bucket serves static assets, local rendering can check it first; on a miss generate the view, write locally, then write remotely. Use the user's CDN/static host first and continuously populate the cache upon commit. The commit-trigger mechanism remains to be clarified.",
+  "created_at": "2026-12-08T02:14:27.125707Z"
+}

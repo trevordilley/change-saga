@@ -4,12 +4,14 @@ Developers can reuse already rendered Saga views from local disk, share those sa
 
 This is a **proposed Roadmap capability**. The stories below are drafts from the user's direction, not accepted lifecycle decisions or claims of implementation. The detailed sequence is a design proposal; concrete implementation Tasks follow story review, completed boundary experiments and human Assumptions/Expectations input. There is no new review verdict, recorded execution or deployment in this feature.
 
-## The two user outcomes {#user-outcomes}
+## The three user outcomes {#user-outcomes}
 
 1. **[Load the Saga UI from local static assets](/requirements/reopen-prepared-saga).** As a developer, I can load the Change Saga UI from locally stored static assets so I can reopen its views without repeatedly preparing and rendering them. This works locally with no shared service or upload destination.
 2. **[Publish a commit as a static Saga website](/requirements/share-prepared-saga-views).** As a developer, I can publish the Change Saga at a selected repository commit as a static website at a configured location so other people can explore it without installing the CLI or running a Change Saga server.
 
-Both drafts use the existing Developer persona. The user explicitly narrowed this feature to these two outcomes. Hashing, manifest lookup, disk placement, asynchronous preparation, transfer/retry, cache priming, exact source inspection and hosting adapters are technical requirements and implementation work, not independent user stories. Their design remains below.
+3. **[Use and populate shared static views while working locally](/requirements/reuse-and-populate-shared-views).** As a developer, I can reuse Saga views from my configured CDN or static host while working locally and contribute prepared views for new commits so other readers can reuse the same work.
+
+All three drafts use the existing Developer persona. The user initially narrowed the feature to local reuse and static publication, then explicitly added CDN-first reuse and commit-driven shared population as a third outcome. Hashing, manifest lookup, disk placement, asynchronous preparation, transfer/retry, exact source inspection and hosting adapters remain technical requirements and implementation work. Their design remains below.
 
 The local-static-assets story extends the existing responsive-review-reading outcome across process restarts; it does not rewrite or move that existing story. GitHub Pages and S3/CloudFront are deployment examples of the static-publication story, not separate product capabilities. The existing self-hostable-server proposal remains separate; its own-cloud server and authentication boundary are not claimed as implemented by static publication.
 
@@ -68,7 +70,7 @@ This is a material extraction, not a response-cache switch: today's incremental 
 
 ### 4. Connect open to disk reuse and background preparation {#open-pipeline}
 
-Open serves its shell immediately and selects one captured generation. Resolve compatible memory/disk hits first; prepare missing read surfaces without blocking unrelated ready content. Display each completed fragment and schedule persistence asynchronously. Deduplicate concurrent work for the same input/surface. Recheck the captured inputs before publishing a generation, cancel obsolete work safely and never relabel an older view as a newer one.
+Open serves its shell immediately and selects one captured generation. Without shared reading configured, resolve compatible memory/disk hits first. With shared reading configured, check its exact snapshot manifest and objects before local generation; fall back to matching local bytes or generation on a miss or unavailable source. Prepare missing read surfaces without blocking unrelated ready content. Write the completed response before handing its owned bytes to background persistence. Deduplicate concurrent work for the same input/surface. Recheck the captured inputs before publishing a generation, cancel obsolete work safely and never relabel an older view as a newer one.
 
 Warm local reuse is the first independently deliverable slice. It must work with no network configuration and across process restarts. Visible status distinguishes preparing, ready, unavailable and failed; upload status is a separate concern.
 
@@ -82,7 +84,13 @@ Read-only mode must not depend on hidden API endpoints. Direct page loads, lazy 
 
 ### 6. Consume shared artifacts and optionally publish them {#shared-transfer}
 
-Configure a read source independently from the upload destination, because a write endpoint and public/CDN read prefix can differ. Download and verify compatible objects into the same local store, allowing shared cache priming. Provide explicit timeout/miss/failure behavior and do not substitute another snapshot when a remote object is absent.
+Configure a read source independently from the upload destination, because a write endpoint and public/CDN read prefix can differ. The configured shared read source is checked before local generation: resolve the exact snapshot manifest, then retrieve and verify its named objects. A hit supplies the response without rerendering; after responding, schedule local persistence of downloaded bytes for later reuse. On a miss or unavailable source, use a compatible local fragment or render from the exact captured inputs. Remote miss, timeout, integrity failure and successful hit remain distinct outcomes. Choose a bounded lookup policy before implementation so a remote outage cannot indefinitely stall local reading; no timeout value has been agreed. Do not substitute another snapshot when a remote object is absent.
+
+The local Change Saga server owns a background sync/watch job when shared sync is configured. On startup and changes to the selected committed repository context, reconcile the exact snapshot against the shared store, reuse verified published fragments, prepare missing views, persist locally and upload through the configured destination. This does not require visiting every route or running a manual sync command. Read the captured commit, never label dirty working files as that commit. Watch the selected repository context; this proposal does not implicitly fetch remote Git refs or render every branch.
+
+The watcher lives with the server. Stopping the server stops its work; startup reconciles the currently selected snapshot and retries incomplete publication. It does not promise to publish every intermediate commit missed while stopped. A separate daemon, CI job or Git hook is unnecessary for this local workflow and is outside this draft.
+
+Each teammate's server is both a consumer and a possible producer through the configured shared storage. Once one has published compatible objects, another can reuse them without rendering again. This is decentralized production, not direct peer discovery or a central rendering coordinator. Two machines can race to prepare a missing snapshot; content-addressed immutable objects and idempotent publication must make duplicate work harmless. Reuse requires the same repository, selected source/comparison context and compatible renderer, not merely a matching short commit label. Inspect shared availability before speculative work, bound concurrency and retries, and keep warming/persistence/upload off the foreground response path. Speedups remain a hypothesis to measure, not a recorded performance result.
 
 For optional publication, queue immutable objects after local persistence, deduplicate by digest, retry idempotently and publish the completed manifest only after its required objects are present. Keep credentials in local/environment/provider configuration, outside shared artifacts. A local render, successful disk write and completed shared publication are separate status events.
 
@@ -103,6 +111,19 @@ Measure the local cold/warm path with the same authored snapshot and workload, a
 Run the finished publication on a plain static HTTP server in a process with no repository checkout or Change Saga backend. Navigate every promised surface, a direct deep link, the subpath deployment, code drawers, the saved diff and supported HTML/prototype interactions. Network inspection must distinguish allowed asset loads from accidental live APIs. Verify local caches and exports leave all authored files unchanged and preserve real review/test facts.
 
 When multi-agent implementation is authorized, use a manager to maintain the Plan, assign visible peer Tasks, inspect workers' commits and assess completion against these stories. Workers should not each be responsible for maintaining the full Plan. No manager or agent is authorized to fabricate human assumptions, approvals or test outcomes.
+
+## Two delivery checkpoints and demand-priority warming {#delivery-checkpoints}
+
+The [draft implementation Plan](/plans/static-saga-views) has exactly two human checkpoints, neither passed:
+
+1. **Local pipeline ready:** disk-backed rendered views work without a remote service, survive a reader restart, preserve generation/atomic-publication correctness, and prioritize hot fragments across their data preparation and rendering. This is the first independently useful delivery.
+2. **Static publication ready:** CDN-first local reuse and server-owned background watching and team reuse work; a selected-commit snapshot is complete, can be transferred through configured locations, and is navigable on plain static hosting without a Saga backend or source checkout. GitHub Pages and object-store/CDN hosting use one artifact format.
+
+The foreground sequence is open the shell; check the configured CDN for the exact snapshot, otherwise use matching local bytes or prepare only the requested view's required data; render and display the requested view; persist those bytes asynchronously; then optionally upload. The optional warming path can prepare other fragments as their dependencies become ready. Do not wait for unrelated data caches as a global barrier.
+
+User requests use a read-through fragment cache: return matching bytes when present; otherwise prepare the required data and render the requested view normally, then write the response before handing owned completed bytes to an asynchronous disk writer. The request never waits for disk I/O, upload or a full persistence queue; a saturated best-effort queue may skip cache persistence. Skipping is not successful publication, and complete publication requires its own retry/completion accounting. There is no second render just to populate disk. Optional warming is separate background work and must not put queued speculative fragments in front of a requested view. Identical in-flight work can be shared, and background work remains bounded. Do not introduce an application-wide priority scheduler unless later measurements demonstrate the need. Captured generations still prevent old content from being mislabelled as current.
+
+Current Go source already provides background snapshot/watcher goroutines, eight-way directory listing, four-worker prepared-reference warming, and reusable Git child pools sized from GOMAXPROCS. However, `warmCaches` visits its three page routes serially, and the browser's existing linked-code fetch priority is not an end-to-end backend scheduler. This draft records source inspection, not a benchmark or a claim of full multi-core utilization.
 
 ## Decisions to settle before concrete Tasks {#open-decisions}
 

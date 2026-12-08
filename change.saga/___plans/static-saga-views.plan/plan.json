@@ -1,0 +1,85 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/plan.schema.json",
+  "version": 5,
+  "id": "static-saga-views",
+  "title": "Local-first static Saga views",
+  "phases": [
+    {
+      "id": "artifact-contract",
+      "title": "Define portable snapshot and fragment identities"
+    },
+    {
+      "id": "local-rendering",
+      "title": "Persist reusable read-only presentation"
+    },
+    {
+      "id": "local-open",
+      "title": "Render requested views and persist fragments in the background"
+    },
+    {
+      "id": "local-ready",
+      "title": "Checkpoint: local static-view pipeline works",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "disk-reuse",
+            "statement": "An unchanged compatible view is reused from local static assets after a reader restart without repeating its projection/rendering; local operation requires no remote service."
+          },
+          {
+            "id": "dependency-pipeline",
+            "statement": "Requested fragments use the normal cache-aware request path immediately: return a compatible cached fragment, or prepare the needed data and render it without waiting behind queued speculative warming. Write the response before non-blocking handoff of owned bytes for background persistence; a full best-effort persistence queue never blocks the request."
+          },
+          {
+            "id": "bounded-work",
+            "statement": "Foreground rendering and optional background warming use bounded resources; duplicate in-flight requests may share the same keyed work, while disk persistence and optional uploads run separately and do not delay displaying a completed response."
+          },
+          {
+            "id": "safe-publication",
+            "statement": "Captured generations cannot mix, disk objects and manifests are published atomically, and the authored Saga/repository remain unchanged by caching."
+          }
+        ]
+      }
+    },
+    {
+      "id": "portable-publication",
+      "title": "Build and transfer complete static snapshots"
+    },
+    {
+      "id": "shared-reading",
+      "title": "Reuse shared views and sync commits in the background"
+    },
+    {
+      "id": "static-hosting",
+      "title": "Serve and verify the standalone static website"
+    },
+    {
+      "id": "publication-ready",
+      "title": "Checkpoint: static publication works end to end",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "exact-snapshot",
+            "statement": "A selected commit produces a complete manifest and required immutable presentation/source objects; renderer and comparison identities are explicit."
+          },
+          {
+            "id": "static-only",
+            "statement": "The publication is navigable on a plain static HTTP host under a project prefix, with no Change Saga backend or target checkout available, including prepared code/diffs and supported isolated interactive assets."
+          },
+          {
+            "id": "optional-transfer",
+            "statement": "Upload and read locations are independently configurable; shared transfer can populate the local store, and an upload interruption does not prevent local reading or expose an incomplete completed manifest."
+          },
+          {
+            "id": "host-portability",
+            "statement": "The same artifact format is deployable through a GitHub Pages artifact workflow and a generic static object-store/CDN host, with generated output outside repository history."
+          },
+          {
+            "id": "shared-reuse-and-commits",
+            "statement": "With shared reading configured, consult the exact CDN snapshot before local generation and fall back to matching local bytes or generation on a miss/unavailable source. After responding, persist locally and optionally upload. While running, the server watches selected-context commits and prepares/publishes views without page visits; restart reconciles the selected snapshot. A second configured server reuses compatible published artifacts without rerendering. Concurrent producers preserve valid immutable objects and complete manifests; incomplete/skipped writes never count as completed publication."
+          }
+        ]
+      }
+    }
+  ],
+  "created_at": "2026-12-08T01:57:07.330303Z"
+}
