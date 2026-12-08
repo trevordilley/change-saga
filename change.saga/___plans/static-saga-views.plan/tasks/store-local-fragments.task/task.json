@@ -46,6 +46,7 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About 1.5 to 2 human developer days for a small file store using the preceding value contract and existing atomic-write/lock helpers, with restart and missing-object tests. No input-capture, render integration, worker, cleanup policy, exporter or transport is included."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated 924558ec plus f9c7434d: lock-free exact-key/digest lookup with owned bytes and descriptor, object-before-descriptor-before-entry publication under shared mutex and existing bucket writer lock, canonical external cache placement and background entry revalidation. Operator package test passed; worker package/race checks reported. Storage only; request/restart render reuse and retention still need later Tasks.",
   "created_at": "2026-12-08T05:28:12.069598Z"
 }
