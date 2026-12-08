@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -178,6 +179,31 @@ func TestNarrativeWarmEligibilityAndDataOrder(t *testing.T) {
 	}
 }
 
+func TestNarrativeWarmChecksOnceWithoutExtendingDemandActivity(t *testing.T) {
+	a, counts, _, completed := narrativeWarmFixture(t)
+	// Seed a stale catalog, then pass an old request context. The warmer must
+	// explicitly refresh once while leaving foreground activity unchanged.
+	oldArrival := time.Now().Add(-time.Hour)
+	a.checkedSince(context.Background(), oldArrival, false, false)
+	a.fresh.mutex.Lock()
+	a.fresh.asked = oldArrival
+	checks := a.fresh.checks
+	a.fresh.mutex.Unlock()
+	writeServerFile(t, filepath.Join(serverFeatureDir(a.root), "one.fragment", "content.md"), "# one\n\nChanged before this pass started.\n")
+	a.warmNarrativeFragments(context.WithValue(context.Background(), arrivalKey{}, oldArrival))
+	for range 2 {
+		if err := waitNarrative(t, completed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertNarrativeWarmCounts(t, counts, 4, 2)
+	a.fresh.mutex.Lock()
+	defer a.fresh.mutex.Unlock()
+	if a.fresh.checks != checks+1 || !a.fresh.asked.Equal(oldArrival) {
+		t.Fatalf("speculative freshness: checks delta=%d, asked=%s (want one check, unchanged %s)", a.fresh.checks-checks, a.fresh.asked, oldArrival)
+	}
+}
+
 func TestNarrativeWarmAbandonsSupersededCatalog(t *testing.T) {
 	for _, editAt := range []string{"before-capture", "after-lookup"} {
 		t.Run(editAt, func(t *testing.T) { narrativeWarmSupersession(t, editAt) })
@@ -189,6 +215,9 @@ func narrativeWarmSupersession(t *testing.T, editAt string) {
 	var captured saga.NarrativeFragmentInputs
 	edit := func() {
 		writeServerFile(t, filepath.Join(serverFeatureDir(a.root), "one.fragment", "content.md"), "# one\n\nSuperseding explanation changed during enumeration.\n")
+		// Advance the same observer the independent native watcher uses. The
+		// pass must stop after this observation, without doing its own walk.
+		a.checkedSince(context.Background(), time.Now(), false, false)
 	}
 	a.narratives.cache = narrativeLookupFunc(func(key fragmentcache.InputKey, surface fragmentcache.Surface, renderer fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
 		want, err := narrativeInputKey(captured, surface, renderer)

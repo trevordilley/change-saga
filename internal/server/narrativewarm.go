@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"html/template"
+	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -16,7 +17,9 @@ func (a *app) warmNarrativeFragments(ctx context.Context) {
 	if owner == nil || ctx.Err() != nil || owner.ctx.Err() != nil {
 		return
 	}
-	files := a.sagaFiles(ctx)
+	// Start from a current explicit check without inheriting a request's old
+	// arrival stamp or treating speculative work as foreground activity.
+	files := a.sagaFilesAt(a.checkedSince(ctx, time.Now(), false, false))
 	if ctx.Err() != nil || owner.ctx.Err() != nil {
 		return
 	}
@@ -28,16 +31,20 @@ func (a *app) warmNarrativeFragments(ctx context.Context) {
 	if observation == nil {
 		return
 	}
-	// These stats only detect a superseded enumeration. They are neither render
-	// inputs nor evidence of a clean commit; prepare still captures twice and
-	// pairs the exact descriptor key with its own DTO. Even unchanged stats do
-	// not promise an atomic working tree or that every edit will be warmed.
+	// Use only context already observed by the independent watcher or demand
+	// checks. Rewalking the whole catalog per fragment would make a pass
+	// quadratic. This is an enumeration hint, not render inputs or evidence of
+	// a clean commit: prepare still pairs its exact key with its owned DTO.
+	// Unobserved edits need not abort this pass; the working tree is not atomic.
 	current := func() bool {
 		if ctx.Err() != nil || owner.ctx.Err() != nil {
 			return false
 		}
-		_, fingerprint, _, err := sagaFingerprints(a.root, false)
-		return err == nil && fingerprint == files.fingerprint && ctx.Err() == nil && owner.ctx.Err() == nil
+		a.fresh.mutex.Lock()
+		latest := a.fresh.latest
+		unchanged := latest != nil && latest.err == nil && latest.documentation == files.fingerprint
+		a.fresh.mutex.Unlock()
+		return unchanged && ctx.Err() == nil && owner.ctx.Err() == nil
 	}
 	// Keep cancellation checks inside the existing two-capture preparation too:
 	// cancellation during a capture must prevent the next capture or producer.
