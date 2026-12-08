@@ -46,6 +46,22 @@
       "end": 2035,
       "digest": "sha256:9657eb8473707e450747081abdb5aa96356f1f67d0c0b34bf5a0fd3c5ccad034",
       "note": "Current view construction reads diagram notes and content from disk; eligible captured producers must avoid those later reads."
+    },
+    {
+      "commit": "7e43a01209d68c7fab8d4c750939ee2a961c4bdf",
+      "path": "internal/server/server.go",
+      "start": 2043,
+      "end": 2045,
+      "digest": "sha256:384fe58b684b86d6ad03f5ae6953479119b0900cf43383dd4d4270beb04c84fd",
+      "note": "The native asset URL uses fragment ID and entrypoint; even empty prose bodies render this fallback link."
+    },
+    {
+      "commit": "7e43a01209d68c7fab8d4c750939ee2a961c4bdf",
+      "path": "internal/server/template.go",
+      "start": 394,
+      "end": 413,
+      "digest": "sha256:9b8269213337cf3a33026224915ed90bf90a902fa275292836c1005538678e63",
+      "note": "Trace target/title, HasCode lazy controls, landmark selector/region attributes and the empty-body asset fallback in the existing native template."
     }
   ],
   "sizing": {
