@@ -1,0 +1,88 @@
+package server
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/quality"
+	"github.com/twentyideas/changesaga/internal/requirements"
+	"github.com/twentyideas/changesaga/internal/saga"
+	"github.com/twentyideas/changesaga/internal/semanticgraph"
+)
+
+// CaptureSelectedDirectories runs inside ReadSelectedSnapshot's callback.
+// ctx and SourceRoot remain paired for native Git readers, and original saved
+// history stays bounded through GitSource. Nothing borrowed survives capture.
+// Shell capture is independent; this function never opens a comparison or
+// calls app.shell, a template, Markdown, or a visual renderer.
+func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, comparison ...*technicalNewness) (*DirectoryDataset, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	var newness *technicalNewness
+	if len(comparison) > 1 {
+		return nil, fmt.Errorf("directory capture accepts one native comparison metadata value")
+	}
+	if len(comparison) == 1 {
+		newness = comparison[0]
+	}
+	if selected.View.Snapshot.Comparison.Kind != fragmentcache.NoComparison && selected.View.Snapshot.Comparison.Kind != "" && newness == nil {
+		return nil, fmt.Errorf("selected directory comparison requires already captured native newness metadata")
+	}
+	document, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	if err != nil {
+		return nil, err
+	}
+	if !validation.Valid {
+		return nil, fmt.Errorf("selected directory narrative is invalid")
+	}
+	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
+	records, err := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, options)
+	if err != nil {
+		return nil, err
+	}
+	if err = semanticgraph.ProjectSlideCriterionLinks(document, &records); err != nil {
+		return nil, err
+	}
+	tests, err := quality.Load(selected.SagaRoot)
+	if err != nil {
+		return nil, err
+	}
+	inventory, err := requirements.LoadInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+	if err != nil {
+		return nil, err
+	}
+	metadata, err := requirements.LoadWhiteboardMetadata(selected.SagaRoot, document.Manifest.ID)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := requirements.ListWhiteboardIDs(selected.SagaRoot)
+	if err != nil {
+		return nil, err
+	}
+	boards := []DirectoryWhiteboard{}
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		revision, err := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, document.Manifest.ID, id, "", options)
+		if err != nil {
+			return nil, err
+		}
+		board := DirectoryWhiteboard{ID: id, Name: id}
+		if revision != nil {
+			board.Name = revision.Name
+		}
+		boards = append(boards, board)
+	}
+	// Only term-place location/freshness metadata consumes the selected source
+	// context. The source OID itself is never injected into directory keys.
+	reader := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot, rng: gitdiff.Range{Head: selected.View.SourceCommit}}
+	places := reader.termPlaces(ctx, records)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return CaptureDirectoryDataset(ctx, DirectoryPageSources{Newness: newness, Document: document, Records: records, Quality: tests, Inventory: inventory, WhiteboardMetadata: metadata, Whiteboards: boards, TermPlaces: places})
+}

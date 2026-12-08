@@ -356,6 +356,16 @@ func technicalLanding(_ requirements.Inventory) []technicalAreaView {
 }
 
 func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, segment, query string) *technicalPageView {
+	if segment == "erd" {
+		area, _ := technicalAreaOf(segment, "")
+		return &technicalPageView{Query: query, Newness: newness, Area: area, DataModel: a.technicalDataModel(inventory, usages, newness, query)}
+	}
+	return technicalDirectoryPage(inventory, newness, segment, query, usages.itemCount)
+}
+
+// technicalDirectoryPage projects tables from captured records and counts only.
+// Visual composition belongs to the native live wrapper or its prepared peer.
+func technicalDirectoryPage(inventory requirements.Inventory, newness *technicalNewness, segment, query string, itemCount func(string) (int, int)) *technicalPageView {
 	view := &technicalPageView{Query: query, Newness: newness}
 	if segment == "" {
 		view.Areas = technicalLanding(inventory)
@@ -365,7 +375,7 @@ func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUs
 	var directory *directoryView
 	switch segment {
 	case "erd":
-		view.DataModel = a.technicalDataModel(inventory, usages, newness, query)
+		view.DataModel = technicalDataModelDirectory(inventory, newness, query, itemCount)
 		return view
 	case "systems":
 		view.Systems = technicalDirectory("technical-systems", "Systems", view.Area.Lede, "System", "Systems", "change-saga system add", view.Area.Href())
@@ -403,7 +413,7 @@ func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUs
 		if record.CurrentLifecycle == nil {
 			lifecycle = gapCell("conflicted")
 		}
-		items, current := usages.itemCount(record.Target)
+		items, current := itemCount(record.Target)
 		usedCell := countCell(items)
 		if items > current {
 			usedCell.Note = strconv.Itoa(items-current) + " not current"
@@ -679,7 +689,7 @@ const technicalTemplates = `
 <section class="app-page-section essay-body" data-essay-body data-technical-essay>{{with .Overview}}{{template "fragment" .}}{{else}}<h2>General approach</h2><p class="app-empty">The technical-design essay has not been written yet. Explain the application's approach and key decisions, and link to the four whiteboards below.</p>{{end}}</section>
 {{if .Pages}}<section class="app-page-section" data-technical-supporting-pages><h2>Further reading</h2>{{template "trace-links" .Pages}}</section>{{end}}
 <ul class="overview-parts technical-areas" aria-label="Technical design areas">{{range .Areas}}<li class="overview-part{{if .Gap}} gap{{end}}" id="{{.Anchor}}" data-technical-area="{{.Segment}}"><a class="overview-part-link" href="{{.Href}}">{{.Title}}</a><span class="overview-part-count">{{.Count}}</span><p class="overview-part-note">{{.Note}}</p></li>{{end}}</ul>
-{{if .Whiteboards}}<section class="app-page-section" data-technical-whiteboards><h2>Supporting whiteboards</h2><ul>{{range .Whiteboards}}<li><a href="{{.Href}}">{{.Name}}</a>{{with .Note}} <span class="gap">{{.}}</span>{{end}}</li>{{end}}</ul></section>{{end}}{{with .WhiteboardNote}}<p class="gap">{{.}}</p>{{end}}
+{{if .Whiteboards}}<section class="app-page-section" data-technical-whiteboards><h2>Supporting whiteboards</h2><ul>{{range .Whiteboards}}<li{{if .Archived}} data-directory-row="{{.ID}}" data-directory-archived-row{{end}}><a href="{{.Href}}">{{.Name}}</a>{{with .Note}} <span class="gap">{{.}}</span>{{end}}</li>{{end}}</ul></section>{{end}}{{with .WhiteboardNote}}<p class="gap">{{.}}</p>{{end}}
 </section>{{end}}{{end}}
 
 {{define "technical-area-page"}}{{if and .DataModel .DataModel.Whiteboard .DataModel.Whiteboard.Visual}}{{template "erd-whiteboard" .DataModel}}{{else}}<section class="app-page technical-page technical-area-page{{if .DataModel}} technical-erd-page{{end}}" data-technical-page="{{.Area.Segment}}"><nav class="requirements-breadcrumbs" aria-label="{{.Area.Title}} breadcrumb"><a href="/">Project</a><span>/</span><a href="/technical">Technical design</a><span>/</span><strong>{{.Area.Title}}</strong></nav><header class="page-heading"><p class="app-page-kind">Technical design</p><h1>{{.Area.Title}}</h1>{{template "technical-newness" .Newness}}<p class="app-lede">{{.Area.Lede}}</p></header>

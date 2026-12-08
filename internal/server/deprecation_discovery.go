@@ -98,6 +98,11 @@ func deprecationPlaceLink(place deprecationPlace, graph *appGraph, metadata requ
 }
 
 func makeDeprecationDirectory(doc requirements.Document, graph *appGraph, metadata requirements.WhiteboardMetadata, query url.Values) *deprecationDirectory {
+	return makeDeprecationDirectoryPage(doc, graph, metadata, query, true)
+}
+
+// The prepared dataset uses the same rows and links without live pagination.
+func makeDeprecationDirectoryPage(doc requirements.Document, graph *appGraph, metadata requirements.WhiteboardMetadata, query url.Values, paginate bool) *deprecationDirectory {
 	view := &deprecationDirectory{Search: query.Get("q"), State: query.Get("state"), Scope: query.Get("scope"), Page: query.Get("page")}
 	rows := deprecationSummaries(doc, nil)
 	filtered := []deprecationSummary{}
@@ -124,6 +129,10 @@ func makeDeprecationDirectory(doc requirements.Document, graph *appGraph, metada
 		filtered = append(filtered, row)
 	}
 	view.Total = len(filtered)
+	if !paginate {
+		view.Rows = filtered
+		return view
+	}
 	offset, _ := strconv.Atoi(query.Get("offset"))
 	if offset < 0 || offset > len(filtered) {
 		offset = 0

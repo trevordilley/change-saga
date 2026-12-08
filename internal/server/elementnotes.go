@@ -33,6 +33,16 @@ func loadSlideNotes(directory string, pin *saga.DiagramSource, namespace string)
 	if err != nil {
 		return notes
 	}
+	return slideNotesFromSource(&source, namespace)
+}
+
+// slideNotesFromSource is the native note renderer for an already owned source.
+// Capture adapters call it only after their exact input lookup misses.
+func slideNotesFromSource(source *diagram.Document, namespace string) slideNotes {
+	notes := slideNotes{elements: map[string]diagram.Element{}, html: map[string]template.HTML{}}
+	if source == nil {
+		return notes
+	}
 	for _, element := range source.Elements {
 		if element.Note == "" || element.Decorative {
 			continue

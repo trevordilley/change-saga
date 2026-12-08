@@ -108,7 +108,10 @@ func personasDirectory(document requirements.Document, query string) *directoryV
 // gating nothing yet says so; a target the reviewer has a page for is linked
 // from the record it gates.
 func flagsDirectory(graph *appGraph, query string) *directoryView {
-	document := graph.requirements
+	return flagsDirectoryWithLinks(graph.requirements, graph.link, query)
+}
+
+func flagsDirectoryWithLinks(document requirements.Document, link func(string) traceLink, query string) *directoryView {
 	view := &directoryView{
 		ID: "flags", Title: "Feature flags", Action: "/flags",
 		Lede:  "What is gated, whether it is on, and the stories and features each flag gates.",
@@ -130,7 +133,7 @@ func flagsDirectory(graph *appGraph, query string) *directoryView {
 		if flag.CurrentRevision != nil {
 			description = flag.CurrentRevision.Description
 			for _, target := range flag.CurrentRevision.Targets {
-				gates = append(gates, graph.link(target).Title)
+				gates = append(gates, link(target).Title)
 			}
 		}
 		view.addRow(directoryRow{Key: flag.Identity.ID, Cells: []directoryCell{

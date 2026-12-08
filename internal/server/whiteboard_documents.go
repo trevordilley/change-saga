@@ -8,7 +8,10 @@ import (
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
-type whiteboardDocumentView struct{ ID, Name, Href, Note, Role string }
+type whiteboardDocumentView struct {
+	ID, Name, Href, Note, Role string
+	Archived                   bool
+}
 
 func whiteboardHref(id, revision string) string {
 	href := technicalPath + "/whiteboards/" + url.PathEscape(id)

@@ -31,10 +31,11 @@ func testCaseHref(id string) string { return "/tests/" + url.PathEscape(id) }
 // appGraph is everything the app-level pages link through, loaded once per
 // request.
 type appGraph struct {
-	document     *saga.Saga
-	requirements requirements.Document
-	quality      quality.Document
-	locations    map[string]manifestTargetLocation
+	capturedLinks map[string]traceLink
+	document      *saga.Saga
+	requirements  requirements.Document
+	quality       quality.Document
+	locations     map[string]manifestTargetLocation
 	// targetFeature names the feature whose design or report holds a target, so a
 	// link to a feature's chapter opens that feature's page.
 	targetFeature map[string]string
@@ -171,6 +172,9 @@ type traceLink struct {
 
 // link names and places any record URN the reviewer has a page or anchor for.
 func (graph *appGraph) link(urn string) traceLink {
+	if link, ok := graph.capturedLinks[urn]; ok {
+		return link
+	}
 	link := traceLink{Kind: "Record", Title: urn, Target: urn}
 	parts := strings.Split(urn, ":")
 	if len(parts) < 5 {

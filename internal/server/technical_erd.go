@@ -397,14 +397,35 @@ type technicalDataModelView struct {
 }
 
 func (a *app) technicalDataModel(inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, query string) *technicalDataModelView {
-	view := &technicalDataModelView{Whiteboard: a.makeWhiteboardView(inventory), Entities: &directoryView{
+	view := technicalDataModelDirectory(inventory, newness, query, usages.itemCount)
+	view.Whiteboard = a.makeWhiteboardView(inventory)
+	var single *requirements.TechnicalRecord
+	erds := 0
+	for i := range inventory.Records {
+		if inventory.Records[i].Kind == requirements.KindERD {
+			erds++
+			single = &inventory.Records[i]
+		}
+	}
+	if erds == 1 && single.CurrentRevision != nil && single.CurrentLifecycle != nil && single.CurrentLifecycle.State == "active" {
+		view.Single = a.makeERDView(inventory, single, single.CurrentRevision)
+	}
+	return view
+}
+
+// technicalDataModelDirectory owns the native catalog projection independently
+// of the inline ERD/whiteboard renderers, which may read visual packages.
+func technicalDataModelDirectory(inventory requirements.Inventory, newness *technicalNewness, query string, itemCount func(string) (int, int)) *technicalDataModelView {
+	return technicalDataModelDirectoryWithNames(inventory, newness, query, itemCount, func(pin saga.DocumentationLink) string { return entityName(inventory, pin) })
+}
+
+func technicalDataModelDirectoryWithNames(inventory requirements.Inventory, newness *technicalNewness, query string, itemCount func(string) (int, int), pinnedName func(saga.DocumentationLink) string) *technicalDataModelView {
+	view := &technicalDataModelView{Entities: &directoryView{
 		ID: "technical-entities", Title: "Data entities", Action: technicalPath + "/erd",
 		Label: "Filter data entities", Noun: "data entity", Nouns: "data entities",
 		Columns: []directoryColumn{{Title: "Data entity"}, {Title: "Purpose", Wide: true}, {Title: "Intent"}, {Title: "Held by"}, {Title: "Relationships", Numeric: true}, {Title: "Used by Items", Numeric: true}},
 		Empty:   "No data entities yet.",
 	}}
-	var single *requirements.TechnicalRecord
-	erds := 0
 	for index := range inventory.Records {
 		record := &inventory.Records[index]
 		switch record.Kind {
@@ -428,8 +449,6 @@ func (a *app) technicalDataModel(inventory requirements.Inventory, usages techni
 			}
 			if record.Kind == requirements.KindERD {
 				view.Documents = append(view.Documents, link)
-				erds++
-				single = record
 			} else {
 				view.Overlays = append(view.Overlays, link)
 			}
@@ -442,10 +461,10 @@ func (a *app) technicalDataModel(inventory requirements.Inventory, usages techni
 					intent = gapCell(intent.Text)
 				}
 				for _, holder := range current.Holders {
-					holders = append(holders, entityName(inventory, holder.Component))
+					holders = append(holders, pinnedName(holder.Component))
 				}
 			}
-			items, _ := usages.itemCount(record.Target)
+			items, _ := itemCount(record.Target)
 			cells := []directoryCell{
 				{Text: name, Href: technicalHref(record.Kind, record.Identity.ID, ""), Note: record.Identity.ID, Target: record.Target},
 				textCell(summarise(purpose, 140)), intent, listCell(holders, "no holding resource named"), countCell(relationships), countCell(items),
@@ -458,9 +477,6 @@ func (a *app) technicalDataModel(inventory requirements.Inventory, usages techni
 	}
 	if newness != nil {
 		view.Entities.Columns = append(view.Entities.Columns, directoryColumn{Title: "Since " + newness.Against})
-	}
-	if erds == 1 && single.CurrentRevision != nil && single.CurrentLifecycle != nil && single.CurrentLifecycle.State == "active" {
-		view.Single = a.makeERDView(inventory, single, single.CurrentRevision)
 	}
 	view.Entities.apply(query)
 	return view
