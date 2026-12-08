@@ -2,7 +2,6 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "define-fragment-addresses",
-  "created_at": "2026-12-08T06:59:18.767143Z",
   "title": "Give snapshots, render inputs and output bytes separate addresses",
   "phase": "artifact-contract",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
@@ -36,5 +35,6 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About one human developer day for typed value records, deterministic encoding and key tests. This excludes input-file capture, disk I/O, Git/remote discovery and rendering; those are separate Tasks."
   },
-  "state": "planned"
+  "state": "in_progress",
+  "created_at": "2026-12-08T06:59:18.767143Z"
 }
