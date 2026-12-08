@@ -1,0 +1,10 @@
+{
+  "subtext": "Reuse prepared views locally, optionally share them, and read published snapshots on static hosting.",
+  "abstract": "A local-first read-only presentation format: persist rendered views outside Git, reuse them across reader restarts, and publish the same artifacts for static hosting.",
+  "version": 2,
+  "id": "static-saga-views--overview",
+  "title": "Overview",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": -100
+}

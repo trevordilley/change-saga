@@ -1,0 +1,31 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "restart-reuse",
+        "statement": "Opening an unchanged compatible Saga again, including after a reader restart, loads its prepared UI from local static assets instead of preparing and rendering those views again."
+      },
+      {
+        "id": "local-only",
+        "statement": "Local static-asset generation and reuse work without a shared upload destination, remote fragment source or hosted service."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:static-views-user-direction",
+      "urn:change-saga:change-saga:citation:static-views-two-outcomes"
+    ],
+    "overview": "The user-facing outcome is local UI reuse. Fragment manifests, hashes, snapshot keys, atomic disk writes, configured cache placement, background work and invalidation belong to the technical approach and implementation Tasks. Generated views remain outside the authored Saga and Git history. No numerical latency target has been agreed.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a developer, I can load the Change Saga UI from locally stored static assets so I can reopen its views without repeatedly preparing and rendering them.",
+    "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+    "title": "Load the Saga UI from local static assets"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+  }
+}

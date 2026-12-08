@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "selected-commit",
+        "statement": "The publisher can select a repository commit hash, and the resulting website identifies and presents the Saga at that commit with its selected source/comparison context."
+      },
+      {
+        "id": "configured-location",
+        "statement": "The publication can be written or uploaded to a configured destination as static website files, without adding generated output to the authored repository history."
+      },
+      {
+        "id": "static-reading",
+        "statement": "Visitors can navigate the published snapshot, its stories and diagrams, and its prepared code/diff views using only static HTTP hosting, with no Change Saga process or target checkout available to the visitor."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:static-views-user-direction",
+      "urn:change-saga:change-saga:citation:static-views-two-outcomes"
+    ],
+    "overview": "This is the single user-facing static-publication story. Configurable upload and read locations, optional background sharing, portable fragment consumption, source pin preservation, read-only controls, deep links, integrity checks, and host adapters are technical requirements of delivering it, not separate user stories. GitHub Pages and S3/CloudFront are deployment examples using the same output format. Hosted authentication, live comments and remote mutations remain outside this open-source feature. History/comparison scope, source inclusion and retention must be explicit rather than silently fetching current code.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a developer, I can publish the Change Saga at a selected repository commit as a static website at a configured location so other people can explore it without installing the CLI or running a Change Saga server.",
+    "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+    "title": "Publish a commit as a static Saga website"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+  }
+}

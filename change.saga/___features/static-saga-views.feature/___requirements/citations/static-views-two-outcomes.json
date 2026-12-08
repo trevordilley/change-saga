@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "static-views-two-outcomes",
+  "kind": "decision",
+  "title": "User clarification: two static-view outcomes",
+  "reference": "User clarification in this workspace: \"the only user facing story that is not tied to static hosting is pretty much UI loads from static assets locally\" and \"I can upload my change-saga as a static website somewhere\" from a commit hash. Manifest, hashing, transfer, cache and hosting-adapter mechanisms belong in the technical approach rather than separate user stories.",
+  "created_at": "2026-12-08T01:47:16.892484Z"
+}

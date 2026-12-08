@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "static-views-user-direction",
+  "kind": "decision",
+  "title": "User direction: local-first reusable static Saga views",
+  "reference": "User conversation in the Primary Workspace: \"distributed read-only, statically rendered view of the change-saga\"; \"we can fully provide benefits being local first and writing fragments to disk and loading from disk as well\"; configurable upload and read locations; generated fragments outside repository history; S3/CloudFront and GitHub Pages hosting; GitHub auth and hosted collaboration handled elsewhere.",
+  "created_at": "2026-12-08T01:37:05.94242Z"
+}

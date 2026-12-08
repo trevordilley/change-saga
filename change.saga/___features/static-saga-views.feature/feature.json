@@ -1,0 +1,8 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/feature.schema.json",
+  "version": 5,
+  "id": "static-saga-views",
+  "title": "Statically rendered Saga views",
+  "description": "Reuse prepared read-only Saga views locally, optionally share them, and publish them on static hosting without a viewing server.",
+  "created_at": "2026-12-08T01:37:05.133291Z"
+}
