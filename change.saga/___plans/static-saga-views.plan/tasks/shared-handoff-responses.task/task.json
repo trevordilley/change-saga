@@ -41,6 +41,22 @@
       "end": 465,
       "digest": "sha256:4f6e84072327d7730e650fe6a26960635048a1d81cde128ea5f6df1878658d53",
       "note": "Reference existing warmer and discard response; add shared persistence at the common producer seam, not by claiming discardResponse publishes bytes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store.go",
+      "start": 374,
+      "end": 409,
+      "digest": "sha256:06ab7c8352b586df75aadcee2b932d747c76e637b4097c12ba895e30df508200",
+      "note": "Reuse this bounded cross-process writer primitive on the normal cache bucket for background import/mutation/GC only; never hold it during request reads or network I/O."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store_test.go",
+      "start": 152,
+      "end": 179,
+      "digest": "sha256:3cf7c7663a72c5a0ebf12d9c4cf01f5f92948d92e135b09557e8adbc9bc0646c",
+      "note": "Reference existing writer serialization/timeout test shape when proving a busy background import lock cannot block the response path."
     }
   ],
   "sizing": {
