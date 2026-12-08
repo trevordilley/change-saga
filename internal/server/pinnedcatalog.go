@@ -155,18 +155,11 @@ func (p PinnedCodeSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vi
 	if err != nil {
 		return err
 	}
-	metadata, err := requirements.LoadWhiteboardMetadata(p.Document.Root, p.Document.Manifest.ID)
-	if err != nil {
-		return err
-	}
 	options := requirements.LoadOptions{}
 	if view.SagaGitSource.Repository != "" {
 		options.GitSource = &view.SagaGitSource
 	}
 	for _, id := range boards {
-		if metadata.Boards[id].Archived {
-			continue
-		}
 		revision, err := requirements.LoadWhiteboardWithOptions(p.Document.Root, p.Document.Manifest.ID, id, "", options)
 		if err != nil {
 			return err
@@ -229,6 +222,7 @@ func enumerateTechnicalCode(target, pin string, revision *requirements.Technical
 func allCodeItems(document *saga.Saga) []*saga.Item {
 	var result []*saga.Item
 	decks := append([]*saga.Deck{}, document.Decks...)
+	decks = append(decks, document.Onboarding...)
 	for _, review := range document.Reviews {
 		if review.Deck != nil {
 			decks = append(decks, review.Deck)

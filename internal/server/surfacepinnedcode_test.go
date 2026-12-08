@@ -809,3 +809,144 @@ func TestPinnedCodeUnrelatedSourceCommitReusesNativeProjectionAndStrictLiveKey(t
 		})
 	}
 }
+
+func TestPinnedCodeOnboardingItemsParticipateInSemanticClosure(t *testing.T) {
+	root, repo, pins := dataModelFixture(t)
+	deckTarget := saga.DeckTarget("test", "welcome")
+	slideTarget := saga.SlideTarget("test", "tour")
+	target := saga.ItemTarget("test", "tour", "entry")
+	bundle := filepath.Join(root, "___onboarding", "welcome"+saga.EmbeddedDeckSuffix)
+	deckFile, _ := saga.FlatDeckFilename(deckTarget, 0)
+	slideFile, _ := saga.FlatSlideFilename(deckTarget, slideTarget, 0)
+	asset, _ := saga.FlatSlideAssetFilename(slideFile, ".svg")
+	itemFile, _ := saga.FlatItemFilename(slideTarget, target, 0)
+	writeServerJSON(t, filepath.Join(bundle, deckFile), saga.DeckManifest{Version: saga.DeckRecordVersion, ID: "welcome", Title: "Welcome", Role: saga.DeckRoleOnboarding, Objective: "Orient the reader."})
+	writeServerJSON(t, filepath.Join(bundle, slideFile), saga.SlideManifest{Version: saga.DeckRecordVersion, ID: "tour", DeckID: "welcome", Title: "Tour", Intent: "explain", Layout: "diagram", MediaType: "image/svg+xml", Entrypoint: asset, Takeaway: "Read the existing definitions.", ReadingOrder: []string{"entry"}})
+	writeServerFile(t, filepath.Join(bundle, asset), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect id="entry" width="200" height="100"/></svg>`)
+	writeServerJSON(t, filepath.Join(bundle, itemFile), saga.ItemManifest{Version: saga.DeckRecordVersion, ID: "entry", SlideID: "tour", Kind: "node", Label: "Entry", Description: "Open the record.", Record: "urn:change-saga:test:feature:core", Selector: saga.LandmarkSelector{Type: "element", ElementID: "entry"}})
+	document, validation, err := saga.LoadNarrative(root)
+	if err != nil || !validation.Valid {
+		t.Fatalf("valid authored onboarding: %v %+v", err, validation)
+	}
+	if len(document.Onboarding) != 1 {
+		t.Fatal("fixture did not load the separate onboarding field")
+	}
+	var item *saga.Item
+	for _, candidate := range allCodeItems(document) {
+		if candidate.Target == target {
+			item = candidate
+		}
+	}
+	if item == nil || findItem(document, target) != item {
+		t.Fatal("authored onboarding Item omitted from shared Item lookup")
+	}
+	producer := PinnedCodeSurfaceProducer{Document: document, SourceRoot: repo, Template: serverTemplate(t)}
+	if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(CatalogSurface) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	// Current on-disk onboarding admission forbids documentation/evidence. This
+	// semantic unit fixture exercises the shared traversal independently of that
+	// validator; no invalid content is written or admitted as a native Saga.
+	inventory, err := requirements.LoadInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := pins["report"]
+	revision := inventory.Pinned(pin)
+	if revision == nil || len(revision.Code) == 0 {
+		t.Fatal("fixture has no exact selected evidence")
+	}
+	evidence := revision.Code[0]
+	item.Documentation = &pin
+	item.Selections = []saga.ItemSelection{{ID: "subset", Path: []saga.DocumentationLink{pin}, Evidence: evidence.ID, Code: evidence.Reference}}
+	expected := PinnedCodeSurfaceRequest("/api/documentation", PinnedCodeArgs{Target: pin.Target, ContentDigest: pin.Revision, Item: target})
+	found := false
+	if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(surface CatalogSurface) error {
+		if surface.Request.LogicalPath == expected.LogicalPath && surface.Request.CanonicalArgs == expected.CanonicalArgs {
+			found = true
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !found {
+		t.Fatal("onboarding documentation/selection closure omitted")
+	}
+	spec, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, expected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := spec.OwnedInputs.(PinnedCodeSurfaceInputs)
+	if input.Selections == nil || input.Selections.View.Item != target || len(input.Selections.Selected) != 1 {
+		t.Fatal("onboarding selection was not captured")
+	}
+	ready, err := (SurfacePreparer{Producer: producer}).PrepareSurface(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(ready.Body, []byte(`data-item-selections="`+target+`"`)) {
+		t.Fatal("onboarding semantic selection missing from native projection")
+	}
+}
+
+func TestPinnedCodeArchivedBoardDeepLinkRetainsExactCodeSurface(t *testing.T) {
+	root, repo, pins := dataModelFixture(t)
+	inventory, err := requirements.LoadInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := inventory.Pinned(pins["report"]).Code[0].Reference
+	drawing := diagram.Document{Version: 1, Width: 800, Height: 500, Elements: []diagram.Element{{ID: "owner", Kind: "node", Shape: "rect", X: 20, Y: 20, Width: 300, Height: 100, Style: "normal", Label: "Archived source owner", Evidence: []coderef.Reference{ref}}}}
+	board, err := requirements.PublishWhiteboard(context.Background(), root, "test", "saved-code", "", "", "Saved code", drawing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := requirements.UpdateWhiteboardMetadata(context.Background(), root, "test", requirements.WhiteboardMetadataWrite{Operation: "archive", ID: "saved-code"}); err != nil {
+		t.Fatal(err)
+	}
+	metadata, err := requirements.LoadWhiteboardMetadata(root, "test")
+	if err != nil || !metadata.Boards["saved-code"].Archived {
+		t.Fatalf("fixture not archived: %v", err)
+	}
+	application := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
+	mux := newMux(application)
+	status, body := technicalGet(t, mux, "/technical/whiteboards/saved-code")
+	if status != http.StatusOK || !strings.Contains(body, "Archived source owner") {
+		t.Fatalf("native archived deep link not readable: %d %s", status, body)
+	}
+	digest := whiteboardContentDigest(*board)
+	path := "/api/whiteboard-element?board=saved-code&content_digest=" + digest + "&element=owner&panel=code"
+	status, native := technicalGet(t, mux, path)
+	if status != http.StatusOK || !strings.Contains(native, ref.Location().String()) {
+		t.Fatalf("native archived code panel not readable: %d %s", status, native)
+	}
+	document, validation, err := saga.LoadNarrative(root)
+	if err != nil || !validation.Valid {
+		t.Fatalf("load: %v %+v", err, validation)
+	}
+	producer := PinnedCodeSurfaceProducer{Document: document, SourceRoot: repo, Template: serverTemplate(t)}
+	request := PinnedCodeSurfaceRequest("/api/whiteboard-element", PinnedCodeArgs{Board: "saved-code", ContentDigest: digest, Element: "owner", Panel: "code"})
+	found := false
+	if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(surface CatalogSurface) error {
+		if surface.Request.LogicalPath == request.LogicalPath && surface.Request.CanonicalArgs == request.CanonicalArgs {
+			found = true
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !found {
+		t.Fatal("archived board code surface omitted despite native deep link")
+	}
+	spec, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready, err := (SurfacePreparer{Producer: producer}).PrepareSurface(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(ready.Body) != native {
+		t.Fatal("prepared archived code differs from exact native panel")
+	}
+}
