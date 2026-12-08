@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-comparison-code",
+  "title": "Prepare comparison files, diffs and coverage pages",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 182,
+      "end": 240,
+      "digest": "sha256:2b33cd423e42894a7668ffdbb873f1717c2845b84800967b1e80760bfb0b7ff7",
+      "note": "General code file catalog pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 630,
+      "end": 751,
+      "digest": "sha256:ea1286ee1e98b7e18372042468f6ab79f637724a46989920b9d6f7a7b71523d9",
+      "note": "General and target-scoped file diff pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/reviewcode.go",
+      "start": 49,
+      "end": 173,
+      "digest": "sha256:0c53ec1b50094e790ea4dd1d9dc3ad372184c3ac30bde96a7983f5e0c5ac06f4",
+      "note": "Review-specific code, diff and coverage handlers."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 days to expose existing comparison producers and finite file/target enumeration; continuation crawling/closure and pinned reference code are separate Tasks."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.403168Z"
+}

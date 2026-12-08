@@ -45,8 +45,28 @@
       }
     },
     {
+      "id": "export-inputs",
+      "title": "Capture immutable selected-commit export inputs"
+    },
+    {
+      "id": "prepare-surfaces",
+      "title": "Prepare every native read-only surface"
+    },
+    {
+      "id": "export-routing",
+      "title": "Map prepared routes and isolate authored documents"
+    },
+    {
+      "id": "export-browser",
+      "title": "Adapt native reading to headerless static hosting"
+    },
+    {
       "id": "portable-publication",
       "title": "Package prepared fragments as a complete static bundle"
+    },
+    {
+      "id": "export-closure",
+      "title": "Verify complete route and asset closure"
     },
     {
       "id": "static-hosting",

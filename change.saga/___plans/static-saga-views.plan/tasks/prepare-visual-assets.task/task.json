@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-visual-assets",
+  "title": "Prepare native visuals and package inventories",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2182,
+      "end": 2249,
+      "digest": "sha256:294fabb586cefb5275faa55114b769687897f8a5c5bb77a6d93b1b3f62640fb4",
+      "note": "Fragment assets, package containment and fonts."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/prototype_page.go",
+      "start": 147,
+      "end": 235,
+      "digest": "sha256:6c931d363e3d6b31fc67b82fb69e4b97b5f5aa189958f0dc91bc9d476a85b1e1",
+      "note": "HTML/repository prototype file loading."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/assets.go",
+      "start": 100,
+      "end": 111,
+      "digest": "sha256:c044650fc5376b8ba1405ac7f3d7d9ffe90f1f9a3d2abdf0b31fd241e1145eda",
+      "note": "Versioned native shell assets."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 days for existing asset producer extraction and package walk; isolated static resource packaging is a separate Task."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.405808Z"
+}

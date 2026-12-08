@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-cache-reuse-acceptance",
+  "title": "Prove export warms ordinary local fragment reuse",
+  "phase": "static-hosting",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-closure-checks"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server_test.go",
+      "start": 616,
+      "end": 636,
+      "digest": "sha256:95bb1fbc0092d4e9bb51efd7d6fe596eb0a5f059664a07c546f85d1afd679b62",
+      "note": "Narrative reads avoid source comparison."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/snapshot.go",
+      "start": 75,
+      "end": 98,
+      "digest": "sha256:a9d813da56c2730a3950aaf5c2d51a39f68ee167886c4cd08c15ec7b0c396174",
+      "note": "Current local source cache lifecycle boundary."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/pagerender_benchmark_test.go",
+      "start": 116,
+      "end": 138,
+      "digest": "sha256:3b8598d114c134c2fb70d409d40f36e6252fed2390eb55c5b50c90f34ab1354c",
+      "note": "Existing warm-page benchmark setup."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for counters and focused integration cases on the completed common producer; no new cache machinery."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.411274Z"
+}

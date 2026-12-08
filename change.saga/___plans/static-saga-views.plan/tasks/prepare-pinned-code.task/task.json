@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-pinned-code",
+  "title": "Prepare exact referenced source for every code drawer",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/observecoverage.go",
+      "start": 253,
+      "end": 289,
+      "digest": "sha256:956d1f199edde6a41d6ea286040e422229b2655a1314556cbfb952960808cc8b",
+      "note": "Reference code and totals entry points."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/inventory.go",
+      "start": 123,
+      "end": 205,
+      "digest": "sha256:d4a0def23d89ba5e0fdd4092133d1f29f6c0c847f8ff03c843a5a3d244f89101",
+      "note": "Pinned documentation code rendering."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/targetcode.go",
+      "start": 49,
+      "end": 95,
+      "digest": "sha256:9a47de940fefeff98d1c5a8490c552d0319e07426d4d7cfdf0aae9c10ff153e2",
+      "note": "Narrative target-code projection."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/plans.go",
+      "start": 1082,
+      "end": 1108,
+      "digest": "sha256:03bb47d716f4552a48ce069baaa2c48c157aed255ce525998a1062383faa0c95",
+      "note": "Plan Task evidence drawer."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days to reuse the existing resolver/code renderer across enumerated reference owners; source comparison bodies are owned separately."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.404065Z"
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-route-manifest",
+  "title": "Map native requests to immutable prepared objects",
+  "phase": "export-routing",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "prepare-page-shells",
+    "prepare-plan-pages",
+    "prepare-review-pages",
+    "prepare-comparison-code",
+    "prepare-pinned-code",
+    "prepare-technical-inspectors",
+    "prepare-history-feedback",
+    "prepare-visual-assets"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 503,
+      "end": 596,
+      "digest": "sha256:b1fd69ad5fd2d1462e437370754db2ade6aae314f3ccf50515f9c2db19b1feb1",
+      "note": "Complete route/representation inventory."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 104,
+      "end": 166,
+      "digest": "sha256:81d25dd56ab12fb346da49015fe58d309205824192ca68749f219a4e3d12a0ca",
+      "note": "Native cursor inputs and response headers."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for a typed route index, manifest representation and entry-stub writer; browser adapter and complete command are separate Tasks."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.406161Z"
+}

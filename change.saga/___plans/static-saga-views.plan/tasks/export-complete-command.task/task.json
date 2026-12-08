@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-complete-command",
+  "title": "Export a selected snapshot through the normal cache",
+  "phase": "portable-publication",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-fetch-navigation",
+    "export-directory-controls",
+    "export-package-resources"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "cmd/change-saga/main.go",
+      "start": 22,
+      "end": 44,
+      "digest": "sha256:bb50260397508c581d7d18ab5901d91061db60386d6348c4d9fd5c95f6439c47",
+      "note": "CLI dispatch integration point."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2418,
+      "end": 2428,
+      "digest": "sha256:11474f0748f79b4c89d4fd4886827d8c9827149c1c75cb5d5d71db3c85503c82",
+      "note": "Existing native byte-producing template execution."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/snapshot.go",
+      "start": 143,
+      "end": 161,
+      "digest": "sha256:6820325a47e92b3c29356473c8cc844b8bf0b931d49ac2e752f87958758d170e",
+      "note": "Comparison load boundary."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for command plumbing and assembly using completed producers/adapters; deep closure tests and reuse acceptance are separately sized."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.409656Z"
+}
