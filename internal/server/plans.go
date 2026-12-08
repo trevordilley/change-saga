@@ -1085,29 +1085,12 @@ func (a *app) taskCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The Saga could not be loaded.", http.StatusInternalServerError)
 		return
 	}
-	query := r.URL.Query()
-	plan := document.FindPlan(query.Get("plan"))
-	if plan == nil {
-		http.Error(w, "This Plan no longer exists.", http.StatusNotFound)
+	args, err := taskCodeArgs(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
-	task := plan.FindTask(query.Get("task"))
-	if task == nil {
-		http.Error(w, "This Task no longer exists.", http.StatusNotFound)
-		return
-	}
-	index, err := strconv.Atoi(query.Get("reference"))
-	if err != nil || index < 0 || index >= len(task.Code) {
-		http.Error(w, "This Task no longer has that code reference.", http.StatusNotFound)
-		return
-	}
-	reference := task.Code[index]
-	view := taskCodeView{
-		taskCodeRow: taskCodeRows(plan, task)[index], Title: task.Title, Target: task.Target, Commit: reference.Commit,
-		Observed: a.pinnedDocumentationCode(r.Context(), []requirements.Evidence{{Reference: reference}}, "task"),
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, reviewTemplates, "task-code", view, "The code could not be rendered.")
+	a.writePinnedCode(w, r, document, args)
 }
 
 // taskStoryChain is the shortest way a Task reaches a story: itself if it names

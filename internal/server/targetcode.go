@@ -7,7 +7,6 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
@@ -53,42 +52,7 @@ func (a *app) targetCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
 		return
 	}
-	title, ok := narrativeTargetTitle(document.Section, target)
-	if !ok {
-		http.Error(w, "unknown narrative target", http.StatusBadRequest)
-		return
-	}
-	if a.rng.Observe() {
-		evidence, err := loadNarrativeEvidence(document, target)
-		if err != nil {
-			http.Error(w, "Linked code could not be loaded.", http.StatusInternalServerError)
-			return
-		}
-		var references []coderef.Reference
-		for _, file := range evidence {
-			references = append(references, file.References...)
-		}
-		view := targetCodeView{
-			DOMID: domID(target), Target: target, Title: title,
-			ReferenceCount: len(references), Observed: a.referenceCode(r.Context(), references, "record"),
-		}
-		writeIncrementalHeaders(w, "text/html; charset=utf-8")
-		renderHTML(w, a.template, "target-code", view, "Linked code could not be rendered.")
-		return
-	}
-	selection, err := a.selectTargetCode(r.Context(), document, target, "")
-	if err != nil {
-		http.Error(w, "Linked code could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	attached := makeAttachedCodeView(title, target, selection.matched, selection.changes.Atoms, selection.evidence)
-	changeCount := 0
-	if attached != nil {
-		changeCount = attached.ChangeCount
-	}
-	view := targetCodeView{DOMID: domID(target), Target: target, Title: title, ChangeCount: changeCount, Attached: attached}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "target-code", view, "Linked code could not be rendered.")
+	a.writePinnedCode(w, r, document, PinnedCodeArgs{Target: target})
 }
 
 // selectTargetCode is the shared bounded mapping path for the summary and one

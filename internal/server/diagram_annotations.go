@@ -143,21 +143,7 @@ func (a *app) diagramAnnotation(w http.ResponseWriter, r *http.Request) {
 	}
 	id := domID(pin.Revision + ":relationship:" + relationship)
 	if r.URL.Query().Get("panel") == "code" {
-		view := diagramAnnotationCodeView{targetCodeView: targetCodeView{DOMID: id, Target: pin.Target, Title: label, ReferenceCount: count}, Scope: scope}
-		if scope == nil {
-			view.Observed = a.pinnedDocumentationCode(r.Context(), evidence, "diagram element")
-		} else if count > 0 {
-			refs := make([]requirements.Evidence, count)
-			for i, group := range scope.Groups {
-				refs[i].Reference = group.reference
-			}
-			code := a.pinnedDocumentationCode(r.Context(), refs, "data model member")
-			for i := range scope.Groups {
-				scope.Groups[i].Code = code[i : i+1]
-			}
-		}
-		writeIncrementalHeaders(w, "text/html; charset=utf-8")
-		renderHTML(w, a.template, "diagram-annotation-code", view, "Linked code could not be rendered.")
+		a.writePinnedCode(w, r, document, PinnedCodeArgs{Target: pin.Target, ContentDigest: pin.Revision, Relationship: relationship, Panel: "code"})
 		return
 	}
 	query := url.Values{"target": {pin.Target}, "content_digest": {pin.Revision}, "panel": {"code"}}

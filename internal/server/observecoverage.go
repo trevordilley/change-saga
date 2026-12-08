@@ -252,20 +252,12 @@ func (a *app) observeCoveragePage(w http.ResponseWriter, r *http.Request, mode s
 // head, for an observed Coverage row a reviewer opened.
 func (a *app) referenceCodePage(w http.ResponseWriter, r *http.Request) {
 	target := r.URL.Query().Get("target")
-	_, documented, err := a.observeGraph(r.Context())
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	document := a.narrativeDocument(r.Context())
+	if document == nil {
+		http.Error(w, "The saga could not be loaded.", 500)
 		return
 	}
-	for _, record := range documented {
-		if record.target != target {
-			continue
-		}
-		writeIncrementalHeaders(w, "text/html; charset=utf-8")
-		renderHTML(w, a.template, "reference-code", a.referenceCode(r.Context(), record.references, "record"), "The code could not be rendered.")
-		return
-	}
-	http.Error(w, "no documented code for this target", http.StatusNotFound)
+	a.writePinnedCode(w, r, document, PinnedCodeArgs{Target: target})
 }
 
 // coverageTotalsPage answers the overview's coverage line once it can: the

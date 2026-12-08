@@ -2,11 +2,7 @@ package server
 
 import (
 	"context"
-	"errors"
-	"strings"
 
-	"github.com/twentyideas/changesaga/internal/coderef"
-	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -77,20 +73,9 @@ type itemSelectionsView struct {
 
 // findItem locates one Item in an implementation or review deck.
 func findItem(document *saga.Saga, target string) *saga.Item {
-	var decks []*saga.Deck
-	decks = append(decks, document.Decks...)
-	for _, review := range document.Reviews {
-		if review.Deck != nil {
-			decks = append(decks, review.Deck)
-		}
-	}
-	for _, deck := range decks {
-		for _, slide := range deck.Slides {
-			for _, item := range slide.Items {
-				if item.Target == target {
-					return item
-				}
-			}
+	for _, item := range allCodeItems(document) {
+		if item.Target == target {
+			return item
 		}
 	}
 	return nil
@@ -103,69 +88,12 @@ func (a *app) itemSelections(ctx context.Context, inventory requirements.Invento
 	if document == nil {
 		return nil
 	}
-	item := findItem(document, itemTarget)
-	if item == nil {
-		parts := strings.Split(itemTarget, ":")
-		if len(parts) == 7 && parts[0] == "urn" && parts[1] == "change-saga" && parts[2] == document.Manifest.ID && parts[3] == "whiteboard" && parts[5] == "element" {
-			if revision, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, parts[4], ""); err == nil && revision != nil {
-				if e, ok := revision.Document.Element(parts[6]); ok {
-					item = requirements.WhiteboardItem(document.Manifest.ID, parts[4], *revision, e)
-				}
-			}
-		}
-	}
-	if item == nil || item.Documentation == nil {
+	producer := PinnedCodeSurfaceProducer{Document: document, SourceRoot: a.sourceDir, Range: a.rng, AllowUnavailable: true}
+	captured, err := producer.captureItemSelections(ctx, CapturedViewContext{}, inventory, pin, itemTarget)
+	if err != nil || captured == nil {
 		return nil
 	}
-	view := &itemSelectionsView{Item: item.Target, Label: item.Label, View: item.DocumentationView}
-	if view.Label == "" {
-		view.Label = item.ID
-	}
-	if *item.Documentation != pin {
-		view.Mismatch = true
-		return view
-	}
-	var resolver *coderesolve.Resolver
-	if len(item.Selections) > 0 {
-		if r, err := coderesolve.New(ctx, a.sourceDir); err == nil {
-			resolver = r
-			defer resolver.Close()
-		}
-	}
-	for _, selection := range item.Selections {
-		sv := selectionView{ID: selection.ID, Evidence: selection.Evidence}
-		for _, hop := range selection.Path {
-			kind, _, _ := technicalTargetParts(hop.Target)
-			sv.Hops = append(sv.Hops, selectionHopView{Name: entityName(inventory, hop), Kind: technicalKindTitle(kind), Href: technicalPinHref(hop, inventory), Status: inventory.LinkStatus(hop)})
-		}
-		resolution, err := inventory.ResolveSelection(pin, selection)
-		var problem *requirements.SelectionError
-		switch {
-		case errors.As(err, &problem):
-			sv.ProblemCode, sv.Problem = string(problem.Code), problem.Message
-		case err != nil:
-			sv.ProblemCode, sv.Problem = "unresolved", err.Error()
-		default:
-			sv.OwnerEdge = resolution.OwnerEdge
-			containing := a.referenceCode(ctx, []coderef.Reference{resolution.Evidence.Reference}, "selection")
-			if len(containing) > 0 {
-				sv.Containing, sv.ContainingStale = containing[0].Location, containing[0].Stale
-			}
-		}
-		// The selected lines are shown even when the path does not resolve:
-		// they are the saved selection, and hiding them would hide the gap.
-		sv.Selected = a.documentationCode(ctx, []coderef.Reference{selection.Code}, "selection")
-		switch {
-		case resolver == nil:
-			sv.Integrity = "unknown: the code repository is not available"
-		case requirements.VerifySelectedBytes(ctx, resolver.Author, selection) != nil:
-			sv.Integrity = "differs: the saved digest does not match the selected lines at their commit"
-		default:
-			sv.Integrity = "matches"
-		}
-		view.Selections = append(view.Selections, sv)
-	}
-	return view
+	return projectCapturedSelections(*captured)
 }
 
 const technicalSelectionTemplates = `

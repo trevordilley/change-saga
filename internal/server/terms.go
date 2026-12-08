@@ -326,58 +326,17 @@ func (a *app) referenceCode(ctx context.Context, references []coderef.Reference,
 // referenceCodeView shares the resolver and renderer while allowing evidence
 // inspection to display the original commit/path/lines even when code moved.
 func (a *app) referenceCodeView(ctx context.Context, references []coderef.Reference, subject string, pinned bool) []*termCodeView {
-	var result []*termCodeView
 	resolver, err := coderesolve.New(ctx, a.sourceDir)
-	if err != nil {
-		for _, reference := range references {
-			result = append(result, &termCodeView{Path: reference.Path, Location: reference.Location().String(), Integrity: "unavailable", Resolution: "unavailable", Note: "The code repository is not available to this reviewer."})
-		}
-		return result
+	if err == nil {
+		defer resolver.Close()
 	}
-	defer resolver.Close()
-	head := firstNonEmptyString(a.rng.Head, "HEAD")
-	headOID, _ := resolveCommit(ctx, a.sourceDir, head)
-	for _, reference := range references {
-		view := &termCodeView{Path: reference.Path, Location: reference.Location().String()}
-		location := reference.Location()
-		check := resolver.Resolve(ctx, reference, reference.Commit)
-		view.Integrity = "unverified"
-		if check.Current() && !check.Provisional {
-			view.Integrity = "verified"
-		} else if check.Provisional {
-			view.Integrity = "unavailable"
-		}
-		at := resolver.Resolve(ctx, reference, headOID)
-		view.Resolution = string(at.State)
-		if at.Provisional {
-			view.Resolution = "unavailable"
-		}
-		if at.Current() {
-			if !pinned {
-				location = at.Location
-			}
-		} else {
-			view.Stale = true
-			view.Note = "This reference could not be resolved (" + at.Reason + "). The saved location has not been substituted."
-			if view.Integrity == "verified" && !at.Provisional {
-				view.Note = "This code changed after the " + subject + " was written (" + at.Reason + "). It is shown as it was pinned; revise the " + subject + " to the code as it is now."
-			}
-		}
-		view.Path = location.Path
-		content, found, err := resolver.Blob(ctx, location.Commit, location.Path)
-		if err != nil || !found {
-			view.Integrity = "unavailable"
-			view.Note = strings.TrimSpace(view.Note + " The code could not be read from this checkout.")
-			result = append(result, view)
-			continue
-		}
-		view.Lines = codeLines(content, location)
-		if last := view.Lines; len(last) > 0 && !location.WholeFile() && last[len(last)-1].Number < location.End {
-			view.Note = strings.TrimSpace(view.Note + fmt.Sprintf(" Showing lines %d–%d of the referenced %d–%d.", last[0].Number, last[len(last)-1].Number, location.Start, location.End))
-		}
-		result = append(result, view)
+	headOID, _ := resolveCommit(ctx, a.sourceDir, firstNonEmptyString(a.rng.Head, "HEAD"))
+	var source codeCaptureResolver
+	if err == nil {
+		source = resolver
 	}
-	return result
+	captured, _ := captureCode(ctx, source, headOID, references, subject, pinned, false, false)
+	return projectCapturedCode(captured)
 }
 
 // codeLines returns the referenced lines with a little context, bounded.

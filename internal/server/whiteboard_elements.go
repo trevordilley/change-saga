@@ -159,21 +159,7 @@ func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
 	count := len(e.Evidence) + len(e.Selections)
 	id := domID(requirements.ContentPin(item.Target, revision.ID))
 	if q.Get("panel") == "code" {
-		refs := make([]requirements.Evidence, len(e.Evidence))
-		for i, ref := range e.Evidence {
-			refs[i].Reference = ref
-		}
-		view := diagramAnnotationCodeView{targetCodeView: targetCodeView{DOMID: id, Target: item.Target, Title: item.Label, ReferenceCount: count, Observed: a.pinnedDocumentationCode(r.Context(), refs, "whiteboard element")}}
-		if len(e.Selections) > 0 && e.Documentation != nil {
-			inventory, err := a.sagaFiles(r.Context()).inventory(document.Manifest.ID)
-			if err != nil {
-				http.Error(w, "The inventory could not be loaded.", 500)
-				return
-			}
-			view.Selections = a.itemSelections(r.Context(), inventory, *e.Documentation, appearance)
-		}
-		writeIncrementalHeaders(w, "text/html; charset=utf-8")
-		renderHTML(w, a.template, "diagram-annotation-code", view, "Linked code could not be rendered.")
+		a.writePinnedCode(w, r, document, PinnedCodeArgs{Board: boardID, ContentDigest: digest, Element: elementID, Panel: "code", Saved: q.Get("saved") == "1"})
 		return
 	}
 	records, err := a.sagaFiles(r.Context()).projectedRecords(document.Manifest.ID)
