@@ -20,6 +20,9 @@ func TestResolvePrototypePinUsesGitAndSelectedAssets(t *testing.T) {
 		}
 	}
 	git("init", "-b", "main")
+	// Content-addressed assets under t.TempDir can exceed Git for Windows'
+	// legacy path limit. Keep this setting local to the disposable repository.
+	git("config", "core.longpaths", "true")
 	source := filepath.Join(t.TempDir(), "index.html")
 	mustWrite(t, source, "<button>Original</button>")
 	target := "urn:change-saga:test:prototype:checkout"
