@@ -84,7 +84,7 @@ func (r SurfaceRequest) canonical() ([]byte, error) {
 	if err != nil || !strings.HasPrefix(r.LogicalPath, "/") || strings.HasPrefix(r.LogicalPath, "//") ||
 		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
 		(&url.URL{Path: u.Path}).EscapedPath() != r.LogicalPath ||
-		path.Clean(u.Path) != u.Path || strings.ContainsAny(u.Path, "\\\x00\r\n") {
+		path.Clean(u.Path) != u.Path || strings.ContainsAny(u.Path, "\\\x00") {
 		return nil, fmt.Errorf("surface path must be canonical without query or fragment")
 	}
 	args, err := r.CanonicalArgs.canonicalSurfaceArgs()
