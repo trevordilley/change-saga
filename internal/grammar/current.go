@@ -49,7 +49,7 @@ func currentCommand(command Command) Command {
 	}
 	parts = append(parts, command.Positionals...)
 	command.Usage = strings.Join(parts, " ")
-	if command.Mutates {
+	if command.Mutates && command.Name != "whiteboard publish" {
 		command.Summary = "Edit current " + strings.Split(command.Name, " ")[0] + " documentation; Git records its history."
 	}
 	switch command.Name {

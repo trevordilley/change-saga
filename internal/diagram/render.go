@@ -149,7 +149,9 @@ func (r *renderer) element(e Element, into *node) error {
 	if r.composition != nil {
 		r.compositionMetadata(e, g)
 	} else {
-		sourceAttributes(g, e.Source)
+		if e.Kind != "prototype" {
+			sourceAttributes(g, e.Source)
+		}
 		if e.Visibility != "" {
 			g.set("data-visibility", e.Visibility)
 		}
@@ -169,6 +171,8 @@ func (r *renderer) element(e Element, into *node) error {
 		}
 	}
 	switch e.Kind {
+	case "prototype":
+		return r.prototypePreview(e, style, g)
 	case "frame":
 		return r.compositionFrame(e, style, g)
 	case "connection":

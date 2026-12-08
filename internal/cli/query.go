@@ -602,7 +602,7 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"inventory-uses":       {"data.subject", "data.uses", "data.uses[].path", "data.completeness"},
 		"terms":                {"data.head_oid", "data.ref", "data.terms"},
 		"term-references":      {"data.subject", "data.references", "data.counts", "data.completeness"},
-		"prototype":            {"data.prototype", "data.prototype.content.data", "data.prototype.content.next_offset", "data.prototype.files", "data.prototype.annotations"},
+		"prototype":            {"data.prototype", "data.prototype.target", "data.prototype.content_digest", "data.prototype.source", "data.prototype.content.data", "data.prototype.content.next_offset", "data.prototype.files", "data.prototype.annotations"},
 		"plans":                {"data.plans", "data.plans[].tasks_done", "data.plans[].reviews"},
 		"plan":                 {"data.plan", "data.plan.essay", "data.plan.data_model", "data.plan.assumptions", "data.plan.assumptions.initial", "data.plan.assumptions.outcome", "data.plan.assumption_records", "data.plan.phases", "data.plan.phases[].checkpoint", "data.plan.checkpoint_passer", "data.plan.tasks", "data.plan.slides", "data.plan.slides[].tasks"},
 		"task":                 {"data.task", "data.task.essay", "data.task.code", "data.task.depends_on", "data.task.unblocks", "data.task.slides", "data.task.held_by", "data.task.assumptions"},

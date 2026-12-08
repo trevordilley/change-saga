@@ -400,6 +400,7 @@ func commandFlags(name, usage string, out io.Writer) *flag.FlagSet {
 			fmt.Fprintf(out, "\n%s\n", description)
 		}
 		printPlanningGuidance(name, out)
+		printWhiteboardPrototypeGuidance(name, out)
 		count := 0
 		flags.VisitAll(func(*flag.Flag) { count++ })
 		if count > 0 {
@@ -2367,7 +2368,9 @@ There are no content revision IDs, parent/head graphs or Saga reconciliation.
 Use add for new identities and revise/set-state/publish to edit current values.
 Whiteboards use whiteboard publish --id ID --from FILE|- PATH and get|describe|
 check --id ID [--focus PATH] PATH. Their diagram grammar and renderer are shared
-with slides. Historical versions are read from Git; query history --node URN
+with slides.
+` + whiteboardPrototypeGuidance + `
+Historical versions are read from Git; query history --node URN
 reports their actual commits. Normal reads never write normalization. Writers
 and normalize PATH convert exact legacy pins before discarding old graph files;
 ambiguous legacy content is retained for explicit resolution. Older readers must

@@ -35,8 +35,8 @@ func (d Document) RevisionDir(p Prototype, revisionID string) (string, error) {
 		for _, feature := range d.Features {
 			if feature.ID == p.Feature {
 				dir := filepath.Join(feature.Dir, applayout.RequirementsDir, "prototypes", p.Identity.ID+".prototype")
-				if p.CurrentRevision != nil && p.CurrentRevision.Source.Kind == SourceHTML {
-					return filepath.Join(dir, "assets", strings.TrimPrefix(p.CurrentRevision.Source.ContentDigest, "sha256:")), nil
+				if revision := p.Revision(revisionID); revision != nil && revision.Source.Kind == SourceHTML {
+					return filepath.Join(dir, "assets", strings.TrimPrefix(revision.Source.ContentDigest, "sha256:")), nil
 				}
 				return dir, nil
 			}

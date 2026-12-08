@@ -38,7 +38,9 @@ func sourceAttributes(g *node, s *SourceReference) {
 func (r *renderer) compositionMetadata(e Element, g *node) {
 	i := r.instance(e)
 	g.set("data-instance-path", i.Path)
-	sourceAttributes(g, i.Source)
+	if e.Kind != "prototype" {
+		sourceAttributes(g, i.Source)
+	}
 	if e.Visibility != "" {
 		g.set("data-visibility", e.Visibility)
 	}
