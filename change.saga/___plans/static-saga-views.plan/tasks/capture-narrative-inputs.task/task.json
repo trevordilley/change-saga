@@ -2,10 +2,12 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "capture-narrative-inputs",
-  "created_at": "2026-12-08T06:59:18.807456Z",
   "title": "Capture the prose and metadata before looking for prepared work",
   "phase": "local-inputs",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "define-fragment-addresses"
+  ],
   "code": [
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
@@ -68,8 +70,6 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About two human developer days for one ordinary fragment family: a bounded package capture helper, owned typed input, deterministic projection and edit-race/key tests. No rendering, disk cache, complete Saga snapshot or arbitrary dependency discovery is included."
   },
-  "state": "planned",
-  "depends_on": [
-    "define-fragment-addresses"
-  ]
+  "state": "in_progress",
+  "created_at": "2026-12-08T06:59:18.807456Z"
 }

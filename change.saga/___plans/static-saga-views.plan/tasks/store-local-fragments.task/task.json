@@ -5,6 +5,9 @@
   "title": "Store rendered fragments outside the repository",
   "phase": "local-inputs",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "define-fragment-addresses"
+  ],
   "code": [
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
@@ -43,9 +46,6 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About 1.5 to 2 human developer days for a small file store using the preceding value contract and existing atomic-write/lock helpers, with restart and missing-object tests. No input-capture, render integration, worker, cleanup policy, exporter or transport is included."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T05:28:12.069598Z",
-  "depends_on": [
-    "define-fragment-addresses"
-  ]
+  "state": "in_progress",
+  "created_at": "2026-12-08T05:28:12.069598Z"
 }
