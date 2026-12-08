@@ -244,6 +244,10 @@ func TestPreparedPageShellRejectsMutationsErrorsAndUnsupportedSelections(t *test
 		`<input name="token" value="process-secret">`,
 		`<button hx-post="/reviews/r/comment">Comment</button>`,
 		`<button data-review-annotation-toggle="slide">Annotate</button>`,
+		`<div data-review-annotation-toolbox>Tools</div>`,
+		`<INPUT NAME="to&#107;en" value="process-secret">`,
+		`<form method=PoSt><button>Approve</button></form>`,
+		`<button formmethod="post">Approve</button>`,
 	} {
 		content.Raw = raw
 		for _, representation := range []Representation{RepresentationCore, RepresentationFull, RepresentationHXKeptShell, RepresentationHXReplacementShell} {
@@ -317,6 +321,15 @@ func TestPreparedPageShellProseMayExplainMutationAPIs(t *testing.T) {
 	ready, err := p.PrepareSurface(context.Background(), describeShell(t, p, RepresentationCore, PageStaticReadOnly))
 	if err != nil || ready.descriptor == nil {
 		t.Fatalf("ordinary prose rejected as live controls: %v", err)
+	}
+	content.HTML = true
+	content.Raw = `<p title='Explain data-review-token="example" and hx-post="/example"'>Native attribute text</p>
+<!-- <form method="post"><input name="token" value="example"></form> -->
+<pre>&lt;button data-review-annotation-toggle="slide"&gt;Example&lt;/button&gt;</pre>
+<textarea readonly>Example: <form method=post> is text here.</textarea>`
+	ready, err = p.PrepareSurface(context.Background(), describeShell(t, p, RepresentationCore, PageStaticReadOnly))
+	if err != nil || ready.descriptor == nil {
+		t.Fatalf("non-control markup rejected: %v", err)
 	}
 }
 

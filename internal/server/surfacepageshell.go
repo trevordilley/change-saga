@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
-	"regexp"
+	"strings"
+
+	"golang.org/x/net/html"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
@@ -283,13 +286,48 @@ func (p PageShellProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) 
 	}
 	// Catch accidental live native review projections. This is an invariant
 	// check, not an HTML sanitizer: families own read-only view construction.
-	if nativePageMutation.Match(body.Bytes()) {
-		return SurfaceResponse{}, fmt.Errorf("immutable page contains native mutation controls or tokens")
+	if err := validateImmutablePage(ctx, body.Bytes()); err != nil {
+		return SurfaceResponse{}, err
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Body: body.Bytes(), MediaType: "text/html; charset=utf-8", Status: http.StatusOK, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderVary, Value: pageVary}}}, nil
 }
 
-var nativePageMutation = regexp.MustCompile(`(?i)<form\b[^>]*\bmethod\s*=\s*["']?\s*post\b|<[a-z][^>]*\s(?:hx-(?:post|put|patch|delete)|data-review-(?:token|annotation-toggle|decision-form|comment-form|reply-form)|data-review-annotation-toolbox)(?:\s*=|\s|/?>)|<input\b[^>]*\bname\s*=\s*["']?token\b`)
+func validateImmutablePage(ctx context.Context, body []byte) error {
+	tokens := html.NewTokenizer(bytes.NewReader(body))
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		switch tokens.Next() {
+		case html.ErrorToken:
+			if err := tokens.Err(); err != io.EOF {
+				return err
+			}
+			return nil
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tag := tokens.Token()
+			for _, attribute := range tag.Attr {
+				mutation := false
+				switch attribute.Key {
+				case "hx-post", "hx-put", "hx-patch", "hx-delete",
+					"data-hx-post", "data-hx-put", "data-hx-patch", "data-hx-delete",
+					"data-review-token", "data-review-annotation-toggle", "data-review-annotation-toolbox",
+					"data-review-decision-form", "data-review-comment-form", "data-review-reply-form":
+					mutation = true
+				case "method":
+					mutation = tag.Data == "form" && strings.EqualFold(attribute.Val, "post")
+				case "formmethod":
+					mutation = (tag.Data == "button" || tag.Data == "input") && strings.EqualFold(attribute.Val, "post")
+				case "name":
+					mutation = tag.Data == "input" && strings.EqualFold(attribute.Val, "token")
+				}
+				if mutation {
+					return fmt.Errorf("immutable page contains native mutation controls or tokens")
+				}
+			}
+		}
+	}
+}
 
 func (p PageShellProducer) DiscoverReadDependencies(ctx context.Context, spec SurfaceSpec, body []byte) ([]SurfaceRequest, error) {
 	if err := ctx.Err(); err != nil {
