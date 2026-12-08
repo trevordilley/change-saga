@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -305,5 +306,38 @@ func TestWriteBatchCleansPreparedTempAfterRenameFailure(t *testing.T) {
 		if strings.HasPrefix(entry.Name(), ".change-saga-batch-") || strings.HasPrefix(entry.Name(), ".change-saga-recovery-") {
 			t.Fatalf("temporary state remained after rename failure: %s", entry.Name())
 		}
+	}
+}
+
+func TestSagaLockContextCancellation(t *testing.T) {
+	root := t.TempDir()
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		done <- WithSagaLock(root, time.Second, func() error { close(entered); <-release; return nil })
+	}()
+	<-entered
+	defer func() {
+		close(release)
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+	defer cancel()
+	called := false
+	start := time.Now()
+	err := WithSagaLockContext(ctx, root, time.Second, func() error { called = true; return nil })
+	if !errors.Is(err, context.DeadlineExceeded) || called {
+		t.Fatalf("canceled lock operation: called=%t, error=%v", called, err)
+	}
+	if time.Since(start) > 500*time.Millisecond {
+		t.Fatal("cancellation waited for the writer timeout")
+	}
+	alreadyCanceled, stop := context.WithCancel(context.Background())
+	stop()
+	if err := WithSagaLockContext(alreadyCanceled, root, time.Second, func() error { t.Fatal("canceled operation ran"); return nil }); !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled lock = %v", err)
 	}
 }
