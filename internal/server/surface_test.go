@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"html/template"
 	"os"
@@ -84,6 +85,65 @@ func TestSurfaceCanonicalTypedArgsAndRepresentations(t *testing.T) {
 	full.Representation = RepresentationFull
 	if _, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, full); err == nil {
 		t.Fatal("narrative body silently accepted full-page selection")
+	}
+}
+
+// A separate typed family exercises the generic factory rather than relying on
+// the narrative adapter's explicit legacy-key construction. Selection order is
+// semantic and must survive canonicalization, including an in-place edit.
+type orderedSurfaceArgs struct {
+	Selections []string `json:"selections"`
+}
+
+func (a orderedSurfaceArgs) canonicalSurfaceArgs() ([]byte, error) { return json.Marshal(a) }
+
+func TestSurfaceGenericRequestMutationRejectedBeforeLookupOrRender(t *testing.T) {
+	p, narrative, _, _ := surfaceFixture(t)
+	newSpec := func() SurfaceSpec {
+		request := SurfaceRequest{Kind: "ordered-test", Representation: RepresentationHX, LogicalPath: "/read/selection", CanonicalArgs: orderedSurfaceArgs{Selections: []string{"first", "second"}}}
+		spec, err := NewSurfaceSpec(request, narrative.OwnedInputs, narrative.Renderer, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return spec
+	}
+	original := newSpec()
+	reordered := original.SurfaceRequest
+	reordered.CanonicalArgs = orderedSurfaceArgs{Selections: []string{"second", "first"}}
+	other, err := NewSurfaceSpec(reordered, original.OwnedInputs, original.Renderer, nil)
+	if err != nil || other.InputFingerprint == original.InputFingerprint {
+		t.Fatal("canonicalization erased semantic selection order")
+	}
+	lookups, renders := 0, 0
+	p.Cache = narrativeLookupFunc(func(fragmentcache.InputKey, fragmentcache.Surface, fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
+		lookups++
+		return fragmentcache.Fragment{}, false
+	})
+	p.Producer = readinessProducer{NarrativeSurfaceProducer: p.Producer.(NarrativeSurfaceProducer), render: func(context.Context, SurfaceSpec) (SurfaceResponse, error) {
+		renders++
+		return SurfaceResponse{}, errors.New("unexpected stale render")
+	}}
+	for name, mutate := range map[string]func(*SurfaceSpec){
+		"kind":             func(spec *SurfaceSpec) { spec.Kind = "other-family" },
+		"representation":   func(spec *SurfaceSpec) { spec.Representation = RepresentationFull },
+		"path":             func(spec *SurfaceSpec) { spec.LogicalPath = "/read/other-selection" },
+		"replacement-args": func(spec *SurfaceSpec) { spec.CanonicalArgs = orderedSurfaceArgs{Selections: []string{"third"}} },
+		"ordered-args-in-place": func(spec *SurfaceSpec) {
+			args := spec.CanonicalArgs.(orderedSurfaceArgs)
+			args.Selections[0], args.Selections[1] = args.Selections[1], args.Selections[0]
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			spec := newSpec()
+			mutate(&spec)
+			result, err := p.PrepareSurface(context.Background(), spec)
+			if err == nil || !strings.Contains(err.Error(), "request changed after description") || result.descriptor != nil {
+				t.Fatalf("accepted stale described request: %#v %v", result, err)
+			}
+			if lookups != 0 || renders != 0 {
+				t.Fatalf("stale request reached lookup/render: %d/%d", lookups, renders)
+			}
+		})
 	}
 }
 
@@ -220,6 +280,19 @@ func TestSurfaceNativeMetadataRoundTripAndDependencyFailure(t *testing.T) {
 	if _, err := p.EnsurePersist(context.Background(), key, failed); !errors.Is(err, ErrSurfaceNotCompleted) {
 		t.Fatal("published result with failed dependencies")
 	}
+	// The miss path must leave the store entirely empty when the native bytes
+	// rendered successfully but discovering their dependencies failed.
+	cold, coldSpec, coldKey, _ := surfaceFixture(t)
+	coldNative := cold.Producer.(NarrativeSurfaceProducer)
+	cold.Producer = readinessProducer{NarrativeSurfaceProducer: coldNative, render: coldNative.RenderSurface, discover: producer.discover}
+	failed, err = cold.PrepareSurface(context.Background(), coldSpec)
+	if !errors.Is(err, failure) || failed.Completion != SurfaceFailed || failed.descriptor != nil {
+		t.Fatal("successful render masked dependency failure on miss")
+	}
+	if _, err := cold.EnsurePersist(context.Background(), coldKey, failed); !errors.Is(err, ErrSurfaceNotCompleted) {
+		t.Fatal("persisted result with failed dependency discovery on miss")
+	}
+	assertSurfaceUnpublished(t, cold, coldSpec)
 }
 
 type readinessFunc func(context.Context) (SurfaceSpec, error)
