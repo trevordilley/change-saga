@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"html/template"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -35,39 +36,19 @@ func narrativeRenderer() fragmentcache.Renderer {
 // capture once on a miss. eligible=false means capture failed or is unsupported;
 // callers must use their live fallback, without cache lookup or persistence.
 // Producer failures are errors, never a reason to serve partial output or retry.
-func (p narrativePreparer) prepareNarrativeFragment(document *saga.Saga, target string, tmpl *template.Template, context *fragmentcache.ContextKey) (preparedNarrativeFragment, bool, error) {
-	surface := fragmentcache.Surface{Target: target, Representation: "narrative-html", Version: 1}
-	renderer := narrativeRenderer()
-	capture := p.capture
-	if capture == nil {
-		capture = saga.CaptureNarrativeFragment
-	}
-	captured, err := captureNarrativeInputsWith(document, target, surface, renderer, capture)
+func (p narrativePreparer) prepareNarrativeFragment(document *saga.Saga, target string, tmpl *template.Template, contextKey *fragmentcache.ContextKey) (preparedNarrativeFragment, bool, error) {
+	preparer := SurfacePreparer{Cache: p.cache, Producer: NarrativeSurfaceProducer{Document: document, Template: tmpl, capture: p.capture, render: p.render}}
+	spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, NarrativeSurfaceRequest(target))
 	if err != nil {
 		return preparedNarrativeFragment{}, false, nil
 	}
-	var result preparedNarrativeFragment
-	if p.cache != nil {
-		if hit, ok := p.cache.Lookup(captured.Key, surface, renderer); ok {
-			result = preparedNarrativeFragment{Body: hit.Body, ContentType: hit.ContentType, Descriptor: hit.Descriptor}
-		}
+	ready, err := preparer.PrepareSurface(context.Background(), spec)
+	if err != nil {
+		return preparedNarrativeFragment{}, true, err
 	}
-	if result.Descriptor.Input == "" {
-		render := p.render
-		if render == nil {
-			render = renderNarrativeFragment
-		}
-		body, contentType, err := render(tmpl, captured.Inputs)
-		if err != nil {
-			return preparedNarrativeFragment{}, true, err
-		}
-		result = preparedNarrativeFragment{Body: body, ContentType: contentType, Descriptor: fragmentcache.Descriptor{
-			Version: fragmentcache.IdentityVersion, Input: captured.Key, Surface: surface, Renderer: renderer,
-			ContentType: contentType, Output: fragmentcache.DigestOutput(body), Dependencies: []fragmentcache.OutputDigest{},
-		}}
-	}
-	if context != nil {
-		result.Entry = &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *context, Surface: surface, Input: captured.Key}
+	result := preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor}
+	if contextKey != nil {
+		result.Entry = &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *contextKey, Surface: spec.Surface, Input: spec.InputFingerprint}
 	}
 	return result, true, nil
 }

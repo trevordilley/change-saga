@@ -85,6 +85,7 @@ func (p *fragmentPersistence) trySubmit(ready preparedNarrativeFragment) bool {
 	}
 	ready.Body = append([]byte(nil), ready.Body...)
 	ready.Descriptor.Dependencies = append([]fragmentcache.OutputDigest{}, ready.Descriptor.Dependencies...)
+	ready.Descriptor.Headers = append([]fragmentcache.Header(nil), ready.Descriptor.Headers...)
 	entry := *ready.Entry
 	ready.Entry = &entry
 	select {

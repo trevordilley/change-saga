@@ -296,6 +296,9 @@ type Descriptor struct {
 	ContentType  string         `json:"content_type"`
 	Output       OutputDigest   `json:"output"`
 	Dependencies []OutputDigest `json:"dependencies"`
+	// Zero/absent metadata retains the original narrative 200/no-header format.
+	Status  int      `json:"status,omitempty"`
+	Headers []Header `json:"headers,omitempty"`
 }
 
 func (d Descriptor) Validate() error {
@@ -312,6 +315,9 @@ func (d Descriptor) Validate() error {
 		return err
 	}
 	if err := required("content type", d.ContentType); err != nil {
+		return err
+	}
+	if err := ValidateResponseMetadata(d.Status, d.Headers, true); err != nil {
 		return err
 	}
 	if err := d.Output.Validate(); err != nil {
