@@ -78,12 +78,12 @@
             "version": 2,
             "references": [
               {
-                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+                "commit": "092ceae6e6cdd3556c48fc761b282449e1d2b6fa",
                 "path": "internal/cli/query.go",
                 "start": 573,
                 "end": 609,
-                "digest": "sha256:90973e7ced32a3a6fadcdbd6dc3c2cb4c09449e79eb1458d015dfff81e9e79b8",
-                "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
+                "digest": "sha256:68ee166b933090f10d9ae31ed45ac6893e9e8e94221db979a48b977c0f2859d7",
+                "note": "Schema data paths for inventory and other supported reads; prototype discovery now exposes exact definition identity and source metadata."
               }
             ]
           },

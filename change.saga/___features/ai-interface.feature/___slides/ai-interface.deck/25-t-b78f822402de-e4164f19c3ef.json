@@ -95,12 +95,12 @@
             "version": 2,
             "references": [
               {
-                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+                "commit": "092ceae6e6cdd3556c48fc761b282449e1d2b6fa",
                 "path": "internal/cli/query.go",
                 "start": 566,
                 "end": 642,
-                "digest": "sha256:869e9007a1bc696f2db74f40dc717a4300f0fd9b5d49c6b83453b159639112fe",
-                "note": "Versioned query envelope and operation discovery"
+                "digest": "sha256:28eb8dcbba832f40888ad357374bf9779edc29ae54eadc12f0f96e1652164eb7",
+                "note": "Versioned query envelope and operation discovery, including exact prototype definition pins and source metadata."
               }
             ]
           },

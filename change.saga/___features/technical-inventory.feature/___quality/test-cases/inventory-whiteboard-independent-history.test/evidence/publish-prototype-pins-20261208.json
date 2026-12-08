@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "publish-prototype-pins-20261208",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-whiteboard-independent-history",
+  "test_revision": "sha256:4ad9dccc32aa427ff59333b4f308d2f32786895651a5dbc32d349d0f32c302db",
+  "role": "implementation_under_test",
+  "steps": [
+    "publish"
+  ],
+  "code": [
+    {
+      "commit": "092ceae6e6cdd3556c48fc761b282449e1d2b6fa",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 321,
+      "end": 408,
+      "digest": "sha256:5fc0b0ae3e9fdeae4c2a00eebf70ff401f2841a51667e96e873f6c943df6a011"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:inventory-whiteboard-independent-history:evidence:evidence-3-current-20261122"
+  ],
+  "created_at": "2026-12-08T18:52:22Z",
+  "request_id": "reassess-whiteboard-prototype-publication-20261208"
+}
