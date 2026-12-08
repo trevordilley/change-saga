@@ -32,6 +32,7 @@
     "within_two_days": true,
     "reason": "0.5–1 day for a bounded existing shell/template compositor extraction and explicit representation tests; no page-family implementation."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewedb083f250+4acb72a7 integrated as09c44c46+5c52a990. Shared native selection/compositor serves live renderPage and prepared full/HX-kept/HX-replacement/core variants. Typed owned shell/nav/theme/capability and raw family content inputs fingerprint before projection/templates; normal cache hits skip family/template work, dependencies rediscover on hits. New native template instances avoid executed html/template tree cloning. Read-only native controls/token validation uses HTML tokens, preserving escaped/comment/raw-text code examples; actual native errors or mutable controls cannot be successful immutable entries. Small golang.org/x/net/html dependency is direct and checksum-pinned. Native live endpoint/partial/OOB behavior retained; actual family projections and complete route closure remain peer Tasks. Worker focused native/review/capture/race checks passed; operator integration managed go test -race -p=1 -parallel=2 -count=1 -timeout=5m ./internal/server -run TestPreparedPageShell|TestSurface|TestNarrativeFragment|Test.*Partial passed6.146s. Inspected full production diff, typed capture ownership, native equality/kept-stale cases, guarded errors and code-example tests. Full-server compatibility unclaimed; human assessments/gates untouched.",
   "created_at": "2026-12-08T06:58:58.400975Z"
 }

@@ -36,8 +36,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1\u20131.5 days for existing shared-directory builder adapters and complete datasets; details and static controls are separate."
+    "reason": "1–1.5 days for existing shared-directory builder adapters and complete datasets; details and static controls are separate."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T07:27:05.130056Z"
 }
