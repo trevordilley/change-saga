@@ -25,7 +25,7 @@ import (
 )
 
 func validAssetRelative(name string) bool {
-	return name != "" && name != "." && path.Clean(name) == name && !strings.HasPrefix(name, "/") && name != ".." && !strings.HasPrefix(name, "../") && !strings.ContainsAny(name, "\\\x00\r\n") && !hasReservedPart(name)
+	return name != "" && name != "." && path.Clean(name) == name && !strings.HasPrefix(name, "/") && name != ".." && !strings.HasPrefix(name, "../") && !strings.ContainsAny(name, "\\\x00") && !hasReservedPart(name)
 }
 func assetMediaType(name string, data []byte) string {
 	if media := mime.TypeByExtension(strings.ToLower(path.Ext(name))); media != "" {
@@ -86,17 +86,17 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			mono, _ := diagram.MonoFont()
 			inputs.FontDigests = []string{coderef.DigestBytes(regular), coderef.DigestBytes(mono)}
 		}
-		request := assetRequest(kind, logical, args)
+		escapedPath := (&url.URL{Path: logical}).EscapedPath()
+		request := assetRequest(kind, escapedPath, args)
 		key, err := request.canonical()
-		if err != nil && strings.HasSuffix(logical, "/"+args.File) {
-			// LogicalPath identifies the family route; typed File owns the exact
-			// selection when a filename contains URL query/fragment/escape bytes.
-			request.LogicalPath = strings.TrimSuffix(logical, "/"+args.File)
-			key, err = request.canonical()
-		}
 		if err != nil {
 			return fmt.Errorf("required asset %s/%s: %w", args.Package, args.File, err)
 		}
+		resourceURL := escapedPath
+		if kind == SurfaceVisual || inputs.InventoryVisual != nil || inputs.Provenance == AssetDiagramSource {
+			resourceURL = ""
+		}
+		inputs.ResourceURL = resourceURL
 		if existingIndex, ok := assetKeys[string(key)]; ok {
 			existing := inventory.Assets[existingIndex]
 			before, err := existing.Inputs.canonicalSurfaceInputs()
@@ -113,10 +113,6 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			return nil
 		}
 		assetKeys[string(key)] = len(inventory.Assets)
-		resourceURL := (&url.URL{Path: logical}).EscapedPath()
-		if kind == SurfaceVisual || inputs.InventoryVisual != nil {
-			resourceURL = ""
-		}
 		inventory.Assets = append(inventory.Assets, CapturedAsset{Request: request, Inputs: inputs, ResourceURL: resourceURL})
 		return nil
 	}
@@ -127,18 +123,18 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 	sort.Strings(names)
 	for _, name := range names {
 		asset := shellAssets[name]
-		if err := add(SurfaceAsset, asset.Path(), AssetArgs{Package: "native-shell", File: name}, AssetSurfaceInputs{Bytes: append([]byte{}, asset.body...), MediaType: asset.contentType, Class: AssetNative}); err != nil {
+		if err := add(SurfaceAsset, asset.Path(), AssetArgs{Package: "native-shell", File: name}, AssetSurfaceInputs{Bytes: append([]byte{}, asset.body...), MediaType: asset.contentType, Class: AssetNative, Provenance: AssetNativeShell, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheImmutable}}}); err != nil {
 			return nil, err
 		}
 	}
 	// Legacy unversioned native aliases remain native bytes too.
 	for _, alias := range []struct{ path, name string }{{"/app.js", "app.js"}, {"/theme.js", "theme.js"}} {
 		asset := shellAssets[alias.name]
-		if err := add(SurfaceAsset, alias.path, AssetArgs{Package: "native-shell", File: alias.path[1:]}, AssetSurfaceInputs{Bytes: append([]byte{}, asset.body...), MediaType: asset.contentType, Class: AssetNative}); err != nil {
+		if err := add(SurfaceAsset, alias.path, AssetArgs{Package: "native-shell", File: alias.path[1:]}, AssetSurfaceInputs{Bytes: append([]byte{}, asset.body...), MediaType: asset.contentType, Class: AssetNative, Provenance: AssetNativeShell, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoStore}}}); err != nil {
 			return nil, err
 		}
 	}
-	if err := add(SurfaceAsset, "/theme.css", AssetArgs{Package: "native-theme", File: theme.FileName}, AssetSurfaceInputs{MediaType: "text/css; charset=utf-8", Class: AssetNative, Theme: sagaTheme, ThemeStylesheet: true}); err != nil {
+	if err := add(SurfaceAsset, "/theme.css", AssetArgs{Package: "native-theme", File: theme.FileName}, AssetSurfaceInputs{MediaType: "text/css; charset=utf-8", Class: AssetNative, Provenance: AssetNativeTheme, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoCache}}, Theme: sagaTheme, ThemeStylesheet: true}); err != nil {
 		return nil, err
 	}
 	fontDeps := []SurfaceRequest{}
@@ -148,12 +144,12 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 	}{{diagram.FontPath, diagram.Font}, {diagram.MonoFontPath, diagram.MonoFont}} {
 		data, _ := font.read()
 		args := AssetArgs{Package: "native-font", File: path.Base(font.path)}
-		if err := add(SurfaceAsset, font.path, args, AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: "font/ttf", Class: AssetNative}); err != nil {
+		if err := add(SurfaceAsset, font.path, args, AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: "font/ttf", Class: AssetNative, Provenance: AssetNativeFont, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderAccessControlAllowOrigin, Value: "*"}, {Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheFont}, {Name: fragmentcache.HeaderContentTypeOptions, Value: "nosniff"}}}); err != nil {
 			return nil, err
 		}
 		fontDeps = append(fontDeps, assetRequest(SurfaceAsset, font.path, args))
 	}
-	addFile := func(pkg, logical, file string, data []byte, media string, styled bool, source AssetSourceIdentity) error {
+	addFile := func(pkg, logical, file string, data []byte, media string, styled bool, source AssetSourceIdentity, provenance AssetProvenance) error {
 		if !validAssetRelative(file) {
 			return fmt.Errorf("required asset %s/%s has reserved or unsafe path", pkg, file)
 		}
@@ -161,7 +157,11 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			media = assetMediaType(file, data)
 		}
 		styledVisual := styled && (strings.HasPrefix(media, "text/html") || strings.HasPrefix(media, "image/svg+xml"))
-		inputs := AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: media, Class: authoredClass(media), Source: source, ApplySlideTheme: styledVisual}
+		cacheControl := fragmentcache.CacheNoCache
+		if provenance == AssetAuthoredSlide && !strings.HasPrefix(logical, "/f/") {
+			cacheControl = fragmentcache.CacheNoStore
+		}
+		inputs := AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: media, Class: authoredClass(media), Provenance: provenance, Source: source, ApplySlideTheme: styledVisual, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderContentSecurityPolicy, Value: authoredContentPolicy}, {Name: fragmentcache.HeaderCacheControl, Value: cacheControl}}}
 		schemes := []string{""}
 		if styledVisual {
 			inputs.Theme = sagaTheme
@@ -189,7 +189,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			}
 			err := walkAssetTree(ctx, selected.SagaRoot, fragment.Directory, true, func(file string, data []byte) error {
 				media := assetMediaType(file, data)
-				return addFile(fragment.Target, "/f/"+fragment.ID+"/"+file, file, data, media, true, AssetSourceIdentity{Path: path.Join(fragment.Path, file)})
+				return addFile(fragment.Target, "/f/"+fragment.ID+"/"+file, file, data, media, true, AssetSourceIdentity{Path: path.Join(fragment.Path, file)}, AssetAuthoredFragment)
 			})
 			if err != nil {
 				return fmt.Errorf("fragment %s: %w", fragment.Target, err)
@@ -223,7 +223,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 					if file == slide.Entrypoint && base != "/f/" {
 						logical = base + slide.ID
 					}
-					return addFile(slide.Target, logical, file, data, "", true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), file)})
+					return addFile(slide.Target, logical, file, data, "", true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), file)}, AssetAuthoredSlide)
 				}); err != nil {
 					return err
 				}
@@ -237,7 +237,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			if base == "/f/" {
 				logical += "/" + slide.Entrypoint
 			}
-			if err := addFile(slide.Target, logical, slide.Entrypoint, data, assetMediaType(slide.Entrypoint, data), true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), slide.Entrypoint)}); err != nil {
+			if err := addFile(slide.Target, logical, slide.Entrypoint, data, assetMediaType(slide.Entrypoint, data), true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), slide.Entrypoint)}, AssetAuthoredSlide); err != nil {
 				return err
 			}
 			if slide.Diagram != nil {
@@ -248,7 +248,9 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 				if coderef.DigestBytes(source) != slide.Diagram.SourceDigest {
 					return fmt.Errorf("slide %s diagram %s digest mismatch", slide.Target, slide.Diagram.Source)
 				}
-				if err := addFile(slide.Target, "/f/"+slide.ID+"/"+slide.Diagram.Source, slide.Diagram.Source, source, "application/json", false, AssetSourceIdentity{Digest: slide.Diagram.SourceDigest}); err != nil {
+				// This is a captured renderer/notes input, not an invented live
+				// response for Plan/review sidecars under the fragment route.
+				if err := add(SurfaceAsset, "/f/"+slide.ID+"/"+slide.Diagram.Source, AssetArgs{Package: slide.Target, File: slide.Diagram.Source}, AssetSurfaceInputs{Bytes: source, MediaType: "application/json", Class: AssetPassive, Provenance: AssetDiagramSource, Source: AssetSourceIdentity{Digest: slide.Diagram.SourceDigest, Path: path.Join(filepath.ToSlash(relativeDirectory), slide.Diagram.Source)}}); err != nil {
 					return err
 				}
 			}
@@ -295,7 +297,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			}
 		}
 		for _, scheme := range []string{"", "light", "dark"} {
-			if err := add(SurfaceVisual, logical, AssetArgs{Package: pkg, File: file, Scheme: scheme}, AssetSurfaceInputs{MediaType: "image/svg+xml", Class: AssetNative, Theme: sagaTheme, ApplySlideTheme: true, Composition: &composition, Options: options, Dependencies: fontDeps}); err != nil {
+			if err := add(SurfaceVisual, logical, AssetArgs{Package: pkg, File: file, Scheme: scheme}, AssetSurfaceInputs{MediaType: "image/svg+xml", Class: AssetNative, Provenance: AssetNativeRenderer, Theme: sagaTheme, ApplySlideTheme: true, Composition: &composition, Options: options, Dependencies: fontDeps}); err != nil {
 				return err
 			}
 		}
@@ -310,7 +312,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 		pkg := visual.Target + ":" + visual.Revision
 		logical := "/technical/visuals/" + visual.Kind + "/" + visual.ID + "/" + visual.Revision + "/" + visual.Visual.Path
 		args := AssetArgs{Package: pkg, File: visual.Visual.Path}
-		if err := add(SurfaceAsset, logical, args, AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Source: AssetSourceIdentity{Digest: visual.Visual.Digest}, InventoryVisual: &visual}); err != nil {
+		if err := add(SurfaceAsset, logical, args, AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: visual.Visual.Digest, Path: visual.Visual.Path}, InventoryVisual: &visual}); err != nil {
 			return nil, err
 		}
 		visualDependencies = append(visualDependencies, assetRequest(SurfaceAsset, logical, args))
@@ -370,7 +372,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 				}
 				if err := walkAssetTree(ctx, selected.SagaRoot, filepath.Join(dir, "html"), false, func(file string, data []byte) error {
 					rel := "html/" + file
-					return addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, rel), rel, data, "", false, AssetSourceIdentity{Digest: revision.Source.ContentDigest})
+					return addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, rel), rel, data, "", false, AssetSourceIdentity{Digest: revision.Source.ContentDigest}, AssetHTMLPrototype)
 				}); err != nil {
 					return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
 				}
@@ -387,7 +389,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 				}
 				for _, file := range files {
 					repositoryPath, _ := revision.Source.RepoFile(file.Name)
-					if err := addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, file.Name), file.Name, file.Bytes, "", false, AssetSourceIdentity{Repository: repository, RepositoryKind: repositoryKind, Commit: revision.Source.Commit, Object: revision.Source.Object, Path: repositoryPath}); err != nil {
+					if err := addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, file.Name), file.Name, file.Bytes, "", false, AssetSourceIdentity{Repository: repository, RepositoryKind: repositoryKind, Commit: revision.Source.Commit, Object: revision.Source.Object, Path: repositoryPath}, AssetRepositoryPrototype); err != nil {
 						return nil, err
 					}
 				}

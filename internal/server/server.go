@@ -2427,7 +2427,7 @@ func launchBrowser(target string) error {
 // response an opaque origin wherever it loads, as the sandboxed iframe that
 // embeds it already does. Without it, opening the URL directly would run that
 // script on the app's own origin, beside pages carrying review tokens.
-const authoredContentPolicy = "sandbox allow-scripts; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+const authoredContentPolicy = fragmentcache.AuthoredContentPolicy
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

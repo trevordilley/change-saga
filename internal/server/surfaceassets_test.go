@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -51,6 +54,7 @@ func selectedAssetsFixture(t *testing.T) (SnapshotSelection, string, string) {
 	writeServerFile(t, filepath.Join(html, "index.html"), `<h1>Saved HTML</h1>`)
 	writeServerFile(t, filepath.Join(html, "nested/style.css"), "h1{color:red}")
 	writeServerFile(t, filepath.Join(html, "nested/unused.png"), "html image")
+	writeServerFile(t, filepath.Join(html, "nested/with space%?#.css"), "h1{color:blue}")
 	if _, err := prototypes.AddHTML(root, "capture", prototypes.AddHTMLInput{Feature: "core", ID: "local", Title: "Local", State: prototypes.StateReady, SourcePath: html}); err != nil {
 		t.Fatal(err)
 	}
@@ -171,6 +175,9 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 			t.Fatal("output digest does not name exact body")
 		}
 		if args.Package == "urn:change-saga:capture:whiteboard:architecture" {
+			if result.Asset == nil || result.Asset.Class != AssetNative || result.Asset.Provenance != AssetNativeRenderer || result.Asset.ResourceURL != "" {
+				t.Fatal("native generated provenance is missing or falsely declares a live resource")
+			}
 			if !bytes.Contains(encoded, []byte(pin)) {
 				t.Fatal("prototype capture lost its saved pin")
 			}
@@ -189,6 +196,14 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 		native.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, href, nil))
 		if recorder.Code != 200 || !bytes.Equal(recorder.Body.Bytes(), result.Body) || recorder.Header().Get("Content-Type") != result.MediaType {
 			t.Fatalf("native parity %s: %d type=%q wanted %q body parity=%v", href, recorder.Code, recorder.Header().Get("Content-Type"), result.MediaType, bytes.Equal(recorder.Body.Bytes(), result.Body))
+		}
+		if result.Asset == nil || result.Asset.Class != asset.Inputs.Class || result.Asset.Provenance != asset.Inputs.Provenance || result.Asset.Source != asset.Inputs.Source {
+			t.Fatal("preparation lost explicit asset classification/provenance")
+		}
+		for _, header := range result.Headers {
+			if recorder.Header().Get(string(header.Name)) != header.Value {
+				t.Fatalf("native metadata mismatch %s %s: got %q want %q", href, header.Name, recorder.Header().Get(string(header.Name)), header.Value)
+			}
 		}
 		if asset.Inputs.Class == AssetActive && !strings.HasPrefix(recorder.Header().Get("Content-Security-Policy"), "sandbox allow-scripts;") {
 			t.Fatal("active authored bytes lack native sandbox policy")
@@ -218,7 +233,7 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 			savedDep = true
 		}
 	}
-	if repoFiles != 4 || htmlFiles != 6 || !savedDep {
+	if repoFiles != 4 || htmlFiles != 8 || !savedDep {
 		t.Fatalf("incomplete packages or lazy source closure: repo=%d html=%d savedDep=%v", repoFiles, htmlFiles, savedDep)
 	}
 	if len(inventory.ExternalLinks) != 1 || inventory.ExternalLinks[0].URL != "https://example.test/demo" {
@@ -230,6 +245,10 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 		if surface.Use != ReadSurfaceUtility {
 			t.Fatal("asset is not utility")
 		}
+		if surface.Asset == nil || surface.Asset.Class == "" || surface.Asset.Provenance == "" {
+			t.Fatal("catalog lost asset classification/provenance")
+		}
+
 		return nil
 	}); err != nil || count != len(inventory.Assets) {
 		t.Fatal("catalog is incomplete", err)
@@ -323,6 +342,14 @@ func TestAssetSurfaceNormalCacheOwnedInputsAndNoRendererOnHit(t *testing.T) {
 	hit, err := cached.PrepareSurface(context.Background(), specAgain)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if result.Asset == nil || hit.Asset == nil || hit.Asset.Class != AssetActive || hit.Asset.Provenance != AssetAuthoredFragment || !reflect.DeepEqual(result.Asset, hit.Asset) || !reflect.DeepEqual(result.Headers, hit.Headers) {
+		t.Fatal("cache hit lost explicit active provenance or native response metadata")
+	}
+	// Results own metadata independently of the inventory and other lookups.
+	hit.Asset.Class = AssetNative
+	if result.Asset.Class != AssetActive {
+		t.Fatal("prepared metadata aliases another result")
 	}
 	if renders != 1 || discovers != 2 || !bytes.Equal(hit.Body, result.Body) || hit.OutputDigest != result.OutputDigest || len(hit.Dependencies) == 0 {
 		t.Fatal("normal asset cache did not reuse body with fresh finite dependencies")
@@ -438,11 +465,29 @@ func TestAssetInventoryNativePlanReviewAndGeneratedModel(t *testing.T) {
 	}
 	deckTarget := saga.PlanDeckTarget("app", "work", "work")
 	slideTarget := saga.PlanSlideTarget("app", "work", "flow")
-	slideName, _ := saga.FlatSlideFilename(deckTarget, slideTarget, 0)
-	assetName, _ := saga.FlatSlideAssetFilename(slideName, ".svg")
 	deckDir := filepath.Join(saga.PlanDir(fixture.root, "work"), saga.PlanDeckDir)
-	writeServerJSON(t, filepath.Join(deckDir, slideName), saga.SlideManifest{Version: saga.DeckRecordVersion, ID: "flow", DeckID: "work", Title: "Flow", Intent: "explain", Layout: "diagram", MediaType: "image/svg+xml", Entrypoint: assetName, Takeaway: "Owned native bytes."})
-	writeServerFile(t, filepath.Join(deckDir, assetName), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20"/></svg>`)
+	visual := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20"/></svg>`)
+	assetName, err := saga.SlideAssetFilename(visual, ".svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := diagram.Document{Version: 1, Width: 20, Height: 20, Elements: []diagram.Element{{ID: "node", Kind: "node", Shape: "rect", X: 1, Y: 1, Width: 10, Height: 10, Style: "normal"}}}
+	sourceBytes, err := json.Marshal(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceName, err := saga.SlideAssetFilename(sourceBytes, ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := saga.SlideTransactionRevision{ParentSnapshots: []string{}, RequestID: "native-asset-fixture", CreatedAt: time.Now().UTC(), Asset: assetName, AssetDigest: coderef.DigestBytes(visual), Slide: saga.SlideManifest{Version: saga.DeckRecordVersion, ID: "flow", DeckID: "work", Title: "Flow", Intent: "explain", Layout: "diagram", MediaType: "image/svg+xml", Entrypoint: assetName, Takeaway: "Owned native bytes."}, Items: []saga.TransactionItem{}, Diagram: &saga.DiagramSource{Source: sourceName, SourceDigest: coderef.DigestBytes(sourceBytes), Renderer: diagram.Renderer}}
+	revision.Snapshot, err = saga.SlideRevisionSnapshot(revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeServerJSON(t, filepath.Join(deckDir, saga.SlideTransactionFilename(deckTarget, slideTarget)), saga.SlideTransactionRecord{Version: saga.SlideTransactionVersion, DeckID: "work", SlideID: "flow", Current: revision.Snapshot, Revisions: []saga.SlideTransactionRevision{revision}})
+	writeServerFile(t, filepath.Join(deckDir, assetName), string(visual))
+	writeServerFile(t, filepath.Join(deckDir, sourceName), string(sourceBytes))
 	inventory, err := CaptureAssetInventory(context.Background(), SelectedSnapshot{SagaRoot: fixture.root})
 	if err != nil {
 		t.Fatal(err)
@@ -451,7 +496,26 @@ func TestAssetInventoryNativePlanReviewAndGeneratedModel(t *testing.T) {
 	preparer := SurfacePreparer{Producer: producer}
 	handler := newMux(&app{root: fixture.root, sourceDir: fixture.repo})
 	found := map[string]int{}
+	sourceCaptured := false
 	for _, a := range inventory.Assets {
+		if a.Inputs.Provenance == AssetDiagramSource {
+			sourceCaptured = true
+			if a.ResourceURL != "" || len(a.Inputs.Headers) != 0 || !bytes.Equal(a.Inputs.Bytes, sourceBytes) || a.Inputs.Source.Digest != coderef.DigestBytes(sourceBytes) {
+				t.Fatal("diagram sidecar lost exact source or invented a live response")
+			}
+			spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, a.Request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := preparer.PrepareSurface(context.Background(), spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Asset == nil || result.Asset.Provenance != AssetDiagramSource || result.Asset.ResourceURL != "" || result.Asset.Class != AssetPassive {
+				t.Fatal("source-only provenance lost during preparation")
+			}
+			continue
+		}
 		if strings.HasPrefix(a.Request.LogicalPath, "/plans/work/visual/") || strings.HasPrefix(a.Request.LogicalPath, "/reviews/pr-7/visual/") {
 			args := a.Request.CanonicalArgs.(AssetArgs)
 			spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, a.Request)
@@ -498,6 +562,9 @@ func TestAssetInventoryNativePlanReviewAndGeneratedModel(t *testing.T) {
 			found[a.Request.LogicalPath]++
 		}
 	}
+	if !sourceCaptured {
+		t.Fatal("native diagram sidecar omitted from finite inventory")
+	}
 	for _, path := range []string{"/plans/work/visual/flow", "/reviews/pr-7/visual/queue", "/plans/work/data-model/visual"} {
 		if found[path] != 3 {
 			t.Errorf("missing actual variants for %s: %d", path, found[path])
@@ -508,27 +575,37 @@ func TestAssetInventoryNativePlanReviewAndGeneratedModel(t *testing.T) {
 
 func TestAssetInventoryExactURLReservedFilename(t *testing.T) {
 	document, _, dir := narrativeInputFixture(t)
-	writeServerFile(t, filepath.Join(dir, "assets/name?#%.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"/>`)
+	files := map[string]string{
+		"assets/name?#%.svg":           "/f/story/assets/name%3F%23%25.svg",
+		"assets/nested/with space.svg": "/f/story/assets/nested/with%20space.svg",
+		"assets/percent%name.svg":      "/f/story/assets/percent%25name.svg",
+		"assets/literal%2e%2e.svg":     "/f/story/assets/literal%252e%252e.svg",
+	}
+	for file := range files {
+		writeServerFile(t, filepath.Join(dir, filepath.FromSlash(file)), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"/>`)
+	}
 	inventory, err := CaptureAssetInventory(context.Background(), SelectedSnapshot{SagaRoot: document.Root})
 	if err != nil {
 		t.Fatal(err)
 	}
 	found := 0
 	handler := newMux(&app{root: document.Root})
+	preparer := SurfacePreparer{Producer: AssetSurfaceProducer{Inventory: inventory}}
 	for _, a := range inventory.Assets {
 		args := a.Request.CanonicalArgs.(AssetArgs)
-		if args.File != "assets/name?#%.svg" {
+		escaped, ok := files[args.File]
+		if !ok {
 			continue
 		}
 		found++
-		if a.Request.LogicalPath != "/f/story" || a.ResourceURL != "/f/story/assets/name%3F%23%25.svg" {
-			t.Fatalf("lost exact path in semantic selection: %+v %s", a.Request, a.ResourceURL)
+		if a.Request.LogicalPath != escaped || a.ResourceURL != escaped {
+			t.Fatalf("lost canonical native URL: %+v %s", a.Request, a.ResourceURL)
 		}
-		spec, err := (SurfacePreparer{Producer: AssetSurfaceProducer{Inventory: inventory}}).DescribeSurface(context.Background(), CapturedViewContext{}, a.Request)
+		spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, a.Request)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := (SurfacePreparer{Producer: AssetSurfaceProducer{Inventory: inventory}}).PrepareSurface(context.Background(), spec)
+		got, err := preparer.PrepareSurface(context.Background(), spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -539,11 +616,11 @@ func TestAssetInventoryExactURLReservedFilename(t *testing.T) {
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, httptest.NewRequest("GET", url, nil))
 		if rec.Code != 200 || !bytes.Equal(got.Body, rec.Body.Bytes()) {
-			t.Fatalf("exact encoded path changed native response: %d", rec.Code)
+			t.Fatalf("exact canonical native path changed response: %s %d", url, rec.Code)
 		}
 	}
-	if found != 3 {
-		t.Fatal("not all reserved-name visual variants were inventoried")
+	if found != len(files)*3 {
+		t.Fatal("not all legal file names and visual variants were inventoried")
 	}
 }
 
@@ -583,6 +660,60 @@ func TestAssetInventoryThemeOnlyInvalidatesAffectedNativeBytes(t *testing.T) {
 	for _, path := range []string{"/f/story/assets/art.svg", "/theme.css"} {
 		if before[path].InputFingerprint == after[path].InputFingerprint {
 			t.Fatalf("theme input missing from affected native asset %s", path)
+		}
+	}
+}
+
+func TestAssetCatalogFullResponsesPreserveLiveConditionalAndRange(t *testing.T) {
+	document, _, dir := narrativeInputFixture(t)
+	writeServerFile(t, filepath.Join(dir, "assets/art.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"/>`)
+	writeServerFile(t, filepath.Join(document.Root, "theme.css"), `:root{--accent:#123456}`)
+	inventory, err := CaptureAssetInventory(context.Background(), SelectedSnapshot{SagaRoot: document.Root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := newMux(&app{root: document.Root})
+	preparer := SurfacePreparer{Producer: AssetSurfaceProducer{Inventory: inventory}}
+	for _, asset := range inventory.Assets {
+		args := asset.Request.CanonicalArgs.(AssetArgs)
+		if args.Scheme != "" || asset.ResourceURL != "/f/story/assets/art.svg" && asset.ResourceURL != "/theme.css" {
+			continue
+		}
+		full := httptest.NewRecorder()
+		handler.ServeHTTP(full, httptest.NewRequest("GET", asset.ResourceURL, nil))
+		tag := full.Header().Get("ETag")
+		if full.Code != 200 || tag == "" {
+			t.Fatal("native full response lost validator")
+		}
+		conditional := httptest.NewRequest("GET", asset.ResourceURL, nil)
+		conditional.Header.Set("If-None-Match", tag)
+		unchanged := httptest.NewRecorder()
+		handler.ServeHTTP(unchanged, conditional)
+		if unchanged.Code != http.StatusNotModified || unchanged.Body.Len() != 0 {
+			t.Fatal("native conditional semantics changed")
+		}
+		partial := httptest.NewRequest("GET", asset.ResourceURL, nil)
+		partial.Header.Set("Range", "bytes=0-9")
+		ranged := httptest.NewRecorder()
+		handler.ServeHTTP(ranged, partial)
+		if ranged.Code != http.StatusPartialContent || ranged.Header().Get("Content-Range") == "" || !bytes.Equal(ranged.Body.Bytes(), full.Body.Bytes()[:10]) {
+			t.Fatal("native range semantics changed")
+		}
+		spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, asset.Request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		prepared, err := preparer.PrepareSurface(context.Background(), spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prepared.Status != 200 || !bytes.Equal(prepared.Body, full.Body.Bytes()) {
+			t.Fatal("catalog captured a conditional/range response")
+		}
+		for _, header := range prepared.Headers {
+			if header.Name == "Content-Range" || header.Name == "Last-Modified" || header.Name == "Date" {
+				t.Fatal("catalog retained range/volatile metadata")
+			}
 		}
 	}
 }

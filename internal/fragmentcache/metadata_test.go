@@ -79,3 +79,34 @@ func TestStoreRejectsTransientAndUnsafeResponseMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeAssetMetadataFiniteValuesAndDurability(t *testing.T) {
+	for _, cachePolicy := range []string{CacheNoCache, CacheNoStore, CacheImmutable, CacheFont} {
+		s, _, _ := localStore(t)
+		body := []byte("native asset")
+		descriptor := renderedDescriptor(t, identityInputs(), body)
+		descriptor.Headers = []Header{{Name: HeaderCacheControl, Value: cachePolicy}, {Name: HeaderContentSecurityPolicy, Value: AuthoredContentPolicy}, {Name: HeaderAccessControlAllowOrigin, Value: "*"}, {Name: HeaderContentTypeOptions, Value: "nosniff"}}
+		if err := s.Publish(contextKey(t, identityContext()), descriptor, body); err != nil {
+			t.Fatal(err)
+		}
+		hit, ok := s.Lookup(descriptor.Input, descriptor.Surface, descriptor.Renderer)
+		if !ok || !reflect.DeepEqual(hit.Descriptor.Headers, descriptor.Headers) || hit.Descriptor.Output != DigestOutput(body) {
+			t.Fatal("native headers changed durable metadata or body digest")
+		}
+	}
+	for _, header := range []Header{
+		{Name: HeaderCacheControl, Value: "private"},
+		{Name: HeaderCacheControl, Value: "no-cache, max-age=13"},
+		{Name: HeaderContentSecurityPolicy, Value: "default-src *"},
+		{Name: HeaderContentSecurityPolicy, Value: AuthoredContentPolicy + "; report-uri https://example.test"},
+		{Name: HeaderAccessControlAllowOrigin, Value: "https://example.test"},
+		{Name: HeaderContentTypeOptions, Value: "sniff"},
+		{Name: "Date", Value: "today"}, {Name: "Last-Modified", Value: "yesterday"},
+		{Name: "Content-Range", Value: "bytes 0-1/10"}, {Name: "Accept-Ranges", Value: "bytes"},
+		{Name: "Set-Cookie", Value: "session=secret"}, {Name: "Authorization", Value: "secret"},
+	} {
+		if err := ValidateResponseMetadata(200, []Header{header}, true); err == nil {
+			t.Fatalf("accepted arbitrary/volatile native metadata %+v", header)
+		}
+	}
+}

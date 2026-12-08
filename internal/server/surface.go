@@ -181,6 +181,7 @@ const (
 type CatalogSurface struct {
 	Request SurfaceRequest
 	Use     ReadSurfaceUse
+	Asset   *AssetMetadata `json:"asset,omitempty"`
 }
 
 // Returning an error from yield stops traversal. A caller can process each
@@ -207,6 +208,7 @@ type SurfacePreparer struct {
 
 type PrepareResult struct {
 	SurfaceResponse
+	Asset        *AssetMetadata `json:"asset,omitempty"`
 	OutputDigest fragmentcache.OutputDigest
 	Dependencies []SurfaceRequest
 	// Only successful completed results have a descriptor. Before persistence
@@ -279,6 +281,11 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	response.Body = append([]byte{}, response.Body...)
 	response.Headers = append([]fragmentcache.Header(nil), response.Headers...)
 	result := PrepareResult{SurfaceResponse: response}
+	// Reattach owned presentation provenance on cache hits as well as misses;
+	// response MIME and raw cached bytes never imply publication authority.
+	if inputs, ok := spec.OwnedInputs.(assetMetadataProvider); ok {
+		result.Asset = inputs.assetSurfaceMetadata(spec.SurfaceRequest)
+	}
 	if err := fragmentcache.ValidateResponseMetadata(response.Status, response.Headers, false); err != nil {
 		result.Completion, result.Headers = SurfaceFailed, nil
 		return result, err

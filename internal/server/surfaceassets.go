@@ -29,6 +29,38 @@ const (
 	AssetActive  AssetContentClass = "authored-active"
 )
 
+// AssetProvenance identifies the actual native producer/storage origin. It is
+// independent of MIME: authored SVG and a freshly generated native SVG do not
+// acquire the same publication authority merely by sharing a content type.
+type AssetProvenance string
+
+const (
+	AssetNativeShell         AssetProvenance = "native-shell"
+	AssetNativeTheme         AssetProvenance = "native-theme"
+	AssetNativeFont          AssetProvenance = "native-font"
+	AssetNativeRenderer      AssetProvenance = "native-renderer"
+	AssetAuthoredFragment    AssetProvenance = "authored-fragment"
+	AssetAuthoredSlide       AssetProvenance = "authored-slide"
+	AssetHTMLPrototype       AssetProvenance = "authored-html-prototype"
+	AssetRepositoryPrototype AssetProvenance = "pinned-repository-prototype"
+	AssetInventoryVisual     AssetProvenance = "authored-inventory-visual"
+	AssetDiagramSource       AssetProvenance = "authored-diagram-source"
+)
+
+// AssetMetadata survives catalog traversal, preparation, cache hits and durable
+// preparation. Raw active bytes always retain their authored classification.
+type AssetMetadata struct {
+	Class       AssetContentClass   `json:"class"`
+	Provenance  AssetProvenance     `json:"provenance"`
+	Selection   AssetArgs           `json:"selection"`
+	Source      AssetSourceIdentity `json:"source"`
+	ResourceURL string              `json:"resource_url,omitempty"`
+}
+
+type assetMetadataProvider interface {
+	assetSurfaceMetadata(SurfaceRequest) *AssetMetadata
+}
+
 type AssetArgs struct {
 	Package string `json:"package"`
 	File    string `json:"file"`
@@ -57,6 +89,9 @@ type AssetSourceIdentity struct {
 }
 
 type AssetSurfaceInputs struct {
+	Provenance      AssetProvenance                     `json:"provenance"`
+	ResourceURL     string                              `json:"resource_url,omitempty"`
+	Headers         []fragmentcache.Header              `json:"headers,omitempty"`
 	InventoryVisual *requirements.InventoryVisualInputs `json:"inventory_visual,omitempty"`
 	Bytes           []byte                              `json:"bytes"`
 	MediaType       string                              `json:"media_type"`
@@ -73,16 +108,38 @@ type AssetSurfaceInputs struct {
 }
 
 func (i AssetSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	switch i.Provenance {
+	case AssetNativeShell, AssetNativeTheme, AssetNativeFont, AssetNativeRenderer:
+		if i.Class != AssetNative {
+			return nil, fmt.Errorf("native producer requires native asset classification")
+		}
+	case AssetAuthoredFragment, AssetAuthoredSlide, AssetHTMLPrototype, AssetRepositoryPrototype, AssetInventoryVisual, AssetDiagramSource:
+		if i.Class != AssetActive && i.Class != AssetPassive {
+			return nil, fmt.Errorf("authored asset requires explicit authored classification")
+		}
+	default:
+		return nil, fmt.Errorf("asset requires explicit native/authored provenance")
+	}
+	if err := fragmentcache.ValidateResponseMetadata(200, i.Headers, true); err != nil {
+		return nil, err
+	}
 	data, err := json.Marshal(i)
 	return []fragmentcache.InputValue{{Name: "native-asset-inputs", Value: data}}, err
+}
+
+func (i AssetSurfaceInputs) assetSurfaceMetadata(request SurfaceRequest) *AssetMetadata {
+	args, ok := request.CanonicalArgs.(AssetArgs)
+	if !ok {
+		return nil
+	}
+	return &AssetMetadata{Class: i.Class, Provenance: i.Provenance, Selection: args, Source: i.Source, ResourceURL: i.ResourceURL}
 }
 
 type CapturedAsset struct {
 	Request SurfaceRequest
 	Inputs  AssetSurfaceInputs
-	// ResourceURL is the exact native resource URL, separately from semantic
-	// LogicalPath (which uses the family route prefix for reserved URL bytes).
-	// Generated inline visuals have a logical identity, not a new live route.
+	// ResourceURL is the canonical escaped native resource URL. Generated
+	// inline visuals have a logical identity, not a new live route.
 	ResourceURL string
 }
 
@@ -188,7 +245,7 @@ func (p AssetSurfaceProducer) RenderSurface(ctx context.Context, spec SurfaceSpe
 	if err := ctx.Err(); err != nil {
 		return SurfaceResponse{}, err
 	}
-	return SurfaceResponse{Completion: SurfaceCompleted, Body: data, MediaType: inputs.MediaType, Status: 200}, nil
+	return SurfaceResponse{Completion: SurfaceCompleted, Body: data, MediaType: inputs.MediaType, Status: 200, Headers: append([]fragmentcache.Header(nil), inputs.Headers...)}, nil
 }
 
 func (p AssetSurfaceProducer) DiscoverReadDependencies(ctx context.Context, _ SurfaceSpec, _ []byte) ([]SurfaceRequest, error) {
@@ -204,7 +261,7 @@ func (p AssetSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, _ Captu
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := yield(CatalogSurface{Request: asset.Request, Use: ReadSurfaceUtility}); err != nil {
+		if err := yield(CatalogSurface{Request: asset.Request, Use: ReadSurfaceUtility, Asset: asset.Inputs.assetSurfaceMetadata(asset.Request)}); err != nil {
 			return err
 		}
 	}

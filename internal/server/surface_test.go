@@ -623,3 +623,42 @@ func TestSurfaceContextGuardAfterReadinessBeforePublication(t *testing.T) {
 	}
 	assertSurfaceUnpublished(t, p, spec)
 }
+
+func TestSurfaceCanonicalNativeEscapedResourcePaths(t *testing.T) {
+	p, spec, _, _ := surfaceFixture(t)
+	for _, logicalPath := range []string{
+		"/f/story/assets/name%3F%23%25.svg",
+		"/p/demo/current/html/nested/with%20space.css",
+		"/p/demo/current/html/literal%252e%252e.css",
+	} {
+		request := spec.SurfaceRequest
+		request.LogicalPath = logicalPath
+		if _, err := NewSurfaceSpec(request, spec.OwnedInputs, spec.Renderer, nil); err != nil {
+			t.Fatalf("rejected canonical native resource %q: %v", logicalPath, err)
+		}
+	}
+	for _, logicalPath := range []string{
+		"/f/story/assets/%2e%2e/secret",
+		"/f/story/assets/%2E%2E/secret",
+		"/f/story/assets/name%2fsecret.css",
+		"/f/story/assets/name%2Fsecret.css",
+		"/f/story/assets/name%3f.css",
+		"/f/story/assets/%66ile.css",
+		"/%2Fhost/file",
+		"/f/story/assets/file%5Csecret.css",
+		"/f/story/assets/file%00.css",
+		"/f/story/assets/file.css?query=1",
+		"/f/story/assets/file.css#fragment",
+	} {
+		request := spec.SurfaceRequest
+		request.LogicalPath = logicalPath
+		if _, err := NewSurfaceSpec(request, spec.OwnedInputs, spec.Renderer, nil); err == nil {
+			t.Fatalf("accepted noncanonical/unsafe resource %q", logicalPath)
+		}
+	}
+	// Existing ordinary native/narrative selections keep identical identities.
+	again, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, spec.SurfaceRequest)
+	if err != nil || again.InputFingerprint != spec.InputFingerprint {
+		t.Fatal("ordinary narrative identity changed", err)
+	}
+}
