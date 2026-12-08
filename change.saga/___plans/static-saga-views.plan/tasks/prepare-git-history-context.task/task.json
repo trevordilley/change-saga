@@ -64,6 +64,14 @@
       "end": 108,
       "digest": "sha256:e98d29fc9c565bdbda1e056cbf6880449e38abb1472be47519b82cd34eb8dee5",
       "note": "Pinned prototype blobs must use the retained source Git object database."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/layers.go",
+      "start": 322,
+      "end": 339,
+      "digest": "sha256:a7f78d4a06cbf4ec400beb4b350999e5bdbcf4b1282778e3edaa04342231b4b8",
+      "note": "Existing loadSnapshot already carries explicit GitSource through InventorySources."
     }
   ],
   "sizing": {

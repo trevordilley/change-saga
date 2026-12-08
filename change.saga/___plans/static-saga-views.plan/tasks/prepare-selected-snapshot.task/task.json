@@ -33,6 +33,14 @@
       "end": 612,
       "digest": "sha256:49dea0a6b162c7846108be2ae4d9dc049fa1b2c450cb7f5cbb9e5baceb3a4a62",
       "note": "Keep per-request isolated Git sessions."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/read_snapshot.go",
+      "start": 9,
+      "end": 33,
+      "digest": "sha256:08df6723cfd2ceff67bd797c24c3504b6c27babc741ff70975d18de7401cbb47",
+      "note": "Reuse existing committed Saga extraction/callback lifetime; no new Saga checkout lifecycle."
     }
   ],
   "sizing": {
