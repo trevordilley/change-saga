@@ -361,3 +361,15 @@ func TestIdentityOutputAndRecordContract(t *testing.T) {
 		t.Fatal("invalid descriptor selection accepted")
 	}
 }
+
+func TestContextSourceComparisonEnvironmentIdentity(t *testing.T) {
+	first := identityContext()
+	first.Source = &SourceContext{Repository: first.Repository, Snapshot: first.Snapshot, ComparisonIdentity: "effective-environment-one"}
+	second := first
+	source := *first.Source
+	second.Source = &source
+	second.Source.ComparisonIdentity = "effective-environment-two"
+	if contextKey(t, first) == contextKey(t, second) {
+		t.Fatal("source comparison environment omitted from context identity")
+	}
+}

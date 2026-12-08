@@ -9,7 +9,9 @@ import (
 	"path"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitattribution"
 )
@@ -40,6 +42,12 @@ type CapturedViewContext struct {
 	CodeResolver             *coderesolve.Resolver
 	AttributionResolver      *gitattribution.Resolver
 	AttributesIdentity       string
+	// Original locators and bounded history survive extraction. File-read roots
+	// belong only to the ReadSelectedSnapshot callback, never portable keys.
+	SagaLocation  changeview.Location
+	SagaGitSource currentrecord.GitSource
+	SourceCommit  string
+	ReviewRanges  []CapturedRange
 }
 
 // Family types implement these package-private methods with fixed struct
@@ -187,6 +195,9 @@ type SurfacePreparer struct {
 	Producer SurfaceProducer
 	Cache    narrativeLookup
 	Store    surfaceStore
+	// Selected capture uses this guard after readiness and before publication.
+	// Live demand leaves it nil. It must not render or change owned inputs.
+	ValidateContext func(context.Context) error
 }
 
 type PrepareResult struct {
@@ -339,6 +350,11 @@ func (p SurfacePreparer) EnsurePersist(ctx context.Context, contextKey fragmentc
 	}
 	if p.Store == nil {
 		return ready, fmt.Errorf("surface has no owning store")
+	}
+	if p.ValidateContext != nil {
+		if err := p.ValidateContext(ctx); err != nil {
+			return ready, err
+		}
 	}
 	if err := p.Store.PublishContext(ctx, contextKey, *ready.descriptor, ready.Body); err != nil {
 		return ready, err

@@ -79,6 +79,8 @@ func (s SnapshotIdentity) Validate() error {
 type SourceContext struct {
 	Repository Namespace        `json:"repository"`
 	Snapshot   SnapshotIdentity `json:"snapshot"`
+	// Native comparison inputs can differ even at the same source commit.
+	ComparisonIdentity string `json:"comparison_identity,omitempty"`
 }
 
 type ComparisonKind string

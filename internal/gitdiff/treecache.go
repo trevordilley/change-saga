@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -116,46 +117,7 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 	if !ok {
 		return snapshotcache.Key{}, false
 	}
-	paths := map[string]bool{}
-	for _, commit := range []string{from, to} {
-		// Object availability is checked even on a cache hit: a fetch or gc
-		// may have changed it without moving a ref.
-		kind, answered := gitexec.ObjectType(ctx, repo, commit)
-		if !answered {
-			output, err := gitexec.Output(ctx, "-C", repo, "cat-file", "-t", commit)
-			if err != nil {
-				return snapshotcache.Key{}, false
-			}
-			kind = strings.TrimSpace(string(output))
-		}
-		if kind != "commit" {
-			return snapshotcache.Key{}, false
-		}
-		output, err := gitexec.Stable(ctx, repo, []string{commit}, []string{"tree-cache-paths", state, commit}, func() ([]byte, error) {
-			return exec.CommandContext(ctx, "git", "-C", repo, "ls-tree", "-r", "--name-only", "-z", commit).Output()
-		})
-		if err != nil {
-			return snapshotcache.Key{}, false
-		}
-		for path := range bytes.SplitSeq(output, []byte{0}) {
-			if len(path) != 0 {
-				paths[string(path)] = true
-			}
-		}
-	}
-	ordered := make([]string, 0, len(paths))
-	for path := range paths {
-		ordered = append(ordered, path)
-	}
-	sort.Strings(ordered)
-	// Ask Git for effective attributes on every compared path. This covers
-	// nested, untracked, global, info/attributes and index fallback rules,
-	// without relying on mtimes or guessing where attribute files live.
-	command := exec.CommandContext(ctx, "git", "-C", repo, "check-attr", "--all", "-z", "--stdin")
-	if len(ordered) > 0 {
-		command.Stdin = strings.NewReader(strings.Join(ordered, "\x00") + "\x00")
-	}
-	attributes, err := command.Output()
+	attributes, err := comparisonAttributes(ctx, repo, from, to, state)
 	if err != nil {
 		return snapshotcache.Key{}, false
 	}
@@ -183,4 +145,128 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 		Tree:   treeChangesFormat + "\x00" + hex.EncodeToString(hash.Sum(nil)),
 		Source: from + "\x00" + to,
 	}, true
+}
+
+// comparisonAttributes asks Git about the effective rules on the full union of
+// compared paths, including nested/global/info attributes and index fallback.
+func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]byte, error) {
+	paths := map[string]bool{}
+	for _, commit := range []string{from, to} {
+		// Object availability is checked even on a cache hit: a fetch or gc
+		// may have changed it without moving a ref.
+		kind, answered := gitexec.ObjectType(ctx, repo, commit)
+		if !answered {
+			output, err := gitexec.Output(ctx, "-C", repo, "cat-file", "-t", commit)
+			if err != nil {
+				return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+			}
+			kind = strings.TrimSpace(string(output))
+		}
+		if kind != "commit" {
+			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+		}
+		output, err := gitexec.Stable(ctx, repo, []string{commit}, []string{"tree-cache-paths", state, commit}, func() ([]byte, error) {
+			return exec.CommandContext(ctx, "git", "-C", repo, "ls-tree", "-r", "--name-only", "-z", commit).Output()
+		})
+		if err != nil {
+			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+		}
+		for path := range bytes.SplitSeq(output, []byte{0}) {
+			if len(path) != 0 {
+				paths[string(path)] = true
+			}
+		}
+	}
+	ordered := make([]string, 0, len(paths))
+	for path := range paths {
+		ordered = append(ordered, path)
+	}
+	sort.Strings(ordered)
+	// Ask Git for effective attributes on every compared path. This covers
+	// nested, untracked, global, info/attributes and index fallback rules,
+	// without relying on mtimes or guessing where attribute files live.
+	command := exec.CommandContext(ctx, "git", "-C", repo, "check-attr", "--all", "-z", "--stdin")
+	if len(ordered) > 0 {
+		command.Stdin = strings.NewReader(strings.Join(ordered, "\x00") + "\x00")
+	}
+	attributes, err := command.Output()
+	if err != nil {
+		return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+	}
+	return attributes, nil
+}
+
+// ComparisonIdentity describes the native committed comparison's effective
+// inputs independently of cache/worktree placement. The tree cache's file-state
+// digest is a stability guard only: it contains Git directory paths. Hash actual
+// effective attributes, configuration, history overrides, version/environment
+// instead, so allocating another detached tree does not change this identity.
+// This is not a promise of deterministic output across different environments.
+func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, error) {
+	if !gitexec.IsObjectName(from) || !gitexec.IsObjectName(to) {
+		return "", fmt.Errorf("comparison identity requires full commit OIDs")
+	}
+	before, ok := gitexec.FreshComparisonDigest(ctx, repo)
+	if !ok {
+		return "", fmt.Errorf("cannot capture native comparison configuration in %s", repo)
+	}
+	attributes, err := comparisonAttributes(ctx, repo, from, to, before)
+	if err != nil {
+		return "", err
+	}
+	run := func(args ...string) ([]byte, error) {
+		return exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...).Output()
+	}
+	config, err := run("config", "--null", "--list")
+	if err != nil {
+		return "", err
+	}
+	version, err := exec.CommandContext(ctx, "git", "--version").Output()
+	if err != nil {
+		return "", err
+	}
+	replacements, err := run("for-each-ref", "--format=%(refname) %(objectname)", replacementRefBase())
+	if err != nil {
+		return "", err
+	}
+	var history [][]byte
+	for _, name := range []string{"shallow", "info/grafts"} {
+		file, err := run("rev-parse", "--git-path", name)
+		if err != nil {
+			return "", err
+		}
+		filename := strings.TrimSpace(string(file))
+		if !filepath.IsAbs(filename) {
+			filename = filepath.Join(repo, filename)
+		}
+		data, err := os.ReadFile(filename)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		history = append(history, data)
+	}
+	var environment []string
+	for _, entry := range os.Environ() {
+		if strings.HasPrefix(entry, "GIT_") || strings.HasPrefix(entry, "HOME=") || strings.HasPrefix(entry, "XDG_CONFIG_HOME=") || strings.HasPrefix(entry, "USERPROFILE=") {
+			environment = append(environment, entry)
+		}
+	}
+	sort.Strings(environment)
+	hash := sha256.New()
+	inputs := append([][]byte{[]byte("native-comparison/v1"), []byte(from), []byte(to), config, attributes, version, []byte(strings.Join(environment, "\x00")), replacements}, history...)
+	for _, input := range inputs {
+		hash.Write(input)
+		hash.Write([]byte{0})
+	}
+	if after, ok := gitexec.FreshComparisonDigest(ctx, repo); !ok || before != after {
+		return "", fmt.Errorf("native comparison configuration changed during capture")
+	}
+	return hex.EncodeToString(hash.Sum(nil)), ctx.Err()
+}
+
+func replacementRefBase() string {
+	if base, ok := os.LookupEnv("GIT_REPLACE_REF_BASE"); ok {
+		return base
+	}
+	return "refs/replace"
 }

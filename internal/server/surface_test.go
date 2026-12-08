@@ -567,3 +567,33 @@ func TestSurfaceCatalogIncrementalAndDependencyDiscoveryOnHit(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSurfaceContextGuardAfterReadinessBeforePublication(t *testing.T) {
+	p, spec, key, _ := surfaceFixture(t)
+	native := p.Producer.(NarrativeSurfaceProducer)
+	ready := false
+	failure := errors.New("captured source environment changed")
+	p.Producer = readinessProducer{NarrativeSurfaceProducer: native, render: func(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+		if ready {
+			return native.RenderSurface(ctx, spec)
+		}
+		return SurfaceResponse{Completion: SurfacePending, Status: 202, Readiness: readinessFunc(func(ctx context.Context) (SurfaceSpec, error) {
+			ready = true
+			return spec, nil
+		})}, nil
+	}}
+	p.ValidateContext = func(context.Context) error {
+		if !ready {
+			t.Fatal("guard ran before data readiness")
+		}
+		return failure
+	}
+	pending, err := p.PrepareSurface(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.EnsurePersist(context.Background(), key, pending); !errors.Is(err, failure) {
+		t.Fatalf("changed context published: %v", err)
+	}
+	assertSurfaceUnpublished(t, p, spec)
+}

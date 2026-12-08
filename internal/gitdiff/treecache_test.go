@@ -218,3 +218,80 @@ func TestTreeCacheIncludesAttributesOfSagaNamedRegularFiles(t *testing.T) {
 		t.Fatalf("regular .saga file's attributes were ignored: %+v, %v", after, err)
 	}
 }
+
+func TestComparisonIdentityEffectiveInputsAndTemporaryPlacement(t *testing.T) {
+	repo, base, head := treeCacheFixture(t)
+	ctx := context.Background()
+	identity := func(root string) string {
+		t.Helper()
+		value, err := ComparisonIdentity(ctx, root, base, head)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	firstRoot := filepath.Join(t.TempDir(), "first")
+	secondRoot := filepath.Join(t.TempDir(), "second")
+	gitTest(t, repo, "worktree", "add", "--detach", firstRoot, head)
+	t.Cleanup(func() { gitTest(t, repo, "worktree", "remove", "--force", firstRoot) })
+	gitTest(t, repo, "worktree", "add", "--detach", secondRoot, head)
+	t.Cleanup(func() { gitTest(t, repo, "worktree", "remove", "--force", secondRoot) })
+	first := identity(firstRoot)
+	if first != identity(secondRoot) {
+		t.Fatal("temporary placement entered effective identity")
+	}
+	// Untracked/nested attributes, including equal-byte-length edits.
+	attr := filepath.Join(firstRoot, "sub", ".gitattributes")
+	writeGitTestFile(t, attr, "*.txt  diff\n")
+	text := identity(firstRoot)
+	writeGitTestFile(t, attr, "*.txt -diff\n")
+	binary := identity(firstRoot)
+	if first == text || text == binary {
+		t.Fatal("effective nested/untracked attributes were ignored")
+	}
+	// Index fallback: Git still uses the staged attribute after removal from disk.
+	gitTest(t, firstRoot, "add", "sub/.gitattributes")
+	if err := os.Remove(attr); err != nil {
+		t.Fatal(err)
+	}
+	if identity(firstRoot) != binary {
+		t.Fatal("effective index attributes changed merely because file was removed")
+	}
+	gitTest(t, firstRoot, "reset", "--quiet", head, "--", "sub/.gitattributes")
+	global := filepath.Join(t.TempDir(), "attributes")
+	writeGitTestFile(t, global, "*.txt diff=custom\n")
+	gitTest(t, repo, "config", "core.attributesFile", global)
+	before := identity(firstRoot)
+	writeGitTestFile(t, global, "*.txt -diff\n")
+	if before == identity(firstRoot) {
+		t.Fatal("global attribute content edit ignored")
+	}
+	info := strings.TrimSpace(gitTest(t, firstRoot, "rev-parse", "--git-path", "info/attributes"))
+	if !filepath.IsAbs(info) {
+		info = filepath.Join(firstRoot, info)
+	}
+	writeGitTestFile(t, info, "*.txt diff=custom\n")
+	before = identity(firstRoot)
+	writeGitTestFile(t, info, "*.txt diff=another\n")
+	if before == identity(firstRoot) {
+		t.Fatal("info attributes ignored")
+	}
+	before = identity(firstRoot)
+	gitTest(t, repo, "config", "diff.another.binary", "true")
+	if before == identity(firstRoot) {
+		t.Fatal("driver config ignored")
+	}
+	before = identity(firstRoot)
+	t.Setenv("GIT_DIFF_OPTS", "--unified=5")
+	if before == identity(firstRoot) {
+		t.Fatal("Git environment ignored")
+	}
+	before = identity(firstRoot)
+	gitTest(t, repo, "replace", base, head)
+	if before == identity(firstRoot) {
+		t.Fatal("history replacement ignored")
+	}
+	if _, err := ComparisonIdentity(ctx, firstRoot, strings.Repeat("a", 40), head); err == nil {
+		t.Fatal("missing exact object silently accepted")
+	}
+}
