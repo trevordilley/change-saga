@@ -6,7 +6,8 @@
   "phase": "prepare-surfaces",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "depends_on": [
-    "prepare-selected-snapshot"
+    "prepare-selected-snapshot",
+    "prepare-git-history-context"
   ],
   "code": [
     {

@@ -49,6 +49,10 @@
       "title": "Capture immutable selected-commit export inputs"
     },
     {
+      "id": "export-history-context",
+      "title": "Retain original Git history and source object context"
+    },
+    {
       "id": "prepare-surfaces",
       "title": "Prepare every native read-only surface"
     },
