@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -85,6 +86,31 @@ func TestSurfaceCanonicalTypedArgsAndRepresentations(t *testing.T) {
 	full.Representation = RepresentationFull
 	if _, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, full); err == nil {
 		t.Fatal("narrative body silently accepted full-page selection")
+	}
+}
+
+func TestSurfaceCanonicalEscapedResourcePaths(t *testing.T) {
+	request := SurfaceRequest{Kind: "asset-path-test", Representation: RepresentationAsset, CanonicalArgs: orderedSurfaceArgs{Selections: []string{"file"}}}
+	seen := map[string]bool{}
+	for _, filename := range []string{"ordinary.html", "a b.html", "a?b.html", "a#b.html", "a%b.html", "caf\u00e9.html", "%2e.html"} {
+		request.LogicalPath = (&url.URL{Path: "/package/" + filename}).EscapedPath()
+		key, err := request.canonical()
+		if err != nil {
+			t.Fatalf("required escaped filename %q: %v", filename, err)
+		}
+		if seen[string(key)] {
+			t.Fatalf("escaped filename identity collision for %q", filename)
+		}
+		seen[string(key)] = true
+		if !strings.Contains(string(key), request.LogicalPath) {
+			t.Fatalf("concrete resource path missing from identity: %s", key)
+		}
+	}
+	for _, invalid := range []string{"/package/a b.html", "/package/a?b.html", "/package/a#b.html", "/package/a%.html", "/package/%66ile.html", "/package/a%2fb.html", "/package/a%2Fb.html", "/package/%2e%2e/file", "/package/../file", "/package//file", "/package/a%0Ab.html", "/package/a%0Db.html", "/package/a%00b.html", "/package/a%5Cb.html"} {
+		request.LogicalPath = invalid
+		if _, err := request.canonical(); err == nil {
+			t.Fatalf("accepted noncanonical resource path %q", invalid)
+		}
 	}
 }
 

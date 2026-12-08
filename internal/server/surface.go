@@ -78,10 +78,13 @@ func (r SurfaceRequest) canonical() ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("unknown surface representation %q", r.Representation)
 	}
+	// Keep the concrete resource URL. Necessary filename escaping is canonical;
+	// redundant escapes and traversal are rejected against the decoded path.
 	u, err := url.Parse(r.LogicalPath)
 	if err != nil || !strings.HasPrefix(r.LogicalPath, "/") || strings.HasPrefix(r.LogicalPath, "//") ||
-		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawPath != "" || u.Path != r.LogicalPath ||
-		path.Clean(r.LogicalPath) != r.LogicalPath || strings.ContainsAny(r.LogicalPath, "\\\x00") {
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
+		(&url.URL{Path: u.Path}).EscapedPath() != r.LogicalPath ||
+		path.Clean(u.Path) != u.Path || strings.ContainsAny(u.Path, "\\\x00\r\n") {
 		return nil, fmt.Errorf("surface path must be canonical without query or fragment")
 	}
 	args, err := r.CanonicalArgs.canonicalSurfaceArgs()
