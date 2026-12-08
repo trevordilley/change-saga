@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">When does caching happen relative to the response?</title>
+  <desc id="diagram-desc">The response is the foreground result; persistence reuses its bytes asynchronously.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-next-one" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-next-two" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-handoff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="When does caching happen relative to the response?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">When does caching happen relative to the response?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="LOCAL-ONLY MISS — use the existing request path, then hand off the already rendered bytes.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">LOCAL-ONLY MISS — use the existing request path, then hand off the already rendered bytes.</tspan></text>
+  </g>
+  <g id="foreground" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="FOREGROUND · USER REQUEST">
+    <rect width="1720" height="300" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H478.019A10 10 0 0 1 488.019 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">FOREGROUND · USER REQUEST</tspan></text>
+    <g id="request" data-diagram-kind="node" transform="translate(50 85)" role="group" aria-label="Request view&#10;Resolve matching local key">
+      <rect width="330" height="160" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Request view</tspan><tspan x="18" y="67.5">Resolve matching local key</tspan></text>
+    </g>
+    <g id="prepare" data-diagram-kind="node" transform="translate(490 85)" role="group" aria-label="Prepare + render&#10;Only the required data">
+      <rect width="330" height="160" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Prepare + render</tspan><tspan x="18" y="67.5">Only the required data</tspan></text>
+    </g>
+    <g id="respond" data-diagram-kind="node" transform="translate(930 85)" role="group" aria-label="Write response&#10;Return complete output bytes">
+      <rect width="330" height="160" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Write response</tspan><tspan x="18" y="67.5">Return complete output</tspan><tspan x="18" y="95">bytes</tspan></text>
+    </g>
+  </g>
+  <g id="background" data-diagram-kind="group" transform="translate(40 590)" role="group" aria-label="BACKGROUND · PERSISTENCE">
+    <rect width="1720" height="215" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H455.675A10 10 0 0 1 465.675 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">BACKGROUND · PERSISTENCE</tspan></text>
+    <g id="persist" data-diagram-kind="node" transform="translate(920 50)" role="group" aria-label="Persist owned bytes&#10;Bounded queue → atomic disk write">
+      <path d="M31.25 0H608.75A31.25 62.5 0 0 1 608.75 125H31.25A31.25 62.5 0 0 1 31.25 0Z" stroke-linejoin="round" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M608.75 0A31.25 62.5 0 0 0 608.75 125" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="304.375" y="57" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="304.375" y="57">Persist owned bytes</tspan><tspan x="304.375" y="84.5">Bounded queue → atomic disk write</tspan></text>
+    </g>
+    <g id="hit" data-diagram-kind="text" transform="translate(50 60)" role="group" aria-label="HIT: compatible prepared bytes go directly to response; no render is needed.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">HIT: compatible prepared bytes go directly to response; no render</tspan><tspan x="0" y="54">is needed.</tspan></text>
+    </g>
+  </g>
+  <g id="next-one" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="local miss" data-from="request" data-to="prepare">
+    <path d="M420 355 L530 355" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-next-one)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="475" y="283" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="475" y="283">local miss</tspan></text>
+  </g>
+  <g id="next-two" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="rendered bytes" data-from="prepare" data-to="respond">
+    <path d="M860 355 L970 355" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-next-two)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="915" y="283" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="915" y="283">rendered</tspan><tspan x="915" y="311.75">bytes</tspan></text>
+  </g>
+  <g id="handoff" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="AFTER RESPONSE · non-blocking handoff" data-from="respond" data-to="persist">
+    <path d="M1135 435 L1135 640" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-handoff)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1440" y="528" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1440" y="528">AFTER RESPONSE · non-blocking handoff</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="SURPRISE: cache persistence is best effort on the request path. A full queue may skip a write rather than hold the response. Disk success and complete publication are separate states; HTTP write completion is not a browser-paint guarantee.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: cache persistence is best effort on the request path. A full queue may skip a write rather than hold the response. Disk success and</tspan><tspan x="0" y="54">complete publication are separate states; HTTP write completion is not a browser-paint guarantee.</tspan></text>
+  </g>
+</svg>

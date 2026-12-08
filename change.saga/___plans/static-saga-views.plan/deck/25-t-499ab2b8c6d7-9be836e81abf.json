@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "one-preparation-pipeline",
+  "content": {
+    "asset": "24-a-1e73865c23c13e9140ef72e1f48e25b73f2dc28400435efa77ef.svg",
+    "asset_digest": "sha256:1e73865c23c13e9140ef72e1f48e25b73f2dc28400435efa77ef81898e30642f",
+    "diagram": {
+      "source": "24-a-259aff46a3b9fd8d87b4082eef3b05a94ae73cbe8a9177dd4499.json",
+      "source_digest": "sha256:259aff46a3b9fd8d87b4082eef3b05a94ae73cbe8a9177dd4499a85e8e0800b7",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare",
+          "slide": "one-preparation-pipeline",
+          "rank": 10,
+          "kind": "node",
+          "label": "One preparation API",
+          "description": "The exporter drives the same surface input keys and producers as local demand, not a second renderer.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-surface-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "cache",
+          "slide": "one-preparation-pipeline",
+          "rank": 20,
+          "kind": "node",
+          "label": "Warm normal local reading",
+          "description": "Matching local reads after export reuse the normal configured cache.",
+          "selector": {
+            "type": "element",
+            "element_id": "cache"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-cache-reuse-acceptance"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "response",
+          "slide": "one-preparation-pipeline",
+          "rank": 30,
+          "kind": "node",
+          "label": "Different completion ownership",
+          "description": "Response-first best effort does not mean a completed export may omit a required artifact.",
+          "selector": {
+            "type": "element",
+            "element_id": "response"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:reuse-and-warm-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Demand and export call one cache-backed surface producer.",
+        "Normal requests write their response before optional persistence.",
+        "Export waits for its required objects, then packages those same objects."
+      ],
+      "version": 4,
+      "id": "one-preparation-pipeline",
+      "deck": "static-saga-views",
+      "title": "Why does exporting also warm normal local reading?",
+      "rank": 65,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-1e73865c23c13e9140ef72e1f48e25b73f2dc28400435efa77ef.svg",
+      "takeaway": "An export prepares the same objects that local reading reuses; only the batch completion requirement differs.",
+      "reading_order": [
+        "prepare",
+        "cache",
+        "response"
+      ]
+    }
+  }
+}

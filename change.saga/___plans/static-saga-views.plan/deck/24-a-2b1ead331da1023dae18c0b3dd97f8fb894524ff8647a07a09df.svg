@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How do native requests keep working on a file host?</title>
+  <desc id="diagram-desc">A small explicit adapter lets native browser behavior consume prepared objects without a Saga backend.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How do native requests keep working on a file host?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How do native requests keep working on a file host?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="STATIC TRANSPORT ADAPTATION — full pages, async bodies and JSON share a format but remain different representations.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">STATIC TRANSPORT ADAPTATION — full pages, async bodies and JSON share a format but remain different representations.</tspan></text>
+  </g>
+  <g id="left-lane" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="REQUEST INDEX + TRANSPORT">
+    <rect width="820" height="595" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H468.139A10 10 0 0 1 478.139 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">REQUEST INDEX + TRANSPORT</tspan></text>
+    <g id="export-route-manifest" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Index native logical requests&#10;Canonical path/query/representation selects objects plus response and pagination metadata.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Index native logical requests</tspan><tspan x="18" y="67.5">Canonical path/query/representation selects objects plus response</tspan><tspan x="18" y="95">and pagination metadata.</tspan></text>
+    </g>
+    <g id="export-request-transport" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Resolve native fetch responses&#10;Return prepared status/type/headers/body to existing app callers; live mode stays live.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Resolve native fetch responses</tspan><tspan x="18" y="67.5">Return prepared status/type/headers/body to existing app callers;</tspan><tspan x="18" y="95">live mode stays live.</tspan></text>
+    </g>
+    <g id="export-htmx-transport" data-diagram-kind="node" transform="translate(45 399)" role="group" aria-label="Map htmx XHR through its hooks&#10;Use configRequest for object URLs and beforeHistoryUpdate for logical page URLs.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Map htmx XHR through its hooks</tspan><tspan x="18" y="67.5">Use configRequest for object URLs and beforeHistoryUpdate for</tspan><tspan x="18" y="95">logical page URLs.</tspan></text>
+    </g>
+  </g>
+  <g id="right-lane" data-diagram-kind="group" transform="translate(940 195)" role="group" aria-label="NATIVE CONTROLS + NAVIGATION">
+    <rect width="820" height="595" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H512.436A10 10 0 0 1 522.436 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">NATIVE CONTROLS + NAVIGATION</tspan></text>
+    <g id="export-directory-controls" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Keep local search and filters&#10;Use complete native rows and finite variants; preserve query state and empty results.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Keep local search and filters</tspan><tspan x="18" y="67.5">Use complete native rows and finite variants; preserve query state</tspan><tspan x="18" y="95">and empty results.</tspan></text>
+    </g>
+    <g id="export-fetch-navigation" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Keep prefix and history navigation&#10;Direct entries, links, drawers and back/forward stay beneath the configured project prefix.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Keep prefix and history navigation</tspan><tspan x="18" y="67.5">Direct entries, links, drawers and back/forward stay beneath the</tspan><tspan x="18" y="95">configured project prefix.</tspan></text>
+    </g>
+  </g>
+  <g id="legend" data-diagram-kind="text" transform="translate(80 805)" role="group" aria-label="Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">Blue: bounded foundations Green: integration or acceptance Every card opens its ordinary peer Task.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 867)" role="group" aria-label="SURPRISE: htmx uses XMLHttpRequest. A fetch-only shim misses it; the demonstrated event hooks preserve native swaps, title and OOB lifecycle.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: htmx uses XMLHttpRequest. A fetch-only shim misses it; the demonstrated event hooks preserve native swaps, title and OOB lifecycle.</tspan></text>
+  </g>
+</svg>

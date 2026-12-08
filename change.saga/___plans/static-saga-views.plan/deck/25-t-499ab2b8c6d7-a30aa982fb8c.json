@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "concurrent-publishers",
   "content": {
-    "asset": "24-a-40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec112.svg",
-    "asset_digest": "sha256:40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec1125c57118f2518",
+    "asset": "24-a-8d29e7c69c1c88fb4aa1af7033feae779b090d6a669b7e86cb71.svg",
+    "asset_digest": "sha256:8d29e7c69c1c88fb4aa1af7033feae779b090d6a669b7e86cb7104e2c1b147f7",
     "diagram": {
-      "source": "24-a-382d50d55505680c448e0fe5218093f90d1c80b1c49eee23ac21.json",
-      "source_digest": "sha256:382d50d55505680c448e0fe5218093f90d1c80b1c49eee23ac217267b9910aa3",
+      "source": "24-a-ae82a2a7991f4c931e4a32195db498929c1d8c8833a416e3f4db.json",
+      "source_digest": "sha256:ae82a2a7991f4c931e4a32195db498929c1d8c8833a416e3f4dbcc0b053b4768",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -19,13 +19,13 @@
           "slide": "concurrent-publishers",
           "rank": 10,
           "kind": "node",
-          "label": "Idempotent object writes",
-          "description": "Verify hashes and reuse existing identical output instead of treating every race as failure.",
+          "label": "Objects before references",
+          "description": "Failure to store any required object prevents its referring descriptor/entry publication.",
           "selector": {
             "type": "element",
             "element_id": "object-x"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-publish-entries"
         },
         "evidence": [],
         "criterion_links": []
@@ -33,17 +33,35 @@
       {
         "item": {
           "version": 4,
-          "id": "complete",
+          "id": "descriptor",
           "slide": "concurrent-publishers",
           "rank": 20,
           "kind": "node",
-          "label": "Ready fragment visibility",
-          "description": "Publish each fragment entry after its object is present; this does not declare a whole website complete.",
+          "label": "Actual input identity",
+          "description": "Unchanged inputs can reuse this descriptor across commits before rendering.",
           "selector": {
             "type": "element",
-            "element_id": "complete"
+            "element_id": "descriptor"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-publish-entries"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "entry",
+          "slide": "concurrent-publishers",
+          "rank": 30,
+          "kind": "node",
+          "label": "Ready committed association",
+          "description": "Only an immutable committed caller publishes this context mapping; no complete export is required.",
+          "selector": {
+            "type": "element",
+            "element_id": "entry"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-publish-entries"
         },
         "evidence": [],
         "criterion_links": []
@@ -53,15 +71,15 @@
           "version": 4,
           "id": "server-b",
           "slide": "concurrent-publishers",
-          "rank": 30,
+          "rank": 40,
           "kind": "node",
-          "label": "Decentralized work",
-          "description": "A shared render coordinator or distributed lock is not required for correctness.",
+          "label": "Demonstrate team reuse",
+          "description": "The acceptance Task instruments two independent readers and checks actual avoided renders.",
           "selector": {
             "type": "element",
             "element_id": "server-b"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-prove-team-reuse"
         },
         "evidence": [],
         "criterion_links": []
@@ -69,24 +87,25 @@
     ],
     "slide": {
       "front": [
-        "Servers may duplicate work on a shared fragment miss.",
-        "Identical object hashes can be reused safely.",
-        "Sync ready fragments individually without a complete site bundle."
+        "Independent readers may prepare the same missing work.",
+        "Store every required object before its descriptor, then publish the context entry.",
+        "Conditional immutable writes permit safe reuse without distributed locks."
       ],
       "version": 4,
       "id": "concurrent-publishers",
       "deck": "static-saga-views",
       "title": "What if two teammates fill the same cache miss?",
       "rank": 110,
-      "section": "5 \u00b7 Stage 3: fragment sync",
+      "section": "5 · Stage 3: fragment sync",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec112.svg",
-      "takeaway": "Concurrent producers may duplicate effort, but they must never publish a mixed or incomplete view.",
+      "entrypoint": "24-a-8d29e7c69c1c88fb4aa1af7033feae779b090d6a669b7e86cb71.svg",
+      "takeaway": "Runtime sync shares individually ready work; incomplete object graphs never become ready context entries.",
       "reading_order": [
         "object-x",
-        "complete",
+        "descriptor",
+        "entry",
         "server-b"
       ]
     }

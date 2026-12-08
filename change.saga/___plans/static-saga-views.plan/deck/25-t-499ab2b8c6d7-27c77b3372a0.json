@@ -1,0 +1,75 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "incremental-warming",
+  "content": {
+    "asset": "24-a-5cf3859e597fa8b7a9557cb23e60dc5625f59551016609b6a4d6.svg",
+    "asset_digest": "sha256:5cf3859e597fa8b7a9557cb23e60dc5625f59551016609b6a4d6d0e24a12773b",
+    "diagram": {
+      "source": "24-a-ceadc50b3c43f278542dee4892065a2d940d0fafe15f70bba96f.json",
+      "source_digest": "sha256:ceadc50b3c43f278542dee4892065a2d940d0fafe15f70bba96f3ec4db6d9460",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "warm",
+          "slide": "incremental-warming",
+          "rank": 10,
+          "kind": "node",
+          "label": "Incremental warming",
+          "description": "Enumerate eligible captured narrative inputs and reuse existing descriptors before rendering.",
+          "selector": {
+            "type": "element",
+            "element_id": "warm"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:warm-narrative-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "cleanup",
+          "slide": "incremental-warming",
+          "rank": 20,
+          "kind": "node",
+          "label": "Local retention",
+          "description": "Keep the active/retained context references intact; old commits are not inherently invalid.",
+          "selector": {
+            "type": "element",
+            "element_id": "cleanup"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:remove-obsolete-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A commit selects the new context; actual fragment inputs decide reuse.",
+        "Warming calls the same cache-aware producer after data is ready.",
+        "Cleanup removes obsolete local copies without deleting retained references or shared objects."
+      ],
+      "version": 4,
+      "id": "incremental-warming",
+      "deck": "static-saga-views",
+      "title": "Why should a new commit leave some fragments warm?",
+      "rank": 57,
+      "section": "3 · Stage 1: local fragments",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-5cf3859e597fa8b7a9557cb23e60dc5625f59551016609b6a4d6.svg",
+      "takeaway": "Demonstrate changed-X rendering and unchanged-Y reuse, then safely reclaim disposable old local output.",
+      "reading_order": [
+        "warm",
+        "cleanup"
+      ]
+    }
+  }
+}

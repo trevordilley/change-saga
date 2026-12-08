@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How can a new commit reuse existing fragments?</title>
+  <desc id="diagram-desc">Reuse by fragment-input identity, assemble a new snapshot, and render only affected fragments or misses.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-lookup" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-address" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How can a new commit reuse existing fragments?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How can a new commit reuse existing fragments?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="INCREMENTAL GENERATION — reuse unchanged input fingerprints across commits; assemble the new snapshot from reused and new output.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">INCREMENTAL GENERATION — reuse unchanged input fingerprints across commits; assemble the new snapshot from reused and new output.</tspan></text>
+  </g>
+  <g id="lookup-zone" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="KNOWN BEFORE RENDERING">
+    <rect width="730" height="570" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H439.766A10 10 0 0 1 449.766 10V47Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">KNOWN BEFORE RENDERING</tspan></text>
+    <g id="context" data-diagram-kind="node" transform="translate(55 70)" role="group" aria-label="Snapshot context&#10;Commit + repository + selected view + renderer/format">
+      <path d="M0 0H620V138C413.333 96.434 206.667 179.566 0 138Z" stroke-linejoin="round" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="310" y="57.5" font-size="22" fill="#0f172a" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="310" y="57.5">Snapshot context</tspan><tspan x="310" y="85">Commit + repository + selected view + renderer/format</tspan></text>
+    </g>
+    <g id="context-example" data-diagram-kind="text" transform="translate(50 450)" role="group" aria-label="A new commit selects a new snapshot, but unchanged fragment inputs reuse earlier output. Changed inputs render the whole affected fragment.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">A new commit selects a new snapshot, but unchanged</tspan><tspan x="0" y="54">fragment inputs reuse earlier output. Changed inputs</tspan><tspan x="0" y="84">render the whole affected fragment.</tspan></text>
+    </g>
+    <g id="fragment-inputs" data-diagram-kind="node" transform="translate(55 270)" role="group" aria-label="Fragment input key&#10;Content + used metadata + renderer + source dependencies that affect these bytes">
+      <rect width="620" height="145" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="18" y="40" font-size="22" fill="#0f172a" xml:space="preserve" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="18" y="40">Fragment input key</tspan><tspan x="18" y="67.5">Content + used metadata + renderer + source</tspan><tspan x="18" y="95">dependencies that affect these bytes</tspan></text>
+    </g>
+  </g>
+  <g id="output-zone" data-diagram-kind="group" transform="translate(930 190)" role="group" aria-label="KNOWN AFTER RENDERING">
+    <rect width="830" height="570" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H415.489A10 10 0 0 1 425.489 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">KNOWN AFTER RENDERING</tspan></text>
+    <g id="manifest" data-diagram-kind="node" transform="translate(80 100)" role="group" aria-label="Prepared descriptor&#10;Fragment input key → existing output object address">
+      <path d="M0 0H660V156.4C440 109.292 220 203.508 0 156.4Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="330" y="65.9" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="330" y="65.9">Prepared descriptor</tspan><tspan x="330" y="93.4">Fragment input key → existing output object address</tspan></text>
+    </g>
+    <g id="object" data-diagram-kind="node" transform="translate(80 360)" role="group" aria-label="Object bytes&#10;sha256(rendered bytes) → HTML / SVG / JSON / assets">
+      <path d="M0 14C0 -4.667 660 -4.667 660 14V131C660 149.667 0 149.667 0 131Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 660 33 660 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">Object bytes</tspan><tspan x="18" y="89.5">sha256(rendered bytes) → HTML / SVG / JSON / assets</tspan></text>
+    </g>
+  </g>
+  <g id="lookup" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="lookup before rendering" data-from="fragment-inputs" data-to="manifest">
+    <path d="M715 532 L850 532 L850 375 L1010 375" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-lookup)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="850" y="278" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="850" y="278">lookup</tspan><tspan x="850" y="306.75">before</tspan><tspan x="850" y="335.5">rendering</tspan></text>
+  </g>
+  <g id="address" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="content addresses" data-from="manifest" data-to="object">
+    <path d="M1340 460 L1340 550" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-address)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="1510" y="498" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1510" y="498">content addresses</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="On a miss, render the affected fragment once. On a hit, reuse its prepared bytes. The new manifest references reused and new objects; readers do not need to replay patches from older commits.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">On a miss, render the affected fragment once. On a hit, reuse its prepared bytes. The new manifest references reused and new objects; readers do not</tspan><tspan x="0" y="54">need to replay patches from older commits.</tspan></text>
+  </g>
+</svg>

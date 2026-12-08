@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">What happens when a teammate already prepared this view?</title>
+  <desc id="diagram-desc">Shared reads save repeated work, while bounded failure handling preserves local reading.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--diagram-yellow-accent:#a16207;--diagram-yellow-ink:#3f2d00;--diagram-yellow-tint:#fff8d6;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--diagram-yellow-accent:#e3b341;--diagram-yellow-ink:#fff5b1;--diagram-yellow-tint:#2b2508;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-remote-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-hit-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-failure-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#a16207" style="fill:var(--diagram-yellow-accent,#a16207)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="What happens when a teammate already prepared this view?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">What happens when a teammate already prepared this view?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="SHARED FRAGMENT CACHE — reuse a ready fragment before local rendering. A complete exported bundle is not required.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">SHARED FRAGMENT CACHE — reuse a ready fragment before local rendering. A complete exported bundle is not required.</tspan></text>
+  </g>
+  <g id="request-zone" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="LOCAL REQUEST">
+    <rect width="1050" height="560" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H258.351A10 10 0 0 1 268.351 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">LOCAL REQUEST</tspan></text>
+    <g id="lookup" data-diagram-kind="node" transform="translate(60 90)" role="group" aria-label="Resolve actual inputs&#10;Matching local bytes win; otherwise use the expected input key.">
+      <rect width="450" height="165" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Resolve actual inputs</tspan><tspan x="18" y="67.5">Matching local bytes win; otherwise use</tspan><tspan x="18" y="95">the expected input key.</tspan></text>
+    </g>
+    <g id="fallback" data-diagram-kind="node" transform="translate(550 355)" role="group" aria-label="MISS / timeout / invalid&#10;Use compatible local bytes or generate from captured inputs.">
+      <rect width="430" height="165" rx="8" fill="#fff8d6" stroke="#a16207" stroke-width="2" style="fill:var(--diagram-yellow-tint,#fff8d6);stroke:var(--diagram-yellow-accent,#a16207)"/>
+      <text x="18" y="40" font-size="22" fill="#3f2d00" xml:space="preserve" style="fill:var(--diagram-yellow-ink,#3f2d00)"><tspan x="18" y="40">MISS / timeout / invalid</tspan><tspan x="18" y="67.5">Use compatible local bytes or</tspan><tspan x="18" y="95">generate from captured inputs.</tspan></text>
+    </g>
+    <g id="hit" data-diagram-kind="node" transform="translate(60 355)" role="group" aria-label="HIT → respond&#10;No local render; persist downloaded bytes after the response.">
+      <rect width="430" height="165" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">HIT → respond</tspan><tspan x="18" y="67.5">No local render; persist downloaded</tspan><tspan x="18" y="95">bytes after the response.</tspan></text>
+    </g>
+  </g>
+  <g id="cdn-zone" data-diagram-kind="group" transform="translate(1180 190)" role="group" aria-label="SHARED STATIC READ SOURCE">
+    <rect width="580" height="560" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H472.153A10 10 0 0 1 482.153 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">SHARED STATIC READ SOURCE</tspan></text>
+    <g id="cdn" data-diagram-kind="node" transform="translate(60 90)" role="group" aria-label="HTTPS shared descriptor&#10;Known input key → verified bytes. Committed entries also support discovery.">
+      <path d="M0 14C0 -4.667 460 -4.667 460 14V171C460 189.667 0 189.667 0 171Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 460 33 460 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">HTTPS shared descriptor</tspan><tspan x="18" y="89.5">Known input key → verified bytes.</tspan><tspan x="18" y="117">Committed entries also support</tspan><tspan x="18" y="144.5">discovery.</tspan></text>
+    </g>
+    <g id="fallback-label" data-diagram-kind="text" transform="translate(50 375)" role="group" aria-label="Failure outcome remains visible; never substitute another snapshot.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Failure outcome remains visible; never</tspan><tspan x="0" y="54">substitute another snapshot.</tspan></text>
+    </g>
+  </g>
+  <g id="remote-read" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="read exact objects" data-from="lookup" data-to="cdn">
+    <path d="M550 355 L1240 355" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-remote-read)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="865" y="308" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="865" y="308">read exact objects</tspan></text>
+  </g>
+  <g id="hit-data" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="verified bytes" data-from="cdn" data-to="hit">
+    <path d="M1470 465 L1470 495 L315 495 L315 545" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-hit-data)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="770" y="478" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="770" y="478">verified bytes</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="Proposed policy: one configurable 250 ms total shared-read budget, no foreground retries. Local hits make no network call; a miss/timeout falls back using the same captured inputs. This is not a latency SLA.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Proposed policy: one configurable 250 ms total shared-read budget, no foreground retries. Local hits make no network call; a miss/timeout falls back</tspan><tspan x="0" y="54">using the same captured inputs. This is not a latency SLA.</tspan></text>
+  </g>
+  <g id="failure-return" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="miss / timeout / invalid" data-from="cdn" data-to="fallback">
+    <path d="M1600 465 L1600 515 L805 515 L805 545" fill="none" stroke="#a16207" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-failure-return)" style="stroke:var(--diagram-yellow-accent,#a16207)"/>
+    <text x="1250" y="543" font-size="23" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="1250" y="543">miss / timeout / invalid</tspan></text>
+  </g>
+</svg>

@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "response-first",
   "content": {
-    "asset": "24-a-9f0da53d3a7487deb3a0ba804ca25b49ccab535b1ec267d652e7.svg",
-    "asset_digest": "sha256:9f0da53d3a7487deb3a0ba804ca25b49ccab535b1ec267d652e70952acaf710d",
+    "asset": "24-a-61a10965644112a82b462bd49be7eb32befe9feae93014438067.svg",
+    "asset_digest": "sha256:61a10965644112a82b462bd49be7eb32befe9feae93014438067b95c969c80e8",
     "diagram": {
-      "source": "24-a-dc39df7f5b26b844eedeac5e160c9764cad771dcc4b45013a276.json",
-      "source_digest": "sha256:dc39df7f5b26b844eedeac5e160c9764cad771dcc4b45013a276573fd8a62b69",
+      "source": "24-a-d2b412edd061fa49cd88c1037ba4a92075bee02b439ebce87aef.json",
+      "source_digest": "sha256:d2b412edd061fa49cd88c1037ba4a92075bee02b439ebce87aefbcbfaed3b425",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "persist"
           },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:reuse-and-warm-fragments"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
         },
         "evidence": [],
         "criterion_links": []
@@ -78,11 +78,11 @@
       "deck": "static-saga-views",
       "title": "When does caching happen relative to the response?",
       "rank": 50,
-      "section": "3 \u00b7 Stage 1: local fragments",
+      "section": "3 · Stage 1: local fragments",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-9f0da53d3a7487deb3a0ba804ca25b49ccab535b1ec267d652e7.svg",
+      "entrypoint": "24-a-61a10965644112a82b462bd49be7eb32befe9feae93014438067.svg",
       "takeaway": "The response is the foreground result; persistence reuses its bytes asynchronously.",
       "reading_order": [
         "respond",

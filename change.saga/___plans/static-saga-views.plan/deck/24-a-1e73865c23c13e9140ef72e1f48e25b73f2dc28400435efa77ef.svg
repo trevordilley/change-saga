@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Why does exporting also warm normal local reading?</title>
+  <desc id="diagram-desc">An export prepares the same objects that local reading reuses; only the batch completion requirement differs.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-lookup-store" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-persist" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="Why does exporting also warm normal local reading?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">Why does exporting also warm normal local reading?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="ONE PROPOSED PRODUCER — requests, warming and explicit export prepare the same reusable surface representation.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">ONE PROPOSED PRODUCER — requests, warming and explicit export prepare the same reusable surface representation.</tspan></text>
+  </g>
+  <g id="runtime" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="LOCAL READER · RESPONSE FIRST">
+    <rect width="720" height="600" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H520.448A10 10 0 0 1 530.448 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">LOCAL READER · RESPONSE FIRST</tspan></text>
+    <g id="request" data-diagram-kind="node" transform="translate(55 85)" role="group" aria-label="Request a surface&#10;Capture the inputs; use the same canonical surface and representation.">
+      <rect width="600" height="165" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Request a surface</tspan><tspan x="18" y="67.5">Capture the inputs; use the same canonical surface</tspan><tspan x="18" y="95">and representation.</tspan></text>
+    </g>
+    <g id="response" data-diagram-kind="node" transform="translate(55 315)" role="group" aria-label="Write the requested response&#10;Afterward: non-blocking handoff of owned bytes. A full queue may skip persistence.">
+      <rect width="600" height="165" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Write the requested response</tspan><tspan x="18" y="67.5">Afterward: non-blocking handoff of owned bytes. A full</tspan><tspan x="18" y="95">queue may skip persistence.</tspan></text>
+    </g>
+  </g>
+  <g id="common" data-diagram-kind="group" transform="translate(820 190)" role="group" aria-label="SHARED PREPARATION">
+    <rect width="940" height="600" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H355.673A10 10 0 0 1 365.673 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">SHARED PREPARATION</tspan></text>
+    <g id="prepare" data-diagram-kind="node" transform="translate(70 85)" role="group" aria-label="Prepare(surface, captured inputs)&#10;Lookup actual input fingerprint. Reuse prepared bytes; render only a miss.">
+      <rect width="800" height="165" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Prepare(surface, captured inputs)</tspan><tspan x="18" y="67.5">Lookup actual input fingerprint. Reuse prepared bytes; render only a miss.</tspan></text>
+    </g>
+    <g id="cache" data-diagram-kind="node" transform="translate(70 315)" role="group" aria-label="Normal configured local cache&#10;Same descriptors + immutable objects. Export waits for required writes before declaring completion.">
+      <path d="M0 14C0 -4.667 800 -4.667 800 14V151C800 169.667 0 169.667 0 151Z" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M0 14C0 33 800 33 800 14" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="62" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="62">Normal configured local cache</tspan><tspan x="18" y="89.5">Same descriptors + immutable objects. Export waits for required writes</tspan><tspan x="18" y="117">before declaring completion.</tspan></text>
+    </g>
+  </g>
+  <g id="call" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="request to prepare" data-from="request" data-to="prepare">
+    <path d="M695 357.5 L890 357.5" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-call)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+  </g>
+  <g id="return" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="prepare to response" data-from="prepare" data-to="response">
+    <path d="M890 390 L775 390 L775 590 L695 590" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-return)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+  </g>
+  <g id="lookup-store" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="read saved output" data-from="prepare" data-to="cache">
+    <path d="M1290 440 L1290 505" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-lookup-store)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1495" y="463" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1495" y="463">read saved output</tspan></text>
+  </g>
+  <g id="persist" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="AFTER RESPONSE · best-effort persistence" data-from="response" data-to="cache">
+    <path d="M395 670 L395 735 L1290 735 L1290 670" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-persist)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1275" y="768" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1275" y="768">AFTER RESPONSE · best-effort persistence</tspan></text>
+  </g>
+  <g id="export-lane" data-diagram-kind="text" transform="translate(75 810)" role="group" aria-label="EXPLICIT EXPORT: enumerate the complete surface set → call the same Prepare → ensure required objects are stored → package them.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">EXPLICIT EXPORT: enumerate the complete surface set → call the same Prepare → ensure required objects are stored → package them.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 900)" role="group" aria-label="SURPRISE: local requests may skip a best-effort write; a complete export must finish its required writes. This changes completion ownership, not the renderer, input key or normal cache.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: local requests may skip a best-effort write; a complete export must finish its required writes. This changes completion ownership, not the</tspan><tspan x="0" y="54">renderer, input key or normal cache.</tspan></text>
+  </g>
+</svg>

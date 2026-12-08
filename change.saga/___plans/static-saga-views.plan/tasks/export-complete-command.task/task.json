@@ -36,6 +36,22 @@
       "end": 161,
       "digest": "sha256:6820325a47e92b3c29356473c8cc844b8bf0b931d49ac2e752f87958758d170e",
       "note": "Comparison load boundary."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/cli.go",
+      "start": 93,
+      "end": 104,
+      "digest": "sha256:9311a7b586de45c81b894dc0f08f41d2f17f94b50319b7df66773d098907db70",
+      "note": "Ordered help and the single command-usage registry must expose the new export entrypoint."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/cli.go",
+      "start": 1411,
+      "end": 1435,
+      "digest": "sha256:6c69fb02e95340f98e3d5a9ec0b3217cecfef179757e701a1cca52dc1605204c",
+      "note": "Machine-readable spec integration; retain discoverable command grammar and existing authoring contracts."
     }
   ],
   "sizing": {

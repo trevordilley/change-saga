@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "When does caching happen relative to the response?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "LOCAL-ONLY MISS — use the existing request path, then hand off the already rendered bytes.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "foreground",
+      "kind": "group",
+      "shape": "section",
+      "label": "FOREGROUND · USER REQUEST",
+      "x": 40,
+      "y": 190,
+      "width": 1720,
+      "height": 300,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "background",
+      "kind": "group",
+      "shape": "section",
+      "label": "BACKGROUND · PERSISTENCE",
+      "x": 40,
+      "y": 590,
+      "width": 1720,
+      "height": 215,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "request",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Request view\nResolve matching local key",
+      "x": 50,
+      "y": 85,
+      "width": 330,
+      "height": 160,
+      "parent": "foreground",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "prepare",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare + render\nOnly the required data",
+      "x": 490,
+      "y": 85,
+      "width": 330,
+      "height": 160,
+      "parent": "foreground",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "respond",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Write response\nReturn complete output bytes",
+      "x": 930,
+      "y": 85,
+      "width": 330,
+      "height": 160,
+      "parent": "foreground",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "next-one",
+      "kind": "edge",
+      "label": "local miss",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "request",
+      "to": "prepare",
+      "points": [
+        {
+          "x": 420,
+          "y": 355
+        },
+        {
+          "x": 530,
+          "y": 355
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 420,
+        "y": 260,
+        "width": 110,
+        "height": 70
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "next-two",
+      "kind": "edge",
+      "label": "rendered bytes",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "prepare",
+      "to": "respond",
+      "points": [
+        {
+          "x": 860,
+          "y": 355
+        },
+        {
+          "x": 970,
+          "y": 355
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 860,
+        "y": 260,
+        "width": 110,
+        "height": 70
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "persist",
+      "kind": "node",
+      "shape": "queue",
+      "label": "Persist owned bytes\nBounded queue → atomic disk write",
+      "x": 920,
+      "y": 50,
+      "width": 640,
+      "height": 125,
+      "parent": "background",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "handoff",
+      "kind": "edge",
+      "label": "AFTER RESPONSE · non-blocking handoff",
+      "x": 0,
+      "y": 0,
+      "style": "blue-edge",
+      "from": "respond",
+      "to": "persist",
+      "points": [
+        {
+          "x": 1135,
+          "y": 435
+        },
+        {
+          "x": 1135,
+          "y": 640
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1200,
+        "y": 505,
+        "width": 480,
+        "height": 65
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dotted"
+    },
+    {
+      "id": "hit",
+      "kind": "text",
+      "label": "HIT: compatible prepared bytes go directly to response; no render is needed.",
+      "x": 50,
+      "y": 60,
+      "width": 750,
+      "height": 105,
+      "parent": "background",
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "SURPRISE: cache persistence is best effort on the request path. A full queue may skip a write rather than hold the response. Disk success and complete publication are separate states; HTTP write completion is not a browser-paint guarantee.",
+      "x": 60,
+      "y": 842,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

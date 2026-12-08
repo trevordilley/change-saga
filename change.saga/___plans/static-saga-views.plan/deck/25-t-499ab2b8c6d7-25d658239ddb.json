@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "server-watch",
   "content": {
-    "asset": "24-a-ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b.svg",
-    "asset_digest": "sha256:ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b1d34a72b566e",
+    "asset": "24-a-fe74064276b6efcef33bd8650f9eb963dd847a7c9dce0d951947.svg",
+    "asset_digest": "sha256:fe74064276b6efcef33bd8650f9eb963dd847a7c9dce0d951947ce7f97b9dc7e",
     "diagram": {
-      "source": "24-a-d129a79ff728938530a25e6f59c9140b6f4c56f7b56aa5c1b838.json",
-      "source_digest": "sha256:d129a79ff728938530a25e6f59c9140b6f4c56f7b56aa5c1b838a8fba6727be7",
+      "source": "24-a-f3ae3943a21bd8c42a4bb25443862d0b695ea7ea35268c9bf5b0.json",
+      "source_digest": "sha256:f3ae3943a21bd8c42a4bb25443862d0b695ea7ea35268c9bf5b006ad4217caa6",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "watch"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-watch-commits"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "build"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-selected-snapshot"
         },
         "evidence": [],
         "criterion_links": []
@@ -61,7 +61,7 @@
             "type": "element",
             "element_id": "publish"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-publish-entries"
         },
         "evidence": [],
         "criterion_links": []
@@ -78,11 +78,11 @@
       "deck": "static-saga-views",
       "title": "Who prepares views nobody has opened yet?",
       "rank": 100,
-      "section": "5 \u00b7 Stage 3: fragment sync",
+      "section": "5 · Stage 3: fragment sync",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b.svg",
+      "entrypoint": "24-a-fe74064276b6efcef33bd8650f9eb963dd847a7c9dce0d951947.svg",
       "takeaway": "A running server contributes work for the team without turning user requests into warming jobs.",
       "reading_order": [
         "watch",

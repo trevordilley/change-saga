@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "What must a producer know before it renders?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "COMMITTED INPUTS — the shared contract precedes file capture; original Git context precedes record/source projection.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "left-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "CONTRACT + SELECTED FILES",
+      "x": 40,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "right-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "HISTORY FIDELITY + NATIVE SHELL",
+      "x": 940,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "prepare-surface-contract",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Define one preparation contract\nTyped requests, representations, owned inputs, input keys and returned output; no second renderer.",
+      "x": 45,
+      "y": 100,
+      "width": 730,
+      "height": 182,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "prepare-selected-snapshot",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Read the selected file trees\nResolve full OIDs once; read captured Saga/source files outside the owning checkout.",
+      "x": 45,
+      "y": 330,
+      "width": 730,
+      "height": 182,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "prepare-git-history-context",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Retain the original Git context\nHistory and exact pins use the original object databases and bounded selected commits.",
+      "x": 45,
+      "y": 100,
+      "width": 730,
+      "height": 182,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "prepare-page-shells",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Separate native shell variants\nKeep full, HX/async and read-only content variants explicit; compose live controls separately.",
+      "x": 45,
+      "y": 330,
+      "width": 730,
+      "height": 182,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "legend",
+      "kind": "text",
+      "label": "Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.",
+      "x": 80,
+      "y": 805,
+      "width": 1640,
+      "height": 42,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "SURPRISE: an extracted Saga directory has no history of its own. Keep its original Git resolver and owning cache namespace separate from temporary file paths.",
+      "x": 60,
+      "y": 867,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

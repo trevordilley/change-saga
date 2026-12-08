@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "team-outcomes",
   "content": {
-    "asset": "24-a-cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878.svg",
-    "asset_digest": "sha256:cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878a36c9c69f389",
+    "asset": "24-a-620537f1c3b0c40fe348068cc0f7bbc404a79a0327a2fee36f82.svg",
+    "asset_digest": "sha256:620537f1c3b0c40fe348068cc0f7bbc404a79a0327a2fee36f82a12494edecb9",
     "diagram": {
-      "source": "24-a-8e5af33016b5dc2fa73c011d2f28f2bd4d78600195a9d5bb5269.json",
-      "source_digest": "sha256:8e5af33016b5dc2fa73c011d2f28f2bd4d78600195a9d5bb5269e3b354bb89fa",
+      "source": "24-a-e73de53b386dcc23abee75d4bb83cd72abe84a44df685ea2d30f.json",
+      "source_digest": "sha256:e73de53b386dcc23abee75d4bb83cd72abe84a44df685ea2d30f4fcca2bb75f8",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -78,11 +78,11 @@
       "deck": "static-saga-views",
       "title": "What does one prepared view give the team?",
       "rank": 10,
-      "section": "1 \u00b7 Intent and foundations",
+      "section": "1 · Intent and foundations",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878.svg",
+      "entrypoint": "24-a-620537f1c3b0c40fe348068cc0f7bbc404a79a0327a2fee36f82.svg",
       "takeaway": "Keep one portable presentation format across local reuse, team sharing and static hosting.",
       "reading_order": [
         "alice",

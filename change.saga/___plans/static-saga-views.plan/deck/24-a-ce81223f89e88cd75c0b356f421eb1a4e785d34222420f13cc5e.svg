@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How do we keep warming from filling the disk?</title>
+  <desc id="diagram-desc">Bound retained local history and reclaim orphan objects; measure actual bytes before assessing the human cost assumption.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How do we keep warming from filling the disk?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How do we keep warming from filling the disk?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="UNVERIFIED COST ASSUMPTION — disk budget, representative workload and acceptable overhead still need agreement.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">UNVERIFIED COST ASSUMPTION — disk budget, representative workload and acceptable overhead still need agreement.</tspan></text>
+  </g>
+  <g id="local-store" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="DISPOSABLE LOCAL CACHE">
+    <rect width="790" height="560" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H415.619A10 10 0 0 1 425.619 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">DISPOSABLE LOCAL CACHE</tspan></text>
+    <g id="budget" data-diagram-kind="node" transform="translate(60 95)" role="group" aria-label="Retain recent contexts&#10;Default three; reclaim orphan descriptors and objects. This bounds history, not absolute bytes.">
+      <path d="M0 14C0 -4.667 660 -4.667 660 14V186C660 204.667 0 204.667 0 186Z" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M0 14C0 33 660 33 660 14" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="62" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="62">Retain recent contexts</tspan><tspan x="18" y="89.5">Default three; reclaim orphan descriptors and objects. This</tspan><tspan x="18" y="117">bounds history, not absolute bytes.</tspan></text>
+    </g>
+    <g id="active" data-diagram-kind="node" transform="translate(60 375)" role="group" aria-label="Coherent local reads&#10;Owned response bytes survive eviction; a lookup racing cleanup may safely miss.">
+      <rect width="660" height="130" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Coherent local reads</tspan><tspan x="18" y="67.5">Owned response bytes survive eviction; a lookup racing</tspan><tspan x="18" y="95">cleanup may safely miss.</tspan></text>
+    </g>
+  </g>
+  <g id="recover" data-diagram-kind="group" transform="translate(930 190)" role="group" aria-label="SHARED PUBLICATION / RECOVERY">
+    <rect width="830" height="560" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H532.343A10 10 0 0 1 542.343 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">SHARED PUBLICATION / RECOVERY</tspan></text>
+    <g id="retry" data-diagram-kind="node" transform="translate(70 95)" role="group" aria-label="Reconcile missing ready entries&#10;A skipped optional write or interrupted upload is not successful publication.">
+      <path d="M50 0H630A50 100 0 0 1 630 200H50A50 100 0 0 1 50 0Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M630 0A50 100 0 0 0 630 200" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="315" y="80.75" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="315" y="80.75">Reconcile missing ready entries</tspan><tspan x="315" y="108.25">A skipped optional write or interrupted upload is</tspan><tspan x="315" y="135.75">not successful publication.</tspan></text>
+    </g>
+    <g id="retention" data-diagram-kind="node" transform="translate(70 375)" role="group" aria-label="Separate retention policy&#10;Disposable local eviction and promised published snapshots have different lifetimes.">
+      <rect width="680" height="130" rx="8" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="40" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="40">Separate retention policy</tspan><tspan x="18" y="67.5">Disposable local eviction and promised published snapshots</tspan><tspan x="18" y="95">have different lifetimes.</tspan></text>
+    </g>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="Remove only disposable local artifacts and orphan metadata/bytes. Do not revoke remote publications. Measure the current Saga: retained-context count is not a hard byte quota or a proven performance result.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Remove only disposable local artifacts and orphan metadata/bytes. Do not revoke remote publications. Measure the current Saga: retained-context</tspan><tspan x="0" y="54">count is not a hard byte quota or a proven performance result.</tspan></text>
+  </g>
+</svg>

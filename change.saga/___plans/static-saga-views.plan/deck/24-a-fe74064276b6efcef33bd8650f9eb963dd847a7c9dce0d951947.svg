@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Who prepares views nobody has opened yet?</title>
+  <desc id="diagram-desc">A running server contributes work for the team without turning user requests into warming jobs.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="Who prepares views nobody has opened yet?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">Who prepares views nobody has opened yet?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED SYNC JOB — owned by the configured running server, independent of page visits.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED SYNC JOB — owned by the configured running server, independent of page visits.</tspan></text>
+  </g>
+  <g id="server-zone" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="LOCAL SERVER LIFETIME">
+    <rect width="1720" height="565" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H383.541A10 10 0 0 1 393.541 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">LOCAL SERVER LIFETIME</tspan></text>
+    <g id="watch" data-diagram-kind="node" transform="translate(50 100)" role="group" aria-label="Capture selected commits&#10;Startup or selected-ref change">
+      <path d="M45 0H255A45 102.5 0 0 1 255 205H45A45 102.5 0 0 1 45 0Z" stroke-linejoin="round" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M255 0A45 102.5 0 0 0 255 205" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="127.5" y="42" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="127.5" y="42">Capture</tspan><tspan x="127.5" y="69.5">selected</tspan><tspan x="127.5" y="97">commits</tspan><tspan x="127.5" y="124.5">Startup or</tspan><tspan x="127.5" y="152">selected-ref</tspan><tspan x="127.5" y="179.5">change</tspan></text>
+    </g>
+    <g id="inspect" data-diagram-kind="node" transform="translate(490 100)" role="group" aria-label="Describe inputs + check shared&#10;Reuse exact ready descriptors">
+      <rect width="300" height="205" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Describe inputs + check</tspan><tspan x="18" y="67.5">shared</tspan><tspan x="18" y="95">Reuse exact ready</tspan><tspan x="18" y="122.5">descriptors</tspan></text>
+    </g>
+    <g id="build" data-diagram-kind="node" transform="translate(930 100)" role="group" aria-label="Prepare misses only&#10;Same producer; captured context stays fixed">
+      <rect width="300" height="205" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Prepare misses only</tspan><tspan x="18" y="67.5">Same producer; captured</tspan><tspan x="18" y="95">context stays fixed</tspan></text>
+    </g>
+    <g id="publish" data-diagram-kind="node" transform="translate(1370 100)" role="group" aria-label="Persist + sync&#10;Upload individually ready fragments for the selected context.">
+      <rect width="300" height="205" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Persist + sync</tspan><tspan x="18" y="67.5">Upload individually ready</tspan><tspan x="18" y="95">fragments for the selected</tspan><tspan x="18" y="122.5">context.</tspan></text>
+    </g>
+    <g id="stop" data-diagram-kind="text" transform="translate(60 365)" role="group" aria-label="STOP: cancel/join owned work. RESTART: reconcile the currently selected snapshot and retry incomplete publication.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">STOP: cancel/join owned work. RESTART: reconcile the currently selected snapshot and retry incomplete publication.</tspan></text>
+    </g>
+    <g id="old-idle" data-diagram-kind="text" transform="translate(60 470)" role="group" aria-label="SURPRISE: existing freshness polling stops when the reader is idle. Shared sync must keep its agreed server-lifetime behavior without depending on browser traffic.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: existing freshness polling stops when the reader is idle. Shared sync must keep its agreed server-lifetime behavior without</tspan><tspan x="0" y="54">depending on browser traffic.</tspan></text>
+    </g>
+  </g>
+  <g id="w" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="context changed" data-from="watch" data-to="inspect">
+    <path d="M390 392.5 L530 392.5" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-w)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="460" y="328" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="460" y="328">context</tspan><tspan x="460" y="356.75">changed</tspan></text>
+  </g>
+  <g id="i" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="missing output" data-from="inspect" data-to="build">
+    <path d="M830 392.5 L970 392.5" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-i)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="900" y="328" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="900" y="328">missing</tspan><tspan x="900" y="356.75">output</tspan></text>
+  </g>
+  <g id="p" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="prepared bytes" data-from="build" data-to="publish">
+    <path d="M1270 392.5 L1410 392.5" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-p)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1340" y="328" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1340" y="328">prepared</tspan><tspan x="1340" y="356.75">bytes</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="No daemon, Git hook, CI job or automatic remote Git fetch is implied. Watching the selected repository context does not promise to publish every intermediate commit missed while stopped.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">No daemon, Git hook, CI job or automatic remote Git fetch is implied. Watching the selected repository context does not promise to publish every</tspan><tspan x="0" y="54">intermediate commit missed while stopped.</tspan></text>
+  </g>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">What changes before the first local checkpoint?</title>
+  <desc id="diagram-desc">Seven bounded Tasks establish the local narrative pipeline; the first five supply its contract, inputs, store, renderer and demand path.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-gray-accent:#475569;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-gray-accent:#9198a1;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-id-capture" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-id-store" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-capture-render" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-render-demand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-store-demand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="What changes before the first local checkpoint?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">What changes before the first local checkpoint?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="VISIBLE PEER TASKS — dotted arrows mean implementation prerequisites; capture and file storage can run in parallel.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">VISIBLE PEER TASKS — dotted arrows mean implementation prerequisites; capture and file storage can run in parallel.</tspan></text>
+  </g>
+  <g id="foundations" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="CONTRACT + CAPTURED INPUTS">
+    <rect width="1010" height="565" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H487.525A10 10 0 0 1 497.525 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CONTRACT + CAPTURED INPUTS</tspan></text>
+    <g id="identity" data-diagram-kind="node" transform="translate(45 135)" role="group" aria-label="Separate the three addresses&#10;Context selects a view; input key finds prepared work; output hash names bytes.">
+      <path d="M0 0H320V196C213.333 147.507 106.667 244.493 0 196Z" stroke-linejoin="round" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="160" y="30.5" font-size="22" fill="#172554" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="160" y="30.5">Separate the three</tspan><tspan x="160" y="58">addresses</tspan><tspan x="160" y="85.5">Context selects a view;</tspan><tspan x="160" y="113">input key finds prepared</tspan><tspan x="160" y="140.5">work; output hash names</tspan><tspan x="160" y="168">bytes.</tspan></text>
+    </g>
+    <g id="capture" data-diagram-kind="node" transform="translate(515 90)" role="group" aria-label="Capture narrative inputs&#10;Owned prose + relevant metadata; equal size/mtime is not byte equality.">
+      <rect width="430" height="175" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Capture narrative inputs</tspan><tspan x="18" y="67.5">Owned prose + relevant metadata;</tspan><tspan x="18" y="95">equal size/mtime is not byte equality.</tspan></text>
+    </g>
+    <g id="store" data-diagram-kind="node" transform="translate(515 340)" role="group" aria-label="Store bytes outside Git&#10;Atomic objects, descriptors and local context entries; no renderer in the store.">
+      <path d="M0 14C0 -4.667 430 -4.667 430 14V171C430 189.667 0 189.667 0 171Z" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M0 14C0 33 430 33 430 14" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="62" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="62">Store bytes outside Git</tspan><tspan x="18" y="89.5">Atomic objects, descriptors and local</tspan><tspan x="18" y="117">context entries; no renderer in the</tspan><tspan x="18" y="144.5">store.</tspan></text>
+    </g>
+  </g>
+  <g id="integration" data-diagram-kind="group" transform="translate(1130 195)" role="group" aria-label="NATIVE RENDERER + REQUEST PATH">
+    <rect width="630" height="565" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H553.89A10 10 0 0 1 563.89 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">NATIVE RENDERER + REQUEST PATH</tspan></text>
+    <g id="renderer" data-diagram-kind="node" transform="translate(65 90)" role="group" aria-label="Use the existing template&#10;Render the captured Markdown/plain-text input without reopening mutable files.">
+      <rect width="500" height="175" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Use the existing template</tspan><tspan x="18" y="67.5">Render the captured Markdown/plain-text</tspan><tspan x="18" y="95">input without reopening mutable files.</tspan></text>
+    </g>
+    <g id="demand" data-diagram-kind="node" transform="translate(65 355)" role="group" aria-label="Serve hits; render misses&#10;Write the response, then hand owned bytes to the bounded persistence worker.">
+      <rect width="500" height="155" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Serve hits; render misses</tspan><tspan x="18" y="67.5">Write the response, then hand owned bytes</tspan><tspan x="18" y="95">to the bounded persistence worker.</tspan></text>
+    </g>
+  </g>
+  <g id="id-capture" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="defines keys" data-from="identity" data-to="capture">
+    <path d="M405 390 L480 390 L480 370 L555 370" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-id-capture)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="480" y="313" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="480" y="313">defines keys</tspan></text>
+  </g>
+  <g id="id-store" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="same contract" data-from="identity" data-to="store">
+    <path d="M405 480 L535 480 L535 627 L555 627" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-id-store)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="467.5" y="553" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="467.5" y="553">same</tspan><tspan x="467.5" y="581.75">contract</tspan></text>
+  </g>
+  <g id="capture-render" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="captured DTO" data-from="capture" data-to="renderer">
+    <path d="M985 372 L1195 372" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-capture-render)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="1090" y="313" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1090" y="313">captured DTO</tspan></text>
+  </g>
+  <g id="render-demand" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="requires producer" data-from="renderer" data-to="demand">
+    <path d="M1445 460 L1445 550" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-render-demand)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="1605" y="488" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1605" y="488">requires producer</tspan></text>
+  </g>
+  <g id="store-demand" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="requires store" data-from="store" data-to="demand">
+    <path d="M985 627 L1195 627" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-store-demand)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="1090" y="568" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1090" y="568">requires store</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="Then warm through this same request producer and remove obsolete local generations. The next slide shows why a new commit must not rebuild every narrative fragment.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Then warm through this same request producer and remove obsolete local generations. The next slide shows why a new commit must not rebuild</tspan><tspan x="0" y="54">every narrative fragment.</tspan></text>
+  </g>
+</svg>

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-source-work",
+  "content": {
+    "asset": "24-a-891b653597a7a6a5132f056bf364a12d87d0d02d98e85dc62ae6.svg",
+    "asset_digest": "sha256:891b653597a7a6a5132f056bf364a12d87d0d02d98e85dc62ae6b24b4c6c29c5",
+    "diagram": {
+      "source": "24-a-470071d630a1412d3ea3b5676009363edf3de6fe24e161d00ba1.json",
+      "source_digest": "sha256:470071d630a1412d3ea3b5676009363edf3de6fe24e161d00ba1ea70bda5179e",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-pinned-code",
+          "slide": "export-source-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Prepare pinned code excerpts",
+          "description": "Task/story/test/term code drawers retain their exact commit, range, digest and diagnostics.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-pinned-code"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-pinned-code"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-comparison-code",
+          "slide": "export-source-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Prepare file and diff windows",
+          "description": "Preserve old/new lines, renames, binary events and every required continuation.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-comparison-code"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-comparison-code"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-coverage-surfaces",
+          "slide": "export-source-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Prepare coverage and owners",
+          "description": "Coverage views, totals and documented-code/owner links use captured source and evidence context.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-coverage-surfaces"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-coverage-surfaces"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-technical-inspectors",
+          "slide": "export-source-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Prepare native inspectors",
+          "description": "Whiteboard elements, diagram annotations and documentation drawers keep exact source links.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-technical-inspectors"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-technical-inspectors"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-history-feedback",
+          "slide": "export-source-work",
+          "rank": 50,
+          "kind": "node",
+          "label": "Prepare history and saved facts",
+          "description": "Bound Git history to the selected OID; include saved discussion without live mutation/polling.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-history-feedback"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-history-feedback"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Resolve exact pins and selected comparisons before publishing their surfaces.",
+        "Prepare all registered file/target/continuation choices rather than only first-page rows.",
+        "Keep stale/missing evidence disclosures and immutable saved facts intact."
+      ],
+      "version": 4,
+      "id": "export-source-work",
+      "deck": "static-saga-views",
+      "title": "What keeps published code and history faithful?",
+      "rank": 69,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-891b653597a7a6a5132f056bf364a12d87d0d02d98e85dc62ae6.svg",
+      "takeaway": "The static view preserves the reader’s evidence context instead of requiring a live Git resolver.",
+      "reading_order": [
+        "prepare-pinned-code",
+        "prepare-comparison-code",
+        "prepare-coverage-surfaces",
+        "prepare-technical-inspectors",
+        "prepare-history-feedback"
+      ]
+    }
+  }
+}

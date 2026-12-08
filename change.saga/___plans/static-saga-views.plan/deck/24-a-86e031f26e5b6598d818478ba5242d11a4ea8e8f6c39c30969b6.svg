@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">What does the human check at each checkpoint?</title>
+  <desc id="diagram-desc">Use actual implementation evidence to review each delivery boundary; planning and successful commands do not pass human checkpoints.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="What does the human check at each checkpoint?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">What does the human check at each checkpoint?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="TWO UNPASSED HUMAN GATES — seven local Tasks, then twenty-eight export Tasks and seven shared-sync Tasks.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">TWO UNPASSED HUMAN GATES — seven local Tasks, then twenty-eight export Tasks and seven shared-sync Tasks.</tspan></text>
+  </g>
+  <g id="gate-one" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="CHECKPOINT 1 · LOCAL READY">
+    <rect width="790" height="560" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H460.599A10 10 0 0 1 470.599 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CHECKPOINT 1 · LOCAL READY</tspan></text>
+    <g id="local-gate" data-diagram-kind="node" transform="translate(60 95)" role="group" aria-label="Local narrative slice&#10;Restart reuse; actual-input keys; response-first persistence; warming and recent-context cleanup.">
+      <rect width="660" height="210" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Local narrative slice</tspan><tspan x="18" y="67.5">Restart reuse; actual-input keys; response-first persistence;</tspan><tspan x="18" y="95">warming and recent-context cleanup.</tspan></text>
+    </g>
+    <g id="assumption-checks" data-diagram-kind="text" transform="translate(60 365)" role="group" aria-label="Measure render counts, cold/warm behavior and cache bytes. A Task marked done is a report; the human reviews its results.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Measure render counts, cold/warm behavior and cache</tspan><tspan x="0" y="54">bytes. A Task marked done is a report; the human reviews</tspan><tspan x="0" y="84">its results.</tspan></text>
+    </g>
+  </g>
+  <g id="gate-two" data-diagram-kind="group" transform="translate(930 190)" role="group" aria-label="CHECKPOINT 2 · PUBLICATION READY">
+    <rect width="830" height="560" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H566.321A10 10 0 0 1 576.321 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CHECKPOINT 2 · PUBLICATION READY</tspan></text>
+    <g id="remote-gate" data-diagram-kind="node" transform="translate(70 95)" role="group" aria-label="Complete export + team reuse&#10;Pages-ready bundle; normal cache warmed; exact source; idle commit sync and shared hits.">
+      <rect width="680" height="210" rx="8" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="40" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="40">Complete export + team reuse</tspan><tspan x="18" y="67.5">Pages-ready bundle; normal cache warmed; exact source; idle</tspan><tspan x="18" y="95">commit sync and shared hits.</tspan></text>
+    </g>
+    <g id="shared-checks" data-diagram-kind="text" transform="translate(70 365)" role="group" aria-label="Check standalone routes/inspectors and selected code, then two independent readers with unchanged-input reuse, publication ordering and restart recovery.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Check standalone routes/inspectors and selected code, then</tspan><tspan x="0" y="54">two independent readers with unchanged-input reuse,</tspan><tspan x="0" y="84">publication ordering and restart recovery.</tspan></text>
+    </g>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="All 42 Tasks are planned visible peers, scoped to at most two non-AI-assisted engineer days each. The manager reviews commits and goals; only the human passes these gates. Initial Assumptions and Expectations remain unverified.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">All 42 Tasks are planned visible peers, scoped to at most two non-AI-assisted engineer days each. The manager reviews commits and goals; only</tspan><tspan x="0" y="54">the human passes these gates. Initial Assumptions and Expectations remain unverified.</tspan></text>
+  </g>
+</svg>

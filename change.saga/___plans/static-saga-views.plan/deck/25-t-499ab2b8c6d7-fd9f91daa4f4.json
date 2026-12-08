@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "artifact-relationships",
   "content": {
-    "asset": "24-a-96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168.svg",
-    "asset_digest": "sha256:96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168f359b8a281fe",
+    "asset": "24-a-5dda3afa895a547053cd3303cf83f12b97f609a0f3fbaf6c5e7b.svg",
+    "asset_digest": "sha256:5dda3afa895a547053cd3303cf83f12b97f609a0f3fbaf6c5e7b31d58a0bc6d6",
     "diagram": {
-      "source": "24-a-758a1768891803352862f97093464c1e1ed1cf4da93ccd5acea3.json",
-      "source_digest": "sha256:758a1768891803352862f97093464c1e1ed1cf4da93ccd5acea3cc393742f38f",
+      "source": "24-a-47ca9e29cf35451c4654fb93bdb47f87d76f119d16c5ad81e2c6.json",
+      "source_digest": "sha256:47ca9e29cf35451c4654fb93bdb47f87d76f119d16c5ad81e2c680e6af2db911",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "manifest"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-route-manifest"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "surface"
           },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-surface-contract"
         },
         "evidence": [],
         "criterion_links": []
@@ -78,11 +78,11 @@
       "deck": "static-saga-views",
       "title": "What new relationships make prepared views reusable?",
       "rank": 40,
-      "section": "2 \u00b7 Shared data and rendering",
+      "section": "2 · Shared data and rendering",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168.svg",
+      "entrypoint": "24-a-5dda3afa895a547053cd3303cf83f12b97f609a0f3fbaf6c5e7b.svg",
       "takeaway": "New relationships live in derived artifact storage; authored Saga and Git history stay the source of truth.",
       "reading_order": [
         "manifest",

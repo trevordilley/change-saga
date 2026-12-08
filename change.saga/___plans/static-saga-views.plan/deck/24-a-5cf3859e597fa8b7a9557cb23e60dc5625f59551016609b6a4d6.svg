@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Why should a new commit leave some fragments warm?</title>
+  <desc id="diagram-desc">Demonstrate changed-X rendering and unchanged-Y reuse, then safely reclaim disposable old local output.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-newcommit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    </marker>
+    <marker id="diagram-head-readinputs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+    <marker id="diagram-head-later" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="Why should a new commit leave some fragments warm?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">Why should a new commit leave some fragments warm?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED INCREMENTAL CHECK — two narratives make avoided rendering observable without inventing a speedup percentage.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED INCREMENTAL CHECK — two narratives make avoided rendering observable without inventing a speedup percentage.</tspan></text>
+  </g>
+  <g id="versions" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="CAPTURED CONTENT">
+    <rect width="710" height="570" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H322.994A10 10 0 0 1 332.994 10V47Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CAPTURED CONTENT</tspan></text>
+    <g id="before" data-diagram-kind="node" transform="translate(55 90)" role="group" aria-label="Commit A&#10;Explanation X and explanation Y are both already prepared.">
+      <path d="M0 0H600V147.2C400 102.863 200 191.537 0 147.2Z" stroke-linejoin="round" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="300" y="47.95" font-size="22" fill="#0f172a" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="300" y="47.95">Commit A</tspan><tspan x="300" y="75.45">Explanation X and explanation Y are both already</tspan><tspan x="300" y="102.95">prepared.</tspan></text>
+    </g>
+    <g id="after" data-diagram-kind="node" transform="translate(55 340)" role="group" aria-label="Commit B&#10;Only X changes. Y has the same rendering inputs, even though the commit differs.">
+      <path d="M0 0H600V151.8C400 106.078 200 197.522 0 151.8Z" stroke-linejoin="round" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="300" y="50.05" font-size="22" fill="#0f172a" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="300" y="50.05">Commit B</tspan><tspan x="300" y="77.55">Only X changes. Y has the same rendering inputs,</tspan><tspan x="300" y="105.05">even though the commit differs.</tspan></text>
+    </g>
+  </g>
+  <g id="warming" data-diagram-kind="group" transform="translate(850 195)" role="group" aria-label="BOUNDED LOCAL BACKGROUND OWNER">
+    <rect width="910" height="570" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H599.683A10 10 0 0 1 609.683 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">BOUNDED LOCAL BACKGROUND OWNER</tspan></text>
+    <g id="warm" data-diagram-kind="node" transform="translate(60 90)" role="group" aria-label="Warm through the same producer&#10;Compute input keys first. Render X once; reuse Y. Requests do not queue behind this pass.">
+      <rect width="790" height="175" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Warm through the same producer</tspan><tspan x="18" y="67.5">Compute input keys first. Render X once; reuse Y. Requests do not queue</tspan><tspan x="18" y="95">behind this pass.</tspan></text>
+    </g>
+    <g id="cleanup" data-diagram-kind="node" transform="translate(60 355)" role="group" aria-label="Reclaim obsolete local output&#10;Retain current/recent contexts and referenced objects. Remove unreferenced local bytes.">
+      <path d="M0 14C0 -4.667 790 -4.667 790 14V136C790 154.667 0 154.667 0 136Z" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <path d="M0 14C0 33 790 33 790 14" fill="none" stroke="#1d4ed8" stroke-width="2" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="62" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="62">Reclaim obsolete local output</tspan><tspan x="18" y="89.5">Retain current/recent contexts and referenced objects. Remove</tspan><tspan x="18" y="117">unreferenced local bytes.</tspan></text>
+    </g>
+  </g>
+  <g id="newcommit" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="X edited" data-from="before" data-to="after">
+    <path d="M395 445 L395 535" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-newcommit)" style="stroke:var(--diagram-gray-accent,#475569)"/>
+    <text x="550" y="483" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="550" y="483">X edited</tspan></text>
+  </g>
+  <g id="readinputs" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="read captured inputs" data-from="after" data-to="warm">
+    <path d="M695 615 L800 615 L800 530 L1650 530 L1650 460" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-readinputs)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1200" y="498" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1200" y="498">read captured inputs</tspan></text>
+  </g>
+  <g id="later" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="same lifecycle owner" data-from="warm" data-to="cleanup">
+    <path d="M1305 460 L1305 550" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="0.1 7.5" stroke-linecap="round" marker-end="url(#diagram-head-later)" style="stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="1510" y="493" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1510" y="493">same lifecycle owner</tspan></text>
+  </g>
+  <g id="measure" data-diagram-kind="text" transform="translate(75 790)" role="group" aria-label="CHECK: count renders across restart and the one-fragment edit; record disk bytes. An unrelated source-file edit must not rebuild these prose fragments.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">CHECK: count renders across restart and the one-fragment edit; record disk bytes. An unrelated source-file edit must not rebuild these prose</tspan><tspan x="0" y="54">fragments.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 900)" role="group" aria-label="SURPRISE: identical output hashes only prove deduplicated bytes after rendering. The input key must reuse Y before rendering to establish incremental generation.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: identical output hashes only prove deduplicated bytes after rendering. The input key must reuse Y before rendering to establish</tspan><tspan x="0" y="54">incremental generation.</tspan></text>
+  </g>
+</svg>

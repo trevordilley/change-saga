@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "Why does exporting also warm normal local reading?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "ONE PROPOSED PRODUCER — requests, warming and explicit export prepare the same reusable surface representation.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "runtime",
+      "kind": "group",
+      "shape": "section",
+      "label": "LOCAL READER · RESPONSE FIRST",
+      "x": 40,
+      "y": 190,
+      "width": 720,
+      "height": 600,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "common",
+      "kind": "group",
+      "shape": "section",
+      "label": "SHARED PREPARATION",
+      "x": 820,
+      "y": 190,
+      "width": 940,
+      "height": 600,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "request",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Request a surface\nCapture the inputs; use the same canonical surface and representation.",
+      "x": 55,
+      "y": 85,
+      "width": 600,
+      "height": 165,
+      "parent": "runtime",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "prepare",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare(surface, captured inputs)\nLookup actual input fingerprint. Reuse prepared bytes; render only a miss.",
+      "x": 70,
+      "y": 85,
+      "width": 800,
+      "height": 165,
+      "parent": "common",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "response",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Write the requested response\nAfterward: non-blocking handoff of owned bytes. A full queue may skip persistence.",
+      "x": 55,
+      "y": 315,
+      "width": 600,
+      "height": 165,
+      "parent": "runtime",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "cache",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Normal configured local cache\nSame descriptors + immutable objects. Export waits for required writes before declaring completion.",
+      "x": 70,
+      "y": 315,
+      "width": 800,
+      "height": 165,
+      "parent": "common",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "call",
+      "kind": "edge",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "request",
+      "to": "prepare",
+      "points": [
+        {
+          "x": 695,
+          "y": 357.5
+        },
+        {
+          "x": 890,
+          "y": 357.5
+        }
+      ],
+      "head": "arrow",
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "return",
+      "kind": "edge",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "prepare",
+      "to": "response",
+      "points": [
+        {
+          "x": 890,
+          "y": 390
+        },
+        {
+          "x": 775,
+          "y": 390
+        },
+        {
+          "x": 775,
+          "y": 590
+        },
+        {
+          "x": 695,
+          "y": 590
+        }
+      ],
+      "head": "arrow",
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "lookup-store",
+      "kind": "edge",
+      "label": "read saved output",
+      "x": 0,
+      "y": 0,
+      "style": "blue-edge",
+      "from": "prepare",
+      "to": "cache",
+      "points": [
+        {
+          "x": 1290,
+          "y": 440
+        },
+        {
+          "x": 1290,
+          "y": 505
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1345,
+        "y": 440,
+        "width": 300,
+        "height": 60
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "persist",
+      "kind": "edge",
+      "label": "AFTER RESPONSE · best-effort persistence",
+      "x": 0,
+      "y": 0,
+      "style": "blue-edge",
+      "from": "response",
+      "to": "cache",
+      "points": [
+        {
+          "x": 395,
+          "y": 670
+        },
+        {
+          "x": 395,
+          "y": 735
+        },
+        {
+          "x": 1290,
+          "y": 735
+        },
+        {
+          "x": 1290,
+          "y": 670
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 900,
+        "y": 745,
+        "width": 750,
+        "height": 40
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dotted"
+    },
+    {
+      "id": "export-lane",
+      "kind": "text",
+      "label": "EXPLICIT EXPORT: enumerate the complete surface set → call the same Prepare → ensure required objects are stored → package them.",
+      "x": 75,
+      "y": 810,
+      "width": 1650,
+      "height": 62,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "SURPRISE: local requests may skip a best-effort write; a complete export must finish its required writes. This changes completion ownership, not the renderer, input key or normal cache.",
+      "x": 60,
+      "y": 900,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

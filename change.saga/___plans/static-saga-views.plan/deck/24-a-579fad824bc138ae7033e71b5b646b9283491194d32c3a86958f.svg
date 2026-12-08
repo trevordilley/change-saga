@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Which pages and visuals are prepared together?</title>
+  <desc id="diagram-desc">Complete read coverage comes from a finite record-derived catalog and producer declarations.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="Which pages and visuals are prepared together?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">Which pages and visuals are prepared together?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PARALLEL NATIVE PRODUCERS — each consumes the captured context/shared shell and registers its own complete read dependencies.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PARALLEL NATIVE PRODUCERS — each consumes the captured context/shared shell and registers its own complete read dependencies.</tspan></text>
+  </g>
+  <g id="left-lane" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="RECORDS + DIRECTORY DATA">
+    <rect width="820" height="595" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H453.563A10 10 0 0 1 463.563 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">RECORDS + DIRECTORY DATA</tspan></text>
+    <g id="prepare-directory-pages" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Prepare complete directories&#10;Product and technical rows include finite grouping/visibility data, before free-text filtering.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Prepare complete directories</tspan><tspan x="18" y="67.5">Product and technical rows include finite grouping/visibility data,</tspan><tspan x="18" y="95">before free-text filtering.</tspan></text>
+    </g>
+    <g id="prepare-product-pages" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Prepare product record pages&#10;Stories, criteria, terms, personas, features and quality details retain their native markup.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Prepare product record pages</tspan><tspan x="18" y="67.5">Stories, criteria, terms, personas, features and quality details retain</tspan><tspan x="18" y="95">their native markup.</tspan></text>
+    </g>
+    <g id="prepare-technical-pages" data-diagram-kind="node" transform="translate(45 399)" role="group" aria-label="Prepare technical record pages&#10;Essays, definitions and whiteboards retain exact record identities and selected content.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Prepare technical record pages</tspan><tspan x="18" y="67.5">Essays, definitions and whiteboards retain exact record identities</tspan><tspan x="18" y="95">and selected content.</tspan></text>
+    </g>
+  </g>
+  <g id="right-lane" data-diagram-kind="group" transform="translate(940 195)" role="group" aria-label="PLANS, REVIEWS + VISUAL ASSETS">
+    <rect width="820" height="595" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H527.874A10 10 0 0 1 537.874 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">PLANS, REVIEWS + VISUAL ASSETS</tspan></text>
+    <g id="prepare-plan-pages" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Prepare every Plan destination&#10;Overview, assumptions, Tasks, walkthrough and native Data Model remain navigable.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Prepare every Plan destination</tspan><tspan x="18" y="67.5">Overview, assumptions, Tasks, walkthrough and native Data Model</tspan><tspan x="18" y="95">remain navigable.</tspan></text>
+    </g>
+    <g id="prepare-review-pages" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Prepare read-only review pages&#10;Decks and saved summaries retain facts; posting and approval stay unavailable in a static view.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Prepare read-only review pages</tspan><tspan x="18" y="67.5">Decks and saved summaries retain facts; posting and approval stay</tspan><tspan x="18" y="95">unavailable in a static view.</tspan></text>
+    </g>
+    <g id="prepare-visual-assets" data-diagram-kind="node" transform="translate(45 399)" role="group" aria-label="Inventory visuals and packages&#10;Native slides/diagrams, fonts and captured prototype assets become explicit dependencies.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Inventory visuals and packages</tspan><tspan x="18" y="67.5">Native slides/diagrams, fonts and captured prototype assets</tspan><tspan x="18" y="95">become explicit dependencies.</tspan></text>
+    </g>
+  </g>
+  <g id="legend" data-diagram-kind="text" transform="translate(80 805)" role="group" aria-label="Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">Blue: bounded foundations Green: integration or acceptance Every card opens its ordinary peer Task.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 867)" role="group" aria-label="Preparing the overview is insufficient: the registry also needs unvisited record pages, lazy children and asset dependencies. All these Tasks are visible peers.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Preparing the overview is insufficient: the registry also needs unvisited record pages, lazy children and asset dependencies. All these Tasks are visible</tspan><tspan x="0" y="54">peers.</tspan></text>
+  </g>
+</svg>

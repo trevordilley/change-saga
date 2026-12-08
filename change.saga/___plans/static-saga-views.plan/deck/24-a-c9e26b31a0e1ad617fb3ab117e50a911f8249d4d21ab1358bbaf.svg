@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How do interactive assets keep their normal URLs?</title>
+  <desc id="diagram-desc">Targeted static packaging preserves the existing browser boundary without inventing another prototype runtime.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How do interactive assets keep their normal URLs?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How do interactive assets keep their normal URLs?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="SAME-URL SANDBOX WRAPPERS — copied passive assets keep browser-native relative URL resolution; active documents stay isolated.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">SAME-URL SANDBOX WRAPPERS — copied passive assets keep browser-native relative URL resolution; active documents stay isolated.</tspan></text>
+  </g>
+  <g id="left-lane" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="ACTIVE DOCUMENT BOUNDARY">
+    <rect width="820" height="595" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H472.136A10 10 0 0 1 482.136 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">ACTIVE DOCUMENT BOUNDARY</tspan></text>
+    <g id="export-isolated-documents" data-diagram-kind="node" transform="translate(45 100)" role="group" aria-label="Wrap authored documents safely&#10;A trusted same-URL wrapper creates the opaque iframe before decoded authored bytes run.">
+      <rect width="730" height="182" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Wrap authored documents safely</tspan><tspan x="18" y="67.5">A trusted same-URL wrapper creates the opaque iframe before</tspan><tspan x="18" y="95">decoded authored bytes run.</tspan></text>
+    </g>
+    <g id="export-package-resources" data-diagram-kind="node" transform="translate(45 330)" role="group" aria-label="Keep the contained passive tree&#10;Copy native relative JS/CSS/images; active documents and SVG opens select trusted wrappers.">
+      <rect width="730" height="182" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Keep the contained passive tree</tspan><tspan x="18" y="67.5">Copy native relative JS/CSS/images; active documents and SVG</tspan><tspan x="18" y="95">opens select trusted wrappers.</tspan></text>
+    </g>
+  </g>
+  <g id="right-lane" data-diagram-kind="group" transform="translate(940 195)" role="group" aria-label="ASSET CONTINUITY + NAVIGATION">
+    <rect width="820" height="595" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H522.414A10 10 0 0 1 532.414 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">ASSET CONTINUITY + NAVIGATION</tspan></text>
+    <g id="export-css-resources" data-diagram-kind="node" transform="translate(45 100)" role="group" aria-label="Handle fonts and visual CSS&#10;Embed only resources needing opaque-origin compatibility, including captured font bytes.">
+      <rect width="730" height="182" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Handle fonts and visual CSS</tspan><tspan x="18" y="67.5">Embed only resources needing opaque-origin compatibility,</tspan><tspan x="18" y="95">including captured font bytes.</tspan></text>
+    </g>
+    <g id="export-package-navigation" data-diagram-kind="node" transform="translate(45 330)" role="group" aria-label="Keep contained document navigation&#10;Native path/query/hash and relative navigation survive; validate the small parent entry message.">
+      <rect width="730" height="182" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Keep contained document navigation</tspan><tspan x="18" y="67.5">Native path/query/hash and relative navigation survive; validate the</tspan><tspan x="18" y="95">small parent entry message.</tspan></text>
+    </g>
+  </g>
+  <g id="legend" data-diagram-kind="text" transform="translate(80 805)" role="group" aria-label="Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">Blue: bounded foundations Green: integration or acceptance Every card opens its ordinary peer Task.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 867)" role="group" aria-label="Completed design probes exercised the chosen wrapper, relative classic assets, navigation/query/hash and fonts. These probes are not implementation acceptance or human approval.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Completed design probes exercised the chosen wrapper, relative classic assets, navigation/query/hash and fonts. These probes are not</tspan><tspan x="0" y="54">implementation acceptance or human approval.</tspan></text>
+  </g>
+</svg>

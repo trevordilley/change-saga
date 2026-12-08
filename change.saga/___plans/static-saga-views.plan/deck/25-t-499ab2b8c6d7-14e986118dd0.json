@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-inputs-work",
+  "content": {
+    "asset": "24-a-cc720e8c36071e9a36298832a4558a9bc56a42c4015e2dbcd2ad.svg",
+    "asset_digest": "sha256:cc720e8c36071e9a36298832a4558a9bc56a42c4015e2dbcd2adefc6fae5460f",
+    "diagram": {
+      "source": "24-a-9e3654e8e169f9e72e381781617cf163a808eb19ccb4327a9183.json",
+      "source_digest": "sha256:9e3654e8e169f9e72e381781617cf163a808eb19ccb4327a9183268c02d03a8f",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-surface-contract",
+          "slide": "export-inputs-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Define one preparation contract",
+          "description": "Typed requests, representations, owned inputs, input keys and returned output; no second renderer.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-surface-contract"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-surface-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-selected-snapshot",
+          "slide": "export-inputs-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Read the selected file trees",
+          "description": "Resolve full OIDs once; read captured Saga/source files outside the owning checkout.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-selected-snapshot"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-selected-snapshot"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-git-history-context",
+          "slide": "export-inputs-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Retain the original Git context",
+          "description": "History and exact pins use the original object databases and bounded selected commits.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-git-history-context"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-git-history-context"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-page-shells",
+          "slide": "export-inputs-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Separate native shell variants",
+          "description": "Keep full, HX/async and read-only content variants explicit; compose live controls separately.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-page-shells"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-page-shells"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Use a settled producer/result/catalog API before parallel family work.",
+        "Capture files once while retaining exact original Git history and source objects.",
+        "Keep the normal local cache owner even when reading temporary selected trees."
+      ],
+      "version": 4,
+      "id": "export-inputs-work",
+      "deck": "static-saga-views",
+      "title": "What must a producer know before it renders?",
+      "rank": 66,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-cc720e8c36071e9a36298832a4558a9bc56a42c4015e2dbcd2ad.svg",
+      "takeaway": "The same captured context supports every native producer; temporary placement never becomes portable identity.",
+      "reading_order": [
+        "prepare-surface-contract",
+        "prepare-selected-snapshot",
+        "prepare-git-history-context",
+        "prepare-page-shells"
+      ]
+    }
+  }
+}

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How does a lazy code drawer work on GitHub Pages?</title>
+  <desc id="diagram-desc">Static hosting needs an explicit route/representation adapter because file lookup cannot reproduce a dynamic HTTP handler.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-route-lookup" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-resolve" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How does a lazy code drawer work on GitHub Pages?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How does a lazy code drawer work on GitHub Pages?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED STATIC ADAPTER — keep native HTML and browser controls; translate logical requests into prepared object reads.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED STATIC ADAPTER — keep native HTML and browser controls; translate logical requests into prepared object reads.</tspan></text>
+  </g>
+  <g id="browser" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="BROWSER · SAME NATIVE READER">
+    <rect width="740" height="570" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H517.149A10 10 0 0 1 527.149 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">BROWSER · SAME NATIVE READER</tspan></text>
+    <g id="drawer" data-diagram-kind="node" transform="translate(60 85)" role="group" aria-label="Open a Task code drawer&#10;Existing UI asks for its exact logical route, query and response representation.">
+      <rect width="620" height="180" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Open a Task code drawer</tspan><tspan x="18" y="67.5">Existing UI asks for its exact logical route, query and</tspan><tspan x="18" y="95">response representation.</tspan></text>
+    </g>
+    <g id="adapter" data-diagram-kind="node" transform="translate(60 365)" role="group" aria-label="Static request transport&#10;App fetch and htmx resolve the registered request; live mode keeps its normal transport.">
+      <rect width="620" height="150" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Static request transport</tspan><tspan x="18" y="67.5">App fetch and htmx resolve the registered request; live</tspan><tspan x="18" y="95">mode keeps its normal transport.</tspan></text>
+    </g>
+  </g>
+  <g id="site" data-diagram-kind="group" transform="translate(910 195)" role="group" aria-label="STATIC SITE · NO SAGA SERVER">
+    <rect width="850" height="570" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H481.886A10 10 0 0 1 491.886 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">STATIC SITE · NO SAGA SERVER</tspan></text>
+    <g id="routes" data-diagram-kind="node" transform="translate(70 85)" role="group" aria-label="Snapshot route index&#10;path + semantic query + representation → descriptor; response metadata stays explicit.">
+      <path d="M0 0H710V166C473.333 117.507 236.667 214.493 0 166Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="355" y="56.75" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="355" y="56.75">Snapshot route index</tspan><tspan x="355" y="84.25">path + semantic query + representation → descriptor; response</tspan><tspan x="355" y="111.75">metadata stays explicit.</tspan></text>
+    </g>
+    <g id="bytes" data-diagram-kind="node" transform="translate(70 360)" role="group" aria-label="Prepared object bytes&#10;Native HTML / JSON / SVG; exact source and continuation data were prepared at export.">
+      <path d="M0 14C0 -4.667 710 -4.667 710 14V141C710 159.667 0 159.667 0 141Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 710 33 710 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">Prepared object bytes</tspan><tspan x="18" y="89.5">Native HTML / JSON / SVG; exact source and continuation data</tspan><tspan x="18" y="117">were prepared at export.</tspan></text>
+    </g>
+  </g>
+  <g id="open" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="native interaction" data-from="drawer" data-to="adapter">
+    <path d="M410 460 L410 560" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-open)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="615" y="498" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="615" y="498">native interaction</tspan></text>
+  </g>
+  <g id="route-lookup" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="lookup&#10;request" data-from="adapter" data-to="routes">
+    <path d="M720 625 L845 625 L845 370 L980 370" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-route-lookup)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="845" y="303" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="845" y="303">lookup</tspan><tspan x="845" y="331.75">request</tspan></text>
+  </g>
+  <g id="resolve" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="selects exact object" data-from="routes" data-to="bytes">
+    <path d="M1335 460 L1335 555" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-resolve)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="1535" y="498" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1535" y="498">selects exact object</tspan></text>
+  </g>
+  <g id="direct-link" data-diagram-kind="text" transform="translate(75 795)" role="group" aria-label="DIRECT LINKS: emit directory index.html entrypoints beneath /repo/. Reload, query state and back/forward restore the selected static route.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">DIRECT LINKS: emit directory index.html entrypoints beneath /repo/. Reload, query state and back/forward restore the selected static route.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 900)" role="group" aria-label="SURPRISE: a static file host ignores dynamic query/header meaning. A request index must distinguish full pages, async bodies, drawers, JSON and pagination—not save one response per pathname.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: a static file host ignores dynamic query/header meaning. A request index must distinguish full pages, async bodies, drawers, JSON and</tspan><tspan x="0" y="54">pagination—not save one response per pathname.</tspan></text>
+  </g>
+</svg>

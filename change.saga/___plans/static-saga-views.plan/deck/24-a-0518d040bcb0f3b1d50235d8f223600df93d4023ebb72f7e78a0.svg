@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How do we add team reuse without slowing a local hit?</title>
+  <desc id="diagram-desc">One small transfer path extends the existing producer; foreground responses and complete static exports retain their separate completion rules.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How do we add team reuse without slowing a local hit?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How do we add team reuse without slowing a local hit?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED IMPLEMENTATION — configure one public read source and one S3 upload destination, then integrate their bounded helpers.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED IMPLEMENTATION — configure one public read source and one S3 upload destination, then integrate their bounded helpers.</tspan></text>
+  </g>
+  <g id="left-lane" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="CONFIGURATION + IMMUTABLE TRANSFER">
+    <rect width="820" height="595" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H636.976A10 10 0 0 1 646.976 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CONFIGURATION + IMMUTABLE TRANSFER</tspan></text>
+    <g id="locations" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Configure reads and uploads&#10;Independent HTTPS read base and S3 destination; local hits need no network or AWS credentials.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Configure reads and uploads</tspan><tspan x="18" y="67.5">Independent HTTPS read base and S3 destination; local hits need</tspan><tspan x="18" y="95">no network or AWS credentials.</tspan></text>
+    </g>
+    <g id="remote-read" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Look up exact prepared work&#10;Verify the known input descriptor, or discover a committed context entry, before generating.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Look up exact prepared work</tspan><tspan x="18" y="67.5">Verify the known input descriptor, or discover a committed context</tspan><tspan x="18" y="95">entry, before generating.</tspan></text>
+    </g>
+    <g id="remote-write" data-diagram-kind="node" transform="translate(45 399)" role="group" aria-label="Publish objects before references&#10;Objects/dependencies → descriptor → context entry. Conditional S3 writes preserve immutable keys.">
+      <rect width="730" height="132" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Publish objects before references</tspan><tspan x="18" y="67.5">Objects/dependencies → descriptor → context entry. Conditional</tspan><tspan x="18" y="95">S3 writes preserve immutable keys.</tspan></text>
+    </g>
+  </g>
+  <g id="right-lane" data-diagram-kind="group" transform="translate(940 195)" role="group" aria-label="REQUEST PATH + SERVER LIFETIME">
+    <rect width="820" height="595" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H539.655A10 10 0 0 1 549.655 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">REQUEST PATH + SERVER LIFETIME</tspan></text>
+    <g id="request-handoff" data-diagram-kind="node" transform="translate(45 75)" role="group" aria-label="Integrate response-first reuse&#10;Local hit immediately; bounded shared lookup on miss. Persistence/upload follow the response.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Integrate response-first reuse</tspan><tspan x="18" y="67.5">Local hit immediately; bounded shared lookup on miss.</tspan><tspan x="18" y="95">Persistence/upload follow the response.</tspan></text>
+    </g>
+    <g id="idle-watch" data-diagram-kind="node" transform="translate(45 237)" role="group" aria-label="Prepare commits without page visits&#10;The running server captures selected commits and warms ready surfaces through the same producer.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Prepare commits without page visits</tspan><tspan x="18" y="67.5">The running server captures selected commits and warms ready</tspan><tspan x="18" y="95">surfaces through the same producer.</tspan></text>
+    </g>
+    <g id="recovery" data-diagram-kind="node" transform="translate(45 399)" role="group" aria-label="Retry missing committed entries&#10;Reconcile after failures or restart; retain individually ready work without a durable job service.">
+      <rect width="730" height="132" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Retry missing committed entries</tspan><tspan x="18" y="67.5">Reconcile after failures or restart; retain individually ready work</tspan><tspan x="18" y="95">without a durable job service.</tspan></text>
+    </g>
+  </g>
+  <g id="legend" data-diagram-kind="text" transform="translate(80 805)" role="group" aria-label="Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">Blue: bounded foundations Green: integration or acceptance Every card opens its ordinary peer Task.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 867)" role="group" aria-label="Direct input-key reuse does not publish dirty files as a commit. Runtime sync contributes ready fragments; it does not wait for or manufacture a complete exported site.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Direct input-key reuse does not publish dirty files as a commit. Runtime sync contributes ready fragments; it does not wait for or manufacture a</tspan><tspan x="0" y="54">complete exported site.</tspan></text>
+  </g>
+</svg>

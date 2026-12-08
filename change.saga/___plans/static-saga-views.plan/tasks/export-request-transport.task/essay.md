@@ -4,6 +4,6 @@ Expose proposed resolvePreparedRequest(logicalRequest) for native adapters and p
 
 Use focused browser/unit fixtures for canonical query order, encoded/Unicode paths, full versus HX representations, prefix stripping once, cancellation, recorded404/409 errors, cursor headers and malformed/missing entries. Verify HTTP requests only address concrete prepared objects beneath the prefix. The helper uses existing renderer output and normal store metadata, not a new client renderer or export cache. `go test ./internal/server` covers emitted helper configuration/manifest integration; browser transport cases run against headerless static files.
 
-Prerequisites: export-route-manifest. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Manager adds walkthrough links. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
+Prerequisites: export-route-manifest. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Use this Task’s linked native walkthrough for the surrounding sequence. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
 
 Sizing: 0.5–1 day for typed manifest resolution and Response-compatible helper; caller/htmx/navigation integration is excluded. One engineer without AI assistance; neighboring outcomes are explicit peer Tasks.

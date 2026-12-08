@@ -1,0 +1,151 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-reader-work",
+  "content": {
+    "asset": "24-a-579fad824bc138ae7033e71b5b646b9283491194d32c3a86958f.svg",
+    "asset_digest": "sha256:579fad824bc138ae7033e71b5b646b9283491194d32c3a86958f8168faeee4b1",
+    "diagram": {
+      "source": "24-a-5f6261309ed98e2aff6cbaca6cff7328716ce9b1b447af0e3642.json",
+      "source_digest": "sha256:5f6261309ed98e2aff6cbaca6cff7328716ce9b1b447af0e364243c232659650",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-directory-pages",
+          "slide": "export-reader-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Prepare complete directories",
+          "description": "Product and technical rows include finite grouping/visibility data, before free-text filtering.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-directory-pages"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-directory-pages"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-product-pages",
+          "slide": "export-reader-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Prepare product record pages",
+          "description": "Stories, criteria, terms, personas, features and quality details retain their native markup.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-product-pages"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-product-pages"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-technical-pages",
+          "slide": "export-reader-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Prepare technical record pages",
+          "description": "Essays, definitions and whiteboards retain exact record identities and selected content.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-technical-pages"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-technical-pages"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-plan-pages",
+          "slide": "export-reader-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Prepare every Plan destination",
+          "description": "Overview, assumptions, Tasks, walkthrough and native Data Model remain navigable.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-plan-pages"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-plan-pages"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-review-pages",
+          "slide": "export-reader-work",
+          "rank": 50,
+          "kind": "node",
+          "label": "Prepare read-only review pages",
+          "description": "Decks and saved summaries retain facts; posting and approval stay unavailable in a static view.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-review-pages"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-review-pages"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "prepare-visual-assets",
+          "slide": "export-reader-work",
+          "rank": 60,
+          "kind": "node",
+          "label": "Inventory visuals and packages",
+          "description": "Native slides/diagrams, fonts and captured prototype assets become explicit dependencies.",
+          "selector": {
+            "type": "element",
+            "element_id": "prepare-visual-assets"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-visual-assets"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Keep existing native page and visual rendering.",
+        "Split producers by bounded reading outcome, not a task for every file.",
+        "Register required lazy surfaces so export can enumerate more than visited links."
+      ],
+      "version": 4,
+      "id": "export-reader-work",
+      "deck": "static-saga-views",
+      "title": "Which pages and visuals are prepared together?",
+      "rank": 68,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-579fad824bc138ae7033e71b5b646b9283491194d32c3a86958f.svg",
+      "takeaway": "Complete read coverage comes from a finite record-derived catalog and producer declarations.",
+      "reading_order": [
+        "prepare-directory-pages",
+        "prepare-product-pages",
+        "prepare-technical-pages",
+        "prepare-plan-pages",
+        "prepare-review-pages",
+        "prepare-visual-assets"
+      ]
+    }
+  }
+}

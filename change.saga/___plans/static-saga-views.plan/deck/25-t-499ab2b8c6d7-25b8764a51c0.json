@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-interactive-work",
+  "content": {
+    "asset": "24-a-c9e26b31a0e1ad617fb3ab117e50a911f8249d4d21ab1358bbaf.svg",
+    "asset_digest": "sha256:c9e26b31a0e1ad617fb3ab117e50a911f8249d4d21ab1358bbaf14df35e99485",
+    "diagram": {
+      "source": "24-a-a4cc89dc3f940dba377e11564d9bb67061d06a1fe5596400d8ff.json",
+      "source_digest": "sha256:a4cc89dc3f940dba377e11564d9bb67061d06a1fe5596400d8ff072a01914877",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "export-isolated-documents",
+          "slide": "export-interactive-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Wrap authored documents safely",
+          "description": "A trusted same-URL wrapper creates the opaque iframe before decoded authored bytes run.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-isolated-documents"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-isolated-documents"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-package-resources",
+          "slide": "export-interactive-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Keep the contained passive tree",
+          "description": "Copy native relative JS/CSS/images; active documents and SVG opens select trusted wrappers.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-package-resources"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-package-resources"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-css-resources",
+          "slide": "export-interactive-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Handle fonts and visual CSS",
+          "description": "Embed only resources needing opaque-origin compatibility, including captured font bytes.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-css-resources"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-css-resources"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-package-navigation",
+          "slide": "export-interactive-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Keep contained document navigation",
+          "description": "Native path/query/hash and relative navigation survive; validate the small parent entry message.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-package-navigation"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-package-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The wrapper preserves the actual document URL instead of using about:srcdoc.",
+        "Use the browser’s passive file resolution; avoid a generic DOM or CSS rewriting engine.",
+        "Keep SVG image previews distinct from isolated interactive Open visual routes."
+      ],
+      "version": 4,
+      "id": "export-interactive-work",
+      "deck": "static-saga-views",
+      "title": "How do interactive assets keep their normal URLs?",
+      "rank": 83,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-c9e26b31a0e1ad617fb3ab117e50a911f8249d4d21ab1358bbaf.svg",
+      "takeaway": "Targeted static packaging preserves the existing browser boundary without inventing another prototype runtime.",
+      "reading_order": [
+        "export-isolated-documents",
+        "export-package-resources",
+        "export-css-resources",
+        "export-package-navigation"
+      ]
+    }
+  }
+}

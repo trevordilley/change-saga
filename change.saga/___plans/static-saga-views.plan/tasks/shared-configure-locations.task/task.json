@@ -3,11 +3,13 @@
   "version": 5,
   "id": "shared-configure-locations",
   "title": "Configure public reads and S3 uploads independently",
-  "phase": "shared-configuration",
+  "phase": "shared-reading",
   "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
   "depends_on": [
     "reuse-and-warm-fragments",
-    "remove-obsolete-fragments"
+    "remove-obsolete-fragments",
+    "export-prefix-acceptance",
+    "export-cache-reuse-acceptance"
   ],
   "code": [
     {

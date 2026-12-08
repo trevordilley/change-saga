@@ -4,23 +4,59 @@
   "deck": "static-saga-views",
   "slide": "local-work-sequence",
   "content": {
-    "asset": "24-a-4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1ed.svg",
-    "asset_digest": "sha256:4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1edafc695acd77b",
+    "asset": "24-a-46de36c272d7a273852bc30367f6f2ae2d44a403490837c0832f.svg",
+    "asset_digest": "sha256:46de36c272d7a273852bc30367f6f2ae2d44a403490837c0832fbd71de41d8ca",
     "diagram": {
-      "source": "24-a-1a0afaddf5dc9eb5609954bfe2fcf83c1e13bd354ebba88a0988.json",
-      "source_digest": "sha256:1a0afaddf5dc9eb5609954bfe2fcf83c1e13bd354ebba88a09881c05b755cbc7",
+      "source": "24-a-4ec9e13bec3029d1303614572a418a1dbb7aa14bf7bd68572a4c.json",
+      "source_digest": "sha256:4ec9e13bec3029d1303614572a418a1dbb7aa14bf7bd68572a4c60b555feeb32",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
       {
         "item": {
           "version": 4,
-          "id": "store",
+          "id": "identity",
           "slide": "local-work-sequence",
           "rank": 10,
           "kind": "node",
-          "label": "Store prepared bytes",
-          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "label": "Define portable addresses",
+          "description": "A small explicit format separates snapshot selection, pre-render input lookup and output-byte identity.",
+          "selector": {
+            "type": "element",
+            "element_id": "identity"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:define-fragment-addresses"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "capture",
+          "slide": "local-work-sequence",
+          "rank": 20,
+          "kind": "node",
+          "label": "Capture once",
+          "description": "Read prose and relevant metadata before lookup; render those exact captured bytes.",
+          "selector": {
+            "type": "element",
+            "element_id": "capture"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:capture-narrative-inputs"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "store",
+          "slide": "local-work-sequence",
+          "rank": 30,
+          "kind": "node",
+          "label": "Store immutable output",
+          "description": "Persist outside authored data through the existing atomic-write convention.",
           "selector": {
             "type": "element",
             "element_id": "store"
@@ -35,10 +71,10 @@
           "version": 4,
           "id": "renderer",
           "slide": "local-work-sequence",
-          "rank": 20,
+          "rank": 40,
           "kind": "node",
-          "label": "Reuse the narrative renderer",
-          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "label": "Extract native rendering",
+          "description": "Keep current DOM anchors and template behavior, with no source comparison for narrative prose.",
           "selector": {
             "type": "element",
             "element_id": "renderer"
@@ -51,35 +87,17 @@
       {
         "item": {
           "version": 4,
-          "id": "integration-task",
+          "id": "demand",
           "slide": "local-work-sequence",
-          "rank": 30,
+          "rank": 50,
           "kind": "node",
-          "label": "Serve and warm saved fragments",
-          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "label": "Response before persistence",
+          "description": "Matching hits avoid rendering; a miss hands owned output to persistence only after writing the response.",
           "selector": {
             "type": "element",
-            "element_id": "integration-task"
+            "element_id": "demand"
           },
           "record": "urn:change-saga:change-saga:plan:static-saga-views:task:reuse-and-warm-fragments"
-        },
-        "evidence": [],
-        "criterion_links": []
-      },
-      {
-        "item": {
-          "version": 4,
-          "id": "cleanup",
-          "slide": "local-work-sequence",
-          "rank": 40,
-          "kind": "node",
-          "label": "Remove obsolete local output",
-          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
-          "selector": {
-            "type": "element",
-            "element_id": "cleanup"
-          },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:remove-obsolete-fragments"
         },
         "evidence": [],
         "criterion_links": []
@@ -87,26 +105,27 @@
     ],
     "slide": {
       "front": [
-        "Store bytes and extract the existing narrative producer independently.",
-        "Integrate restart reuse and response-first persistence.",
-        "Prune obsolete local generations before expanding the surface set."
+        "Separate addresses before implementing either capture or storage.",
+        "Capture relevant inputs once, then render the same owned input.",
+        "Integrate ordinary demand; warming and cleanup follow as peer Tasks."
       ],
       "version": 4,
       "id": "local-work-sequence",
       "deck": "static-saga-views",
-      "title": "What do we build first?",
+      "title": "What changes before the first local checkpoint?",
       "rank": 55,
-      "section": "3 \u00b7 Stage 1: local fragments",
+      "section": "3 · Stage 1: local fragments",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1ed.svg",
-      "takeaway": "Join two small foundations into a real local fragment path, then add simple cleanup before expanding.",
+      "entrypoint": "24-a-46de36c272d7a273852bc30367f6f2ae2d44a403490837c0832f.svg",
+      "takeaway": "Seven bounded Tasks establish the local narrative pipeline; the first five supply its contract, inputs, store, renderer and demand path.",
       "reading_order": [
+        "identity",
+        "capture",
         "store",
         "renderer",
-        "integration-task",
-        "cleanup"
+        "demand"
       ]
     }
   }

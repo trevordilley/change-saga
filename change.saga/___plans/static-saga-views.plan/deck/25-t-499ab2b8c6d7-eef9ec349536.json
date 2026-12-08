@@ -1,0 +1,132 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-transport-work",
+  "content": {
+    "asset": "24-a-2b1ead331da1023dae18c0b3dd97f8fb894524ff8647a07a09df.svg",
+    "asset_digest": "sha256:2b1ead331da1023dae18c0b3dd97f8fb894524ff8647a07a09dfcc89a22db52c",
+    "diagram": {
+      "source": "24-a-c5f9a54a227d5f84333dcde1fc0e435a89b222ee7491d1b090b1.json",
+      "source_digest": "sha256:c5f9a54a227d5f84333dcde1fc0e435a89b222ee7491d1b090b120f7e3128467",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "export-route-manifest",
+          "slide": "export-transport-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Index native logical requests",
+          "description": "Canonical path/query/representation selects objects plus response and pagination metadata.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-route-manifest"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-route-manifest"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-request-transport",
+          "slide": "export-transport-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Resolve native fetch responses",
+          "description": "Return prepared status/type/headers/body to existing app callers; live mode stays live.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-request-transport"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-request-transport"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-htmx-transport",
+          "slide": "export-transport-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Map htmx XHR through its hooks",
+          "description": "Use configRequest for object URLs and beforeHistoryUpdate for logical page URLs.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-htmx-transport"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-htmx-transport"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-directory-controls",
+          "slide": "export-transport-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Keep local search and filters",
+          "description": "Use complete native rows and finite variants; preserve query state and empty results.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-directory-controls"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-directory-controls"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-fetch-navigation",
+          "slide": "export-transport-work",
+          "rank": 50,
+          "kind": "node",
+          "label": "Keep prefix and history navigation",
+          "description": "Direct entries, links, drawers and back/forward stay beneath the configured project prefix.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-fetch-navigation"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-fetch-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The route manifest preserves request semantics a static filename lacks.",
+        "Use separate bounded fetch and htmx integrations, not a replacement UI renderer.",
+        "Restore direct links, filters and browser history under /repo/ and nested prefixes."
+      ],
+      "version": 4,
+      "id": "export-transport-work",
+      "deck": "static-saga-views",
+      "title": "How do native requests keep working on a file host?",
+      "rank": 75,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-2b1ead331da1023dae18c0b3dd97f8fb894524ff8647a07a09df.svg",
+      "takeaway": "A small explicit adapter lets native browser behavior consume prepared objects without a Saga backend.",
+      "reading_order": [
+        "export-route-manifest",
+        "export-request-transport",
+        "export-htmx-transport",
+        "export-directory-controls",
+        "export-fetch-navigation"
+      ]
+    }
+  }
+}

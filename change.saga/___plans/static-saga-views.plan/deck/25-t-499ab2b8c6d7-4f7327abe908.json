@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "cache-cost-recovery",
   "content": {
-    "asset": "24-a-af8c731464121c1705884b6aa31fa6b604d1706c9f3daf65d6da.svg",
-    "asset_digest": "sha256:af8c731464121c1705884b6aa31fa6b604d1706c9f3daf65d6daa1dcad5da639",
+    "asset": "24-a-ce81223f89e88cd75c0b356f421eb1a4e785d34222420f13cc5e.svg",
+    "asset_digest": "sha256:ce81223f89e88cd75c0b356f421eb1a4e785d34222420f13cc5e53229b22da0f",
     "diagram": {
-      "source": "24-a-247408524b4ab00e3dae695ad0699a7824d665d9c91256a26ed7.json",
-      "source_digest": "sha256:247408524b4ab00e3dae695ad0699a7824d665d9c91256a26ed7bf86bfd0f384",
+      "source": "24-a-e817e64562fb9d7487184efccb43c1ed16d27eb0e1535b66244a.json",
+      "source_digest": "sha256:e817e64562fb9d7487184efccb43c1ed16d27eb0e1535b66244a808a9c2788c0",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "retry"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-reconcile-publication"
         },
         "evidence": [],
         "criterion_links": []
@@ -61,7 +61,7 @@
             "type": "element",
             "element_id": "retention"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:remove-obsolete-fragments"
         },
         "evidence": [],
         "criterion_links": []
@@ -78,12 +78,12 @@
       "deck": "static-saga-views",
       "title": "How do we keep warming from filling the disk?",
       "rank": 60,
-      "section": "3 \u00b7 Stage 1: local fragments",
+      "section": "3 · Stage 1: local fragments",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-af8c731464121c1705884b6aa31fa6b604d1706c9f3daf65d6da.svg",
-      "takeaway": "Deduplication helps; an explicit storage budget and recovery policy are still required.",
+      "entrypoint": "24-a-ce81223f89e88cd75c0b356f421eb1a4e785d34222420f13cc5e.svg",
+      "takeaway": "Bound retained local history and reclaim orphan objects; measure actual bytes before assessing the human cost assumption.",
       "reading_order": [
         "budget",
         "retry",

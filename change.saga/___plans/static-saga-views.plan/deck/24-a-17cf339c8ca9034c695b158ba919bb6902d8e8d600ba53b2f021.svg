@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">How can interactive prototypes remain isolated on Pages?</title>
+  <desc id="diagram-desc">The static wrapper preserves the existing interactive boundary; it is a transport adaptation, not another prototype system.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-decode" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-child" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    </marker>
+    <marker id="diagram-head-package" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="How can interactive prototypes remain isolated on Pages?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">How can interactive prototypes remain isolated on Pages?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED HEADERLESS HOSTING — a trusted same-URL wrapper preserves the sandbox, real document location and relative assets.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED HEADERLESS HOSTING — a trusted same-URL wrapper preserves the sandbox, real document location and relative assets.</tspan></text>
+  </g>
+  <g id="data" data-diagram-kind="group" transform="translate(40 195)" role="group" aria-label="CAPTURED AUTHOR CONTENT">
+    <rect width="740" height="570" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H454.034A10 10 0 0 1 464.034 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CAPTURED AUTHOR CONTENT</tspan></text>
+    <g id="envelope" data-diagram-kind="node" transform="translate(60 80)" role="group" aria-label="Inert document payload&#10;Trusted data initializer carries encoded HTML/SVG. Authored bytes never execute in the outer page.">
+      <path d="M0 0H620V176C413.333 127.507 206.667 224.493 0 176Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="310" y="61.75" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="310" y="61.75">Inert document payload</tspan><tspan x="310" y="89.25">Trusted data initializer carries encoded HTML/SVG.</tspan><tspan x="310" y="116.75">Authored bytes never execute in the outer page.</tspan></text>
+    </g>
+    <g id="resources" data-diagram-kind="node" transform="translate(60 365)" role="group" aria-label="Native passive package tree&#10;Copy relative JS/CSS/images; embed fonts where opaque-origin loading requires it.">
+      <path d="M0 14C0 -4.667 620 -4.667 620 14V141C620 159.667 0 159.667 0 141Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 620 33 620 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">Native passive package tree</tspan><tspan x="18" y="89.5">Copy relative JS/CSS/images; embed fonts where</tspan><tspan x="18" y="117">opaque-origin loading requires it.</tspan></text>
+    </g>
+  </g>
+  <g id="native" data-diagram-kind="group" transform="translate(910 195)" role="group" aria-label="TRUSTED NATIVE WRAPPER">
+    <rect width="850" height="570" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H423.598A10 10 0 0 1 433.598 10V47Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">TRUSTED NATIVE WRAPPER</tspan></text>
+    <g id="wrapper" data-diagram-kind="node" transform="translate(70 80)" role="group" aria-label="Open the trusted document URL&#10;Top-level visit creates an opaque iframe at the same URL before authored code runs.">
+      <rect width="710" height="190" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Open the trusted document URL</tspan><tspan x="18" y="67.5">Top-level visit creates an opaque iframe at the same URL before</tspan><tspan x="18" y="95">authored code runs.</tspan></text>
+    </g>
+    <g id="frame" data-diagram-kind="node" transform="translate(70 365)" role="group" aria-label="Install bytes only in the opaque child&#10;The trusted wrapper retains path/query/hash. Existing frames need no extra nested frame.">
+      <rect width="710" height="155" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Install bytes only in the opaque child</tspan><tspan x="18" y="67.5">The trusted wrapper retains path/query/hash. Existing frames</tspan><tspan x="18" y="95">need no extra nested frame.</tspan></text>
+    </g>
+  </g>
+  <g id="decode" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="load safe&#10;initializer" data-from="wrapper" data-to="envelope">
+    <path d="M980 370 L720 370" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-decode)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="845" y="293" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="845" y="293">load safe</tspan><tspan x="845" y="321.75">initializer</tspan></text>
+  </g>
+  <g id="child" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="same-URL sandbox" data-from="wrapper" data-to="frame">
+    <path d="M1335 465 L1335 560" fill="none" stroke="#15803d" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-child)" style="stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="1535" y="498" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1535" y="498">same-URL sandbox</tspan></text>
+  </g>
+  <g id="package" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="passive&#10;resources" data-from="resources" data-to="frame">
+    <path d="M720 635 L980 635" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-package)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="845" y="563" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="845" y="563">passive</tspan><tspan x="845" y="591.75">resources</tspan></text>
+  </g>
+  <g id="no-raw" data-diagram-kind="text" transform="translate(75 795)" role="group" aria-label="Open prototype opens the wrapper. Existing external prototypes stay labeled links out; the bundle does not promise a remote backend or new browser capabilities.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Open prototype opens the wrapper. Existing external prototypes stay labeled links out; the bundle does not promise a remote backend or new</tspan><tspan x="0" y="54">browser capabilities.</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 900)" role="group" aria-label="SURPRISE: srcdoc alone changes the document URL. The same-URL opaque wrapper preserves location and ordinary relative navigation; meta CSP is never claimed to provide a sandbox directive.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">SURPRISE: srcdoc alone changes the document URL. The same-URL opaque wrapper preserves location and ordinary relative navigation; meta CSP</tspan><tspan x="0" y="54">is never claimed to provide a sandbox directive.</tspan></text>
+  </g>
+</svg>

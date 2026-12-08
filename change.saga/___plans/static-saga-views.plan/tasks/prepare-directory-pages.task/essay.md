@@ -6,6 +6,6 @@ The static directory-control Task restores q/archived/group query state using na
 
 During implementation run `go test ./internal/server` with native directory/feature-theme/roadmap/technical directory fixtures. Add complete-row/archive/group equivalence checks, empty states, declared row/detail-link enumeration and actual-input invalidation. A query is applied only after the full dataset exists; clearing it must reveal all captured rows without a backend. Compare resulting native rows with the original family builders.
 
-Prerequisites: prepare-page-shells. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Manager adds walkthrough links. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
+Prerequisites: prepare-page-shells. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Use this Task’s linked native walkthrough for the surrounding sequence. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
 
 Sizing: 1–1.5 days for existing shared-directory builder adapters and complete datasets; details and static controls are separate. One engineer without AI assistance; neighboring outcomes are explicit peer Tasks.

@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "cdn-hit-miss",
   "content": {
-    "asset": "24-a-493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae28.svg",
-    "asset_digest": "sha256:493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae289cbed2c6d951",
+    "asset": "24-a-a3ccbf026970d0553f16ef932061e83ff037243ebb0c74d212c4.svg",
+    "asset_digest": "sha256:a3ccbf026970d0553f16ef932061e83ff037243ebb0c74d212c49b4512033c3a",
     "diagram": {
-      "source": "24-a-a0f1d87534574fd0859f54363b1acc0d0ae57b021ed597797a05.json",
-      "source_digest": "sha256:a0f1d87534574fd0859f54363b1acc0d0ae57b021ed597797a050587b3f1167a",
+      "source": "24-a-09249fb30a11b6be3edfbd0ab72fc0bc6f9af5b57d15dc9510b8.json",
+      "source_digest": "sha256:09249fb30a11b6be3edfbd0ab72fc0bc6f9af5b57d15dc9510b8612c5926d456",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "cdn"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-configure-locations"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "hit"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-handoff-responses"
         },
         "evidence": [],
         "criterion_links": []
@@ -61,7 +61,7 @@
             "type": "element",
             "element_id": "fallback"
           },
-          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-read-prepared"
         },
         "evidence": [],
         "criterion_links": []
@@ -78,11 +78,11 @@
       "deck": "static-saga-views",
       "title": "What happens when a teammate already prepared this view?",
       "rank": 90,
-      "section": "5 \u00b7 Stage 3: fragment sync",
+      "section": "5 · Stage 3: fragment sync",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae28.svg",
+      "entrypoint": "24-a-a3ccbf026970d0553f16ef932061e83ff037243ebb0c74d212c4.svg",
       "takeaway": "Shared reads save repeated work, while bounded failure handling preserves local reading.",
       "reading_order": [
         "cdn",

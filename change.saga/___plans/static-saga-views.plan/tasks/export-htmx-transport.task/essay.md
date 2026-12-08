@@ -6,6 +6,6 @@ The completed /tmp/static-export-design-evidence/htmx-probe.py used the pinned v
 
 During implementation add browser cases for kept/stale shell, nonboosted hx-get load, boosted query forms, OOB/title, logical errors, aborts and history fallback. Run `go test ./internal/server` for template/asset changes. Keep native app lifecycle bookkeeping using logical URLs, not object URL paths. Caller-wide fetch replacement and all prefix navigation integration are separate Tasks.
 
-Prerequisites: export-request-transport. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Manager adds walkthrough links. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
+Prerequisites: export-request-transport. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Use this Task’s linked native walkthrough for the surrounding sequence. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
 
 Sizing: 1–1.5 days for already demonstrated event hooks and native lifecycle fixtures; no global transport replacement or full navigation rewrite. One engineer without AI assistance; neighboring outcomes are explicit peer Tasks.

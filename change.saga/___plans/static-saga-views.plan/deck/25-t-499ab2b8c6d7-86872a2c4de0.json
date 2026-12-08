@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "static-closure",
   "content": {
-    "asset": "24-a-cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416.svg",
-    "asset_digest": "sha256:cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416e3c76205e28d",
+    "asset": "24-a-3a8904f29f196eef9edf469d5e8e7f812a918bac5855e5a2d663.svg",
+    "asset_digest": "sha256:3a8904f29f196eef9edf469d5e8e7f812a918bac5855e5a2d6633df081a35d82",
     "diagram": {
-      "source": "24-a-6b11fd61c1ac6e8dc014dc444fc4cf445bc0b8e19f959d5acf25.json",
-      "source_digest": "sha256:6b11fd61c1ac6e8dc014dc444fc4cf445bc0b8e19f959d5acf25663de150c41d",
+      "source": "24-a-f871a518b82dd18670057c4f14457a3d0efebc5bde364bb0209b.json",
+      "source_digest": "sha256:f871a518b82dd18670057c4f14457a3d0efebc5bde364bb0209be9ad187fca28",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "catalog"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-closure-checks"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "bundle"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-complete-command"
         },
         "evidence": [],
         "criterion_links": []
@@ -61,7 +61,7 @@
             "type": "element",
             "element_id": "static-browser"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-prefix-acceptance"
         },
         "evidence": [],
         "criterion_links": []
@@ -87,21 +87,21 @@
     ],
     "slide": {
       "front": [
-        "Static export is a story in the same fragment-caching feature.",
-        "The command prepares the full view through the normal cache-backed producer.",
-        "Packaging those fragments yields a Pages-ready bundle and warm local reading."
+        "Enumerate every required read surface and lazy dependency.",
+        "Prepare missing objects through the same normal cache-backed producer.",
+        "Declare completion only after the full dependency closure is ready."
       ],
       "version": 4,
       "id": "static-closure",
       "deck": "static-saga-views",
-      "title": "How does a full export also warm local reading?",
+      "title": "What must a complete static snapshot contain?",
       "rank": 70,
       "section": "4 · Stage 2: static export",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416.svg",
-      "takeaway": "Export once to get a complete Pages-ready website and prepared fragments for matching local reading.",
+      "entrypoint": "24-a-3a8904f29f196eef9edf469d5e8e7f812a918bac5855e5a2d663.svg",
+      "takeaway": "A complete static export includes unvisited routes and their data/assets; visited-page warming alone is insufficient.",
       "reading_order": [
         "catalog",
         "warm-cache",

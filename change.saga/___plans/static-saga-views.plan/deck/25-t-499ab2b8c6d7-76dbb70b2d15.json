@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "design-to-checkpoints",
   "content": {
-    "asset": "24-a-9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805.svg",
-    "asset_digest": "sha256:9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805a1eb6d6bcd73",
+    "asset": "24-a-86e031f26e5b6598d818478ba5242d11a4ea8e8f6c39c30969b6.svg",
+    "asset_digest": "sha256:86e031f26e5b6598d818478ba5242d11a4ea8e8f6c39c30969b6160c1c428fe1",
     "diagram": {
-      "source": "24-a-7ff735757b8f4123ec6ccf25f77671c1e093fd2fcb72bc3751d2.json",
-      "source_digest": "sha256:7ff735757b8f4123ec6ccf25f77671c1e093fd2fcb72bc3751d203cf3e76def6",
+      "source": "24-a-71d68d2caea78958020027fac87e4670373a09491a92874cb78c.json",
+      "source_digest": "sha256:71d68d2caea78958020027fac87e4670373a09491a92874cb78ce849c18411bf",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "remote-gate"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-prove-team-reuse"
         },
         "evidence": [],
         "criterion_links": []
@@ -58,14 +58,14 @@
       "version": 4,
       "id": "design-to-checkpoints",
       "deck": "static-saga-views",
-      "title": "How does the first stretch lead to the checkpoints?",
+      "title": "What does the human check at each checkpoint?",
       "rank": 120,
       "section": "6 · Delivery checkpoints",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805.svg",
-      "takeaway": "Use the reviewed design and actual assumption checks to write the Work Plan later; done Tasks will not prove outcomes.",
+      "entrypoint": "24-a-86e031f26e5b6598d818478ba5242d11a4ea8e8f6c39c30969b6.svg",
+      "takeaway": "Use actual implementation evidence to review each delivery boundary; planning and successful commands do not pass human checkpoints.",
       "reading_order": [
         "local-gate",
         "remote-gate"

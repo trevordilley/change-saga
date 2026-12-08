@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "static-authored-content",
+  "content": {
+    "asset": "24-a-17cf339c8ca9034c695b158ba919bb6902d8e8d600ba53b2f021.svg",
+    "asset_digest": "sha256:17cf339c8ca9034c695b158ba919bb6902d8e8d600ba53b2f02187d255465a67",
+    "diagram": {
+      "source": "24-a-2f69b7cd291240c368c50d4ed3a65d7d86fbda3f3fc9371be4c9.json",
+      "source_digest": "sha256:2f69b7cd291240c368c50d4ed3a65d7d86fbda3f3fc9371be4c91d9f195e2e8c",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "envelope",
+          "slide": "static-authored-content",
+          "rank": 10,
+          "kind": "node",
+          "label": "Prepare captured packages",
+          "description": "Inventory exact local/repository-backed package resources without copying unrelated checkout data.",
+          "selector": {
+            "type": "element",
+            "element_id": "envelope"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-visual-assets"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "wrapper",
+          "slide": "static-authored-content",
+          "rank": 20,
+          "kind": "node",
+          "label": "Safe full-page entry",
+          "description": "Avoid raw active same-origin document routes on a host that cannot apply the existing sandbox response header.",
+          "selector": {
+            "type": "element",
+            "element_id": "wrapper"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-isolated-documents"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "resources",
+          "slide": "static-authored-content",
+          "rank": 30,
+          "kind": "node",
+          "label": "Package continuity",
+          "description": "Relative resource and local document navigation support must be explicitly implemented and checked.",
+          "selector": {
+            "type": "element",
+            "element_id": "resources"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-package-resources"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Authored bytes run only after the wrapper is actually inside an opaque iframe.",
+        "Embedded and full-page entry keep the real document URL.",
+        "Passive assets keep browser-native relative resolution; fonts/SVG get targeted treatment."
+      ],
+      "version": 4,
+      "id": "static-authored-content",
+      "deck": "static-saga-views",
+      "title": "How can interactive prototypes remain isolated on Pages?",
+      "rank": 81,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-17cf339c8ca9034c695b158ba919bb6902d8e8d600ba53b2f021.svg",
+      "takeaway": "The static wrapper preserves the existing interactive boundary; it is a transport adaptation, not another prototype system.",
+      "reading_order": [
+        "envelope",
+        "wrapper",
+        "resources"
+      ]
+    }
+  }
+}

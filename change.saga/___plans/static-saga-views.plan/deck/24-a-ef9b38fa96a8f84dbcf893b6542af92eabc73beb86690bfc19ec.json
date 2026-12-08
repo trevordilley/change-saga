@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "How does a lazy code drawer work on GitHub Pages?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "PROPOSED STATIC ADAPTER — keep native HTML and browser controls; translate logical requests into prepared object reads.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "browser",
+      "kind": "group",
+      "shape": "section",
+      "label": "BROWSER · SAME NATIVE READER",
+      "x": 40,
+      "y": 195,
+      "width": 740,
+      "height": 570,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "site",
+      "kind": "group",
+      "shape": "section",
+      "label": "STATIC SITE · NO SAGA SERVER",
+      "x": 910,
+      "y": 195,
+      "width": 850,
+      "height": 570,
+      "style": "section",
+      "color": "purple"
+    },
+    {
+      "id": "drawer",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Open a Task code drawer\nExisting UI asks for its exact logical route, query and response representation.",
+      "x": 60,
+      "y": 85,
+      "width": 620,
+      "height": 180,
+      "parent": "browser",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "adapter",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Static request transport\nApp fetch and htmx resolve the registered request; live mode keeps its normal transport.",
+      "x": 60,
+      "y": 365,
+      "width": 620,
+      "height": 150,
+      "parent": "browser",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "routes",
+      "kind": "node",
+      "shape": "document",
+      "label": "Snapshot route index\npath + semantic query + representation → descriptor; response metadata stays explicit.",
+      "x": 70,
+      "y": 85,
+      "width": 710,
+      "height": 180,
+      "parent": "site",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "bytes",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Prepared object bytes\nNative HTML / JSON / SVG; exact source and continuation data were prepared at export.",
+      "x": 70,
+      "y": 360,
+      "width": 710,
+      "height": 155,
+      "parent": "site",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "open",
+      "kind": "edge",
+      "label": "native interaction",
+      "x": 0,
+      "y": 0,
+      "style": "green-edge",
+      "from": "drawer",
+      "to": "adapter",
+      "points": [
+        {
+          "x": 410,
+          "y": 460
+        },
+        {
+          "x": 410,
+          "y": 560
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 465,
+        "y": 475,
+        "width": 300,
+        "height": 60
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "route-lookup",
+      "kind": "edge",
+      "label": "lookup\nrequest",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "adapter",
+      "to": "routes",
+      "points": [
+        {
+          "x": 720,
+          "y": 625
+        },
+        {
+          "x": 845,
+          "y": 625
+        },
+        {
+          "x": 845,
+          "y": 370
+        },
+        {
+          "x": 980,
+          "y": 370
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 785,
+        "y": 280,
+        "width": 120,
+        "height": 80
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "resolve",
+      "kind": "edge",
+      "label": "selects exact object",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "routes",
+      "to": "bytes",
+      "points": [
+        {
+          "x": 1335,
+          "y": 460
+        },
+        {
+          "x": 1335,
+          "y": 555
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1395,
+        "y": 475,
+        "width": 280,
+        "height": 60
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "direct-link",
+      "kind": "text",
+      "label": "DIRECT LINKS: emit directory index.html entrypoints beneath /repo/. Reload, query state and back/forward restore the selected static route.",
+      "x": 75,
+      "y": 795,
+      "width": 1650,
+      "height": 90,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "SURPRISE: a static file host ignores dynamic query/header meaning. A request index must distinguish full pages, async bodies, drawers, JSON and pagination—not save one response per pathname.",
+      "x": 60,
+      "y": 900,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

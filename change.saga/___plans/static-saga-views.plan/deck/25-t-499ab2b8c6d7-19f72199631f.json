@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "export-batch-work",
+  "content": {
+    "asset": "24-a-1b0b3d977385ba4d93945593d194811e35757bd76f76c85bb5b9.svg",
+    "asset_digest": "sha256:1b0b3d977385ba4d93945593d194811e35757bd76f76c85bb5b99268d0c5bec1",
+    "diagram": {
+      "source": "24-a-2b8da09ca4016e74490c4ec1cd37fe0a89f5f77ffb5035a6e29c.json",
+      "source_digest": "sha256:2b8da09ca4016e74490c4ec1cd37fe0a89f5f77ffb5035a6e29c74e036d6ff71",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "export-complete-command",
+          "slide": "export-batch-work",
+          "rank": 10,
+          "kind": "node",
+          "label": "Build a complete selected bundle",
+          "description": "Use the normal producer/cache, stage outside authored Git and publish the complete result last.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-complete-command"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-complete-command"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-closure-checks",
+          "slide": "export-batch-work",
+          "rank": 20,
+          "kind": "node",
+          "label": "Check every required dependency",
+          "description": "Follow all registered routes and continuations; missing required output is not a complete bundle.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-closure-checks"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-closure-checks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-prefix-acceptance",
+          "slide": "export-batch-work",
+          "rank": 30,
+          "kind": "node",
+          "label": "Verify a standalone static reader",
+          "description": "Use a headerless host under nested prefixes, with no Saga backend or visitor checkout.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-prefix-acceptance"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-prefix-acceptance"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export-cache-reuse-acceptance",
+          "slide": "export-batch-work",
+          "rank": 40,
+          "kind": "node",
+          "label": "Verify export warms normal reading",
+          "description": "Cold export fills the owning local cache; matching local reads avoid the corresponding renders.",
+          "selector": {
+            "type": "element",
+            "element_id": "export-cache-reuse-acceptance"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-cache-reuse-acceptance"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The explicit command runs without a viewing server or sync loop.",
+        "A complete manifest requires its full prepared dependency closure.",
+        "Check public static navigation and matching normal-cache reuse independently."
+      ],
+      "version": 4,
+      "id": "export-batch-work",
+      "deck": "static-saga-views",
+      "title": "What turns prepared fragments into a complete export?",
+      "rank": 86,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-1b0b3d977385ba4d93945593d194811e35757bd76f76c85bb5b9.svg",
+      "takeaway": "Static export packages the common fragment cache; it is not a second renderer or cache namespace.",
+      "reading_order": [
+        "export-complete-command",
+        "export-closure-checks",
+        "export-prefix-acceptance",
+        "export-cache-reuse-acceptance"
+      ]
+    }
+  }
+}

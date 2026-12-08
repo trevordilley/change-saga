@@ -1,0 +1,151 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "shared-work-sequence",
+  "content": {
+    "asset": "24-a-0518d040bcb0f3b1d50235d8f223600df93d4023ebb72f7e78a0.svg",
+    "asset_digest": "sha256:0518d040bcb0f3b1d50235d8f223600df93d4023ebb72f7e78a0882b7f7a3de4",
+    "diagram": {
+      "source": "24-a-3bdac9151e5048997f87be279c46148bec67f4a088729f8d1d16.json",
+      "source_digest": "sha256:3bdac9151e5048997f87be279c46148bec67f4a088729f8d1d16fffd02d8d2f8",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "locations",
+          "slide": "shared-work-sequence",
+          "rank": 10,
+          "kind": "node",
+          "label": "Configure reads and uploads",
+          "description": "Independent HTTPS read base and S3 destination; local hits need no network or AWS credentials.",
+          "selector": {
+            "type": "element",
+            "element_id": "locations"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-configure-locations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "remote-read",
+          "slide": "shared-work-sequence",
+          "rank": 20,
+          "kind": "node",
+          "label": "Look up exact prepared work",
+          "description": "Verify the known input descriptor, or discover a committed context entry, before generating.",
+          "selector": {
+            "type": "element",
+            "element_id": "remote-read"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-read-prepared"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "remote-write",
+          "slide": "shared-work-sequence",
+          "rank": 30,
+          "kind": "node",
+          "label": "Publish objects before references",
+          "description": "Objects/dependencies → descriptor → context entry. Conditional S3 writes preserve immutable keys.",
+          "selector": {
+            "type": "element",
+            "element_id": "remote-write"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-publish-entries"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "request-handoff",
+          "slide": "shared-work-sequence",
+          "rank": 40,
+          "kind": "node",
+          "label": "Integrate response-first reuse",
+          "description": "Local hit immediately; bounded shared lookup on miss. Persistence/upload follow the response.",
+          "selector": {
+            "type": "element",
+            "element_id": "request-handoff"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-handoff-responses"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "idle-watch",
+          "slide": "shared-work-sequence",
+          "rank": 50,
+          "kind": "node",
+          "label": "Prepare commits without page visits",
+          "description": "The running server captures selected commits and warms ready surfaces through the same producer.",
+          "selector": {
+            "type": "element",
+            "element_id": "idle-watch"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-watch-commits"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "recovery",
+          "slide": "shared-work-sequence",
+          "rank": 60,
+          "kind": "node",
+          "label": "Retry missing committed entries",
+          "description": "Reconcile after failures or restart; retain individually ready work without a durable job service.",
+          "selector": {
+            "type": "element",
+            "element_id": "recovery"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:shared-reconcile-publication"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Build configuration and transfer primitives before request integration.",
+        "Add the idle-independent watcher, then bounded restart reconciliation.",
+        "A final two-reader check demonstrates avoided rendering and coherent publication."
+      ],
+      "version": 4,
+      "id": "shared-work-sequence",
+      "deck": "static-saga-views",
+      "title": "How do we add team reuse without slowing a local hit?",
+      "rank": 94,
+      "section": "5 · Stage 3: fragment sync",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-0518d040bcb0f3b1d50235d8f223600df93d4023ebb72f7e78a0.svg",
+      "takeaway": "One small transfer path extends the existing producer; foreground responses and complete static exports retain their separate completion rules.",
+      "reading_order": [
+        "locations",
+        "remote-read",
+        "remote-write",
+        "request-handoff",
+        "idle-watch",
+        "recovery"
+      ]
+    }
+  }
+}

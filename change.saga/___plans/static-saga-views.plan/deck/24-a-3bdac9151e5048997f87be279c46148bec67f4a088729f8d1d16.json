@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "How do we add team reuse without slowing a local hit?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "PROPOSED IMPLEMENTATION — configure one public read source and one S3 upload destination, then integrate their bounded helpers.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "left-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "CONFIGURATION + IMMUTABLE TRANSFER",
+      "x": 40,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "right-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "REQUEST PATH + SERVER LIFETIME",
+      "x": 940,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "locations",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Configure reads and uploads\nIndependent HTTPS read base and S3 destination; local hits need no network or AWS credentials.",
+      "x": 45,
+      "y": 75,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "remote-read",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Look up exact prepared work\nVerify the known input descriptor, or discover a committed context entry, before generating.",
+      "x": 45,
+      "y": 237,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "remote-write",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Publish objects before references\nObjects/dependencies → descriptor → context entry. Conditional S3 writes preserve immutable keys.",
+      "x": 45,
+      "y": 399,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "request-handoff",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Integrate response-first reuse\nLocal hit immediately; bounded shared lookup on miss. Persistence/upload follow the response.",
+      "x": 45,
+      "y": 75,
+      "width": 730,
+      "height": 132,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "idle-watch",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare commits without page visits\nThe running server captures selected commits and warms ready surfaces through the same producer.",
+      "x": 45,
+      "y": 237,
+      "width": 730,
+      "height": 132,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "recovery",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Retry missing committed entries\nReconcile after failures or restart; retain individually ready work without a durable job service.",
+      "x": 45,
+      "y": 399,
+      "width": 730,
+      "height": 132,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "legend",
+      "kind": "text",
+      "label": "Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.",
+      "x": 80,
+      "y": 805,
+      "width": 1640,
+      "height": 42,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "Direct input-key reuse does not publish dirty files as a commit. Runtime sync contributes ready fragments; it does not wait for or manufacture a complete exported site.",
+      "x": 60,
+      "y": 867,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

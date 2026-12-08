@@ -4,11 +4,11 @@
   "deck": "static-saga-views",
   "slide": "snapshot-addressing",
   "content": {
-    "asset": "24-a-fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc.svg",
-    "asset_digest": "sha256:fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc0ec2f87e53e8",
+    "asset": "24-a-21cf6d8cf3c8bd88f16c7778ac570453e3620e06a7825c2d8188.svg",
+    "asset_digest": "sha256:21cf6d8cf3c8bd88f16c7778ac570453e3620e06a7825c2d81882be6b0dbbc18",
     "diagram": {
-      "source": "24-a-0e76c876fef1ab98b39721e5f61f0703b89948535767613846cb.json",
-      "source_digest": "sha256:0e76c876fef1ab98b39721e5f61f0703b89948535767613846cbcd94c4a9e010",
+      "source": "24-a-9fa7a1ac84d015912918b8ab006c7c6e15a7c88610f379b53205.json",
+      "source_digest": "sha256:9fa7a1ac84d015912918b8ab006c7c6e15a7c88610f379b532050bbe2ac8f703",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "context"
           },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:define-fragment-addresses"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "manifest"
           },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-route-manifest"
         },
         "evidence": [],
         "criterion_links": []
@@ -96,11 +96,11 @@
       "deck": "static-saga-views",
       "title": "How can a new commit reuse existing fragments?",
       "rank": 30,
-      "section": "2 \u00b7 Shared data and rendering",
+      "section": "2 · Shared data and rendering",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc.svg",
+      "entrypoint": "24-a-21cf6d8cf3c8bd88f16c7778ac570453e3620e06a7825c2d8188.svg",
       "takeaway": "Reuse by fragment-input identity, assemble a new snapshot, and render only affected fragments or misses.",
       "reading_order": [
         "context",

@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "interaction"
           },
-          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-prefix-acceptance"
         },
         "evidence": [],
         "criterion_links": []
@@ -58,9 +58,9 @@
       "version": 4,
       "id": "utility-boundaries",
       "deck": "static-saga-views",
-      "title": "What does \u201cno loss of utility\u201d require us to prove?",
+      "title": "What does “no loss of utility” require us to prove?",
       "rank": 80,
-      "section": "4 \u00b7 Stage 2: static export",
+      "section": "4 · Stage 2: static export",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",

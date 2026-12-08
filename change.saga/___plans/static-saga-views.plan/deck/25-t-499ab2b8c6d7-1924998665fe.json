@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "static-request-map",
+  "content": {
+    "asset": "24-a-4109cdd39476b058773005c5ccc4cdb098fd501107e38c39193e.svg",
+    "asset_digest": "sha256:4109cdd39476b058773005c5ccc4cdb098fd501107e38c39193e5053bbdd9055",
+    "diagram": {
+      "source": "24-a-ef9b38fa96a8f84dbcf893b6542af92eabc73beb86690bfc19ec.json",
+      "source_digest": "sha256:ef9b38fa96a8f84dbcf893b6542af92eabc73beb86690bfc19ecbface0c0b3f5",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "routes",
+          "slide": "static-request-map",
+          "rank": 10,
+          "kind": "node",
+          "label": "Canonical request map",
+          "description": "Declare all supported query and representation semantics, including continuation metadata; no live API server is needed.",
+          "selector": {
+            "type": "element",
+            "element_id": "routes"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-route-manifest"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "adapter",
+          "slide": "static-request-map",
+          "rank": 20,
+          "kind": "node",
+          "label": "Native browser integration",
+          "description": "Translate native requests only in explicit static mode; live transport and controls retain their contracts.",
+          "selector": {
+            "type": "element",
+            "element_id": "adapter"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:export-fetch-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "bytes",
+          "slide": "static-request-map",
+          "rank": 30,
+          "kind": "node",
+          "label": "Prepared exact code",
+          "description": "A drawer must resolve its original commit, range and status from the exported source payload.",
+          "selector": {
+            "type": "element",
+            "element_id": "bytes"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:prepare-pinned-code"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The static index maps a complete logical request to prepared bytes.",
+        "Keep full page, HX/async, drawer and JSON representations distinct.",
+        "Real directory entrypoints support direct links under a project prefix."
+      ],
+      "version": 4,
+      "id": "static-request-map",
+      "deck": "static-saga-views",
+      "title": "How does a lazy code drawer work on GitHub Pages?",
+      "rank": 73,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-4109cdd39476b058773005c5ccc4cdb098fd501107e38c39193e.svg",
+      "takeaway": "Static hosting needs an explicit route/representation adapter because file lookup cannot reproduce a dynamic HTTP handler.",
+      "reading_order": [
+        "routes",
+        "adapter",
+        "bytes"
+      ]
+    }
+  }
+}

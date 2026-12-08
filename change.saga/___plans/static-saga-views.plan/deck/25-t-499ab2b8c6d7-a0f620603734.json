@@ -25,7 +25,7 @@
             "type": "element",
             "element_id": "memory"
           },
-          "record": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:capture-narrative-inputs"
         },
         "evidence": [],
         "criterion_links": []
@@ -43,7 +43,7 @@
             "type": "element",
             "element_id": "index"
           },
-          "record": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:define-fragment-addresses"
         },
         "evidence": [],
         "criterion_links": []
@@ -61,7 +61,7 @@
             "type": "element",
             "element_id": "fragments"
           },
-          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
         },
         "evidence": [],
         "criterion_links": []
@@ -76,9 +76,9 @@
       "version": 4,
       "id": "current-foundations",
       "deck": "static-saga-views",
-      "title": "Which pieces exist\u2014and what is still missing?",
+      "title": "Which pieces exist—and what is still missing?",
       "rank": 20,
-      "section": "1 \u00b7 Intent and foundations",
+      "section": "1 · Intent and foundations",
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",

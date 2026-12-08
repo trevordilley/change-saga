@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "What keeps published code and history faithful?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "EXACT PREPARED SOURCE — visitors need neither Git objects nor a checkout; original pins and recorded facts remain authoritative.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "left-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "EXACT CODE + COMPARISON DATA",
+      "x": 40,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "right-lane",
+      "kind": "group",
+      "shape": "section",
+      "label": "INSPECTORS + CAPTURED FACTS",
+      "x": 940,
+      "y": 195,
+      "width": 820,
+      "height": 595,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "prepare-pinned-code",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare pinned code excerpts\nTask/story/test/term code drawers retain their exact commit, range, digest and diagnostics.",
+      "x": 45,
+      "y": 75,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "prepare-comparison-code",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare file and diff windows\nPreserve old/new lines, renames, binary events and every required continuation.",
+      "x": 45,
+      "y": 237,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "prepare-coverage-surfaces",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare coverage and owners\nCoverage views, totals and documented-code/owner links use captured source and evidence context.",
+      "x": 45,
+      "y": 399,
+      "width": 730,
+      "height": 132,
+      "parent": "left-lane",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "prepare-technical-inspectors",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare native inspectors\nWhiteboard elements, diagram annotations and documentation drawers keep exact source links.",
+      "x": 45,
+      "y": 75,
+      "width": 730,
+      "height": 132,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "prepare-history-feedback",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare history and saved facts\nBound Git history to the selected OID; include saved discussion without live mutation/polling.",
+      "x": 45,
+      "y": 237,
+      "width": 730,
+      "height": 132,
+      "parent": "right-lane",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "legend",
+      "kind": "text",
+      "label": "Blue: bounded foundations    Green: integration or acceptance    Every card opens its ordinary peer Task.",
+      "x": 80,
+      "y": 805,
+      "width": 1640,
+      "height": 42,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "SURPRISE: one displayed code range can name an older commit outside the current diff. Export must resolve that original pin, not substitute HEAD.",
+      "x": 60,
+      "y": 867,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

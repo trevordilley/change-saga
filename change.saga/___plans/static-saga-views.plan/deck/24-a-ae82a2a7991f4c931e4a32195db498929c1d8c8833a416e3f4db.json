@@ -1,0 +1,372 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "What if two teammates fill the same cache miss?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "PROPOSED S3 PUBLICATION — duplicate computation is allowed; immutable keys and publication order keep ready entries coherent.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "producers",
+      "kind": "group",
+      "shape": "section",
+      "label": "TWO INDEPENDENT LOCAL READERS",
+      "x": 40,
+      "y": 195,
+      "width": 740,
+      "height": 580,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "remote",
+      "kind": "group",
+      "shape": "section",
+      "label": "IMMUTABLE SHARED OBJECTS + ENTRIES",
+      "x": 910,
+      "y": 195,
+      "width": 850,
+      "height": 580,
+      "style": "section",
+      "color": "purple"
+    },
+    {
+      "id": "server-a",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Reader A prepares missing work\nCaptured inputs → output bytes. A normal response does not wait for upload.",
+      "x": 60,
+      "y": 80,
+      "width": 620,
+      "height": 165,
+      "parent": "producers",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "server-b",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Reader B may race with A\nAfter A publishes, B must demonstrate matching shared reuse without another render.",
+      "x": 60,
+      "y": 350,
+      "width": 620,
+      "height": 165,
+      "parent": "producers",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "object-x",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "1 · Output and dependency objects\nVerify exact byte hashes before publishing references.",
+      "x": 70,
+      "y": 70,
+      "width": 710,
+      "height": 155,
+      "parent": "remote",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "descriptor",
+      "kind": "node",
+      "shape": "document",
+      "label": "2 · Prepared descriptor\nInput fingerprint → output and dependency digests",
+      "x": 70,
+      "y": 280,
+      "width": 710,
+      "height": 100,
+      "parent": "remote",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "entry",
+      "kind": "node",
+      "shape": "rect",
+      "label": "3 · Committed context entry\nContext / surface / variant → prepared input key",
+      "x": 70,
+      "y": 445,
+      "width": 710,
+      "height": 100,
+      "parent": "remote",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "write-a",
+      "kind": "edge",
+      "label": "write if\nabsent",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "server-a",
+      "to": "object-x",
+      "points": [
+        {
+          "x": 720,
+          "y": 355
+        },
+        {
+          "x": 980,
+          "y": 355
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 785,
+        "y": 265,
+        "width": 120,
+        "height": 80
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "write-b",
+      "kind": "edge",
+      "label": "same key:\nverify / reuse",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "server-b",
+      "to": "object-x",
+      "points": [
+        {
+          "x": 720,
+          "y": 627
+        },
+        {
+          "x": 835,
+          "y": 627
+        },
+        {
+          "x": 835,
+          "y": 390
+        },
+        {
+          "x": 980,
+          "y": 390
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 480,
+        "y": 450,
+        "width": 290,
+        "height": 70
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "object-descriptor",
+      "kind": "edge",
+      "label": "then",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "object-x",
+      "to": "descriptor",
+      "points": [
+        {
+          "x": 1335,
+          "y": 420
+        },
+        {
+          "x": 1335,
+          "y": 475
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1410,
+        "y": 422,
+        "width": 230,
+        "height": 50
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "descriptor-entry",
+      "kind": "edge",
+      "label": "publish last",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "descriptor",
+      "to": "entry",
+      "points": [
+        {
+          "x": 1335,
+          "y": 575
+        },
+        {
+          "x": 1335,
+          "y": 640
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1410,
+        "y": 580,
+        "width": 280,
+        "height": 50
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "runtime",
+      "kind": "text",
+      "label": "RUNTIME: publish each ready entry independently. A complete static bundle manifest belongs to the explicit export, not this sync loop.",
+      "x": 75,
+      "y": 805,
+      "width": 1650,
+      "height": 80,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "S3 If-None-Match:* preserves existing keys. Identical existing bytes count as reuse; conflicting bytes are reported, never overwritten. No distributed render lock or remote cleanup service is needed.",
+      "x": 60,
+      "y": 900,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}
