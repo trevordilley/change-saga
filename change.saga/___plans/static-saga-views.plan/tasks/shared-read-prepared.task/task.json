@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-read-prepared",
+  "title": "Resolve and verify shared fragments before local generation",
+  "phase": "shared-transfer",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "shared-configure-locations"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 72,
+      "end": 108,
+      "digest": "sha256:d73bd906e2faed24aae79e3744b4c354f5dccb823026bb525c8779e1d73f8cbc",
+      "note": "Reference only: current generation keys include local Saga paths and cannot be sent as portable shared identity."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 194,
+      "end": 215,
+      "digest": "sha256:0b5780bac1882e1892c0a4aa17e35ee0de8cb256b6ef27ff48e90f3cca4ab508",
+      "note": "Reference local exact-key miss behavior; shared lookup must verify richer entries and bytes before returning a hit."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/assets.go",
+      "start": 61,
+      "end": 85,
+      "digest": "sha256:f6c9e231b0a67711dc5cf973adc3b21e464b63a9f1b02447b60139841fa06b67",
+      "note": "Use the common renderer compatibility identity; remote entries cannot cross renderer/template contexts."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 772,
+      "end": 802,
+      "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
+      "note": "Constraint: narrative rendering currently occurs here; the resolver must return before this producer is called."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About two human developer days: one HTTPS resolver over the already-defined artifact format, cancellation and verification tests using httptest. It does not change handlers, rendering or publication."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.647136Z"
+}

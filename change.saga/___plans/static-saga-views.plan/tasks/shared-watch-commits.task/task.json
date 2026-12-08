@@ -1,0 +1,59 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-watch-commits",
+  "title": "Prepare and publish selected commits while the server is idle",
+  "phase": "shared-watching",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "shared-handoff-responses"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 372,
+      "end": 437,
+      "digest": "sha256:6ee57852e9295044870652a5157972f4dc0673a4cc3719c39ca905d058331a0e",
+      "note": "Add shared preparation under the existing cancellation/join lifecycle; the live watcher explicitly stops polling when idle."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 440,
+      "end": 465,
+      "digest": "sha256:4f6e84072327d7730e650fe6a26960635048a1d81cde128ea5f6df1878658d53",
+      "note": "Reference only: existing warming covers three live routes and discards output, so it is not committed shared publication."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/githead.go",
+      "start": 17,
+      "end": 53,
+      "digest": "sha256:53488f2d1b4c30d8115c19b28cbf68378e1138bdf3e6a33322d73122205315ae",
+      "note": "Reuse cheap HEAD observation where applicable, with Git resolution for selected expressions this helper does not cover."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 478,
+      "end": 500,
+      "digest": "sha256:86fb531efc947c293a0a9ce822ab4faf38369f86a31883cd12b54e6631e0c6e2",
+      "note": "Attach the shared worker to managed server lifetime and retain shutdown behavior."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness_test.go",
+      "start": 317,
+      "end": 346,
+      "digest": "sha256:d2fc5b6b75b72293e96ee1ceee2242857098886d8645acd278817078d73c7094",
+      "note": "Retain stop-joins-worker behavior and extend it to shared commit preparation."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About two human developer days: one server-owned polling/preparation loop reusing the existing captured-commit loader, surface catalog and producers, with fake-clock/producer tests. Restart repair and final status are separate."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.749114Z"
+}

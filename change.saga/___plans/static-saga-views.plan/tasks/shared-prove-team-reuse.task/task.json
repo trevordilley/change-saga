@@ -1,0 +1,59 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-prove-team-reuse",
+  "title": "Verify incremental reuse between two independent local readers",
+  "phase": "shared-verification",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "shared-reconcile-publication"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness_test.go",
+      "start": 102,
+      "end": 144,
+      "digest": "sha256:e1045e3ed3a1daa8cb07fb4d1782aa7b0c7fa9fa5e40f250bd8c4cbb3ceb27e5",
+      "note": "Reference existing no-request watcher fixture; extend to committed idle-independent preparation with two isolated readers."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness_test.go",
+      "start": 317,
+      "end": 346,
+      "digest": "sha256:d2fc5b6b75b72293e96ee1ceee2242857098886d8645acd278817078d73c7094",
+      "note": "Reference lifecycle assertion that no further work happens after server watcher stop."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime_test.go",
+      "start": 91,
+      "end": 145,
+      "digest": "sha256:73a4c06da83d4c2b9fa280b077210a3c862121d137bb8a76a4b0671acc8eaf61",
+      "note": "Reference independent managed lifecycle setup and status/stop assertions for the acceptance fixture."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 772,
+      "end": 802,
+      "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
+      "note": "Preserve narrative endpoint behavior and prove remote hits avoid this producer path."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store_test.go",
+      "start": 41,
+      "end": 86,
+      "digest": "sha256:edab7d45bdff273d46e1f5af75c90e810a66a3b445dcb46f9faf57639ae40fb7",
+      "note": "Reference existing publication fault/exclusive behavior for shared failure and concurrent-writer checks."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 1.5 human developer days: one small two-reader fixture and failure matrix using the implemented seams, with recorded producer/transfer counters. No benchmark framework, hosted deployment or new rendering surfaces are included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.813782Z"
+}

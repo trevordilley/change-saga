@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-publish-entries",
+  "title": "Publish ready fragments and complete manifests atomically",
+  "phase": "shared-transfer",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "shared-configure-locations"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store.go",
+      "start": 230,
+      "end": 289,
+      "digest": "sha256:d6e5461df0644f156e35d3697250ce2348686d71a98d86371557df726c48f30e",
+      "note": "Reuse atomic exclusive create; existing-file equality must be checked without overwriting immutable shared content."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store_test.go",
+      "start": 41,
+      "end": 86,
+      "digest": "sha256:edab7d45bdff273d46e1f5af75c90e810a66a3b445dcb46f9faf57639ae40fb7",
+      "note": "Reference real atomic-failure and exclusive-write test shapes; add publication-specific concurrency and ordering tests."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 336,
+      "end": 370,
+      "digest": "sha256:9a0401d89a5817f3ec81a018b75b9c9047ca3ed128568e425cfe2d1ccdffda9e",
+      "note": "Constraint/reference only: old damaged-generation deletion must not be copied into immutable shared publication."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 174,
+      "end": 192,
+      "digest": "sha256:415a8d40dc5cd46d58da3326f00c3ab1f54cd8d90c13f617736bb211c53f0377",
+      "note": "Keep normal local cache placement independent from the new publication destination."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About two human developer days: one directory publisher over existing byte objects/descriptors and the export closure checker, with interrupted/concurrent file-publication tests. No cloud SDK or watcher is included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.682459Z"
+}

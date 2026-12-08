@@ -1,0 +1,21 @@
+# Recover incomplete shared publication after failures and restart
+
+Make the running server recover missing publication work without relying on a successful foreground cache enqueue. Startup and later reconciliation compare the selected captured context's canonical surface catalog with verified destination entries and the normal local cache. Reuse available artifacts, prepare only missing input fingerprints and publish only missing immutable files. This completes the shared story's server-owned contribution behavior after interrupted writes or a full best-effort response queue.
+
+## Recovery from the artifact graph
+
+Extend the preceding selected-commit loop with a reconciliation pass on startup and a bounded retry opportunity while it remains running. There is no durable delivery database: committed inputs plus the deterministic catalog describe the desired work, and verified entries/objects describe what survived. After restart, regenerate the missing part from captured committed inputs if local cache eviction or a skipped handoff removed it. A dropped request handoff must not become a permanent false success. Existing local cleanup must hold objects used by active preparation/publication according to its earlier retention contract; it does not delete shared files.
+
+Maintain one pending selected context and per-surface progress for that pass, with a capped retry delay after failures. Check cancellation between units and carry forward only exact captured identities. Avoid tight loops on an unavailable/full mount or CDN errors. Do not block HTTP readiness waiting for startup reconciliation, and do not make shutdown drain an unlimited queue. Requests never wait for the worker to become idle. A superseded context's ready entries remain valid; the server owes continued preparation to the current selection, not every historical commit.
+
+Before marking a context complete, use the same export closure validator to verify every required surface and dependency at the publication location, then atomically publish the deterministic complete manifest. Never infer closure from queue depletion, the producer returning, a successful object upload, local cache hits or a nonempty output directory. If a configured external origin-to-CDN sync lags, origin publication and read-source visibility are distinct states; do not describe CDN completion merely because the mount accepted files. Rechecking a partially visible read source can eventually yield a hit, while ordinary requests continue bounded fallback.
+
+## Observable progress without a new UI
+
+Emit concise non-secret structured progress/status in the existing server log and add optional shared progress fields to managed CLI status: selected context, preparing/ready/incomplete/error, prepared/published/missing counts and last error. Preserve existing required fields, route responses and control endpoints. Report skipped handoffs and failed writes separately from hits or completed publication. Distinguish local cache readiness, publication-directory completion and read-source visibility. Do not claim a numerical freshness guarantee. Do not introduce a live progress API or modify the public static reader.
+
+## Verification and completion
+
+Add tests that interrupt between object/descriptor/entry writes and before complete-manifest publication, restart the worker, then inspect exact completion and render counts. Fill/drop the response handoff and confirm reconciliation independently repairs the selected commit. Evict an unused cached object, fail the mount, recover it and assert bounded retries and eventual completion while the server runs. Verify already published unchanged objects are not rewritten and concurrent producers still converge. Use fake time for retry policy rather than a slow wall-clock suite.
+
+Run `go test ./internal/server ./internal/cli ./internal/fragmentcache -run 'SharedReconcile|SharedStatus|SharedPublish'`. The manager reviews incomplete versus complete evidence, logs/status and restart recovery. This Task depends on the watcher and publisher; relevant unverified records are `shared-transfer`, `automatic-sync`, `team-reuse` and `response-before-caching`. The recovery walkthrough will link it. No remote host or cloud deployment is implied by local recovery tests.
