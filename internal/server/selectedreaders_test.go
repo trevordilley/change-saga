@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -44,6 +45,9 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 	serverGit(t, repo, "worktree", "add", "--detach", linked, first)
 	// Different original checkout HEADs and temp file roots must not imply a
 	// companion Saga or require a sync cursor / separate source namespace.
+	serverGit(t, repo, "mv", "app.saga", "moved.saga")
+	serverGit(t, repo, "commit", "-qm", "Move Saga after selected history")
+	root = filepath.Join(repo, "moved.saga")
 	board.Elements[0].Label = "Future"
 	if _, err := requirements.PublishWhiteboard(ctx, root, "test", "map", "", "", "Map", board); err != nil {
 		t.Fatal(err)
@@ -70,6 +74,10 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 		}
 		return result
 	}
+	originalRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	before := state()
 	selection := SnapshotSelection{SagaRoot: root, SagaRevision: old, SourceRepository: linked, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/app.git"}}
 	for i := 0; i < 2; i++ {
@@ -81,9 +89,20 @@ func TestSelectedReadersLinkedOriginalWorktrees(t *testing.T) {
 				t.Fatal("repository identity changed under temp paths")
 			}
 			doc := mustSelectedDocument(t, selected.SagaRoot)
-			history, err := changeview.NodeHistoryWithOptions(ctx, selected.SagaRoot, "urn:change-saga:test:whiteboard:map", selected.HistoryOptions(doc))
+			historyOptions := selected.HistoryOptions(doc)
+			if historyOptions.OpenRoot != originalRoot || historyOptions.Location.Path != "app.saga" {
+				t.Fatalf("selected/current locators mixed: %+v", historyOptions)
+			}
+			history, err := changeview.NodeHistoryWithOptions(ctx, selected.SagaRoot, "urn:change-saga:test:whiteboard:map", historyOptions)
 			if err != nil || history.Uncommitted || len(history.Events) != 2 || history.Events[0].Head != old {
 				t.Fatalf("selected history = %+v, %v", history, err)
+			}
+			encoded, err := json.Marshal(history)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(encoded), selected.SagaRoot) || strings.Contains(string(encoded), selected.SourceRoot) || history.Events[0].Open[len(history.Events[0].Open)-1] != originalRoot {
+				t.Fatalf("borrowed path escaped history: %s", encoded)
 			}
 			layers, _, err := changeview.Open(ctx, selected.ComparisonOptions(doc, gitdiff.ChangeSet{BaseOID: first, HeadOID: old}, coverage.Report{}))
 			if err != nil || layers.Saga.Base.Commit != first || layers.Saga.Head.Commit != old {

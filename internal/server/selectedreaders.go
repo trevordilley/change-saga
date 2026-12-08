@@ -1,6 +1,8 @@
 package server
 
 import (
+	"path/filepath"
+
 	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
@@ -16,7 +18,11 @@ func (selected SelectedSnapshot) HistoryOptions(document *saga.Saga) changeview.
 	for _, rng := range selected.View.ReviewRanges {
 		ranges[rng.ID] = changeview.HistoryRange{Base: rng.Base, Head: rng.Head}
 	}
-	return changeview.HistoryOptions{Document: document, Location: &location, SagaHead: source.Commit, SourceRepository: selected.View.OriginalSourceRepository, ReviewRanges: ranges}
+	openRoot := ""
+	if selected.View.SagaLocation.Repo != "" && selected.View.SagaLocation.Path != "" {
+		openRoot = filepath.Join(selected.View.SagaLocation.Repo, filepath.FromSlash(selected.View.SagaLocation.Path))
+	}
+	return changeview.HistoryOptions{Document: document, OpenRoot: openRoot, Location: &location, SagaHead: source.Commit, SourceRepository: selected.View.OriginalSourceRepository, ReviewRanges: ranges}
 }
 
 // ComparisonOptions pairs selected source files with retained original Saga and

@@ -3,6 +3,7 @@ package changeview
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -322,5 +323,72 @@ func TestRetainedReviewLinksUseCapturedExactRanges(t *testing.T) {
 	// Live range resolution still follows today's branch through the wrapper.
 	if live := reviewLinks(ctx, repo, "live.saga", document, urn, touched); len(live) == 0 || live[0].ID != "moving" {
 		t.Fatal("native review links disappeared")
+	}
+}
+
+func TestRetainedHistoryAtFirstSagaCreationAndCommandLocation(t *testing.T) {
+	ctx := context.Background()
+	repo := t.TempDir()
+	moveGit(t, repo, "init", "-q", "-b", "main")
+	moveWrite(t, repo, "source.go", "source before documentation\n")
+	parent := moveCommit(t, repo, "Source before Saga")
+	root := filepath.Join(repo, "app.saga")
+	moveWrite(t, repo, "app.saga/saga.json", `{"version":5,"id":"test","title":"Test","source":{"repository":"https://example.test/app.git"}}`)
+	board := diagram.Document{Version: 1, Width: 800, Height: 500, Elements: []diagram.Element{{ID: "n", Kind: "node", Shape: "rect", Label: "First", X: 1, Y: 1, Width: 500, Height: 100, Style: "normal"}}}
+	if _, err := requirements.PublishWhiteboard(ctx, root, "test", "map", "", "", "Map", board); err != nil {
+		t.Fatal(err)
+	}
+	first := moveCommit(t, repo, "First Saga and record")
+	location := Location{Repo: repo, Path: "app.saga"}
+	archive, err := extract(ctx, location, first, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, validation, err := saga.Load(archive)
+	if err != nil || !validation.Valid {
+		t.Fatalf("archive load: %v, %+v", err, validation)
+	}
+	doc.Reviews = []*saga.Review{{ReviewManifest: saga.ReviewManifest{ID: "first", Title: "First review", Merged: &saga.ReviewMerge{Base: parent, Head: first, Landed: first}}}}
+	options := HistoryOptions{Document: doc, Location: &location, SagaHead: first, SourceRepository: repo, OpenRoot: root}
+	history, err := NodeHistoryWithOptions(ctx, archive, "urn:change-saga:test:whiteboard:map", options)
+	if err != nil || len(history.Events) != 1 || history.Uncommitted || history.Introduced == nil || history.Introduced.Head != first || len(history.Replaced) != 0 {
+		t.Fatalf("first Saga history: %+v, %v", history, err)
+	}
+	if len(history.Reviews) != 1 || len(history.Events[0].Open) == 0 || history.Events[0].Open[len(history.Events[0].Open)-1] != root || history.Reviews[0].Open[len(history.Reviews[0].Open)-1] != root {
+		t.Fatalf("retained command location: %+v", history)
+	}
+	encoded, err := json.Marshal(history)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), archive) {
+		t.Fatalf("borrowed root escaped: %s", encoded)
+	}
+	options.OpenRoot = ""
+	portable, err := NodeHistoryWithOptions(ctx, archive, "urn:change-saga:test:whiteboard:map", options)
+	if err != nil || len(portable.Events[0].Open) != 0 || len(portable.Reviews[0].Open) != 0 {
+		t.Fatalf("captured hints without retained location: %+v, %v", portable, err)
+	}
+	encoded, err = json.Marshal(portable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), archive) {
+		t.Fatalf("borrowed root escaped without hint: %s", encoded)
+	}
+	live, err := NodeHistory(ctx, root, "urn:change-saga:test:whiteboard:map")
+	if err != nil || live.Events[0].Open[len(live.Events[0].Open)-1] != root {
+		t.Fatalf("live command changed: %+v, %v", live, err)
+	}
+	// The absent parent Saga above is valid; an actual inability to allocate
+	// the replacement reader's temporary directory is a captured read failure.
+	missingTemp := filepath.Join(t.TempDir(), "missing")
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, missingTemp)
+	}
+	_, err = NodeHistoryWithOptions(ctx, archive, "urn:change-saga:test:whiteboard:map", options)
+	var pathError *os.PathError
+	if !errors.As(err, &pathError) || !strings.HasPrefix(pathError.Path, missingTemp) || !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("captured history did not propagate MkdirTemp failure: %v", err)
 	}
 }

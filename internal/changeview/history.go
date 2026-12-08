@@ -77,6 +77,10 @@ type HistoryOptions struct {
 	SagaHead         string
 	SourceRepository string
 	ReviewRanges     map[string]HistoryRange
+	// OpenRoot is the retained current Saga location for native command hints,
+	// separate from root's borrowed authored files and Location.Path at SagaHead.
+	// Captured reads omit command hints when it is absent. Live reads use root.
+	OpenRoot string
 }
 
 type HistoryRange struct{ Base, Head string }
@@ -86,6 +90,10 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 	var sources []currentrecord.GitSource
 	var retained Location
 	captured := options.Location != nil || options.SagaHead != ""
+	commandRoot := root
+	if captured {
+		commandRoot = options.OpenRoot
+	}
 	if captured {
 		if options.Location == nil {
 			return History{}, fmt.Errorf("selected history requires original Saga location")
@@ -176,11 +184,13 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 		} else {
 			event.Against, event.Head = codeComparison(ctx, location, event.Against, event.Head)
 		}
-		event.Open = []string{"change-saga", "open"}
-		if event.Against != "" {
-			event.Open = append(event.Open, "--against", event.Against)
+		if !captured || commandRoot != "" {
+			event.Open = []string{"change-saga", "open"}
+			if event.Against != "" {
+				event.Open = append(event.Open, "--against", event.Against)
+			}
+			event.Open = append(event.Open, "--head", event.Head, commandRoot)
 		}
-		event.Open = append(event.Open, "--head", event.Head, root)
 		history.Events = append(history.Events, event)
 	}
 	if captured {
@@ -193,7 +203,7 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 				}
 			}
 		}
-		history.Reviews, history.Diagnostics = capturedReviewLinks(ctx, sourceRepo, root, document, node.URN, reviewCommits, options.ReviewRanges)
+		history.Reviews, history.Diagnostics = capturedReviewLinks(ctx, sourceRepo, commandRoot, document, node.URN, reviewCommits, options.ReviewRanges)
 	} else {
 		history.Reviews = reviewLinks(ctx, location.Repo, root, document, node.URN, commits)
 	}
@@ -385,9 +395,13 @@ func readReviewLinks(ctx context.Context, repo, root string, document *saga.Saga
 		if len(because) == 0 {
 			continue
 		}
+		var open []string
+		if root != "" || rangeAt == nil {
+			open = []string{"change-saga", "review", "list", "--review", review.ID, root}
+		}
 		links = append(links, ReviewLink{
 			ID: review.ID, Title: review.Title, PullRequest: review.PullRequest, Merged: review.Merged, Because: because,
-			Open: []string{"change-saga", "review", "list", "--review", review.ID, root},
+			Open: open,
 		})
 	}
 	return links
