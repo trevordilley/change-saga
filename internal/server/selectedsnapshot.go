@@ -192,19 +192,30 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 		return err
 	}
 	sourceRoot := filepath.Join(parent, "tree")
+	registered := false
 	defer func() {
 		// Cancellation must not prevent Git from unregistering its worktree. Do not
 		// prune unrelated worktrees, switch a branch, or remove any authored path.
 		cleanup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		_, removeErr := selectedGit(cleanup, sourceRepo, "worktree", "remove", "--force", sourceRoot)
-		if removeErr != nil {
-			err = errors.Join(err, fmt.Errorf("remove selected source worktree: %w", removeErr))
+		if registered {
+			_, removeErr := selectedGit(cleanup, sourceRepo, "worktree", "remove", "--force", sourceRoot)
+			if removeErr != nil {
+				err = errors.Join(err, fmt.Errorf("remove selected source worktree: %w", removeErr))
+			}
 		}
 		err = errors.Join(err, os.RemoveAll(parent))
 	}()
-	if _, err := selectedGit(ctx, sourceRepo, "-c", "core.hooksPath="+os.DevNull, "worktree", "add", "--detach", sourceRoot, sourceOID); err != nil {
-		return err
+	_, addErr := selectedGit(ctx, sourceRepo, "-c", "core.hooksPath="+os.DevNull, "worktree", "add", "--detach", sourceRoot, sourceOID)
+	registered = addErr == nil
+	if addErr != nil {
+		// Git can finish registration before checkout fails or is canceled. Its
+		// own .git file is the registration milestone in this newly allocated tree.
+		// A failure before that point needs only parent-directory cleanup.
+		if info, statErr := os.Lstat(filepath.Join(sourceRoot, ".git")); statErr == nil && info.Mode().IsRegular() {
+			registered = true
+		}
+		return addErr
 	}
 	// Give temporary-tree Git readers their own session, closed before worktree
 	// removal (also required on platforms that keep child working directories open).

@@ -499,3 +499,62 @@ func TestSelectedSnapshotPreservesOriginalRelativeAttributesFile(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSelectedSnapshotFailedSourceRegistrationKeepsOriginalError(t *testing.T) {
+	selection, repo, _, _ := selectedFixture(t)
+	// A file at Git's registration directory makes add fail before creation.
+	// Cleanup must remove its temporary parent, not invent a missing-worktree
+	// error for a resource Git never registered.
+	writeServerFile(t, filepath.Join(repo, ".git", "worktrees"), "block registration")
+	temp := t.TempDir()
+	t.Setenv("TMPDIR", temp)
+	t.Setenv("TMP", temp)
+	t.Setenv("TEMP", temp)
+	err := ReadSelectedSnapshot(context.Background(), selection, func(context.Context, SelectedSnapshot) error {
+		t.Fatal("callback ran after failed registration")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "worktree add") || strings.Contains(err.Error(), "remove selected source worktree") {
+		t.Fatalf("registration failure obscured by cleanup: %v", err)
+	}
+	entries, readErr := os.ReadDir(temp)
+	if readErr != nil || len(entries) != 0 {
+		t.Fatalf("failed registration leaked temporary data: %v %v", entries, readErr)
+	}
+	data, readErr := os.ReadFile(filepath.Join(repo, ".git", "worktrees"))
+	if readErr != nil || string(data) != "block registration" {
+		t.Fatal("failed capture changed original registration obstruction")
+	}
+}
+
+func TestSelectedSnapshotPartialCheckoutFailureCleansRegisteredWorktree(t *testing.T) {
+	selection, repo, _, _ := selectedFixture(t)
+	// A required native checkout filter fails after Git begins creation. Whether
+	// Git rolls back itself or leaves a registered partial tree, capture owns no
+	// worktree afterward and retains the actual add failure.
+	writeServerFile(t, filepath.Join(repo, ".gitattributes"), "source.txt filter=failed-read\n")
+	serverGit(t, repo, "add", ".gitattributes")
+	serverGit(t, repo, "commit", "-qm", "require failing checkout filter")
+	selection.SagaRevision = strings.TrimSpace(serverGit(t, repo, "rev-parse", "HEAD"))
+	serverGit(t, repo, "config", "filter.failed-read.required", "true")
+	serverGit(t, repo, "config", "filter.failed-read.smudge", "false")
+	before := serverGit(t, repo, "worktree", "list", "--porcelain")
+	temp := t.TempDir()
+	t.Setenv("TMPDIR", temp)
+	t.Setenv("TMP", temp)
+	t.Setenv("TEMP", temp)
+	err := ReadSelectedSnapshot(context.Background(), selection, func(context.Context, SelectedSnapshot) error {
+		t.Fatal("callback ran after failed checkout")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "worktree add") || strings.Contains(err.Error(), "remove selected source worktree") {
+		t.Fatalf("checkout failure obscured by cleanup: %v", err)
+	}
+	if serverGit(t, repo, "worktree", "list", "--porcelain") != before {
+		t.Fatal("failed checkout left registered source worktree")
+	}
+	entries, readErr := os.ReadDir(temp)
+	if readErr != nil || len(entries) != 0 {
+		t.Fatalf("failed checkout leaked temporary data: %v %v", entries, readErr)
+	}
+}
