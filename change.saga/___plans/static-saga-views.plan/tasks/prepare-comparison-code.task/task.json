@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "prepare-comparison-code",
-  "title": "Prepare comparison files, diffs and coverage pages",
+  "title": "Prepare comparison file catalogs and diff pages",
   "phase": "prepare-surfaces",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "depends_on": [
@@ -109,7 +109,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "2 days to expose existing comparison producers and finite file/target enumeration; continuation crawling/closure and pinned reference code are separate Tasks."
+    "reason": "1.5\u20132 days for existing general/review file catalog and diff producers with finite file/target paging; coverage/owners/report inspection is a separate Task."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.403168Z"

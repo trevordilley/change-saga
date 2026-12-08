@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-request-transport",
+  "title": "Resolve static requests and reconstruct native responses",
+  "phase": "export-transports",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-route-manifest"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 1490,
+      "end": 1520,
+      "digest": "sha256:9786e80823324d83828a73e57486ff13e5cf0a269453e9ea91e124fb376a3baa",
+      "note": "Existing native fetch needs status and HTML body."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 151,
+      "end": 166,
+      "digest": "sha256:5cbe287a9f34279872effa72a5bc09a8ff02c67c7e312d9f6302d5ad7ba81d81",
+      "note": "Native continuation response header semantics."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "0.5\u20131 day for typed manifest resolution and Response-compatible helper; caller/htmx/navigation integration is excluded."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:27:05.092094Z"
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-directory-pages",
+  "title": "Prepare complete product and technical directory datasets",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "prepare-page-shells"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/directory.go",
+      "start": 9,
+      "end": 55,
+      "digest": "sha256:b27d563057a5229b3f2d478b7f6a98cc8232bd2332d13ecdb0dde1d94dc5331a",
+      "note": "Native directory rows and archived/query data."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/directories.go",
+      "start": 14,
+      "end": 36,
+      "digest": "sha256:a56c5d9a283699b36ba0e9703fc9d6210f6a2262799d215a91cac7b308da9156",
+      "note": "Existing family directory builder approach."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 1117,
+      "end": 1165,
+      "digest": "sha256:428b308f590101e0dfee3899090bc1ba66240a8cfdf91f01189bb04b7b7091e4",
+      "note": "Existing client filtering requires complete native rows."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for existing shared-directory builder adapters and complete datasets; details and static controls are separate."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:27:05.130056Z"
+}

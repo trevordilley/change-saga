@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-htmx-transport",
+  "title": "Route native htmx XHR requests to prepared HTML",
+  "phase": "export-browser",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-request-transport"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/assets/htmx/VERSION",
+      "start": 1,
+      "end": 2,
+      "digest": "sha256:514ec99c1f9142f4c6238c7fb1bd3199bf73731239548e54ae434635777901c2",
+      "note": "Pinned htmx2.0.11 for the tested event seam."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 3536,
+      "end": 3626,
+      "digest": "sha256:58f8cb257a3916835086d1ea23c7921e10a268c6308ea9aab405c2590ed08f7c",
+      "note": "Existing shell/request/history hooks to preserve."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 25,
+      "end": 47,
+      "digest": "sha256:da4e4506707b03c886ba3725d5e9dac96f03a17e714833d339656d65d347cdbe",
+      "note": "Native boosted target and OOB partial contract."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for already demonstrated event hooks and native lifecycle fixtures; no global transport replacement or full navigation rewrite."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:27:05.110835Z"
+}

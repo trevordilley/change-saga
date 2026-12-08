@@ -1,0 +1,60 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-coverage-surfaces",
+  "title": "Prepare coverage, owner and documented-code inspection",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "prepare-selected-snapshot",
+    "prepare-git-history-context"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 242,
+      "end": 267,
+      "digest": "sha256:021195e3b78d58c35dd96ecebd602cf665c170a48a55fa754b310e06f9f990b4",
+      "note": "File owners is native HTML, not JSON."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 305,
+      "end": 326,
+      "digest": "sha256:c0982a1e1d6ade597649253887059abf1d40f4dbbe208b5eada15014a2abaf66",
+      "note": "Coverage modes and observe/documented dispatch."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 378,
+      "end": 430,
+      "digest": "sha256:a64b8f84a8b4fb159910d1c6de941e231c485670f089ac2cf4de0b44ae4b5039",
+      "note": "Coverage file/target continuation pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/reviewcode.go",
+      "start": 150,
+      "end": 173,
+      "digest": "sha256:45f9b11b0217edad0d0d8ab9426134d5603ba7b3110eefceebcd805c4f1da340",
+      "note": "Review-specific coverage view."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/observecoverage.go",
+      "start": 241,
+      "end": 289,
+      "digest": "sha256:2b049dc0c2ace0e7925f3afc7aa429792f8f157b2ed62f4dc13bc4f88f884230",
+      "note": "Observed/documented coverage and totals."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for existing coverage/owner producer adapters and finite requests; comparison catalog/hunks and coverage algorithms are excluded."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:27:05.158860Z"
+}

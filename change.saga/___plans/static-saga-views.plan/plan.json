@@ -69,8 +69,16 @@
       "title": "Map prepared routes and isolate authored documents"
     },
     {
+      "id": "export-transports",
+      "title": "Resolve immutable objects through a native response helper"
+    },
+    {
       "id": "export-browser",
       "title": "Adapt native reading to headerless static hosting"
+    },
+    {
+      "id": "export-navigation",
+      "title": "Integrate native callers and prefixed logical navigation"
     },
     {
       "id": "export-package-runtime",

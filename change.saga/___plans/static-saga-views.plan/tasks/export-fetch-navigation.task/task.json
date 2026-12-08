@@ -3,9 +3,11 @@
   "version": 5,
   "id": "export-fetch-navigation",
   "title": "Adapt native navigation and lazy fetches for static hosting",
-  "phase": "export-browser",
+  "phase": "export-navigation",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
+    "export-request-transport",
+    "export-htmx-transport",
     "export-route-manifest"
   ],
   "code": [
@@ -52,7 +54,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "2 days for a shared transport seam and URL handling across existing native fetch/htmx callers; no new UI renderer."
+    "reason": "1.5\u20132 days for native caller/prefix/direct-route integration after Response helper and htmx event transport are implemented; helper/seam/route catalog work is separate."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.407880Z"

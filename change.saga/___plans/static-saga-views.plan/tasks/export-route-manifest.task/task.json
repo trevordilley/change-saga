@@ -15,7 +15,9 @@
     "prepare-history-feedback",
     "prepare-visual-assets",
     "prepare-product-pages",
-    "prepare-technical-pages"
+    "prepare-technical-pages",
+    "prepare-directory-pages",
+    "prepare-coverage-surfaces"
   ],
   "code": [
     {

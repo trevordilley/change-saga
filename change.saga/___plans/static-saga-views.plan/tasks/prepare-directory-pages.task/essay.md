@@ -1,0 +1,11 @@
+Prepare common product/technical directory reading independently from record-detail producer adapters. Reuse native directoryView and existing family builders for requirements, terms, personas, features/themes, flags, roadmap, deprecations and technical area catalogs. The home/index summaries use their existing native projections. Plan/review index projections remain with their own dedicated producer Tasks.
+
+Catalog every committed row/record route and preserve archive/deprecation/group metadata, counts and trace links. Produce the complete unfiltered native row DOM plus finite grouping variants through the settled shell compositor; do not pre-render arbitrary q values or omit archived rows before static filtering can reveal them. Fingerprint the actual record-set/relationships/labels affecting each table. Enumerate canonical detail route IDs for the finite catalog without implementing their detail view builders in this Task.
+
+The static directory-control Task restores q/archived/group query state using native filterDirectory; this producer supplies its complete dataset and native forms only. Keep live server filtering/form contracts. Scope excludes all record detail content, technical inspectors, Plan/review pages, transport hooks and browser-history logic.
+
+During implementation run `go test ./internal/server` with native directory/feature-theme/roadmap/technical directory fixtures. Add complete-row/archive/group equivalence checks, empty states, declared row/detail-link enumeration and actual-input invalidation. A query is applied only after the full dataset exists; clearing it must reveal all captured rows without a backend. Compare resulting native rows with the original family builders.
+
+Prerequisites: prepare-page-shells. Use the settled common producer/result/catalog contract. The Plan’s existing human assumptions/provenance and unpassed gates remain unchanged. Manager adds walkthrough links. Current-code pins are starting evidence; tests named here are future implementation acceptance, not results already obtained.
+
+Sizing: 1–1.5 days for existing shared-directory builder adapters and complete datasets; details and static controls are separate. One engineer without AI assistance; neighboring outcomes are explicit peer Tasks.
