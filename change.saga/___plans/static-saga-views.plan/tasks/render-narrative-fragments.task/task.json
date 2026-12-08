@@ -5,6 +5,9 @@
   "title": "Return reusable bytes from the narrative renderer",
   "phase": "local-rendering",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "capture-narrative-inputs"
+  ],
   "code": [
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
@@ -67,9 +70,6 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About 1 to 1.5 human developer days for the existing ordinary Markdown/plain-text fragment branch, using the preceding captured input interface and native template. No key discovery, store, worker, page shell, slide or prototype changes are included."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T05:29:33.464305Z",
-  "depends_on": [
-    "capture-narrative-inputs"
-  ]
+  "state": "in_progress",
+  "created_at": "2026-12-08T05:29:33.464305Z"
 }

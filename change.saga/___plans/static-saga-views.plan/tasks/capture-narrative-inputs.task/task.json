@@ -70,6 +70,7 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About two human developer days for one ordinary fragment family: a bounded package capture helper, owned typed input, deterministic projection and edit-race/key tests. No rendering, disk cache, complete Saga snapshot or arbitrary dependency discovery is included."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated 97d20a4d: selected-package recapture without evidence/source reads, deep-owned typed DTO, complete explicit input key and two bounded live observations with bypass on mismatch/error. Operator focused saga/server checks passed, including same-size/mtime edits, fields/landmarks/code markers, ownership and source independence. No atomic-tree/clean-commit or rendered-feature claim.",
   "created_at": "2026-12-08T06:59:18.807456Z"
 }
