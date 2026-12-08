@@ -47,6 +47,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days to reuse the existing resolver/code renderer across enumerated reference owners; source comparison bodies are owned separately."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated native pinned-code producers in 027d8191, 0ad8175b and 4eb605ee. Owned exact pins/blobs/status/notes/selections render through native templates; original object reads and selected remapping context remain separate. Matching healthy drawers reuse across unrelated source commits; native stale reasons still invalidate. Finite catalog retains onboarding traversal and archived-board deep links without widening authored admission. Worker focused/native and narrow race checks passed; integration race TestPinnedCode|TestSurface|TestPreparedPageShell|TestNarrativeFragment passed 26.181s. Comparison bodies/continuations remain peer-owned; no full-server, complete-export or browser/static-publication result claimed. Human statements/provenance unchanged.",
   "created_at": "2026-12-08T06:58:58.404065Z"
 }
