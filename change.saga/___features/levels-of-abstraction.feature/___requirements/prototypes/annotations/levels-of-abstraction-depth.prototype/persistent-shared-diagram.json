@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/prototype-annotation.schema.json",
+  "version": 3,
+  "id": "persistent-shared-diagram",
+  "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+  "target": "urn:change-saga:change-saga:story:retain-diagrams-across-depths",
+  "rationale": "Identity & access keeps the same diagram, position, and content across all four sample levels. The storefront and ledger also span several levels. This shows reader behavior; authoring ranges is a separate proposed story.",
+  "story_revision": "sha256:02815f3d0bfceee9c5466674bc779a083d2bf61df2e4eb12c083480ad32d8b5f",
+  "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
+  "selector": {
+    "kind": "element",
+    "element_id": "stage"
+  },
+  "created_at": "2026-12-08T19:05:11.615236Z"
+}

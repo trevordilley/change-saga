@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/prototype-annotation.schema.json",
+  "version": 3,
+  "id": "zoom-navigation",
+  "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+  "target": "urn:change-saga:change-saga:story:explore-abstraction-depth",
+  "rationale": "Pinch or Ctrl/Cmd + wheel over this canvas to move through depth; ordinary scroll or drag pans. This is the reader navigation experience described by the story.",
+  "story_revision": "sha256:d917da6d73aaf9698a6a68ad016f451fb6d645443976c865c7a826a1908c3fa4",
+  "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
+  "selector": {
+    "kind": "element",
+    "element_id": "canvas"
+  },
+  "created_at": "2026-12-08T19:05:11.614588Z"
+}

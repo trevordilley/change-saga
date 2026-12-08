@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+    "source": {
+      "kind": "html",
+      "entrypoint": "html/index.html",
+      "content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6"
+    },
+    "state": "draft",
+    "styles": [],
+    "title": "Explore named levels of abstraction"
+  }
+}

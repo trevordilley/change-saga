@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "zoom-in-descends",
+        "statement": "Zooming in with a touchpad pinch or modified mouse wheel moves toward a deeper abstraction level."
+      },
+      {
+        "id": "zoom-out-ascends",
+        "statement": "Zooming out returns toward the overview and restores the diagrams appropriate to that level."
+      },
+      {
+        "id": "pan-preserves-depth",
+        "statement": "Scrolling or dragging to pan changes the visible canvas position without changing the abstraction level."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+    ],
+    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can use familiar zoom gestures to move between overview and detail so I can inspect an architecture at the level relevant to my work.",
+    "story": "urn:change-saga:change-saga:story:explore-abstraction-depth",
+    "title": "Explore from overview to detail"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:explore-abstraction-depth"
+  }
+}

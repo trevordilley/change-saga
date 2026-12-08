@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "connections-follow-depth",
+        "statement": "A connection appears within its assigned depth range and is hidden outside that range."
+      },
+      {
+        "id": "connect-visible-diagrams",
+        "statement": "A visible connection has visible endpoint diagrams at the current abstraction depth."
+      },
+      {
+        "id": "persistent-diagram-connections",
+        "statement": "A diagram that spans multiple levels can gain or lose connections as the surrounding level of detail changes."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+    ],
+    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can see connections appropriate to the current abstraction level so I can trace both high-level relationships and the detailed interactions behind them.",
+    "story": "urn:change-saga:change-saga:story:follow-depth-specific-connections",
+    "title": "Follow connections at the relevant detail"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:follow-depth-specific-connections"
+  }
+}

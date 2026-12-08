@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/prototype-annotation.schema.json",
+  "version": 3,
+  "id": "authored-level-names",
+  "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+  "target": "urn:change-saga:change-saga:story:name-abstraction-levels",
+  "rationale": "Name this level changes the current level name in the navigation and current-level indicator while preserving the diagrams and their depth ranges.",
+  "story_revision": "sha256:45f0c14050ff1b6aae32015572c60e6f5a2f38dce0d890a2c05490c46fcd527d",
+  "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
+  "selector": {
+    "kind": "element",
+    "element_id": "level-name"
+  },
+  "created_at": "2026-12-08T19:05:11.615443Z"
+}

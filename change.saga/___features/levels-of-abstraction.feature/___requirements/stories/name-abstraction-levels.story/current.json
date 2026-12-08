@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "set-level-names",
+        "statement": "Each abstraction level can have its own authored name."
+      },
+      {
+        "id": "show-authored-names",
+        "statement": "The level choices and current-level indicator display the authored name for that level."
+      },
+      {
+        "id": "rename-preserves-structure",
+        "statement": "Renaming a level preserves its order, diagrams, and connections."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+    ],
+    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:architect"
+    ],
+    "statement": "As an Architect, I can name abstraction levels so readers can navigate using terms that fit the architecture I am describing.",
+    "story": "urn:change-saga:change-saga:story:name-abstraction-levels",
+    "title": "Name levels for the architecture"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:name-abstraction-levels"
+  }
+}
