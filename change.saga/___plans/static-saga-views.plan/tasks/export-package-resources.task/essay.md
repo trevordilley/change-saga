@@ -9,3 +9,5 @@ Fonts and native isolated visual styles need the targeted treatment in export-cs
 Prerequisites: export-isolated-documents, export-route-manifest. Use the same native producer/result/catalog contract and normal original-owner cache namespace. Packaging projections are distinct from prefix-neutral native cached bytes. Existing source pins are starting points, not implemented feature evidence. Manager adds native walkthrough links; human assumptions/status/gates remain unchanged/unpassed.
 
 Sizing: 1–1.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine. One engineer without AI; neighboring outcomes remain visible peers. Verification instructions are future implementation checks.
+
+Trusted wrapper/bootstrap/payload-initializer assets live in the renderer-owned hashed asset namespace outside authored package paths, so copying an authored payload.js or wrapper.js cannot overwrite trusted code. The initializer contains only typed serialized/base64 data plus fixed trusted assignment code; it never evaluates authored content.
