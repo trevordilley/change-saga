@@ -397,3 +397,69 @@ func TestPrunePreservesAuthoredUnrelatedAndDirectorySymlinks(t *testing.T) {
 		t.Fatal("cleanup changed authored or unrelated data")
 	}
 }
+
+func TestPruneRetentionCountsOnlyValidPublishedEntries(t *testing.T) {
+	for _, protectInvalid := range []bool{false, true} {
+		t.Run(fmt.Sprint("protect invalid=", protectInvalid), func(t *testing.T) {
+			s, _, _ := localStore(t)
+			oldBody, newBody := []byte("older valid"), []byte("newer valid")
+			oldDescriptor, newDescriptor := retentionDescriptor(t, 0, oldBody), retentionDescriptor(t, 1, newBody)
+			oldKey := publishRetention(t, s, 0, oldDescriptor, oldBody)
+			newKey := publishRetention(t, s, 1, newDescriptor, newBody)
+			invalidKey := retentionKey(t, 2)
+			invalidSurface := oldDescriptor.Surface
+			invalidSurface.Target += "/invalid"
+			// A new malformed file in the old context must not refresh recency.
+			// A context containing only malformed/misfiled entries uses no ready
+			// history slot, including when that context is protected.
+			for _, key := range []ContextKey{oldKey, invalidKey} {
+				path := s.entryPath(key, invalidSurface)
+				if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(`{"version":`), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			misfiled := Entry{Version: IdentityVersion, Context: newKey, Surface: oldDescriptor.Surface, Input: newDescriptor.Input}
+			if err := store.WriteJSON(s.entryPath(invalidKey, oldDescriptor.Surface), misfiled, false); err != nil {
+				t.Fatal(err)
+			}
+			// Empty/failed-staging directories are not ready history either.
+			for _, n := range []int{3, 4} {
+				dir := filepath.Dir(s.entryPath(retentionKey(t, n), oldDescriptor.Surface))
+				if err := os.MkdirAll(dir, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if n == 4 {
+					if err := os.WriteFile(filepath.Join(dir, ".change-saga-write-incomplete"), []byte("staging"), 0o600); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			var pins []ContextKey
+			if protectInvalid {
+				pins = append(pins, invalidKey)
+			}
+			if err := s.PruneContext(context.Background(), pins, 1); err != nil {
+				t.Fatal(err)
+			}
+			readEntry(t, s, newKey, newDescriptor.Surface)
+			requireHit(t, s, newDescriptor, newBody)
+			if _, ok := s.Lookup(oldDescriptor.Input, oldDescriptor.Surface, oldDescriptor.Renderer); ok {
+				t.Fatal("invalid recency or history count evicted newer valid context")
+			}
+			if _, err := os.Stat(s.entryPath(oldKey, oldDescriptor.Surface)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("old valid entry was not retired: %v", err)
+			}
+			_, err := os.Stat(s.entryPath(invalidKey, invalidSurface))
+			if (err == nil) != protectInvalid {
+				t.Fatalf("invalid-only context protected=%v, stat=%v", protectInvalid, err)
+			}
+			stage := filepath.Join(filepath.Dir(s.entryPath(retentionKey(t, 4), oldDescriptor.Surface)), ".change-saga-write-incomplete")
+			if data, err := os.ReadFile(stage); err != nil || string(data) != "staging" {
+				t.Fatalf("unknown staging file changed: %q, %v", data, err)
+			}
+		})
+	}
+}

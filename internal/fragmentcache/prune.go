@@ -51,10 +51,11 @@ type fragmentMarks struct {
 }
 
 type retainedContext struct {
-	key   ContextKey
-	path  string
-	time  time.Time
-	files []os.DirEntry
+	key     ContextKey
+	path    string
+	time    time.Time
+	files   []os.DirEntry
+	entries []Entry
 }
 
 // retireAndMark and sweep require mutateContext across BOTH calls, including
@@ -81,7 +82,7 @@ func (s *Store) retireAndMark(ctx context.Context, pins map[ContextKey]bool, ret
 	})
 	remaining := retain
 	for _, candidate := range contexts {
-		if pins[candidate.key] {
+		if pins[candidate.key] && len(candidate.entries) > 0 {
 			remaining--
 		}
 	}
@@ -90,7 +91,7 @@ func (s *Store) retireAndMark(ctx context.Context, pins map[ContextKey]bool, ret
 			return marks, err
 		}
 		keep := pins[candidate.key]
-		if !keep && remaining > 0 {
+		if !keep && len(candidate.entries) > 0 && remaining > 0 {
 			keep = true
 			remaining--
 		}
@@ -130,18 +131,33 @@ func (s *Store) contexts(ctx context.Context) ([]retainedContext, error) {
 		if !entry.IsDir() || !digestFilename(entry.Name(), "") {
 			continue
 		}
+		key := ContextKey("context:v1:sha256:" + entry.Name())
 		path := filepath.Join(s.root, "entries", entry.Name())
 		files, err := derivedDir(ctx, path)
 		if err != nil {
 			return nil, err
 		}
 		var known []os.DirEntry
+		var valid []Entry
 		var newest time.Time
 		for _, file := range files {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
 			if file.Type().IsRegular() && digestFilename(file.Name(), ".json") {
+				known = append(known, file)
+				data, err := os.ReadFile(filepath.Join(path, file.Name()))
+				if err != nil {
+					return nil, err
+				}
+				var record Entry
+				if json.Unmarshal(data, &record) != nil || record.Validate() != nil || record.Context != key || filepath.Base(s.entryPath(key, record.Surface)) != file.Name() {
+					continue
+				}
+				valid = append(valid, record)
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
 				info, err := file.Info()
 				if err != nil {
 					return nil, err
@@ -149,33 +165,23 @@ func (s *Store) contexts(ctx context.Context) ([]retainedContext, error) {
 				if info.ModTime().After(newest) {
 					newest = info.ModTime()
 				}
-				known = append(known, file)
 			}
 		}
 		if len(known) == 0 {
 			continue
 		}
-		// Recency is the newest installed entry's mtime, not the directory's:
-		// failed staging attempts or unrelated files must not refresh recency.
-		// This is local cache recency, never source commit chronology.
-		result = append(result, retainedContext{ContextKey("context:v1:sha256:" + entry.Name()), path, newest, known})
+		// Only valid installed entries count as ready history or refresh recency.
+		// Invalid-only maps may be retired, but protected ones use no ready slot.
+		// Directory/staging/unknown-file timestamps are not publication evidence.
+		result = append(result, retainedContext{key: key, path: path, time: newest, files: known, entries: valid})
 	}
 	return result, nil
 }
 
 func (s *Store) markContext(ctx context.Context, candidate retainedContext, marks fragmentMarks) error {
-	for _, file := range candidate.files {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		data, err := os.ReadFile(filepath.Join(candidate.path, file.Name()))
-		if err != nil {
-			return err
-		}
-		var entry Entry
-		if json.Unmarshal(data, &entry) != nil || entry.Validate() != nil || entry.Context != candidate.key || filepath.Base(s.entryPath(entry.Context, entry.Surface)) != file.Name() {
-			continue // Damaged entries do not root historical prepared inputs.
-		}
+	// These entries were validated during selection under this same bucket
+	// lock; no supported writer can change them before marking completes.
+	for _, entry := range candidate.entries {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -193,7 +199,7 @@ func (s *Store) markContext(ctx context.Context, candidate retainedContext, mark
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		data, err = os.ReadFile(path)
+		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
