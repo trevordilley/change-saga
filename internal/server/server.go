@@ -1975,6 +1975,43 @@ func makeSectionView(section *saga.Section, scope viewScope) *sectionView {
 }
 
 func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {
+	view := makeFragmentViewBase(fragment, scope)
+	if view.Deferred {
+		return view
+	}
+	notes := loadSlideNotes(fragment.Directory, fragment.Diagram, view.DOMID)
+	bound := map[string]bool{}
+	for _, landmark := range view.LandmarkViews {
+		if landmark.Selector.Type == "element" {
+			landmark.Note, bound[landmark.Selector.ElementID] = notes.html[landmark.Selector.ElementID], true
+		}
+	}
+	view.ElementNotes = notes.unbound(bound)
+	switch fragment.MediaType {
+	case "text/markdown", "text/plain":
+		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
+			setNarrativeFragmentBody(view, data)
+		}
+	case "text/html", "image/svg+xml":
+		view.Interactive, view.Paper = true, fragmentPaper(fragment)
+		if fragment.MediaType == "image/svg+xml" {
+			if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
+				view.AspectRatio = svgAspectRatio(string(data))
+				if view.AspectRatio != "" {
+					view.URL += "?saga_aspect=" + url.QueryEscape(view.AspectRatio)
+				}
+			}
+		}
+	default:
+		view.Image = strings.HasPrefix(fragment.MediaType, "image/")
+		view.Paper = view.Image
+	}
+	return view
+}
+
+// makeFragmentViewBase builds the shared metadata and controls without reading
+// assets, slide notes, or source context. Media bodies are supplied separately.
+func makeFragmentViewBase(fragment *saga.Fragment, scope viewScope) *fragmentView {
 	title := fragment.Title
 	if title == "" {
 		title = fragment.ID
@@ -1995,8 +2032,6 @@ func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {
 	}
 	view.ChangeCount, view.Attached = scopedAttachedCode(scope, title, fragment.Target, fragment.Code)
 	view.ChangeCount = lazyChangeCount(fragment.HasCode, view.ChangeCount)
-	notes := loadSlideNotes(fragment.Directory, fragment.Diagram, view.DOMID)
-	bound := map[string]bool{}
 	for _, landmark := range fragment.Landmarks {
 		region := landmark.Hotspot
 		if region == nil && landmark.Selector.Type == "region" {
@@ -2010,34 +2045,7 @@ func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {
 			Attached:    attached,
 			Region:      region,
 		}
-		if landmark.Selector.Type == "element" {
-			landmarkView.Note, bound[landmark.Selector.ElementID] = notes.html[landmark.Selector.ElementID], true
-		}
 		view.LandmarkViews = append(view.LandmarkViews, landmarkView)
-	}
-	view.ElementNotes = notes.unbound(bound)
-	switch fragment.MediaType {
-	case "text/markdown":
-		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-			view.Markdown = markdownWithAnchors(string(data), view.DOMID)
-		}
-	case "text/plain":
-		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-			view.Plain = string(data)
-		}
-	case "text/html", "image/svg+xml":
-		view.Interactive, view.Paper = true, fragmentPaper(fragment)
-		if fragment.MediaType == "image/svg+xml" {
-			if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-				view.AspectRatio = svgAspectRatio(string(data))
-				if view.AspectRatio != "" {
-					view.URL += "?saga_aspect=" + url.QueryEscape(view.AspectRatio)
-				}
-			}
-		}
-	default:
-		view.Image = strings.HasPrefix(fragment.MediaType, "image/")
-		view.Paper = view.Image
 	}
 	return view
 }
