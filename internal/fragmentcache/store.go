@@ -1,6 +1,7 @@
 package fragmentcache
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/twentyideas/changesaga/internal/store"
 )
@@ -113,8 +115,19 @@ func (s *Store) Lookup(input InputKey, surface Surface, renderer Renderer) (Frag
 // writer locks, publishing object -> descriptor -> context/surface entry using
 // the existing atomic store primitives. Errors can leave disposable orphans;
 // published dependencies are never rolled back out from under readers.
-func (s *Store) Publish(context ContextKey, descriptor Descriptor, body []byte) error {
-	if err := context.Validate(); err != nil {
+func (s *Store) Publish(contextKey ContextKey, descriptor Descriptor, body []byte) error {
+	return s.PublishContext(context.Background(), contextKey, descriptor, body)
+}
+
+// PublishContext permits a server-owned worker to cancel both writer-lock
+// waits and publication between stages. An OS write/fsync already in progress
+// must finish; cancellation cannot interrupt that syscall. Partial publications
+// remain disposable orphans, never a context entry to unprepared dependencies.
+func (s *Store) PublishContext(ctx context.Context, contextKey ContextKey, descriptor Descriptor, body []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := contextKey.Validate(); err != nil {
 		return err
 	}
 	if err := supportedDescriptor(descriptor); err != nil {
@@ -123,9 +136,12 @@ func (s *Store) Publish(context ContextKey, descriptor Descriptor, body []byte) 
 	if DigestOutput(body) != descriptor.Output {
 		return fmt.Errorf("fragment bytes do not match descriptor output digest")
 	}
-	entry := Entry{Version: IdentityVersion, Context: context, Surface: descriptor.Surface, Input: descriptor.Input}
-	return s.mutate(func() error {
+	entry := Entry{Version: IdentityVersion, Context: contextKey, Surface: descriptor.Surface, Input: descriptor.Input}
+	return s.mutateContext(ctx, func() error {
 		if err := os.MkdirAll(filepath.Join(s.root, "objects"), 0o700); err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		objectPath := s.objectPath(descriptor.Output)
@@ -143,13 +159,19 @@ func (s *Store) Publish(context ContextKey, descriptor Descriptor, body []byte) 
 				return fmt.Errorf("existing fragment object is corrupt")
 			}
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := os.MkdirAll(filepath.Join(s.root, "descriptors"), 0o700); err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if err := store.WriteJSON(s.descriptorPath(descriptor.Input), descriptor, false); err != nil {
 			return err
 		}
-		return s.writeEntry(entry)
+		return s.writeEntryContext(ctx, entry)
 	})
 }
 
@@ -174,14 +196,44 @@ func (s *Store) RecordEntry(entry Entry) error {
 }
 
 func (s *Store) mutate(operation func() error) error {
-	s.mutation.Lock()
+	return s.mutateContext(context.Background(), operation)
+}
+
+func (s *Store) mutateContext(ctx context.Context, operation func() error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !s.mutation.TryLock() {
+		retry := time.NewTicker(10 * time.Millisecond)
+		defer retry.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-retry.C:
+			}
+			if s.mutation.TryLock() {
+				break
+			}
+		}
+	}
 	defer s.mutation.Unlock()
-	return store.WithSagaLock(s.root, store.DefaultLockTimeout, operation)
+	return store.WithSagaLockContext(ctx, s.root, store.DefaultLockTimeout, operation)
 }
 
 func (s *Store) writeEntry(entry Entry) error {
+	return s.writeEntryContext(context.Background(), entry)
+}
+
+func (s *Store) writeEntryContext(ctx context.Context, entry Entry) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	path := s.entryPath(entry.Context, entry.Surface)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	return store.WriteJSON(path, entry, false)

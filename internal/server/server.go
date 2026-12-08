@@ -29,6 +29,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/applayout"
 	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/diagram"
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/quality"
@@ -92,6 +93,9 @@ type app struct {
 	// which the page marks read-only beside the pull request's review.
 	layersLoader func(context.Context) (*changeview.Layers, error)
 	generations  *snapshotcache.Store
+	// narratives prepares owned prose bytes; persistence alone mutates the store.
+	narratives          narrativePreparer
+	fragmentPersistence *fragmentPersistence
 }
 
 // ManagedOptions lets the CLI supervise a detached loopback server without
@@ -452,6 +456,11 @@ func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowse
 		default:
 		}
 	}
+	if fragments, err := fragmentcache.Default(fragmentcache.CacheOwner{SagaRoot: abs}); err == nil {
+		application.narratives.cache = fragments
+		application.fragmentPersistence = newFragmentPersistence(ctx, abs, fragments.PublishContext, 8)
+		defer application.fragmentPersistence.stop()
+	}
 	mux := newMux(application)
 
 	listener, err := net.Listen("tcp", addr)
@@ -782,6 +791,24 @@ func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
 	fragment := findFragmentByTarget(document, r.URL.Query().Get("target"))
 	if fragment == nil {
 		http.Error(w, "unknown fragment", http.StatusNotFound)
+		return
+	}
+	var contextKey *fragmentcache.ContextKey
+	if a.fragmentPersistence != nil {
+		contextKey = a.fragmentPersistence.contextFor(document)
+	}
+	prepared, eligible, err := a.narratives.prepareNarrativeFragment(document, fragment.Target, a.template, contextKey)
+	if err != nil {
+		writeIncrementalHeaders(w, "text/html; charset=utf-8")
+		http.Error(w, "The explanation could not be rendered.", http.StatusInternalServerError)
+		return
+	}
+	if eligible {
+		writeIncrementalHeaders(w, prepared.ContentType)
+		n, err := w.Write(prepared.Body)
+		if err == nil && n == len(prepared.Body) && http.NewResponseController(w).Flush() == nil && a.fragmentPersistence != nil {
+			a.fragmentPersistence.trySubmit(prepared)
+		}
 		return
 	}
 	scope := viewScope{}

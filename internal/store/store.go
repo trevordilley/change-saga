@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -374,6 +375,16 @@ func syncTreeDirectories(root string) error {
 // WithSagaLock serializes supported writers across processes. Lock acquisition
 // is bounded so a busy saga produces a clear error instead of hanging.
 func WithSagaLock(root string, timeout time.Duration, operation func() error) error {
+	return WithSagaLockContext(context.Background(), root, timeout, operation)
+}
+
+// WithSagaLockContext uses the same directory advisory lock and timeout as
+// WithSagaLock. Cancellation interrupts acquisition/retries and prevents the
+// operation from starting. It cannot interrupt an operation already in progress.
+func WithSagaLockContext(ctx context.Context, root string, timeout time.Duration, operation func() error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if timeout <= 0 {
 		timeout = DefaultLockTimeout
 	}
@@ -392,20 +403,32 @@ func WithSagaLock(root string, timeout time.Duration, operation func() error) er
 		return fmt.Errorf("open saga writer lock: %w", err)
 	}
 	defer file.Close()
-	deadline := time.Now().Add(timeout)
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	retry := time.NewTicker(10 * time.Millisecond)
+	defer retry.Stop()
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		locked, lockErr := tryLock(file)
 		if lockErr != nil {
 			return fmt.Errorf("acquire saga writer lock: %w", lockErr)
 		}
 		if locked {
 			defer unlock(file)
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			return operation()
 		}
-		if !time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-deadline.C:
 			return fmt.Errorf("saga is busy: timed out after %s waiting for the writer lock", timeout)
+		case <-retry.C:
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 }
 

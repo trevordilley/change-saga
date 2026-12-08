@@ -13,11 +13,19 @@ import (
 // this producer has no document, filesystem, comparison, or HTTP dependencies.
 // The returned bytes belong to the caller. A template failure discards all output.
 func renderNarrativeFragment(tmpl *template.Template, inputs saga.NarrativeFragmentInputs) ([]byte, string, error) {
+	return renderNarrativeFragmentWith(inputs, makeNarrativeFragmentView, func(body *bytes.Buffer, view *fragmentView) error {
+		return tmpl.ExecuteTemplate(body, "fragment", view)
+	})
+}
+
+// Separate projection/template seams measure actual stages in the demand path,
+// including the absence of Markdown projection and template execution on hits.
+func renderNarrativeFragmentWith(inputs saga.NarrativeFragmentInputs, project func(saga.NarrativeFragmentInputs) *fragmentView, execute func(*bytes.Buffer, *fragmentView) error) ([]byte, string, error) {
 	if inputs.MediaType != "text/markdown" && inputs.MediaType != "text/plain" {
 		return nil, "", fmt.Errorf("render narrative fragment: %w: media type %q", saga.ErrNarrativeCaptureUnsupported, inputs.MediaType)
 	}
 	var body bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&body, "fragment", makeNarrativeFragmentView(inputs)); err != nil {
+	if err := execute(&body, project(inputs)); err != nil {
 		return nil, "", fmt.Errorf("render narrative fragment: %w", err)
 	}
 	return body.Bytes(), "text/html; charset=utf-8", nil
