@@ -44,6 +44,9 @@ func requireHit(t *testing.T, s *Store, d Descriptor, body []byte) Fragment {
 	if !ok || !bytes.Equal(got.Body, body) || got.ContentType != d.ContentType {
 		t.Fatalf("Lookup = (%q, %q, %v), want (%q, %q, true)", got.Body, got.ContentType, ok, body, d.ContentType)
 	}
+	if !reflect.DeepEqual(got.Descriptor, d) {
+		t.Fatalf("Lookup descriptor = %+v, want %+v", got.Descriptor, d)
+	}
 	return got
 }
 
@@ -222,6 +225,18 @@ func TestStoreMissingObjectAndOwnedBytes(t *testing.T) {
 	if _, err := os.Stat(s.entryPath(context, d.Surface)); !os.IsNotExist(err) {
 		t.Fatal("failed entry write left a new entry")
 	}
+	if err := os.Remove(s.descriptorPath(d.Input)); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(owned.Descriptor, d) {
+		t.Fatal("pruning invalidated the already owned verified descriptor")
+	}
+	// The caller can republish both owned values after GC races its background
+	// context association, without reopening a descriptor that no longer exists.
+	if err := s.Publish(context, owned.Descriptor, owned.Body); err != nil {
+		t.Fatal(err)
+	}
+	requireHit(t, s, d, body)
 }
 
 func TestStoreDamagedRecordsMiss(t *testing.T) {

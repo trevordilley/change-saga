@@ -30,11 +30,13 @@ type Store struct {
 // The directory lock additionally coordinates writers in other processes.
 var bucketMutations sync.Map // canonical bucket path -> *sync.Mutex
 
-// Fragment owns its Body. Removing cache files or mutating another returned
-// Fragment cannot change these bytes.
+// Fragment owns its Body and verified Descriptor. Removing cache files or
+// mutating another returned Fragment cannot change these values. The descriptor
+// can accompany the bytes into background republication without another read.
 type Fragment struct {
 	Body        []byte
 	ContentType string
+	Descriptor  Descriptor
 }
 
 // Default uses the OS user cache, or DirEnv when set. Opening a store is an
@@ -202,7 +204,7 @@ func (s *Store) readOutput(descriptor Descriptor) (Fragment, bool) {
 	if err != nil || DigestOutput(body) != descriptor.Output {
 		return Fragment{}, false
 	}
-	return Fragment{Body: body, ContentType: descriptor.ContentType}, true
+	return Fragment{Body: body, ContentType: descriptor.ContentType, Descriptor: descriptor}, true
 }
 
 func supportedDescriptor(descriptor Descriptor) error {
