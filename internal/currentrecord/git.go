@@ -72,7 +72,17 @@ func FindGitContentAt(source GitSource, packagePath, digest string) (GitContent,
 	}
 	commits := strings.Fields(string(log))
 	for _, commit := range commits {
-		sagaPath, exists := lineage.PathAt(ctx, gitDir, commit)
+		var sagaPath string
+		var exists bool
+		if source.Commit != "" {
+			var err error
+			sagaPath, exists, err = lineage.PathAtChecked(ctx, gitDir, commit)
+			if err != nil {
+				return GitContent{}, err
+			}
+		} else {
+			sagaPath, exists = lineage.PathAt(ctx, gitDir, commit)
+		}
 		if !exists {
 			continue
 		}

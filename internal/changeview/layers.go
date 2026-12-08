@@ -239,7 +239,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 				return Layers{}, nil, fmt.Errorf("Saga comparison commit %s is outside selected history %s: %w", commit, options.SagaHead, err)
 			}
 		}
-		inventorySources = []currentrecord.GitSource{snapshotSource(ctx, location, options.SagaHead)}
+		inventorySources = []currentrecord.GitSource{{Repository: location.Repo, SagaPath: location.Path, Commit: options.SagaHead}}
 	}
 	head, err := loadSnapshot(ctx, options.SagaRoot, options.Document, inventorySources...)
 	if err != nil {
@@ -253,7 +253,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	if options.Head != "" && options.Head != options.SagaHead {
 		root, readErr := extract(ctx, options.Location, options.Head, temp+"/head")
 		if readErr == nil {
-			if at, loadErr := loadSnapshot(ctx, root, nil, snapshotSource(ctx, options.Location, options.Head)); loadErr == nil {
+			if at, loadErr := loadHistoricalSnapshot(ctx, root, options.Location, options.Head); loadErr == nil {
 				head, layers.Saga.Head = at, SagaSide{Commit: options.Head, Source: SideGit}
 			} else {
 				readErr = loadErr
@@ -272,7 +272,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	if options.Base != "" {
 		root, readErr := extract(ctx, options.Location, options.Base, temp+"/base")
 		if readErr == nil {
-			at, loadErr := loadSnapshot(ctx, root, nil, snapshotSource(ctx, options.Location, options.Base))
+			at, loadErr := loadHistoricalSnapshot(ctx, root, options.Location, options.Base)
 			if loadErr == nil {
 				base, layers.Saga.Base = at, SagaSide{Commit: options.Base, Source: SideGit}
 			} else {
@@ -660,7 +660,13 @@ func termImpact(ctx context.Context, inventory *Inventory, changes gitdiff.Chang
 	return result
 }
 
-func snapshotSource(ctx context.Context, location Location, commit string) currentrecord.GitSource {
-	at, _ := sagaPathAt(ctx, location, commit)
-	return currentrecord.GitSource{Repository: location.Repo, SagaPath: at, Commit: commit}
+func loadHistoricalSnapshot(ctx context.Context, root string, location Location, commit string) (*snapshot, error) {
+	at, exists, err := selectedPathAt(ctx, location, commit)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errAbsent
+	}
+	return loadSnapshot(ctx, root, nil, currentrecord.GitSource{Repository: location.Repo, SagaPath: at, Commit: commit})
 }

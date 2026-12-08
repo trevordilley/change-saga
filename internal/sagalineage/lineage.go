@@ -15,10 +15,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path"
+	"sort"
 	"strings"
 	"sync"
+
+	"github.com/twentyideas/changesaga/internal/gitexec"
 )
 
 const manifestName = "saga.json"
@@ -47,7 +51,7 @@ type Era struct {
 }
 
 // Of reads the lineage of the Saga at sagaPath, as of the repository's HEAD.
-// The history beneath a commit never changes, so it is read once per head.
+// Cached results retain native configuration and history override context.
 func Of(ctx context.Context, repo, sagaPath string) Lineage {
 	lineage, err := At(ctx, repo, sagaPath, "HEAD")
 	if err != nil {
@@ -71,9 +75,11 @@ func At(ctx context.Context, repo, sagaPath, head string) (Lineage, error) {
 	if sagaPath == "" || sagaPath == "." {
 		return lineage, nil
 	}
-	key := repo + "\x00" + sagaPath + "\x00" + head
-	if cached, ok := lineages.Load(key); ok {
-		return cached.(Lineage), nil
+	key, cacheable := historyKey(ctx, repo, sagaPath, head)
+	if cacheable {
+		if cached, ok := lineages.Load(key); ok {
+			return cached.(Lineage), nil
+		}
 	}
 	lineage.Moves, err = moves(ctx, repo, sagaPath, head)
 	if err != nil {
@@ -88,7 +94,12 @@ func At(ctx context.Context, repo, sagaPath, head string) (Lineage, error) {
 		return lineage, err
 	}
 	lineage.Born = strings.TrimSpace(born)
-	lineages.Store(key, lineage)
+	if cacheable {
+		if after, ok := historyKey(ctx, repo, sagaPath, head); !ok || after != key {
+			return lineage, fmt.Errorf("native Saga history context changed during lookup")
+		}
+		lineages.Store(key, lineage)
+	}
 	return lineage, nil
 }
 
@@ -118,7 +129,11 @@ func moves(ctx context.Context, repo, sagaPath, head string) ([]Move, error) {
 			break
 		}
 		move := Move{Commit: commit, From: path.Dir(from), To: path.Dir(to)}
-		if !sameSaga(ctx, repo, move) {
+		same, err := sameSaga(ctx, repo, move)
+		if err != nil {
+			return nil, err
+		}
+		if !same {
 			break
 		}
 		result = append(result, move)
@@ -127,27 +142,37 @@ func moves(ctx context.Context, repo, sagaPath, head string) ([]Move, error) {
 	return result, nil
 }
 
-func sameSaga(ctx context.Context, repo string, move Move) bool {
-	before, after := manifestID(ctx, repo, move.Commit+"^1", move.From), manifestID(ctx, repo, move.Commit, move.To)
-	if before == "" || before != after {
-		return false
+func sameSaga(ctx context.Context, repo string, move Move) (bool, error) {
+	before, err := manifestID(ctx, repo, move.Commit+"^1", move.From)
+	if err != nil {
+		return false, err
 	}
-	carried := CarriedBy(ctx, repo, move)
-	return len(carried.Before) > 0 && 2*carried.Exact > len(carried.Before)
+	after, err := manifestID(ctx, repo, move.Commit, move.To)
+	if err != nil {
+		return false, err
+	}
+	if before == "" || before != after {
+		return false, nil
+	}
+	carried, err := CarriedAt(ctx, repo, move)
+	if err != nil {
+		return false, err
+	}
+	return len(carried.Before) > 0 && 2*carried.Exact > len(carried.Before), nil
 }
 
-func manifestID(ctx context.Context, repo, commit, sagaPath string) string {
+func manifestID(ctx context.Context, repo, commit, sagaPath string) (string, error) {
 	data, err := output(ctx, repo, "show", commit+":"+path.Join(sagaPath, manifestName))
 	if err != nil {
-		return ""
+		return "", err
 	}
 	var manifest struct {
 		ID string `json:"id"`
 	}
-	if json.Unmarshal([]byte(data), &manifest) != nil {
-		return ""
+	if err := json.Unmarshal([]byte(data), &manifest); err != nil {
+		return "", err
 	}
-	return manifest.ID
+	return manifest.ID, nil
 }
 
 // Carried is what one move did to each of the Saga's files, by path relative
@@ -173,27 +198,71 @@ func (c Carried) Moved(move Move, file string) (before string, exact, ok bool) {
 
 // CarriedBy compares the Saga's files on both sides of a move.
 func CarriedBy(ctx context.Context, repo string, move Move) Carried {
-	key := repo + "\x00" + move.Commit + "\x00" + move.From + "\x00" + move.To
-	if cached, ok := carriedCache.Load(key); ok {
-		return cached.(Carried)
+	carried, _ := CarriedAt(ctx, repo, move)
+	return carried
+}
+
+// CarriedAt compares a move's trees and propagates unavailable history. Its
+// cache includes native replacement/configuration context, not only commit IDs.
+func CarriedAt(ctx context.Context, repo string, move Move) (Carried, error) {
+	key, cacheable := historyKey(ctx, repo, move.Commit, move.From, move.To)
+	if cacheable {
+		if cached, ok := carriedCache.Load(key); ok {
+			return cached.(Carried), nil
+		}
 	}
-	carried := Carried{Before: blobs(ctx, repo, move.Commit+"^1", move.From), After: blobs(ctx, repo, move.Commit, move.To)}
+	before, err := blobs(ctx, repo, move.Commit+"^1", move.From)
+	if err != nil {
+		return Carried{}, err
+	}
+	after, err := blobs(ctx, repo, move.Commit, move.To)
+	if err != nil {
+		return Carried{}, err
+	}
+	carried := Carried{Before: before, After: after}
 	for relative, blob := range carried.Before {
 		if carried.After[relative] == blob {
 			carried.Exact++
 		}
 	}
-	carriedCache.Store(key, carried)
-	return carried
+	if cacheable {
+		if after, ok := historyKey(ctx, repo, move.Commit, move.From, move.To); !ok || after != key {
+			return Carried{}, fmt.Errorf("native Saga history context changed during move lookup")
+		}
+		carriedCache.Store(key, carried)
+	}
+	return carried, nil
+}
+
+// Native history overrides (replace refs, grafts, shallow boundaries), config
+// and environment can change how Git interprets the same commit. This key is
+// strictly process-local; it never becomes a portable Saga/cache identity.
+func historyKey(ctx context.Context, repo string, parts ...string) (string, bool) {
+	digest, ok := gitexec.FreshComparisonDigest(ctx, repo)
+	if !ok {
+		return "", false
+	}
+	version, err := gitexec.Output(ctx, "--version")
+	if err != nil {
+		return "", false
+	}
+	var environment []string
+	for _, entry := range os.Environ() {
+		if strings.HasPrefix(entry, "GIT_") || strings.HasPrefix(entry, "HOME=") || strings.HasPrefix(entry, "XDG_CONFIG_HOME=") || strings.HasPrefix(entry, "USERPROFILE=") {
+			environment = append(environment, entry)
+		}
+	}
+	sort.Strings(environment)
+	return strings.Join(append([]string{repo, digest, string(version), strings.Join(environment, "\x00")}, parts...), "\x00"), true
 }
 
 var carriedCache sync.Map
 
-func blobs(ctx context.Context, repo, commit, dir string) map[string]string {
+func blobs(ctx context.Context, repo, commit, dir string) (map[string]string, error) {
 	result := map[string]string{}
 	listing, err := output(ctx, repo, "ls-tree", "-r", "-z", "--full-tree", commit, "--", dir)
 	if err != nil {
-		return result
+		return nil, err
 	}
 	prefix := strings.TrimSuffix(dir, "/") + "/"
 	for _, entry := range strings.Split(listing, "\x00") {
@@ -204,7 +273,7 @@ func blobs(ctx context.Context, repo, commit, dir string) map[string]string {
 		}
 		result[strings.TrimPrefix(name, prefix)] = fields[2]
 	}
-	return result
+	return result, nil
 }
 
 // PathAt is where the Saga was at commit, and false when the Saga did not
@@ -223,6 +292,32 @@ func (l Lineage) PathAt(ctx context.Context, repo, commit string) (string, bool)
 		return "", false
 	}
 	return at, true
+}
+
+// PathAtChecked is PathAt for explicit captured history. Only Git's explicit
+// ancestry answer can classify the Saga absent; a failed query is an error.
+func (l Lineage) PathAtChecked(ctx context.Context, repo, commit string) (string, bool, error) {
+	at := l.Path
+	for _, move := range l.Moves {
+		ancestor, err := ancestorAt(ctx, repo, move.Commit, commit)
+		if err != nil {
+			return "", false, err
+		}
+		if ancestor {
+			break
+		}
+		at = move.From
+	}
+	if l.Born != "" {
+		ancestor, err := ancestorAt(ctx, repo, l.Born, commit)
+		if err != nil {
+			return "", false, err
+		}
+		if !ancestor {
+			return "", false, nil
+		}
+	}
+	return at, true, nil
 }
 
 // Eras divides the history up to head into the stretches the Saga spent at
@@ -257,13 +352,24 @@ func (e Era) Range() string {
 // explicit "no" is false: a commit Git cannot answer for is read where the
 // Saga is today rather than declared absent.
 func isAncestor(ctx context.Context, repo, ancestor, commit string) bool {
-	err := exec.CommandContext(ctx, "git", "-C", repo, "merge-base", "--is-ancestor", ancestor, commit).Run()
+	yes, err := ancestorAt(ctx, repo, ancestor, commit)
+	return yes || err != nil
+}
+
+func ancestorAt(ctx context.Context, repo, ancestor, commit string) (bool, error) {
+	err := gitexec.CommandContext(ctx, "-C", repo, "merge-base", "--is-ancestor", ancestor, commit).Run()
+	if err == nil {
+		return true, nil
+	}
 	var exit *exec.ExitError
-	return !(errors.As(err, &exit) && exit.ExitCode() == 1)
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return false, nil
+	}
+	return false, err
 }
 
 func output(ctx context.Context, repo string, args ...string) (string, error) {
-	command := exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...)
+	command := gitexec.CommandContext(ctx, append([]string{"-C", repo}, args...)...)
 	var stdout bytes.Buffer
 	command.Stdout = &stdout
 	err := command.Run()

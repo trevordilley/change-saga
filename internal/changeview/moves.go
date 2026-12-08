@@ -52,7 +52,15 @@ func recordCommits(ctx context.Context, location Location, files []string) ([]co
 			break
 		}
 		move := lineage.Moves[index]
-		carried := sagalineage.CarriedBy(ctx, location.Repo, move)
+		var carried sagalineage.Carried
+		if location.historyHead != "" {
+			carried, err = sagalineage.CarriedAt(ctx, location.Repo, move)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			carried = sagalineage.CarriedBy(ctx, location.Repo, move)
+		}
 		older, changed := []string{}, []string{}
 		for _, file := range current {
 			before, exact, ok := movedRecordPath(carried, move, file)
@@ -141,4 +149,16 @@ func locationLineage(ctx context.Context, location Location) (sagalineage.Lineag
 		return sagalineage.Of(ctx, location.Repo, location.Path), nil
 	}
 	return sagalineage.At(ctx, location.Repo, location.Path, location.historyHead)
+}
+
+func selectedPathAt(ctx context.Context, location Location, commit string) (string, bool, error) {
+	lineage, err := locationLineage(ctx, location)
+	if err != nil {
+		return "", false, err
+	}
+	if location.historyHead != "" {
+		return lineage.PathAtChecked(ctx, location.Repo, commit)
+	}
+	at, exists := lineage.PathAt(ctx, location.Repo, commit)
+	return at, exists, nil
 }

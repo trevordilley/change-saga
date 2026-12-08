@@ -167,7 +167,17 @@ func attachReasons(ctx context.Context, layers *Layers, sources reasonSources, b
 		}
 		for _, move := range lineage.Moves {
 			prefixes = append(prefixes, move.From+"/")
-			carried := sagalineage.CarriedBy(ctx, sources.sagaRepo, move)
+			var carried sagalineage.Carried
+			if sources.sagaAnchor != "" {
+				var err error
+				carried, err = sagalineage.CarriedAt(ctx, sources.sagaRepo, move)
+				if err != nil {
+					layers.Diagnostics = append(layers.Diagnostics, Diagnostic{Code: "record_reasons_unavailable", Message: err.Error()})
+					return
+				}
+			} else {
+				carried = sagalineage.CarriedBy(ctx, sources.sagaRepo, move)
+			}
 			moved := map[string]bool{}
 			for relative, blob := range carried.Before {
 				if carried.After[relative] == blob {

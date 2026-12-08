@@ -95,7 +95,7 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 		if err != nil {
 			return History{}, err
 		}
-		sources = []currentrecord.GitSource{snapshotSource(ctx, retained, options.SagaHead)}
+		sources = []currentrecord.GitSource{{Repository: retained.Repo, SagaPath: retained.Path, Commit: options.SagaHead}}
 	}
 	if document == nil {
 		loaded, validation, err := saga.Load(root)
@@ -304,7 +304,7 @@ func replacedAt(ctx context.Context, location Location, introduced, urn string) 
 		if err != nil {
 			return nil, err
 		}
-		at, err := loadSnapshot(ctx, root, nil, snapshotSource(ctx, location, commit))
+		at, err := loadHistoricalSnapshot(ctx, root, location, commit)
 		if err != nil {
 			return nil, err
 		}
@@ -407,7 +407,10 @@ func capturedCodeComparison(ctx context.Context, location Location, sourceRepo, 
 		if commit == "" {
 			return "", nil
 		}
-		at, exists := sagaPathAt(ctx, location, commit)
+		at, exists, err := selectedPathAt(ctx, location, commit)
+		if err != nil {
+			return "", err
+		}
 		if !exists {
 			return "", nil
 		}

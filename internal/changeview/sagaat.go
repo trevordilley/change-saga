@@ -57,11 +57,10 @@ func extract(ctx context.Context, location Location, commit, dest string) (strin
 	if location.Path == "" || location.Path == "." {
 		return "", fmt.Errorf("a Saga at the root of its repository cannot be read at a commit")
 	}
-	lineage, err := locationLineage(ctx, location)
+	at, exists, err := selectedPathAt(ctx, location, commit)
 	if err != nil {
 		return "", err
 	}
-	at, exists := lineage.PathAt(ctx, location.Repo, commit)
 	if !exists {
 		return "", errAbsent
 	}
