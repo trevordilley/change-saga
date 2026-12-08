@@ -32,6 +32,14 @@
       "end": 138,
       "digest": "sha256:3b8598d114c134c2fb70d409d40f36e6252fed2390eb55c5b50c90f34ab1354c",
       "note": "Existing warm-page benchmark setup."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/assets.go",
+      "start": 61,
+      "end": 87,
+      "digest": "sha256:60b3b62da7985a88e68b848cd2549c482ef2158843bac088776cd8b98969547b",
+      "note": "Current renderer identity includes build settings in its compatibility input."
     }
   ],
   "sizing": {

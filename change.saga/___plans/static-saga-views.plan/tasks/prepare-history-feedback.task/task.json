@@ -32,6 +32,14 @@
       "end": 121,
       "digest": "sha256:0cf2e70229590e657598f8497c458cc05a82aa2d2d3952eff43b1f8701e7ab01",
       "note": "Line thread range/path/target inputs."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/history.go",
+      "start": 63,
+      "end": 126,
+      "digest": "sha256:33bc0694c5bd483cf72ce8130a00fa2d1a7451186958ed2a5afcd854103d75fe",
+      "note": "Current history loads the full finite event set; no cursor/limit HTTP contract exists at this baseline."
     }
   ],
   "sizing": {

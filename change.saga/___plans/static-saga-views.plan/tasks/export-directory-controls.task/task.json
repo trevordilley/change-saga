@@ -32,6 +32,14 @@
       "end": 79,
       "digest": "sha256:7ea5e6a26698370f004aff6f29503067fb6cc718353dba52b46a1be14c55f121",
       "note": "Plan search and delivered filtering."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 1117,
+      "end": 1165,
+      "digest": "sha256:428b308f590101e0dfee3899090bc1ba66240a8cfdf91f01189bb04b7b7091e4",
+      "note": "Existing native client-side filtering can be reused directly."
     }
   ],
   "sizing": {
