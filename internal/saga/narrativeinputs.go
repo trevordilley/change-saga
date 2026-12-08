@@ -43,7 +43,7 @@ var ErrNarrativeCaptureUnsupported = errors.New("unsupported narrative fragment 
 // This is not an atomic tree snapshot or proof of a committed working tree.
 func CaptureNarrativeFragment(root, sagaID string, selected *Fragment) (NarrativeFragmentInputs, Validation, error) {
 	validation := Validation{Valid: true, Issues: []Issue{}}
-	if !ordinaryNarrativeFragment(selected) {
+	if !IsOrdinaryNarrativeFragment(selected) {
 		return NarrativeFragmentInputs{}, validation, ErrNarrativeCaptureUnsupported
 	}
 	rel, err := filepath.Rel(root, selected.Directory)
@@ -58,7 +58,7 @@ func CaptureNarrativeFragment(root, sagaID string, selected *Fragment) (Narrativ
 	if !validation.Valid {
 		return NarrativeFragmentInputs{}, validation, fmt.Errorf("selected narrative fragment failed validation")
 	}
-	if !ordinaryNarrativeFragment(fragment) {
+	if !IsOrdinaryNarrativeFragment(fragment) {
 		return NarrativeFragmentInputs{}, validation, ErrNarrativeCaptureUnsupported
 	}
 	if fragment.Target != selected.Target {
@@ -71,7 +71,9 @@ func CaptureNarrativeFragment(root, sagaID string, selected *Fragment) (Narrativ
 	return ownNarrativeFragment(fragment, body), validation, nil
 }
 
-func ordinaryNarrativeFragment(fragment *Fragment) bool {
+// IsOrdinaryNarrativeFragment is the catalog eligibility hint for ordinary
+// prose capture. Capture rechecks freshly loaded metadata before owning inputs.
+func IsOrdinaryNarrativeFragment(fragment *Fragment) bool {
 	if fragment == nil || fragment.SlideMeta != nil || fragment.Diagram != nil ||
 		(fragment.MediaType != "text/markdown" && fragment.MediaType != "text/plain") {
 		return false
