@@ -371,6 +371,18 @@ func (c DirectoryPageContent) decode() (directoryRaw, error) {
 	}
 	return raw, nil
 }
+
+// appGraph applies only the captured native trace metadata; live graphs still
+// use the unchanged nil-map fallback in appGraph.link.
+func (raw directoryRaw) appGraph() *appGraph {
+	graph := newAppGraph(raw.Document, raw.Records, raw.Quality)
+	graph.capturedLinks = map[string]traceLink{}
+	for _, link := range raw.Links {
+		graph.capturedLinks[link.Target] = link.Link
+	}
+	return graph
+}
+
 func (c DirectoryPageContent) directoryContent(ctx context.Context, capability PageCapability) (*pageData, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -382,11 +394,7 @@ func (c DirectoryPageContent) directoryContent(ctx context.Context, capability P
 	if err != nil {
 		return nil, err
 	}
-	graph := newAppGraph(raw.Document, raw.Records, raw.Quality)
-	graph.capturedLinks = map[string]traceLink{}
-	for _, link := range raw.Links {
-		graph.capturedLinks[link.Target] = link.Link
-	}
+	graph := raw.appGraph()
 	// No graph.whiteboard call can occur here: flag gate labels were captured
 	// while the native graph still owned its selected read root.
 	data := &pageData{Saga: raw.Document}
