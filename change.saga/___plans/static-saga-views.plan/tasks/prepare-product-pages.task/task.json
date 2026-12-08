@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-product-pages",
+  "title": "Prepare product, requirement and quality page families",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-page-shells"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 1281,
+      "end": 1306,
+      "digest": "sha256:57aa01b51777cb37dda900989b18fdc50bf9c064ac9ff55caf18fc3ba14e0e5d",
+      "note": "Native page assembly consumes family view projections."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/apppages.go",
+      "start": 173,
+      "end": 198,
+      "digest": "sha256:761221475a12a1d3a9e4639563f819e41b025ab00f75fc3fb03c712b1dec8000",
+      "note": "Graph canonical record links."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/requirements.go",
+      "start": 142,
+      "end": 183,
+      "digest": "sha256:c2bab4e9490ea7530585241f56190ca9a097e6b363960315a688ac63ae75aefd",
+      "note": "Existing requirements route/page assembly."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/apppages.go",
+      "start": 644,
+      "end": 672,
+      "digest": "sha256:406a711819cc4ac66480afe534a28b3366c532d1e397f0cb1c189b53b127033e",
+      "note": "Existing quality test-page projection."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for route enumeration and existing product view-builder producer adapters on the settled shell; excludes shell extraction, technical/Plan/review producers and filters."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:20:43.457497Z"
+}

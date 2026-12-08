@@ -13,7 +13,9 @@
     "prepare-pinned-code",
     "prepare-technical-inspectors",
     "prepare-history-feedback",
-    "prepare-visual-assets"
+    "prepare-visual-assets",
+    "prepare-product-pages",
+    "prepare-technical-pages"
   ],
   "code": [
     {

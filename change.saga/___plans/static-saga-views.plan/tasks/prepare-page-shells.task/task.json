@@ -2,42 +2,35 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "prepare-page-shells",
-  "title": "Prepare native pages and directory rows",
-  "phase": "prepare-surfaces",
+  "title": "Prepare explicit full and partial native shell representations",
+  "phase": "prepare-shells",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "depends_on": [
     "prepare-selected-snapshot",
-    "prepare-git-history-context"
+    "prepare-git-history-context",
+    "prepare-surface-contract"
   ],
   "code": [
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
-      "start": 1078,
+      "start": 1130,
       "end": 1170,
-      "digest": "sha256:79cec10bcd217bf4cceea8109ae0bea2753995fb7bc77ef718f7657367b29854",
-      "note": "Page and partial-page contracts."
+      "digest": "sha256:83bf9f5e53e7c8b9fa3923c69efe3e4e0696277f235d92f4b6421945512f2ddc",
+      "note": "Shell identity/full versus HX body and request-header contract."
     },
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
-      "path": "internal/server/server.go",
-      "start": 1281,
-      "end": 1306,
-      "digest": "sha256:57aa01b51777cb37dda900989b18fdc50bf9c064ac9ff55caf18fc3ba14e0e5d",
-      "note": "Native shell assembly entry point."
-    },
-    {
-      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
-      "path": "internal/server/apppages.go",
-      "start": 173,
-      "end": 198,
-      "digest": "sha256:761221475a12a1d3a9e4639563f819e41b025ab00f75fc3fb03c712b1dec8000",
-      "note": "Canonical record links."
+      "path": "internal/server/template.go",
+      "start": 25,
+      "end": 47,
+      "digest": "sha256:da4e4506707b03c886ba3725d5e9dac96f03a17e714833d339656d65d347cdbe",
+      "note": "Native full page and out-of-band partial composition."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "2 days for wiring existing page assembly and templates into the common producer with route enumeration; directory browser filtering is a separate Task."
+    "reason": "0.5\u20131 day for a bounded existing shell/template compositor extraction and explicit representation tests; no page-family implementation."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.400975Z"

@@ -40,6 +40,14 @@
       "end": 116,
       "digest": "sha256:60183d823494c5c1fc2178972604a7330593063f62e897bc80708dc3729a10d9",
       "note": "Current htmx history behavior."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 3536,
+      "end": 3626,
+      "digest": "sha256:58f8cb257a3916835086d1ea23c7921e10a268c6308ea9aab405c2590ed08f7c",
+      "note": "Existing htmx shell/lifecycle/history hooks; static configRequest mapping must preserve them."
     }
   ],
   "sizing": {
