@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-package-resources",
+  "title": "Preserve passive package paths and map active document entries",
+  "phase": "export-browser",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-isolated-documents",
+    "export-route-manifest"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/prototype_page.go",
+      "start": 193,
+      "end": 226,
+      "digest": "sha256:933247f614364367152ba4b64493539d44f0c4412c7101a08f5b963593f36f52",
+      "note": "Existing package containment and asset-file contract."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2182,
+      "end": 2240,
+      "digest": "sha256:17e6333ff00c4418325130c83d87459bf74e28cd68bcf98da4d70997e3aaf0c7",
+      "note": "Existing fragment file path, media and symlink checks."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 185,
+      "end": 191,
+      "digest": "sha256:a8623f3d6aefccfc15d856555e9fb4f468465bcd9ec38e543e91302ec8c954b6",
+      "note": "Native prototype frame consumes packaged entrypoint."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.408990Z"
+}

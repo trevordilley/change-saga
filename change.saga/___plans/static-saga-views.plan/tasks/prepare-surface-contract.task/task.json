@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-surface-contract",
+  "title": "Define the common producer and committed catalog contract",
+  "phase": "export-contract",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "store-local-fragments",
+    "reuse-and-warm-fragments"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 776,
+      "end": 802,
+      "digest": "sha256:ea886f3559248d39cea9fbd5eedd54051fcb8fdbe89849a81745985520777499",
+      "note": "Existing native narrative body producer to adapt once."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2418,
+      "end": 2428,
+      "digest": "sha256:11474f0748f79b4c89d4fd4886827d8c9827149c1c75cb5d5d71db3c85503c82",
+      "note": "Native template already renders owned byte buffer."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 151,
+      "end": 166,
+      "digest": "sha256:5cbe287a9f34279872effa72a5bc09a8ff02c67c7e312d9f6302d5ad7ba81d81",
+      "note": "Bounded pagination metadata needed by PrepareResult."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "0.5\u20131 day for shared types, canonicalization/interface seam and one existing narrative adapter; no full route inventory implementation."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:15:27.191440Z"
+}

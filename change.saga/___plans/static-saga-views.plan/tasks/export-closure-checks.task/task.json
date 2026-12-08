@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-closure-checks",
+  "title": "Require the full route and pagination closure before completion",
+  "phase": "export-closure",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-complete-command"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 104,
+      "end": 166,
+      "digest": "sha256:81d25dd56ab12fb346da49015fe58d309205824192ca68749f219a4e3d12a0ca",
+      "note": "Continuation semantics and saved headers."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/reviews.go",
+      "start": 397,
+      "end": 430,
+      "digest": "sha256:fa118b3d53e95338abd4db8dfc5d225b0f5f690df958558d6486ca27afb0b42a",
+      "note": "Independent item offset continuation."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/appjs.go",
+      "start": 2375,
+      "end": 2410,
+      "digest": "sha256:612a63a7adaab051a25deab76750221c754d62284468cc52026af63fc6062766",
+      "note": "Anchor locate lookup generates another read dependency."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for closure validation and adversarial fixtures against completed export assembly."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.410172Z"
+}

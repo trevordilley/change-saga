@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-technical-inspectors",
+  "title": "Prepare whiteboard and documentation inspector payloads",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot",
+    "prepare-git-history-context"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/whiteboard_elements.go",
+      "start": 125,
+      "end": 205,
+      "digest": "sha256:351bc4932a1eadabcedd13128bdb5fb6575481676fb3600ce20fb8ff46b8fb09",
+      "note": "Exact digest/element and code-panel variants."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/diagram_annotations.go",
+      "start": 101,
+      "end": 166,
+      "digest": "sha256:7e385fd161da77618527ee9d15643ce4f533765539df5e7563cbc11a68038bd7",
+      "note": "Diagram annotation variants."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/inventory.go",
+      "start": 123,
+      "end": 195,
+      "digest": "sha256:217edd018522bd23b301a4fc6958fe526a471bfc22632e36803f028ad191d0f9",
+      "note": "Documentation interaction/relationship/item variants."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 days for existing inspector producers and finite variant enumeration; visual file transformation and pinned-code resolution remain separate Tasks."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.404633Z"
+}

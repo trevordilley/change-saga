@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-plan-pages",
+  "title": "Prepare the complete Plan reading surfaces",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot",
+    "prepare-git-history-context",
+    "prepare-page-shells"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/plans.go",
+      "start": 317,
+      "end": 431,
+      "digest": "sha256:38f10cd4a945ce5bfb193708a6b660eee4377b2cb1cfbbf977ee0028eb4cb8b2",
+      "note": "Plan overview, model, walkthrough and Tasks pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/plans.go",
+      "start": 1082,
+      "end": 1108,
+      "digest": "sha256:03bb47d716f4552a48ce069baaa2c48c157aed255ce525998a1062383faa0c95",
+      "note": "Lazy Task code surface."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/plan_assumptions.go",
+      "start": 36,
+      "end": 64,
+      "digest": "sha256:31eea97bf2cb4c6fe195eb88c97ea06c6e814b942d45575aed1b1621de2abbbe",
+      "note": "Separate human assumptions page."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 days for existing Plan projection extraction and explicit route enumeration; no board redesign."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.401740Z"
+}

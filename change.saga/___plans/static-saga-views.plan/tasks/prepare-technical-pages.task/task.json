@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-technical-pages",
+  "title": "Prepare technical detail essays, definitions and whiteboards",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-page-shells"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/technical.go",
+      "start": 571,
+      "end": 645,
+      "digest": "sha256:f2b7c90d7f0b9b7c3b1b9646166d779afbd16ee0552615a7fdda66c35bd6d887",
+      "note": "Existing technical shell and selected content dispatch."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/whiteboard_documents.go",
+      "start": 24,
+      "end": 74,
+      "digest": "sha256:6f69ac28cebfd28cdeb0d5ccc562e0439931c6f628aacdd08b3b7ca61bb2b5c0",
+      "note": "Native named whiteboard page assembly."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/plan_model_sources.go",
+      "start": 14,
+      "end": 45,
+      "digest": "sha256:213dfd012b90f0b12957da2169e399b3fb6aa1206634b64b19e47a6aefc9f811",
+      "note": "Reference pattern for exact source-linked presentation."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for existing detail view-builder adapters on the settled shell; shared directories/catalogs, inspectors and source resolution are separate Tasks."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:20:43.473502Z"
+}

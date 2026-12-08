@@ -1,0 +1,116 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-comparison-code",
+  "title": "Prepare comparison file catalogs and diff pages",
+  "phase": "prepare-surfaces",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot",
+    "prepare-git-history-context"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 182,
+      "end": 240,
+      "digest": "sha256:2b33cd423e42894a7668ffdbb873f1717c2845b84800967b1e80760bfb0b7ff7",
+      "note": "General code file catalog pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 630,
+      "end": 751,
+      "digest": "sha256:ea1286ee1e98b7e18372042468f6ab79f637724a46989920b9d6f7a7b71523d9",
+      "note": "General and target-scoped file diff pages."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/reviewcode.go",
+      "start": 49,
+      "end": 173,
+      "digest": "sha256:0c53ec1b50094e790ea4dd1d9dc3ad372184c3ac30bde96a7983f5e0c5ac06f4",
+      "note": "Review-specific code, diff and coverage handlers."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache.go",
+      "start": 104,
+      "end": 186,
+      "digest": "sha256:f541448751a6f5e2ffc6cfe99c983f69bf9cc709ff2205a14e080cecab179e7f",
+      "note": "Existing comparison key captures effective attributes/configuration, Git version/environment and commit objects before reuse."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache.go",
+      "start": 74,
+      "end": 92,
+      "digest": "sha256:48f4be4e2d9714f770bd8acd05e52c2481a29e2bf5e38367454adf7f148ffcc0",
+      "note": "Existing cache refuses persistence when comparison inputs change during build."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache_test.go",
+      "start": 28,
+      "end": 83,
+      "digest": "sha256:5ebc132a7c730dce6bd41a99a3a780514d9ecf3055bc2a50c2800b11a5c3d8a6",
+      "note": "Regression covers nested same-size/mtime attributes and driver configuration changes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache_test.go",
+      "start": 123,
+      "end": 151,
+      "digest": "sha256:6610150940136d4cbe1bcba6d607681ad3778865f219f534eb319efe018b7e01",
+      "note": "Regression covers failures and effective inputs changing during comparison build."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/sourcecatalog.go",
+      "start": 57,
+      "end": 60,
+      "digest": "sha256:95743731089fc14f295739405b3f2c4863d549d9a61ea5efe88929dfb439b4b1",
+      "note": "Catalog identity includes base/head and therefore affects continuation/link bytes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/incremental.go",
+      "start": 128,
+      "end": 135,
+      "digest": "sha256:0894823fcdd20faab512d53405902bd4fb6cf4fac6351c37e520db390040d5fb",
+      "note": "Continuation cursor encodes its comparison-specific page key."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2115,
+      "end": 2122,
+      "digest": "sha256:70594e7ac700bab3ec4610d301d9819576de6e0554b5c16fdd8c75d0b5596b94",
+      "note": "File Ref embeds exact comparison OIDs."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/gitdiff.go",
+      "start": 270,
+      "end": 301,
+      "digest": "sha256:201fe072cb6b4861c5f72ef81ed5bab8e401505a82734078144e6689bda37ec1",
+      "note": "Existing separate I/O checkout and canonical declared repository identities must survive capture."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/coderef/repository.go",
+      "start": 13,
+      "end": 35,
+      "digest": "sha256:e1eea365e3e60cda359f13f68fc8ac26041a114d6b935911c37b3564396ab2fe",
+      "note": "Canonical declared repository URI; file URIs remain original path-specific identity."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for existing general/review file catalog and diff producers with finite file/target paging; coverage/owners/report inspection is a separate Task."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.403168Z"
+}

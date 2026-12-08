@@ -1,0 +1,83 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-git-history-context",
+  "title": "Retain original Git history and exact object resolvers",
+  "phase": "export-history-context",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "prepare-selected-snapshot"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/sagaat.go",
+      "start": 20,
+      "end": 46,
+      "digest": "sha256:40ac56151e63ec7698683aad0e95ff7b85553317559379d41c8392564393431f",
+      "note": "Locate discovers Git from root; captured file trees must not define history provenance."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/open.go",
+      "start": 15,
+      "end": 69,
+      "digest": "sha256:548a100ac86b68d4fb91f83781578f1ebea29909bcf796f5423830524258b1af",
+      "note": "Comparison opens discover location and compare checkout paths; separate worktrees must preserve same-repository identity."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/history.go",
+      "start": 63,
+      "end": 126,
+      "digest": "sha256:33bc0694c5bd483cf72ce8130a00fa2d1a7451186958ed2a5afcd854103d75fe",
+      "note": "NodeHistory reads HEAD, working status and full record history through implicit location."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/moves.go",
+      "start": 26,
+      "end": 45,
+      "digest": "sha256:bdcb5e7c656793a85ea3df300380093b59df44fc7e6ee4c06d789c644c514a44",
+      "note": "Lineage traversal currently hardcodes HEAD."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/currentrecord/git.go",
+      "start": 24,
+      "end": 66,
+      "digest": "sha256:f20b19d435c9414c68dcd23b6095472826a704f3b8b789604fbc6b059595b2a5",
+      "note": "Existing explicit GitSource carries original repository, Saga path and bounded commit."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 255,
+      "end": 274,
+      "digest": "sha256:72501441a47ecedf70569fc4b10c38358e1561e4c981174c7199a6065e234c52",
+      "note": "Saved whiteboard pins still rediscover Git from file root."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/prototypes/repo.go",
+      "start": 94,
+      "end": 108,
+      "digest": "sha256:e98d29fc9c565bdbda1e056cbf6880449e38abb1472be47519b82cd34eb8dee5",
+      "note": "Pinned prototype blobs must use the retained source Git object database."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/changeview/layers.go",
+      "start": 322,
+      "end": 339,
+      "digest": "sha256:a7f78d4a06cbf4ec400beb4b350999e5bdbcf4b1282778e3edaa04342231b4b8",
+      "note": "Existing loadSnapshot already carries explicit GitSource through InventorySources."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for explicit repository/revision option plumbing through existing history, layers and saved-pin readers plus focused fixtures; tree materialization and surface rendering are separate Tasks."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:06:14.008113Z"
+}

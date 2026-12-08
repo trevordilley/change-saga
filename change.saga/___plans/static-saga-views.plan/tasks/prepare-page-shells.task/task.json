@@ -1,0 +1,37 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "prepare-page-shells",
+  "title": "Prepare explicit full and partial native shell representations",
+  "phase": "prepare-shells",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "prepare-selected-snapshot",
+    "prepare-git-history-context",
+    "prepare-surface-contract"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 1130,
+      "end": 1170,
+      "digest": "sha256:83bf9f5e53e7c8b9fa3923c69efe3e4e0696277f235d92f4b6421945512f2ddc",
+      "note": "Shell identity/full versus HX body and request-header contract."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 25,
+      "end": 47,
+      "digest": "sha256:da4e4506707b03c886ba3725d5e9dac96f03a17e714833d339656d65d347cdbe",
+      "note": "Native full page and out-of-band partial composition."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "0.5\u20131 day for a bounded existing shell/template compositor extraction and explicit representation tests; no page-family implementation."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:58:58.400975Z"
+}
