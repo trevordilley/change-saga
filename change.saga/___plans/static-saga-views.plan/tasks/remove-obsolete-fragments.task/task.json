@@ -55,6 +55,7 @@
     "within_two_days": true,
     "reason": "One engineer coding without AI: About 1.5 to 2 human developer days for retained-context marking and descriptor/object sweep inside the new cache bucket, using its completed mutation lock. No remote deletion, lifetime lease service, global LRU or hard byte-quota policy is included."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed/integrated c62b6ad7 plus 04f646c2. Same-lock mark/sweep protects current/queued/inflight snapshots, keeps default three ready contexts (protected exceptions), preserves last descriptor/object references and declared dependencies, removes unreachable derived metadata/bytes. Only valid Entry/context/surface filenames count toward recency; malformed/staging/unknown data cannot refresh ready history. Focused/store/narrative and targeted race checks passed; prune/republication/foreground/cancellation/authored-preservation fixtures passed. Manager native five-process restart demo returned identical HTML with context counts 1/2/3/3/3, shared two descriptors/two objects and unchanged six authored files; final tiny bucket 6426 bytes. Extra full-server check timed out at 180s; bounded 60s diagnostic was in existing parallel page/navigation tests with no GC frames. Full-server compatibility remains unverified, not a pass or established regression. No disk-quota/global-pin/active-syscall cancellation claim; both person-owned gates remain unpassed.",
   "created_at": "2026-12-08T05:29:37.006707Z"
 }
