@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "export-css-resources",
-  "title": "Convert package CSS resources without losing relative assets",
+  "title": "Preserve stylesheet paths and embed fonts for opaque documents",
   "phase": "export-browser",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
@@ -37,7 +37,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1\u20131.5 days for bounded CSS token/reference conversion and focused fixtures; HTML graph and runtime navigation are separate."
+    "reason": "0.5\u20131 day for targeted font URL embedding and native isolated SVG/style asset integration; CSS imports/images otherwise keep native paths."
   },
   "state": "planned",
   "created_at": "2026-12-08T07:15:27.223174Z"

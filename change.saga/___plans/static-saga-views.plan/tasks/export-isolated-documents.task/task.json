@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "export-isolated-documents",
-  "title": "Open authored HTML and SVG through sandboxed wrappers",
+  "title": "Open authored documents at trusted sandbox wrapper URLs",
   "phase": "export-routing",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
@@ -36,7 +36,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for one trusted wrapper and envelope transport; package-relative resource materialization is separately sized."
+    "reason": "1\u20131.5 days for one trusted same-URL wrapper/bootstrap and typed inert-data transport; package copy, font/SVG assets and navigation integration are peers."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.406804Z"

@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "export-package-resources",
-  "title": "Build the contained HTML and SVG resource graph",
+  "title": "Preserve passive package paths and map active document entries",
   "phase": "export-browser",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
@@ -37,7 +37,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1\u20131.5 days for declarative contained HTML/SVG graph resolution and serialization using existing parsers; excludes CSS conversion and runtime bridge."
+    "reason": "1\u20131.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.408990Z"

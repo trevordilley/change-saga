@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "export-package-navigation",
-  "title": "Navigate contained documents through the trusted sandbox bridge",
+  "title": "Preserve native package navigation through trusted document URLs",
   "phase": "export-package-runtime",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
@@ -38,7 +38,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for finite resource-attribute and contained-navigation bridge with browser fixtures on the already prepared graph/CSS; excludes arbitrary runtime emulation."
+    "reason": "1\u20131.5 days for same-URL wrapper/package navigation integration and browser checks; no arbitrary runtime URL interception or emulation."
   },
   "state": "planned",
   "created_at": "2026-12-08T07:15:27.238877Z"
