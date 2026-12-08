@@ -16,7 +16,6 @@ package gitexec
 import (
 	"bytes"
 	"context"
-	"os/exec"
 	"runtime"
 	"strings"
 	"sync"
@@ -176,7 +175,7 @@ func run(ctx context.Context, combined bool, args []string) ([]byte, error) {
 var spawnGit = spawn
 
 func spawn(ctx context.Context, combined bool, args []string) ([]byte, error) {
-	command := exec.CommandContext(ctx, "git", args...)
+	command := CommandContext(ctx, args...)
 	if combined {
 		return command.CombinedOutput()
 	}
@@ -256,7 +255,7 @@ func (session *Session) acquire(ctx context.Context, args []string, sentinel boo
 			return nil, nil
 		}
 		if pool.live < maxBatchProcesses {
-			started, err := startBatch(args, sentinel)
+			started, err := startBatch(ctx, args, sentinel)
 			if err != nil {
 				session.failures[key] = maxBatchFailures
 				return nil, nil

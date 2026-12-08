@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -129,7 +128,11 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 		return snapshotcache.Key{}, false
 	}
 	var environment []string
+	selectedIndex := gitexec.UsesReadTree(ctx, repo)
 	for _, entry := range os.Environ() {
+		if selectedIndex && strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
+			continue
+		}
 		if strings.HasPrefix(entry, "GIT_") || strings.HasPrefix(entry, "HOME=") || strings.HasPrefix(entry, "XDG_CONFIG_HOME=") || strings.HasPrefix(entry, "USERPROFILE=") {
 			environment = append(environment, entry)
 		}
@@ -166,7 +169,7 @@ func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]
 			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
 		}
 		output, err := gitexec.Stable(ctx, repo, []string{commit}, []string{"tree-cache-paths", state, commit}, func() ([]byte, error) {
-			return exec.CommandContext(ctx, "git", "-C", repo, "ls-tree", "-r", "--name-only", "-z", commit).Output()
+			return gitexec.CommandContext(ctx, "-C", repo, "ls-tree", "-r", "--name-only", "-z", commit).Output()
 		})
 		if err != nil {
 			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
@@ -185,7 +188,7 @@ func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]
 	// Ask Git for effective attributes on every compared path. This covers
 	// nested, untracked, global, info/attributes and index fallback rules,
 	// without relying on mtimes or guessing where attribute files live.
-	command := exec.CommandContext(ctx, "git", "-C", repo, "check-attr", "--all", "-z", "--stdin")
+	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
 	if len(ordered) > 0 {
 		command.Stdin = strings.NewReader(strings.Join(ordered, "\x00") + "\x00")
 	}
@@ -215,13 +218,13 @@ func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, err
 		return "", err
 	}
 	run := func(args ...string) ([]byte, error) {
-		return exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...).Output()
+		return gitexec.CommandContext(ctx, append([]string{"-C", repo}, args...)...).Output()
 	}
-	config, err := run("config", "--null", "--list")
+	config, err := gitexec.CommandContext(ctx, "-C", gitexec.SettingsRepository(ctx, repo), "config", "--null", "--list").Output()
 	if err != nil {
 		return "", err
 	}
-	version, err := exec.CommandContext(ctx, "git", "--version").Output()
+	version, err := gitexec.CommandContext(ctx, "--version").Output()
 	if err != nil {
 		return "", err
 	}
@@ -246,7 +249,11 @@ func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, err
 		history = append(history, data)
 	}
 	var environment []string
+	selectedIndex := gitexec.UsesReadTree(ctx, repo)
 	for _, entry := range os.Environ() {
+		if selectedIndex && strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
+			continue
+		}
 		if strings.HasPrefix(entry, "GIT_") || strings.HasPrefix(entry, "HOME=") || strings.HasPrefix(entry, "XDG_CONFIG_HOME=") || strings.HasPrefix(entry, "USERPROFILE=") {
 			environment = append(environment, entry)
 		}

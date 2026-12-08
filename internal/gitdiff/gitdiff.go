@@ -146,7 +146,7 @@ func ReadPaths(ctx context.Context, fromDir, repositoryURI, base, head string, o
 	for _, path := range paths {
 		args = append(args, ":(literal)"+path)
 	}
-	output, err := exec.CommandContext(ctx, "git", args...).Output()
+	output, err := gitexec.CommandContext(ctx, args...).Output()
 	if err != nil {
 		var exitErr *exec.ExitError
 		if ok := errorAs(err, &exitErr); ok {
@@ -226,7 +226,7 @@ func ReadFile(ctx context.Context, fromDir string, catalog Catalog, file FileSum
 	for _, filePath := range paths {
 		args = append(args, ":(literal)"+filePath)
 	}
-	output, err := exec.CommandContext(ctx, "git", args...).Output()
+	output, err := gitexec.CommandContext(ctx, args...).Output()
 	if err != nil {
 		return ChangeSet{}, fmt.Errorf("read file diff: %w", err)
 	}
@@ -487,7 +487,7 @@ func diffCommitsOnce(ctx context.Context, repo string, format []string, from, to
 		return output, nil
 	}
 	args := canonicalDiffArgs(repo, append(append(append([]string{}, format...), from, to, "--"), pathspec...)...)
-	return exec.CommandContext(ctx, "git", args...).Output()
+	return gitexec.CommandContext(ctx, args...).Output()
 }
 
 func classifyAtomPaths(atom Atom) (hasSaga, hasProduct bool) {

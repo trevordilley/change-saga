@@ -77,7 +77,7 @@ func fileDiffOnce(ctx context.Context, repo, from, to string, paths ...string) (
 	for _, path := range paths {
 		args = append(args, ":(literal)"+path)
 	}
-	output, err := exec.CommandContext(ctx, "git", args...).Output()
+	output, err := gitexec.CommandContext(ctx, args...).Output()
 	if err != nil {
 		return "", fmt.Errorf("git diff %s..%s: %w", from, to, err)
 	}

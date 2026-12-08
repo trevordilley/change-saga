@@ -53,6 +53,8 @@ type SnapshotSelection struct {
 // Producers must describe, enumerate and prepare there, retaining owned values
 // and bytes only. The original object resolver is separate from the committed
 // source worktree used by native diffs/attributes and prototype file reads.
+// Native Git readers use the callback context and SourceRoot together: that
+// context binds original Git settings/history to the selected files and index.
 type SelectedSnapshot struct {
 	View                 CapturedViewContext
 	SagaRoot, SourceRoot string
@@ -62,6 +64,7 @@ type SelectedSnapshot struct {
 // ReadSnapshot alone owns moved-Saga extraction. We own only the detached source
 // worktree and object resolver, and release them even on cancellation/failure.
 func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visit func(context.Context, SelectedSnapshot) error) (err error) {
+	defer func() { err = errors.Join(err, ctx.Err()) }()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -205,7 +208,11 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 	}
 	// Give temporary-tree Git readers their own session, closed before worktree
 	// removal (also required on platforms that keep child working directories open).
-	ctx, end := gitexec.BeginDetached(ctx)
+	readCtx, end, err := gitexec.BeginReadTree(ctx, sourceRepo, sourceRoot)
+	if err != nil {
+		return err
+	}
+	ctx = readCtx
 	defer end()
 	comparison := view.Snapshot.Comparison
 	from, to := sourceOID, sourceOID

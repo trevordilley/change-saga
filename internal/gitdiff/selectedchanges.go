@@ -6,10 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
 )
 
@@ -86,7 +86,7 @@ func selectedChangesOnce(ctx context.Context, repo, from, to string, paths []str
 		// processes resident for the remainder of the command.
 		args := canonicalDiffArgs(repo, "-p", "--unified=0", "--no-renames", from, to, "--")
 		args = append(args, patchPaths[:end]...)
-		patch, err := exec.CommandContext(ctx, "git", args...).Output()
+		patch, err := gitexec.CommandContext(ctx, args...).Output()
 		if err != nil {
 			return treeChangesOnce(ctx, repo, from, to)
 		}
@@ -128,7 +128,7 @@ func selectedChangesOnce(ctx context.Context, repo, from, to string, paths []str
 
 func renamedGeometry(ctx context.Context, repo, from, to string, change rawChange) (FileChange, error) {
 	args := canonicalDiffArgs(repo, "--unified=0", from+":"+change.OldPath, to+":"+change.NewPath, "--")
-	patch, err := exec.CommandContext(ctx, "git", args...).Output()
+	patch, err := gitexec.CommandContext(ctx, args...).Output()
 	if err != nil {
 		return FileChange{}, fmt.Errorf("read renamed source patch: %w", err)
 	}

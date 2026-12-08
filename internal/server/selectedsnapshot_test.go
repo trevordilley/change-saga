@@ -12,6 +12,8 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -340,5 +342,160 @@ func TestSelectedSnapshotRefResolutionIsOncePerOriginalRepository(t *testing.T) 
 	second, err := resolve(repo, "selection", "saved review")
 	if err != nil || first != old || second != first {
 		t.Fatalf("moving ref resolved twice: %s %s %v", first, second, err)
+	}
+}
+
+func TestSelectedSnapshotPreservesOriginalConditionalAndWorktreeSettings(t *testing.T) {
+	for _, setting := range []string{"onbranch", "gitdir", "worktree"} {
+		t.Run(setting, func(t *testing.T) {
+			selection, repo, old, future := selectedFixture(t)
+			selection.Comparison = &SelectedRange{Base: old, Head: future}
+			// A native binary driver actually consumes the conditional setting.
+			writeServerFile(t, filepath.Join(repo, ".git", "info", "attributes"), "source.txt diff=conditional\n")
+			serverGit(t, repo, "config", "diff.conditional.binary", "false")
+			switch setting {
+			case "onbranch", "gitdir":
+				config := filepath.Join(t.TempDir(), "conditional-config")
+				writeServerFile(t, config, "[diff \"conditional\"]\n binary = true\n")
+				key := "includeIf.onbranch:main.path"
+				if setting == "gitdir" {
+					key = "includeIf.gitdir:" + filepath.ToSlash(filepath.Join(repo, ".git")) + ".path"
+				}
+				serverGit(t, repo, "config", key, config)
+			case "worktree":
+				serverGit(t, repo, "config", "extensions.worktreeConfig", "true")
+				serverGit(t, repo, "config", "--worktree", "diff.conditional.binary", "true")
+			}
+			before := serverGit(t, repo, "config", "--null", "--list")
+			beforeFiles := serverGit(t, repo, "status", "--porcelain")
+			originalBranch := serverGit(t, repo, "symbolic-ref", "HEAD")
+			var initialIdentity string
+			err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+				initialIdentity = selected.View.AttributesIdentity
+				output, err := gitexec.Output(ctx, "-C", selected.SourceRoot, "config", "--get", "diff.conditional.binary")
+				if err != nil || strings.TrimSpace(string(output)) != "true" {
+					t.Fatalf("original %s setting lost: %s %v", setting, output, err)
+				}
+				changes, err := gitdiff.TreeChanges(ctx, selected.SourceRoot, old, future)
+				if err != nil {
+					return err
+				}
+				binary := false
+				for _, change := range changes {
+					if change.NewPath == "source.txt" || change.OldPath == "source.txt" {
+						binary = change.Binary
+					}
+				}
+				if !binary {
+					t.Fatalf("native comparison did not consume original %s setting: %+v", setting, changes)
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if serverGit(t, repo, "config", "--null", "--list") != before || serverGit(t, repo, "status", "--porcelain") != beforeFiles || serverGit(t, repo, "symbolic-ref", "HEAD") != originalBranch {
+				t.Fatal("original settings/files/branch changed")
+			}
+			// A changed consumed value must select a different source identity.
+			var firstIdentity string
+			if err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+				firstIdentity = selected.View.AttributesIdentity
+				if initialIdentity != firstIdentity {
+					t.Fatal("temporary root changed original-settings comparison identity")
+				}
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			// Changing effective info attributes must also change the captured identity.
+			override := filepath.Join(repo, ".git", "info", "attributes")
+			writeServerFile(t, override, "source.txt -diff\n")
+			if err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+				if firstIdentity == selected.View.AttributesIdentity {
+					t.Fatal("consumed attribute edit did not change source identity")
+				}
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestSelectedSnapshotNativeGitUsesSelectedIndexAndOriginalConfig(t *testing.T) {
+	selection, repo, old, future := selectedFixture(t)
+	selection.Comparison = &SelectedRange{Base: old, Head: future}
+	// The selected source commit has no root attributes. A staged live attribute
+	// must not leak through Git's index fallback when the original Gitdir is used.
+	writeServerFile(t, filepath.Join(repo, ".gitattributes"), "source.txt -diff\n")
+	serverGit(t, repo, "add", ".gitattributes")
+	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		changes, err := gitdiff.TreeChanges(ctx, selected.SourceRoot, old, future)
+		if err != nil {
+			return err
+		}
+		sourceFound := false
+		for _, change := range changes {
+			if change.NewPath == "source.txt" || change.OldPath == "source.txt" {
+				sourceFound = true
+				if change.Binary {
+					t.Fatal("dirty original index leaked into selected native comparison")
+				}
+			}
+		}
+		if !sourceFound {
+			t.Fatal("native source change absent")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if serverGit(t, repo, "diff", "--cached", "--name-only") != ".gitattributes\n" {
+		t.Fatal("selected read changed owning index")
+	}
+}
+
+func TestSelectedSnapshotPreservesOriginalRelativeAttributesFile(t *testing.T) {
+	selection, repo, old, future := selectedFixture(t)
+	selection.Comparison = &SelectedRange{Base: old, Head: future}
+	attributes := filepath.Join(repo, "rules", "attributes")
+	writeServerFile(t, attributes, "source.txt -diff\n")
+	serverGit(t, repo, "config", "core.attributesFile", "rules/attributes")
+	originalIdentity, err := gitdiff.ComparisonIdentity(context.Background(), repo, old, future)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var capturedIdentity string
+	err = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		capturedIdentity = selected.View.AttributesIdentity
+		if capturedIdentity != originalIdentity {
+			t.Fatal("generated read-tree flags entered otherwise equal native comparison identity")
+		}
+		changes, err := gitdiff.TreeChanges(ctx, selected.SourceRoot, old, future)
+		if err != nil {
+			return err
+		}
+		for _, change := range changes {
+			if change.NewPath == "source.txt" && change.Binary {
+				return nil
+			}
+		}
+		t.Fatal("relative original attribute file lost in native comparison")
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeServerFile(t, attributes, "source.txt diff\n")
+	err = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		if selected.View.AttributesIdentity == capturedIdentity {
+			t.Fatal("consumed original attribute file edit did not change identity")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

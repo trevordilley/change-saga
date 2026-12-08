@@ -71,6 +71,10 @@ func GitDirs(ctx context.Context, dir string) (gitDir, commonDir string, ok bool
 }
 
 func locate(ctx context.Context, dir string) (*repoLocation, error) {
+	if tree, ok := readTreeAt(ctx, dir); ok {
+		return &repoLocation{top: tree.root, gitDir: tree.gitDir, commonDir: tree.commonDir}, nil
+	}
+
 	abs, absErr := filepath.Abs(dir)
 	key := gitEnvironment() + "\x00" + abs
 	if absErr == nil {

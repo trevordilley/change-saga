@@ -31,8 +31,8 @@ type batch struct {
 	exited   chan struct{}
 }
 
-func startBatch(args []string, withSentinel bool) (*batch, error) {
-	command := exec.Command("git", args...)
+func startBatch(ctx context.Context, args []string, withSentinel bool) (*batch, error) {
+	command := command(ctx, args...)
 	stdin, err := command.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -155,7 +155,7 @@ func ResolveCommit(ctx context.Context, repo, revision string) (string, bool) {
 		if sessionFrom(ctx) != nil {
 			return nil, errUnanswered
 		}
-		output, err := exec.CommandContext(ctx, "git", "-C", repo, "rev-parse", "--verify", "--quiet", "--end-of-options", revision+"^{commit}").Output()
+		output, err := CommandContext(ctx, "-C", repo, "rev-parse", "--verify", "--quiet", "--end-of-options", revision+"^{commit}").Output()
 		if commit := strings.TrimSpace(string(output)); err == nil && IsObjectName(commit) {
 			return []byte(commit), nil
 		}
