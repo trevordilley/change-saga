@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "current-foundations",
+  "content": {
+    "asset": "24-a-d3daa8bafc73f5994bcf5f3856f2e837a7b0a9f3dd2c13065400.svg",
+    "asset_digest": "sha256:d3daa8bafc73f5994bcf5f3856f2e837a7b0a9f3dd2c13065400dd5c9fef66b5",
+    "diagram": {
+      "source": "24-a-bed63e1b0bac4961ee983fd3dc31b356ea4ab590fb6fc19023cb.json",
+      "source_digest": "sha256:bed63e1b0bac4961ee983fd3dc31b356ea4ab590fb6fc19023cba1df6bf1fbb1",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "memory",
+          "slide": "current-foundations",
+          "rank": 10,
+          "kind": "node",
+          "label": "Memory presentation",
+          "description": "internal/server/sagafiles.go retains parsed content and deck HTML.",
+          "selector": {
+            "type": "element",
+            "element_id": "memory"
+          },
+          "record": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "index",
+          "slide": "current-foundations",
+          "rank": 20,
+          "kind": "node",
+          "label": "Persistent derived data",
+          "description": "snapshotcache has exact-input keys, atomic creation and external storage.",
+          "selector": {
+            "type": "element",
+            "element_id": "index"
+          },
+          "record": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "fragments",
+          "slide": "current-foundations",
+          "rank": 30,
+          "kind": "node",
+          "label": "New artifact boundary",
+          "description": "Read-only presentation must be extracted before sharing handler output.",
+          "selector": {
+            "type": "element",
+            "element_id": "fragments"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Parsed content and deck presentation already have memory reuse.",
+        "Comparison/coverage data already persists locally.",
+        "Portable read-only fragments and shared sync remain proposed."
+      ],
+      "version": 4,
+      "id": "current-foundations",
+      "deck": "static-saga-views",
+      "title": "Which pieces exist\u2014and what is still missing?",
+      "rank": 20,
+      "section": "1 \u00b7 Intent and foundations",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-d3daa8bafc73f5994bcf5f3856f2e837a7b0a9f3dd2c13065400.svg",
+      "takeaway": "Build on current caches, but do not mistake a derived index or discarded response for a portable UI artifact.",
+      "reading_order": [
+        "memory",
+        "index",
+        "fragments"
+      ]
+    }
+  }
+}

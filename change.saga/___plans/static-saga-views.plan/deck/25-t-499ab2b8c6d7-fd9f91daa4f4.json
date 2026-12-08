@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "artifact-relationships",
+  "content": {
+    "asset": "24-a-96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168.svg",
+    "asset_digest": "sha256:96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168f359b8a281fe",
+    "diagram": {
+      "source": "24-a-758a1768891803352862f97093464c1e1ed1cf4da93ccd5acea3.json",
+      "source_digest": "sha256:758a1768891803352862f97093464c1e1ed1cf4da93ccd5acea3cc393742f38f",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "manifest",
+          "slide": "artifact-relationships",
+          "rank": 10,
+          "kind": "node",
+          "label": "Completeness boundary",
+          "description": "A complete manifest is distinct from one ready local fragment.",
+          "selector": {
+            "type": "element",
+            "element_id": "manifest"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "surface",
+          "slide": "artifact-relationships",
+          "rank": 20,
+          "kind": "node",
+          "label": "Surface-level reuse",
+          "description": "Full-page and partial representations must have explicit keys.",
+          "selector": {
+            "type": "element",
+            "element_id": "surface"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "blob",
+          "slide": "artifact-relationships",
+          "rank": 30,
+          "kind": "node",
+          "label": "Shared immutable output",
+          "description": "Placement changes availability, not object identity.",
+          "selector": {
+            "type": "element",
+            "element_id": "blob"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A complete manifest enumerates surface descriptors and dependencies.",
+        "Local surface indexes support incremental request caching.",
+        "Immutable objects can be reused across snapshots and storage locations."
+      ],
+      "version": 4,
+      "id": "artifact-relationships",
+      "deck": "static-saga-views",
+      "title": "What new relationships make prepared views reusable?",
+      "rank": 40,
+      "section": "2 \u00b7 Shared data and rendering",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-96ba172059db5a2492eda5515de3c4f7029baef8450364cd0168.svg",
+      "takeaway": "New relationships live in derived artifact storage; authored Saga and Git history stay the source of truth.",
+      "reading_order": [
+        "manifest",
+        "surface",
+        "blob"
+      ]
+    }
+  }
+}

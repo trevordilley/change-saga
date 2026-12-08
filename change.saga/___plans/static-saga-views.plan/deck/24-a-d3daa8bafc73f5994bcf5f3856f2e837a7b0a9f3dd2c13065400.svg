@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Which pieces exist—and what is still missing?</title>
+  <desc id="diagram-desc">Build on current caches, but do not mistake a derived index or discarded response for a portable UI artifact.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="Which pieces exist—and what is still missing?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">Which pieces exist—and what is still missing?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="OBSERVED AT 3878e1dd — source inspection, not a new benchmark or an implemented fragment cache.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">OBSERVED AT 3878e1dd — source inspection, not a new benchmark or an implemented fragment cache.</tspan></text>
+  </g>
+  <g id="memory-zone" data-diagram-kind="group" transform="translate(40 200)" role="group" aria-label="CURRENT IN-MEMORY UI">
+    <rect width="520" height="550" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H385.881A10 10 0 0 1 395.881 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CURRENT IN-MEMORY UI</tspan></text>
+    <g id="memory" data-diagram-kind="node" transform="translate(55 100)" role="group" aria-label="sagaFiles / deck HTML&#10;Lazy sync.Once reads and presentation reuse while the local fingerprint matches.">
+      <rect width="410" height="210" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">sagaFiles / deck HTML</tspan><tspan x="18" y="67.5">Lazy sync.Once reads and</tspan><tspan x="18" y="95">presentation reuse while the local</tspan><tspan x="18" y="122.5">fingerprint matches.</tspan></text>
+    </g>
+    <g id="old-warmer" data-diagram-kind="text" transform="translate(50 350)" role="group" aria-label="Existing warming fills data caches. It does not retain page HTML; fragment caching adds that next layer of reuse.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Existing warming fills data caches. It</tspan><tspan x="0" y="54">does not retain page HTML; fragment</tspan><tspan x="0" y="84">caching adds that next layer of reuse.</tspan></text>
+    </g>
+  </g>
+  <g id="disk-zone" data-diagram-kind="group" transform="translate(640 200)" role="group" aria-label="CURRENT DERIVED INDEX">
+    <rect width="520" height="550" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H398.004A10 10 0 0 1 408.004 10V47Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">CURRENT DERIVED INDEX</tspan></text>
+    <g id="index" data-diagram-kind="node" transform="translate(55 100)" role="group" aria-label="Snapshot index&#10;Comparison + coverage generations already persist outside the Saga.">
+      <path d="M0 14C0 -4.667 410 -4.667 410 14V196C410 214.667 0 214.667 0 196Z" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <path d="M0 14C0 33 410 33 410 14" fill="none" stroke="#475569" stroke-width="2" style="stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="18" y="62" font-size="22" fill="#0f172a" xml:space="preserve" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="18" y="62">Snapshot index</tspan><tspan x="18" y="89.5">Comparison + coverage generations</tspan><tspan x="18" y="117">already persist outside the Saga.</tspan></text>
+    </g>
+    <g id="local-key" data-diagram-kind="text" transform="translate(50 350)" role="group" aria-label="Its cache key includes an absolute local Saga path. Copying that directory is not a sharing protocol.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Its cache key includes an absolute</tspan><tspan x="0" y="54">local Saga path. Copying that</tspan><tspan x="0" y="84">directory is not a sharing protocol.</tspan></text>
+    </g>
+  </g>
+  <g id="gap-zone" data-diagram-kind="group" transform="translate(1240 200)" role="group" aria-label="PROPOSED OUTPUT STORE">
+    <rect width="520" height="550" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H415.245A10 10 0 0 1 425.245 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">PROPOSED OUTPUT STORE</tspan></text>
+    <g id="fragments" data-diagram-kind="node" transform="translate(55 100)" role="group" aria-label="Rendered fragments&#10;Portable static output, route manifests, shared reads and background publication.">
+      <path d="M0 14C0 -4.667 410 -4.667 410 14V196C410 214.667 0 214.667 0 196Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 410 33 410 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">Rendered fragments</tspan><tspan x="18" y="89.5">Portable static output, route</tspan><tspan x="18" y="117">manifests, shared reads and</tspan><tspan x="18" y="144.5">background publication.</tspan></text>
+    </g>
+    <g id="no-switch" data-diagram-kind="text" transform="translate(50 350)" role="group" aria-label="Some live endpoints return no-store and contain mutable state. Extract a read-only projection first.">
+      <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Some live endpoints return no-store</tspan><tspan x="0" y="54">and contain mutable state. Extract a</tspan><tspan x="0" y="84">read-only projection first.</tspan></text>
+    </g>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="Reuse the existing renderer and cache primitives. Add portable presentation persistence rather than a second UI implementation. Existing watch polling also becomes idle after two minutes; background sync cannot rely on that unchanged behavior.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Reuse the existing renderer and cache primitives. Add portable presentation persistence rather than a second UI implementation. Existing watch</tspan><tspan x="0" y="54">polling also becomes idle after two minutes; background sync cannot rely on that unchanged behavior.</tspan></text>
+  </g>
+</svg>

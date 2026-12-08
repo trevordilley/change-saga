@@ -5,28 +5,39 @@
     "acceptance_criteria": [
       {
         "id": "selected-commit",
-        "statement": "The publisher can select a repository commit hash, and the resulting website identifies and presents the Saga at that commit with its selected source/comparison context."
+        "statement": "An explicit command creates a complete static website bundle at a selected repository commit hash, identifying that Saga commit and its selected source/comparison context."
       },
       {
         "id": "configured-location",
-        "statement": "The publication can be written or uploaded to a configured destination as static website files, without adding generated output to the authored repository history."
+        "statement": "The command writes the complete bundle to a chosen output directory without adding generated website files to authored repository history; that directory is ready for upload through an ordinary static-host deployment workflow."
       },
       {
         "id": "static-reading",
         "statement": "Visitors can navigate the published snapshot, its stories and diagrams, and its prepared code/diff views using only static HTTP hosting, with no Change Saga process or target checkout available to the visitor."
+      },
+      {
+        "id": "warm-local-cache",
+        "statement": "Creating a static bundle also stores its prepared fragments in the normal configured local cache. Opening a matching commit/view with the same renderer can reuse those fragments without rendering them again."
+      },
+      {
+        "id": "github-pages",
+        "statement": "The complete output directory can be uploaded through the normal GitHub Pages artifact deployment workflow and supports the project URL prefix, direct page links, assets, and prepared code/diff views without a running Change Saga server."
       }
     ],
     "citations": [
       "urn:change-saga:change-saga:citation:static-views-user-direction",
-      "urn:change-saga:change-saga:citation:static-views-two-outcomes"
+      "urn:change-saga:change-saga:citation:static-views-two-outcomes",
+      "urn:change-saga:change-saga:citation:static-views-runtime-and-bundle",
+      "urn:change-saga:change-saga:citation:static-export-warm-cache-order",
+      "urn:change-saga:change-saga:citation:fragment-cache-export-consequence"
     ],
-    "overview": "This is the single user-facing static-publication story. Configurable upload and read locations, optional background sharing, portable fragment consumption, source pin preservation, read-only controls, deep links, integrity checks, and host adapters are technical requirements of delivering it, not separate user stories. GitHub Pages and S3/CloudFront are deployment examples using the same output format. Hosted authentication, live comments and remote mutations remain outside this open-source feature. History/comparison scope, source inclusion and retention must be explicit rather than silently fetching current code.",
+    "overview": "Static export is an explicit user-facing capability of the same fragment-caching feature. The command takes a selected commit and output directory, asks the normal cache-backed fragment producer for every required read-only surface and asset, fills misses through the existing renderer, and packages those prepared objects as a complete static website. It does not introduce another rendering system or artifact format. Because preparation uses the normal configured local cache, a cold export also leaves matching local reading warm. A running viewing server or shared sync job is unnecessary. The complete output works as a GitHub Pages deployment artifact or on another ordinary static host. Build local caching first, then full exports, then incremental shared synchronization. Generated output remains outside authored Git history; private-repository authentication and live writes remain deferred.",
     "personas": [
       "urn:change-saga:change-saga:persona:developer"
     ],
-    "statement": "As a developer, I can publish the Change Saga at a selected repository commit as a static website at a configured location so other people can explore it without installing the CLI or running a Change Saga server.",
+    "statement": "As a developer, I can export the Change Saga at a selected repository commit as a complete static website bundle so I can host it on GitHub Pages or another static host without a running Change Saga server.",
     "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
-    "title": "Publish a commit as a static Saga website"
+    "title": "Export a commit as a static Saga website"
   },
   "state": {
     "state": "proposed",

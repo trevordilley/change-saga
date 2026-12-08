@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "concurrent-publishers",
+  "content": {
+    "asset": "24-a-40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec112.svg",
+    "asset_digest": "sha256:40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec1125c57118f2518",
+    "diagram": {
+      "source": "24-a-382d50d55505680c448e0fe5218093f90d1c80b1c49eee23ac21.json",
+      "source_digest": "sha256:382d50d55505680c448e0fe5218093f90d1c80b1c49eee23ac217267b9910aa3",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "object-x",
+          "slide": "concurrent-publishers",
+          "rank": 10,
+          "kind": "node",
+          "label": "Idempotent object writes",
+          "description": "Verify hashes and reuse existing identical output instead of treating every race as failure.",
+          "selector": {
+            "type": "element",
+            "element_id": "object-x"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "complete",
+          "slide": "concurrent-publishers",
+          "rank": 20,
+          "kind": "node",
+          "label": "Ready fragment visibility",
+          "description": "Publish each fragment entry after its object is present; this does not declare a whole website complete.",
+          "selector": {
+            "type": "element",
+            "element_id": "complete"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "server-b",
+          "slide": "concurrent-publishers",
+          "rank": 30,
+          "kind": "node",
+          "label": "Decentralized work",
+          "description": "A shared render coordinator or distributed lock is not required for correctness.",
+          "selector": {
+            "type": "element",
+            "element_id": "server-b"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Servers may duplicate work on a shared fragment miss.",
+        "Identical object hashes can be reused safely.",
+        "Sync ready fragments individually without a complete site bundle."
+      ],
+      "version": 4,
+      "id": "concurrent-publishers",
+      "deck": "static-saga-views",
+      "title": "What if two teammates fill the same cache miss?",
+      "rank": 110,
+      "section": "5 \u00b7 Stage 3: fragment sync",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-40092ef33d2fe4cc7c375834fc56e594da24b4c7e55d5feec112.svg",
+      "takeaway": "Concurrent producers may duplicate effort, but they must never publish a mixed or incomplete view.",
+      "reading_order": [
+        "object-x",
+        "complete",
+        "server-b"
+      ]
+    }
+  }
+}

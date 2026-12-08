@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "snapshot-addressing",
+  "content": {
+    "asset": "24-a-fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc.svg",
+    "asset_digest": "sha256:fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc0ec2f87e53e8",
+    "diagram": {
+      "source": "24-a-0e76c876fef1ab98b39721e5f61f0703b89948535767613846cb.json",
+      "source_digest": "sha256:0e76c876fef1ab98b39721e5f61f0703b89948535767613846cbcd94c4a9e010",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "context",
+          "slide": "snapshot-addressing",
+          "rank": 10,
+          "kind": "node",
+          "label": "Captured inputs",
+          "description": "Tests must vary every input that can change rendered meaning.",
+          "selector": {
+            "type": "element",
+            "element_id": "context"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "manifest",
+          "slide": "snapshot-addressing",
+          "rank": 20,
+          "kind": "node",
+          "label": "Prepared descriptor lookup",
+          "description": "Find reusable output using the actual fragment inputs before running the renderer.",
+          "selector": {
+            "type": "element",
+            "element_id": "manifest"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "object",
+          "slide": "snapshot-addressing",
+          "rank": 30,
+          "kind": "node",
+          "label": "Byte identity",
+          "description": "Content-addressed bytes can be reused by different compatible manifests.",
+          "selector": {
+            "type": "element",
+            "element_id": "object"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "fragment-inputs",
+          "slide": "snapshot-addressing",
+          "rank": 15,
+          "kind": "node",
+          "label": "Input fingerprint",
+          "description": "Identify the data actually consumed by the narrative producer, so unrelated commits do not invalidate its output.",
+          "selector": {
+            "type": "element",
+            "element_id": "fragment-inputs"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A commit selects a snapshot, not a requirement to rerender every fragment.",
+        "Fingerprint actual fragment inputs before rendering to reuse prepared work.",
+        "Content hashes deduplicate final bytes; Pages still deploys a complete bundle."
+      ],
+      "version": 4,
+      "id": "snapshot-addressing",
+      "deck": "static-saga-views",
+      "title": "How can a new commit reuse existing fragments?",
+      "rank": 30,
+      "section": "2 \u00b7 Shared data and rendering",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-fe1efdf3557274b048a2a78cba5706e8da9d5cd510db48258dcc.svg",
+      "takeaway": "Reuse by fragment-input identity, assemble a new snapshot, and render only affected fragments or misses.",
+      "reading_order": [
+        "context",
+        "fragment-inputs",
+        "manifest",
+        "object"
+      ]
+    }
+  }
+}

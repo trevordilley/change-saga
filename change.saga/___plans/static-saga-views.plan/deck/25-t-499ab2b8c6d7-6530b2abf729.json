@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "local-work-sequence",
+  "content": {
+    "asset": "24-a-4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1ed.svg",
+    "asset_digest": "sha256:4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1edafc695acd77b",
+    "diagram": {
+      "source": "24-a-1a0afaddf5dc9eb5609954bfe2fcf83c1e13bd354ebba88a0988.json",
+      "source_digest": "sha256:1a0afaddf5dc9eb5609954bfe2fcf83c1e13bd354ebba88a09881c05b755cbc7",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "store",
+          "slide": "local-work-sequence",
+          "rank": 10,
+          "kind": "node",
+          "label": "Store prepared bytes",
+          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "selector": {
+            "type": "element",
+            "element_id": "store"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:store-local-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "renderer",
+          "slide": "local-work-sequence",
+          "rank": 20,
+          "kind": "node",
+          "label": "Reuse the narrative renderer",
+          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "selector": {
+            "type": "element",
+            "element_id": "renderer"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:render-narrative-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "integration-task",
+          "slide": "local-work-sequence",
+          "rank": 30,
+          "kind": "node",
+          "label": "Serve and warm saved fragments",
+          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "selector": {
+            "type": "element",
+            "element_id": "integration-task"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:reuse-and-warm-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "cleanup",
+          "slide": "local-work-sequence",
+          "rank": 40,
+          "kind": "node",
+          "label": "Remove obsolete local output",
+          "description": "Open the concrete Task, its essay, dependencies and exact current source references.",
+          "selector": {
+            "type": "element",
+            "element_id": "cleanup"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:remove-obsolete-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Store bytes and extract the existing narrative producer independently.",
+        "Integrate restart reuse and response-first persistence.",
+        "Prune obsolete local generations before expanding the surface set."
+      ],
+      "version": 4,
+      "id": "local-work-sequence",
+      "deck": "static-saga-views",
+      "title": "What do we build first?",
+      "rank": 55,
+      "section": "3 \u00b7 Stage 1: local fragments",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-4226e8fcc517cca2d6cf699167624674ed9889e18b198c16b1ed.svg",
+      "takeaway": "Join two small foundations into a real local fragment path, then add simple cleanup before expanding.",
+      "reading_order": [
+        "store",
+        "renderer",
+        "integration-task",
+        "cleanup"
+      ]
+    }
+  }
+}

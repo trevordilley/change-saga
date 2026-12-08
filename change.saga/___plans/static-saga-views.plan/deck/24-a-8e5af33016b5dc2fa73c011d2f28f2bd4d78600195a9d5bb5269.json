@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "What does one prepared view give the team?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "PROPOSED — one read-only artifact format, usable without a shared service and without a viewing server.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "alice-zone",
+      "kind": "group",
+      "shape": "section",
+      "label": "ALICE · LOCAL SERVER",
+      "x": 40,
+      "y": 190,
+      "width": 500,
+      "height": 570,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "shared-zone",
+      "kind": "group",
+      "shape": "section",
+      "label": "CONFIGURED STATIC HOST",
+      "x": 650,
+      "y": 190,
+      "width": 500,
+      "height": 570,
+      "style": "section",
+      "color": "purple"
+    },
+    {
+      "id": "bob-zone",
+      "kind": "group",
+      "shape": "section",
+      "label": "BOB · LOCAL OR BROWSER",
+      "x": 1260,
+      "y": 190,
+      "width": 500,
+      "height": 570,
+      "style": "section",
+      "color": "green"
+    },
+    {
+      "id": "alice",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare once\nRead the selected Saga and code context. Render missing views.",
+      "x": 70,
+      "y": 100,
+      "width": 360,
+      "height": 210,
+      "parent": "alice-zone",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "shared",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Immutable artifacts\nManifest + HTML / SVG / JSON + prepared source assets",
+      "x": 70,
+      "y": 100,
+      "width": 360,
+      "height": 210,
+      "parent": "shared-zone",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "bob",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Reuse the view\nVerify matching inputs, then read shared bytes instead of rendering.",
+      "x": 70,
+      "y": 100,
+      "width": 360,
+      "height": 210,
+      "parent": "bob-zone",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "upload",
+      "kind": "edge",
+      "label": "publish missing objects",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "alice",
+      "to": "shared",
+      "points": [
+        {
+          "x": 470,
+          "y": 395
+        },
+        {
+          "x": 720,
+          "y": 395
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 490,
+        "y": 360,
+        "width": 220,
+        "height": 70
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "reuse",
+      "kind": "edge",
+      "label": "read prepared bytes",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "shared",
+      "to": "bob",
+      "points": [
+        {
+          "x": 1080,
+          "y": 395
+        },
+        {
+          "x": 1330,
+          "y": 395
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1110,
+        "y": 360,
+        "width": 220,
+        "height": 70
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "alice-local",
+      "kind": "text",
+      "label": "No host configured? Alice still keeps and reuses local static assets.",
+      "x": 50,
+      "y": 370,
+      "width": 400,
+      "height": 135,
+      "parent": "alice-zone",
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "host-scope",
+      "kind": "text",
+      "label": "Storage/CDN serves bytes. It does not run a central Saga renderer.",
+      "x": 50,
+      "y": 370,
+      "width": 400,
+      "height": 135,
+      "parent": "shared-zone",
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "browser-only",
+      "kind": "text",
+      "label": "Published visitors need no CLI, checkout or Go reader.",
+      "x": 50,
+      "y": 370,
+      "width": 400,
+      "height": 135,
+      "parent": "bob-zone",
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "Three outcomes: fast local reuse; static website publication; shared work that benefits teammates. No speedup measurement or cloud deployment has been performed.",
+      "x": 60,
+      "y": 842,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">What if two teammates fill the same cache miss?</title>
+  <desc id="diagram-desc">Concurrent producers may duplicate effort, but they must never publish a mixed or incomplete view.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-on-accent:#ffffff;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--ink:#1f2328;--muted:#59636e;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-on-accent:#0d1117;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--ink:#e6edf3;--muted:#9198a1;}}</style>
+    <marker id="diagram-head-a-write" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-b-write" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+    <marker id="diagram-head-m-write" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    </marker>
+  </defs>
+  <g id="heading" data-diagram-kind="text" transform="translate(40 22)" role="group" aria-label="What if two teammates fill the same cache miss?">
+    <text x="0" y="40" font-size="40" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="40">What if two teammates fill the same cache miss?</tspan></text>
+  </g>
+  <g id="subheading" data-diagram-kind="text" transform="translate(40 96)" role="group" aria-label="PROPOSED CONCURRENT PRODUCERS — shared immutable storage is the coordination boundary; duplicate computation can still happen.">
+    <text x="0" y="23" font-size="23" fill="#59636e" xml:space="preserve" style="fill:var(--muted,#59636e)"><tspan x="0" y="23">PROPOSED CONCURRENT PRODUCERS — shared immutable storage is the coordination boundary; duplicate computation can still happen.</tspan></text>
+  </g>
+  <g id="producers" data-diagram-kind="group" transform="translate(40 190)" role="group" aria-label="TWO INDEPENDENT LOCAL SERVERS">
+    <rect width="800" height="570" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H553.078A10 10 0 0 1 563.078 10V47Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">TWO INDEPENDENT LOCAL SERVERS</tspan></text>
+    <g id="server-a" data-diagram-kind="node" transform="translate(60 85)" role="group" aria-label="Server A&#10;Same complete input context; renders missing object X.">
+      <rect width="640" height="165" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Server A</tspan><tspan x="18" y="67.5">Same complete input context; renders missing object X.</tspan></text>
+    </g>
+    <g id="server-b" data-diagram-kind="node" transform="translate(60 335)" role="group" aria-label="Server B&#10;May race with A before shared output becomes visible.">
+      <rect width="640" height="165" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Server B</tspan><tspan x="18" y="67.5">May race with A before shared output becomes visible.</tspan></text>
+    </g>
+  </g>
+  <g id="remote" data-diagram-kind="group" transform="translate(1010 190)" role="group" aria-label="SHARED PUBLICATION">
+    <rect width="750" height="570" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 47V10A10 10 0 0 1 10 0H344.655A10 10 0 0 1 354.655 10V47Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="34" font-size="28" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="34">SHARED PUBLICATION</tspan></text>
+    <g id="object-x" data-diagram-kind="node" transform="translate(80 85)" role="group" aria-label="Object X&#10;Digest verification + idempotent immutable object write">
+      <path d="M0 14C0 -4.667 590 -4.667 590 14V151C590 169.667 0 169.667 0 151Z" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <path d="M0 14C0 33 590 33 590 14" fill="none" stroke="#6d28d9" stroke-width="2" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="62" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="62">Object X</tspan><tspan x="18" y="89.5">Digest verification + idempotent immutable object</tspan><tspan x="18" y="117">write</tspan></text>
+    </g>
+    <g id="complete" data-diagram-kind="node" transform="translate(80 335)" role="group" aria-label="Ready surface entry&#10;Publish the entry after its named object is available.">
+      <path d="M0 0H590V151.8C393.333 106.078 196.667 197.522 0 151.8Z" stroke-linejoin="round" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="295" y="63.8" font-size="22" fill="#2e1065" xml:space="preserve" text-anchor="middle" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="295" y="63.8">Ready surface entry</tspan><tspan x="295" y="91.3">Publish the entry after its named object is available.</tspan></text>
+    </g>
+  </g>
+  <g id="a-write" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="write same hash" data-from="server-a" data-to="object-x">
+    <path d="M740 357.5 L1090 357.5" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-a-write)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="915" y="313" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="915" y="313">write same hash</tspan></text>
+  </g>
+  <g id="b-write" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="same hash: reuse / no-op" data-from="server-b" data-to="object-x">
+    <path d="M740 607 L920 607 L920 400 L1090 400" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-b-write)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="915" y="488" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="915" y="488">same hash: reuse / no-op</tspan></text>
+  </g>
+  <g id="m-write" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="object available" data-from="object-x" data-to="complete">
+    <path d="M1385 440 L1385 525" fill="none" stroke="#6d28d9" stroke-width="3" stroke-linejoin="round" marker-end="url(#diagram-head-m-write)" style="stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="1545" y="488" font-size="23" fill="#1f2328" xml:space="preserve" text-anchor="middle" style="fill:var(--ink,#1f2328)"><tspan x="1545" y="488">object available</tspan></text>
+  </g>
+  <g id="lesson" data-diagram-kind="text" transform="translate(60 842)" role="group" aria-label="Two servers may prepare the same fragment. Reuse identical object hashes and publish each ready entry after its object. This runtime sync does not wait for, or create, a complete exported website bundle.">
+    <text x="0" y="24" font-size="24" fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"><tspan x="0" y="24">Two servers may prepare the same fragment. Reuse identical object hashes and publish each ready entry after its object. This runtime sync does not</tspan><tspan x="0" y="54">wait for, or create, a complete exported website bundle.</tspan></text>
+  </g>
+</svg>

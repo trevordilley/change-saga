@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "static-export-warm-cache-order",
+  "kind": "decision",
+  "title": "Explicit export warms local cache before shared sync",
+  "reference": "User direction in this workspace: static export should be an explicit feature. Creating a bundle at a selected commit should also leave a warm normal local cache, and the bundle should work when uploaded to GitHub Pages. Build order: local cache fragments, then full static exports, then incremental fragment syncing.",
+  "created_at": "2026-12-08T06:18:46.342083Z"
+}

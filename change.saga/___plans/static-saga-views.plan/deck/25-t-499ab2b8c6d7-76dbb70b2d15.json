@@ -1,0 +1,75 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "design-to-checkpoints",
+  "content": {
+    "asset": "24-a-9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805.svg",
+    "asset_digest": "sha256:9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805a1eb6d6bcd73",
+    "diagram": {
+      "source": "24-a-7ff735757b8f4123ec6ccf25f77671c1e093fd2fcb72bc3751d2.json",
+      "source_digest": "sha256:7ff735757b8f4123ec6ccf25f77671c1e093fd2fcb72bc3751d203cf3e76def6",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "local-gate",
+          "slide": "design-to-checkpoints",
+          "rank": 10,
+          "kind": "node",
+          "label": "First independent delivery",
+          "description": "Demonstrate local value without requiring shared infrastructure.",
+          "selector": {
+            "type": "element",
+            "element_id": "local-gate"
+          },
+          "record": "urn:change-saga:change-saga:plan:static-saga-views:task:remove-obsolete-fragments"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "remote-gate",
+          "slide": "design-to-checkpoints",
+          "rank": 20,
+          "kind": "node",
+          "label": "Second delivery boundary",
+          "description": "Demonstrate actual shared reuse and complete static-only reading.",
+          "selector": {
+            "type": "element",
+            "element_id": "remote-gate"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Stage 1 establishes local fragments and its local-ready checkpoint.",
+        "Stage 2 exports a complete bundle and warms the normal cache.",
+        "Stage 3 adds incremental shared sync before the final checkpoint."
+      ],
+      "version": 4,
+      "id": "design-to-checkpoints",
+      "deck": "static-saga-views",
+      "title": "How does the first stretch lead to the checkpoints?",
+      "rank": 120,
+      "section": "6 · Delivery checkpoints",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-9dfca969849e33dec28090376bcdc738c2a25197bd7f670a7805.svg",
+      "takeaway": "Use the reviewed design and actual assumption checks to write the Work Plan later; done Tasks will not prove outcomes.",
+      "reading_order": [
+        "local-gate",
+        "remote-gate"
+      ]
+    }
+  }
+}

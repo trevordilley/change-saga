@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "fragment-cache-export-consequence",
+  "kind": "decision",
+  "title": "Static export is a capability of the fragment cache",
+  "reference": "User clarification: static export is part of fragment caching and a consequence of building it correctly. Keep an explicit export command, but use the same prepared fragments and cache pipeline rather than a separate feature/renderer. The previously stated order remains local cache fragments, full static exports, then incremental fragment syncing.",
+  "created_at": "2026-12-08T06:30:20.071324Z"
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "utility-boundaries",
+  "content": {
+    "asset": "24-a-27fe6feb3d1230db34bf4cc6072110df59e212427a73e666d9e4.svg",
+    "asset_digest": "sha256:27fe6feb3d1230db34bf4cc6072110df59e212427a73e666d9e494a48503d991",
+    "diagram": {
+      "source": "24-a-5488f050b3de1586a4487442716c563b6cad120bc0df76263028.json",
+      "source_digest": "sha256:5488f050b3de1586a4487442716c563b6cad120bc0df7626302818c09250aa6c",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "interaction",
+          "slide": "utility-boundaries",
+          "rank": 10,
+          "kind": "node",
+          "label": "Utility parity",
+          "description": "Enumerate interactions and verify them with no Saga backend.",
+          "selector": {
+            "type": "element",
+            "element_id": "interaction"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "protection",
+          "slide": "utility-boundaries",
+          "rank": 20,
+          "kind": "node",
+          "label": "Public GitHub reads",
+          "description": "Use public repository data without a token; private-repository authentication and private-host access are deferred.",
+          "selector": {
+            "type": "element",
+            "element_id": "protection"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Public repository data can be read without viewer authentication.",
+        "Serve prepared static views and use public GitHub reads where useful.",
+        "Defer GitHub login and private-host access."
+      ],
+      "version": 4,
+      "id": "utility-boundaries",
+      "deck": "static-saga-views",
+      "title": "What does \u201cno loss of utility\u201d require us to prove?",
+      "rank": 80,
+      "section": "4 \u00b7 Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-27fe6feb3d1230db34bf4cc6072110df59e212427a73e666d9e4.svg",
+      "takeaway": "Start with public Saga artifacts and public GitHub data; no viewer login or Change Saga server is required.",
+      "reading_order": [
+        "interaction",
+        "protection"
+      ]
+    }
+  }
+}

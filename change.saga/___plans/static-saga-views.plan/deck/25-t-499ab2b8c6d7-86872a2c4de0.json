@@ -1,0 +1,113 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "static-closure",
+  "content": {
+    "asset": "24-a-cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416.svg",
+    "asset_digest": "sha256:cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416e3c76205e28d",
+    "diagram": {
+      "source": "24-a-6b11fd61c1ac6e8dc014dc444fc4cf445bc0b8e19f959d5acf25.json",
+      "source_digest": "sha256:6b11fd61c1ac6e8dc014dc444fc4cf445bc0b8e19f959d5acf25663de150c41d",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "catalog",
+          "slide": "static-closure",
+          "rank": 10,
+          "kind": "node",
+          "label": "Complete surface inventory",
+          "description": "An unvisited page must not be missing from a declared complete publication.",
+          "selector": {
+            "type": "element",
+            "element_id": "catalog"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "bundle",
+          "slide": "static-closure",
+          "rank": 20,
+          "kind": "node",
+          "label": "Standalone publication",
+          "description": "Visitor machines need neither a CLI nor a target checkout.",
+          "selector": {
+            "type": "element",
+            "element_id": "bundle"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "static-browser",
+          "slide": "static-closure",
+          "rank": 30,
+          "kind": "node",
+          "label": "Portable browser behavior",
+          "description": "Absent historical contexts are disclosed instead of silently substituted.",
+          "selector": {
+            "type": "element",
+            "element_id": "static-browser"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "warm-cache",
+          "slide": "static-closure",
+          "rank": 25,
+          "kind": "node",
+          "label": "Export warms the normal cache",
+          "description": "A matching later local read reuses the prepared fragments. No export-only temporary cache replaces the normal cache.",
+          "selector": {
+            "type": "element",
+            "element_id": "closure"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Static export is a story in the same fragment-caching feature.",
+        "The command prepares the full view through the normal cache-backed producer.",
+        "Packaging those fragments yields a Pages-ready bundle and warm local reading."
+      ],
+      "version": 4,
+      "id": "static-closure",
+      "deck": "static-saga-views",
+      "title": "How does a full export also warm local reading?",
+      "rank": 70,
+      "section": "4 · Stage 2: static export",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-cff4a66c3b4d77ea2408e1ec88ee992f67deb1adf192edee8416.svg",
+      "takeaway": "Export once to get a complete Pages-ready website and prepared fragments for matching local reading.",
+      "reading_order": [
+        "catalog",
+        "warm-cache",
+        "bundle",
+        "static-browser"
+      ]
+    }
+  }
+}

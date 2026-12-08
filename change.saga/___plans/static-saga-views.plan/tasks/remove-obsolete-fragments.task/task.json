@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "remove-obsolete-fragments",
+  "title": "Remove obsolete local fragment generations",
+  "phase": "local-cleanup",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "depends_on": [
+    "reuse-and-warm-fragments"
+  ],
+  "code": [
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 376,
+      "end": 435,
+      "digest": "sha256:32cba8bdb2128534a4575f9401f95874c95cf8315caeafc5bedea556947ca309",
+      "note": "Reference for simple per-Saga generation retention and avoiding active staging work."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/snapshotcache/snapshotcache_test.go",
+      "start": 320,
+      "end": 364,
+      "digest": "sha256:2c9a26b20215a9db4f03cd0c6aeee32b4a310b73c3c458c2a93022d8050c67f5",
+      "note": "Reference for observable bounded-generation pruning."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/freshness.go",
+      "start": 372,
+      "end": 408,
+      "digest": "sha256:4ebc57e58f1598aba466294ca95306bdf12f9bb405becd4822a2bcaed7c7ad04",
+      "note": "Run cleanup with server-owned background work rather than a new service."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "Local generation pruning and a reachability scan over this store’s retained entries only. It runs through the existing persistence worker; no remote deletion or general garbage-collection service is included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T05:29:37.006707Z"
+}

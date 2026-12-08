@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "team-outcomes",
+  "content": {
+    "asset": "24-a-cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878.svg",
+    "asset_digest": "sha256:cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878a36c9c69f389",
+    "diagram": {
+      "source": "24-a-8e5af33016b5dc2fa73c011d2f28f2bd4d78600195a9d5bb5269.json",
+      "source_digest": "sha256:8e5af33016b5dc2fa73c011d2f28f2bd4d78600195a9d5bb5269e3b354bb89fa",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "alice",
+          "slide": "team-outcomes",
+          "rank": 10,
+          "kind": "node",
+          "label": "Local reuse",
+          "description": "Reuse prepared UI bytes across reader restarts.",
+          "selector": {
+            "type": "element",
+            "element_id": "alice"
+          },
+          "record": "urn:change-saga:change-saga:story:reopen-prepared-saga"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "shared",
+          "slide": "team-outcomes",
+          "rank": 20,
+          "kind": "node",
+          "label": "Shared contribution",
+          "description": "Each configured server can publish and consume artifacts.",
+          "selector": {
+            "type": "element",
+            "element_id": "shared"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "bob",
+          "slide": "team-outcomes",
+          "rank": 30,
+          "kind": "node",
+          "label": "Static reading",
+          "description": "Visitors explore the complete published snapshot without a Saga backend.",
+          "selector": {
+            "type": "element",
+            "element_id": "bob"
+          },
+          "record": "urn:change-saga:change-saga:story:share-prepared-saga-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Local disk reuse works independently.",
+        "Shared storage lets teammates reuse compatible work.",
+        "A complete snapshot is readable through static HTTP."
+      ],
+      "version": 4,
+      "id": "team-outcomes",
+      "deck": "static-saga-views",
+      "title": "What does one prepared view give the team?",
+      "rank": 10,
+      "section": "1 \u00b7 Intent and foundations",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-cef2ea79cc1fbec737dc12a4d984debb8c972997be141332f878.svg",
+      "takeaway": "Keep one portable presentation format across local reuse, team sharing and static hosting.",
+      "reading_order": [
+        "alice",
+        "shared",
+        "bob"
+      ]
+    }
+  }
+}

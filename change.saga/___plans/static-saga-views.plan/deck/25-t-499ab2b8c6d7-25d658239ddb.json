@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "server-watch",
+  "content": {
+    "asset": "24-a-ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b.svg",
+    "asset_digest": "sha256:ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b1d34a72b566e",
+    "diagram": {
+      "source": "24-a-d129a79ff728938530a25e6f59c9140b6f4c56f7b56aa5c1b838.json",
+      "source_digest": "sha256:d129a79ff728938530a25e6f59c9140b6f4c56f7b56aa5c1b838a8fba6727be7",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "watch",
+          "slide": "server-watch",
+          "rank": 10,
+          "kind": "node",
+          "label": "Server-owned watch",
+          "description": "The sync job continues while configured server is running, even without page requests.",
+          "selector": {
+            "type": "element",
+            "element_id": "watch"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "build",
+          "slide": "server-watch",
+          "rank": 20,
+          "kind": "node",
+          "label": "Captured committed work",
+          "description": "Dirty files cannot be relabelled as committed publication.",
+          "selector": {
+            "type": "element",
+            "element_id": "build"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "publish",
+          "slide": "server-watch",
+          "rank": 30,
+          "kind": "node",
+          "label": "Observable sync",
+          "description": "Prepared, persisted and published states must be distinguishable.",
+          "selector": {
+            "type": "element",
+            "element_id": "publish"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The running server owns a bounded sync/watch job.",
+        "New selected-context commits can warm pages without visits.",
+        "Restart reconciles the selected snapshot instead of assuming prior work completed."
+      ],
+      "version": 4,
+      "id": "server-watch",
+      "deck": "static-saga-views",
+      "title": "Who prepares views nobody has opened yet?",
+      "rank": 100,
+      "section": "5 \u00b7 Stage 3: fragment sync",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-ebed37c1293efe1cc3bdbeb70a2c1d658e466aabc5e3ca82161b.svg",
+      "takeaway": "A running server contributes work for the team without turning user requests into warming jobs.",
+      "reading_order": [
+        "watch",
+        "build",
+        "publish"
+      ]
+    }
+  }
+}

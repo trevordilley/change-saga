@@ -1,28 +1,36 @@
-# Statically rendered Saga views {#static-saga-views}
+# Reusable Saga views {#static-saga-views}
 
-Developers can reuse already rendered Saga views from local disk, share those same artifacts, and publish a read-only snapshot that other people explore using only static HTTP hosting. Local disk reuse is independently useful: no bucket, account, remote source or hosted service is required.
+Prepare Saga UI fragments once, reuse them locally, package them as a static website and later share them across a team. These are capabilities of **one fragment-caching feature**, using one preparation pipeline and artifact format.
 
-This is a **proposed Roadmap capability**. The stories below are drafts from the user's direction, not accepted lifecycle decisions or claims of implementation. The detailed sequence is a design proposal; concrete implementation Tasks follow story review, completed boundary experiments and human Assumptions/Expectations input. There is no new review verdict, recorded execution or deployment in this feature.
+This is planned work, not an implementation or delivery claim. The [Plan](/plans/static-saga-views) currently has four concrete local Tasks and two unpassed human checkpoints. Its [Data Model](/plans/static-saga-views/data-model) and [walkthrough](/plans/static-saga-views/walkthrough) explain the shared design.
 
-## The three user outcomes {#user-outcomes}
+## Three user stories {#user-outcomes}
 
-1. **[Load the Saga UI from local static assets](/requirements/reopen-prepared-saga).** As a developer, I can load the Change Saga UI from locally stored static assets so I can reopen its views without repeatedly preparing and rendering them. This works locally with no shared service or upload destination.
-2. **[Publish a commit as a static Saga website](/requirements/share-prepared-saga-views).** As a developer, I can publish the Change Saga at a selected repository commit as a static website at a configured location so other people can explore it without installing the CLI or running a Change Saga server.
+1. **[Load the Saga UI from local static assets](/requirements/reopen-prepared-saga).** Reopen prepared views without repeating their rendering. Local use requires no shared service.
+2. **[Export a commit as a static Saga website](/requirements/share-prepared-saga-views).** Explicitly prepare the complete set of fragments at a selected commit and package them as a Pages-ready website. That same preparation leaves the normal local cache warm.
+3. **[Use and populate shared views while working locally](/requirements/reuse-and-populate-shared-views).** Reuse compatible fragments prepared by teammates and contribute newly prepared fragments through a configured shared location.
 
-3. **[Use and populate shared static views while working locally](/requirements/reuse-and-populate-shared-views).** As a developer, I can reuse Saga views from my configured CDN or static host while working locally and contribute prepared views for new commits so other readers can reuse the same work.
+These are three proposed stories in this feature, not three separate feature implementations. Existing story IDs, criterion IDs and proposed lifecycle states are preserved.
 
-All three drafts use the existing Developer persona. The user initially narrowed the feature to local reuse and static publication, then explicitly added CDN-first reuse and commit-driven shared population as a third outcome. Hashing, manifest lookup, disk placement, asynchronous preparation, transfer/retry, exact source inspection and hosting adapters remain technical requirements and implementation work. Their design remains below.
+## One preparation pipeline, three delivery stages {#delivery-order}
 
-The local-static-assets story extends the existing responsive-review-reading outcome across process restarts; it does not rewrite or move that existing story. GitHub Pages and S3/CloudFront are deployment examples of the static-publication story, not separate product capabilities. The existing self-hostable-server proposal remains separate; its own-cloud server and authentication boundary are not claimed as implemented by static publication.
+1. **Local fragment caching:** storage, the narrative producer, request/background reuse and local cleanup.
+2. **Full static export:** an explicit command drives the same cache-backed producer for the complete selected view, then packages its prepared objects. New output is already in the normal cache; warming it is a consequence of preparation, not another system.
+3. **Incremental shared synchronization:** upload and reuse individually ready fragments through the configured shared source, using the same descriptors and object identities.
 
-## Two addresses, one reusable format {#two-addresses}
+A cold export fills missing fragments through the normal producer. A warm export reuses them. The command can run without a viewing server or sync job, while ordinary requests never need to run a full export. The first four local Tasks establish this foundation; the export and sync Tasks are later expansions.
 
-A reader knows the repository, Saga path, selected commit and viewing context before it knows any generated HTML. A predictable snapshot lookup locates a manifest. The manifest names the immutable objects needed for pages, lazy fragments, diagrams, assets and prepared evidence.
+The two agreed human checkpoints remain: local-ready after stage 1, and the final checkpoint after export plus sync. Public/open-source hosting comes first; private-repository authentication and live writes remain deferred. Generated artifacts stay outside authored Git history.
+
+## Snapshot context, fragment inputs and output bytes {#two-addresses}
+
+A reader knows the repository, Saga path, selected commit and viewing context before it knows any generated HTML. For explicit static export, a predictable snapshot lookup locates the complete bundle manifest and its required pages, assets and prepared evidence. Normal runtime caching/sync instead resolves individually ready surface descriptors using fragment input fingerprints; it does not wait for a complete exported website.
 
 Illustrative layout, not existing commands or a finalized public format:
 
 ```text
-snapshots/<snapshot-key>/manifest.json
+snapshots/<snapshot-key>/manifest.json  # complete static bundle
+fragments/<input-fingerprint>/entry.json  # individually reusable output
 objects/sha256/<fragment-digest>.html
 objects/sha256/<asset-digest>.svg
 objects/sha256/<data-digest>.json
@@ -33,6 +41,14 @@ The snapshot key includes canonical Saga/source identities, full commits, the se
 Object hashes describe output bytes. Two snapshots can reference the same object when those bytes are identical. This does not by itself make every report reusable across code changes: preparation dependencies must include all selected source, comparison and rendering inputs. A renderer upgrade can change output for the same Saga commit.
 
 Local working edits need a distinct captured content fingerprint. They must not claim to be a clean Git commit. Local working-view reuse is in scope; whether dirty or untracked content can be shared needs an explicit publication policy before implementation Tasks are finalized.
+
+## Two separate operations {#incremental-generation}
+
+**Normal server operation:** serve a requested view from compatible prepared fragments, render a miss, persist after the response, and sync ready fragments in the background. Watched commit changes can warm affected fragments. Input fingerprints let unchanged prepared output be reused across commits. This path does not invoke a website-export command or require every page to be prepared first.
+
+**Explicit static export:** the [static-export story](/requirements/share-prepared-saga-views) within this feature takes a commit and output location and creates a complete standalone website bundle. It shares renderer/artifact code, reuses compatible cached output, and stores newly prepared fragments in the normal local cache. It runs independently of a viewing server or sync job. GitHub Pages is a deployment target for this full bundle; a bucket can also receive individual objects from runtime sync. Generated artifacts stay outside Git.
+
+All three stories belong to this fragment-caching feature and use the same preparation pipeline. The Work Plan starts with the four local runtime Tasks; export/shared implementation Tasks are later expansions rather than prerequisites of those Tasks.
 
 ## What exists now {#current-foundations}
 
@@ -45,6 +61,14 @@ The inspected starting point is main commit `3878e1ddf01f328a7e63ac3c40eaaaeac7f
 - [Prototype serving](https://github.com/trevordilley/change-saga/blob/3878e1ddf01f328a7e63ac3c40eaaaeac7f7f5b5/internal/server/prototype_page.go#L20-L25) relies on a sandbox boundary. [The existing offline example test](https://github.com/trevordilley/change-saga/blob/3878e1ddf01f328a7e63ac3c40eaaaeac7f7f5b5/internal/cli/offline_example_test.go#L25-L100) proves a deliberately source-independent authored Saga can be read without a checkout, but it still starts the Go reader; it does not prove static hosting.
 
 These are source-inspection findings. No fragment implementation, browser experiment, performance benchmark or hosting deployment has been executed for this draft.
+
+## First Work Plan stretch: local fragments {#first-work-plan}
+
+Follow the user's direction to start direct and expand. The Plan now has four visible peer Tasks with code-referenced essays and concrete checks. It initially supports non-slide Markdown/plain-text narrative fragments fetched through the existing narrative endpoint. Store and renderer extraction can run independently; integration joins them; cleanup follows. This establishes a real local pipeline without hiding a complete-site exporter inside one oversized Task.
+
+Keep the existing data caches useful and add retained rendered output. Use one bounded persistence owner, simple local generation retention and the current atomic-file helpers. No fleet scheduler, cloud control plane, durable delivery broker, remote-deletion policy or authentication implementation is included in this slice. The broader read-only utility outcome remains; subsequent surfaces and the shared/static stretch will be expanded after review rather than represented by speculative Tasks.
+
+The sections below describe the later architecture direction as well as the first slice. They are not all prerequisites of beginning the local Work Plan.
 
 ## The proposed implementation sequence {#implementation-sequence}
 
@@ -74,9 +98,9 @@ Open serves its shell immediately and selects one captured generation. Without s
 
 Warm local reuse is the first independently deliverable slice. It must work with no network configuration and across process restarts. Visible status distinguishes preparing, ready, unavailable and failed; upload status is a separate concern.
 
-### 5. Export complete portable publications {#portable-publication}
+### 5. Explicitly export a complete static bundle {#portable-publication}
 
-Provide a headless path using the same projection/renderer/store contract, usable by a developer or CI. Enumerate and prepare all promised surfaces and their transitive dependencies, not only pages the author happened to visit. Include the shared shell, JS/CSS/fonts, diagrams, allowed assets, navigation/anchor maps and the selected code/diff data. Validate the graph before declaring the manifest complete.
+Provide a separate explicit command using the same projection/renderer/store contract, usable by a developer or CI at a selected commit. Cache reuse is optional for this command; normal server operation does not call it. Enumerate and prepare all promised surfaces and their transitive dependencies, not only pages the author happened to visit. Include the shared shell, JS/CSS/fonts, diagrams, allowed assets, navigation/anchor maps and the selected code/diff data. Validate the graph before declaring the manifest complete.
 
 The artifact dependency graph is proposed new derived data: a snapshot manifest references many fragment descriptors; each descriptor names an immutable object and its dependencies; multiple manifests may reference one object. Source/comparison descriptors name exact repository inputs. None of these derived objects belong in `change.saga` or its Git history.
 
@@ -84,7 +108,7 @@ Read-only mode must not depend on hidden API endpoints. Direct page loads, lazy 
 
 ### 6. Consume shared artifacts and optionally publish them {#shared-transfer}
 
-Configure a read source independently from the upload destination, because a write endpoint and public/CDN read prefix can differ. The configured shared read source is checked before local generation: resolve the exact snapshot manifest, then retrieve and verify its named objects. A hit supplies the response without rerendering; after responding, schedule local persistence of downloaded bytes for later reuse. On a miss or unavailable source, use a compatible local fragment or render from the exact captured inputs. Remote miss, timeout, integrity failure and successful hit remain distinct outcomes. Choose a bounded lookup policy before implementation so a remote outage cannot indefinitely stall local reading; no timeout value has been agreed. Do not substitute another snapshot when a remote object is absent.
+Configure a read source independently from the upload destination, because a write endpoint and public/CDN read prefix can differ. The configured shared read source is checked before local rendering: resolve a compatible ready fragment descriptor for the captured context/input fingerprint, then retrieve and verify its object. Runtime sync publishes ready fragments independently; a complete static-export manifest is not a precondition. A hit supplies the response without rerendering; after responding, schedule local persistence of downloaded bytes for later reuse. On a miss or unavailable source, use a compatible local fragment or render from the exact captured inputs. Remote miss, timeout, integrity failure and successful hit remain distinct outcomes. Choose a bounded lookup policy before implementation so a remote outage cannot indefinitely stall local reading; no timeout value has been agreed. Do not substitute another snapshot when a remote object is absent.
 
 The local Change Saga server owns a background sync/watch job when shared sync is configured. On startup and changes to the selected committed repository context, reconcile the exact snapshot against the shared store, reuse verified published fragments, prepare missing views, persist locally and upload through the configured destination. This does not require visiting every route or running a manual sync command. Read the captured commit, never label dirty working files as that commit. Watch the selected repository context; this proposal does not implicitly fetch remote Git refs or render every branch.
 
@@ -127,13 +151,17 @@ Current Go source already provides background snapshot/watcher goroutines, eight
 
 ## Decisions to settle before concrete Tasks {#open-decisions}
 
-- Human Assumptions and Expectations have been asked for and are not yet collected. Existing user wording defines the proposed requirements above; no invented or empty assumption set is recorded.
-- Choose the first optional upload adapter/protocol and its supported credential mechanism; keep read and write locations independent.
+- Five human Initial Assumptions and Expectations from the user's earlier explicit directions are recorded in the Plan, all unverified. The human clarified full read-only utility without a running Saga server and then chose public/open-source repositories first; viewer authentication and private-host access are deferred. Checks and thresholds are not implementation proof.
+- Choose one first upload target; S3 plus an independent HTTPS read URL has been proposed to the user. Keep read and write locations independent; do not build a multi-provider framework for the first slice.
 - Define the publication policy for dirty/untracked local content and source inclusion. Local working caching must work without disguising it as a commit.
 - Define the first complete supported surface catalog and verify static HTML/prototype isolation and subpath navigation with a focused experiment. No research Tasks should be put in the concrete implementation Plan.
-- Set public snapshot retention and local eviction policy independently; decide which historical contexts are included in each publication.
+- Set public snapshot retention and local eviction policy independently. Remove obsolete/incompatible local artifacts safely, preserving active reads and objects used by retained snapshots or pending publication. An old committed view can remain valid even if its local copy is evicted; local cleanup never revokes a remote publication. Decide which historical contexts are included in each publication.
 
 ## Scope and authority {#scope-boundary}
+
+The first hosted path uses intentionally public Saga artifacts and public/open-source repositories. Public GitHub commit/compare reads can be made from the browser without a token; prepared source/diff artifacts avoid repeated API calls. GitHub login/private-repository authentication is deferred. Local reading of a private checkout is unaffected; this does not publish any data.
+
+
 
 This feature covers the open-source generation, local reuse, portable read-only artifacts, configurable transfer boundaries and static-host interoperability. It does not include hosted GitHub authentication, a collaboration database, live commenting, remote mutation, account permissions or a cloud deployment. Those can consume the publication protocol in separately authorized work.
 

@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/feature.schema.json",
   "version": 5,
   "id": "static-saga-views",
-  "title": "Statically rendered Saga views",
-  "description": "Reuse prepared read-only Saga views locally, optionally share them, and publish them on static hosting without a viewing server.",
+  "title": "Reusable Saga views",
+  "description": "Reuse prepared Saga views locally, package those fragments as a static website, and share them through a configured team cache.",
   "created_at": "2026-12-08T01:37:05.133291Z"
 }

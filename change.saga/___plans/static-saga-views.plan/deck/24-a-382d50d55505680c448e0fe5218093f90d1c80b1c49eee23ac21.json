@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "width": 1800,
+  "height": 1000,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "blue-edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray-edge": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green-edge": {
+      "fill": "none",
+      "stroke": "@diagram-green-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple-edge": {
+      "fill": "none",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    },
+    "section": {
+      "fill": "none",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 28
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 40
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow-edge": {
+      "fill": "none",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@ink",
+      "stroke_width": 3,
+      "font_size": 23
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "What if two teammates fill the same cache miss?",
+      "x": 40,
+      "y": 22,
+      "width": 1720,
+      "height": 64,
+      "style": "title",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "subheading",
+      "kind": "text",
+      "label": "PROPOSED CONCURRENT PRODUCERS — shared immutable storage is the coordination boundary; duplicate computation can still happen.",
+      "x": 40,
+      "y": 96,
+      "width": 1720,
+      "height": 68,
+      "style": "caption",
+      "align": "start",
+      "wrap": true
+    },
+    {
+      "id": "producers",
+      "kind": "group",
+      "shape": "section",
+      "label": "TWO INDEPENDENT LOCAL SERVERS",
+      "x": 40,
+      "y": 190,
+      "width": 800,
+      "height": 570,
+      "style": "section",
+      "color": "blue"
+    },
+    {
+      "id": "remote",
+      "kind": "group",
+      "shape": "section",
+      "label": "SHARED PUBLICATION",
+      "x": 1010,
+      "y": 190,
+      "width": 750,
+      "height": 570,
+      "style": "section",
+      "color": "purple"
+    },
+    {
+      "id": "server-a",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Server A\nSame complete input context; renders missing object X.",
+      "x": 60,
+      "y": 85,
+      "width": 640,
+      "height": 165,
+      "parent": "producers",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "server-b",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Server B\nMay race with A before shared output becomes visible.",
+      "x": 60,
+      "y": 335,
+      "width": 640,
+      "height": 165,
+      "parent": "producers",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "object-x",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Object X\nDigest verification + idempotent immutable object write",
+      "x": 80,
+      "y": 85,
+      "width": 590,
+      "height": 165,
+      "parent": "remote",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "complete",
+      "kind": "node",
+      "shape": "document",
+      "label": "Ready surface entry\nPublish the entry after its named object is available.",
+      "x": 80,
+      "y": 335,
+      "width": 590,
+      "height": 165,
+      "parent": "remote",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "a-write",
+      "kind": "edge",
+      "label": "write same hash",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "server-a",
+      "to": "object-x",
+      "points": [
+        {
+          "x": 740,
+          "y": 357.5
+        },
+        {
+          "x": 1090,
+          "y": 357.5
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 755,
+        "y": 290,
+        "width": 320,
+        "height": 55
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "b-write",
+      "kind": "edge",
+      "label": "same hash: reuse / no-op",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "server-b",
+      "to": "object-x",
+      "points": [
+        {
+          "x": 740,
+          "y": 607
+        },
+        {
+          "x": 920,
+          "y": 607
+        },
+        {
+          "x": 920,
+          "y": 400
+        },
+        {
+          "x": 1090,
+          "y": 400
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 755,
+        "y": 465,
+        "width": 320,
+        "height": 55
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "dashed"
+    },
+    {
+      "id": "m-write",
+      "kind": "edge",
+      "label": "object available",
+      "x": 0,
+      "y": 0,
+      "style": "purple-edge",
+      "from": "object-x",
+      "to": "complete",
+      "points": [
+        {
+          "x": 1385,
+          "y": 440
+        },
+        {
+          "x": 1385,
+          "y": 525
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1420,
+        "y": 465,
+        "width": 250,
+        "height": 50
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "lesson",
+      "kind": "text",
+      "label": "Two servers may prepare the same fragment. Reuse identical object hashes and publish each ready entry after its object. This runtime sync does not wait for, or create, a complete exported website bundle.",
+      "x": 60,
+      "y": 842,
+      "width": 1680,
+      "height": 116,
+      "style": "text",
+      "align": "start",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "static-saga-views",
+  "slide": "cdn-hit-miss",
+  "content": {
+    "asset": "24-a-493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae28.svg",
+    "asset_digest": "sha256:493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae289cbed2c6d951",
+    "diagram": {
+      "source": "24-a-a0f1d87534574fd0859f54363b1acc0d0ae57b021ed597797a05.json",
+      "source_digest": "sha256:a0f1d87534574fd0859f54363b1acc0d0ae57b021ed597797a050587b3f1167a",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "cdn",
+          "slide": "cdn-hit-miss",
+          "rank": 10,
+          "kind": "node",
+          "label": "Shared read source",
+          "description": "Read URL and upload destination can be different configurations.",
+          "selector": {
+            "type": "element",
+            "element_id": "cdn"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "hit",
+          "slide": "cdn-hit-miss",
+          "rank": 20,
+          "kind": "node",
+          "label": "Reuse without rerender",
+          "description": "A second server must demonstrate actual shared hits and avoided builds.",
+          "selector": {
+            "type": "element",
+            "element_id": "hit"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "fallback",
+          "slide": "cdn-hit-miss",
+          "rank": 30,
+          "kind": "node",
+          "label": "Bounded fallback",
+          "description": "Miss, timeout and corruption remain distinct outcomes.",
+          "selector": {
+            "type": "element",
+            "element_id": "fallback"
+          },
+          "record": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A verified remote hit avoids local projection/rendering.",
+        "A miss or failure falls back without changing the selected snapshot.",
+        "Downloaded bytes can populate local disk after responding."
+      ],
+      "version": 4,
+      "id": "cdn-hit-miss",
+      "deck": "static-saga-views",
+      "title": "What happens when a teammate already prepared this view?",
+      "rank": 90,
+      "section": "5 \u00b7 Stage 3: fragment sync",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-493d5f3e9e6baa77e4fe6b77c93054f3affc31d0b309bdcbae28.svg",
+      "takeaway": "Shared reads save repeated work, while bounded failure handling preserves local reading.",
+      "reading_order": [
+        "cdn",
+        "hit",
+        "fallback"
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "render-narrative-fragments",
+  "title": "Return reusable bytes from the narrative renderer",
+  "phase": "local-rendering",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "code": [
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/server.go",
+      "start": 772,
+      "end": 802,
+      "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
+      "note": "Extract the existing narrative fragment rendering path; keep slide-specific decoration separate."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/server.go",
+      "start": 1922,
+      "end": 1951,
+      "digest": "sha256:379a3b62ba2d46487929ba86a866817e8f3893125792c65bddd8ca614d454a78",
+      "note": "Keep the current scope and deferred-content behavior."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/server.go",
+      "start": 1977,
+      "end": 2041,
+      "digest": "sha256:d58e409d2fc79fda7dce6582d2b50ce289506fb4a2c77d212ee6beaf52ebb246",
+      "note": "Reuse makeFragmentView for native narrative content and marked places."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/server.go",
+      "start": 2418,
+      "end": 2428,
+      "digest": "sha256:11474f0748f79b4c89d4fd4886827d8c9827149c1c75cb5d5d71db3c85503c82",
+      "note": "Current renderHTML already produces bytes in a buffer before writing."
+    },
+    {
+      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "path": "internal/server/server_test.go",
+      "start": 616,
+      "end": 636,
+      "digest": "sha256:95bb1fbc0092d4e9bb51efd7d6fe596eb0a5f059664a07c546f85d1afd679b62",
+      "note": "Preserve the regression that prose reads do not build source comparisons."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "A bounded extraction of the existing Markdown/plain-text narrative handler and its renderer, retaining its current DOM/links. No page-shell, code, slide or prototype export is included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T05:29:33.464305Z"
+}

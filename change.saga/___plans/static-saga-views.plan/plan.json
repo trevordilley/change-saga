@@ -17,13 +17,17 @@
       "title": "Render requested views and persist fragments in the background"
     },
     {
+      "id": "local-cleanup",
+      "title": "Keep local fragment storage bounded"
+    },
+    {
       "id": "local-ready",
       "title": "Checkpoint: local static-view pipeline works",
       "checkpoint": {
         "expectations": [
           {
             "id": "disk-reuse",
-            "statement": "An unchanged compatible view is reused from local static assets after a reader restart without repeating its projection/rendering; local operation requires no remote service."
+            "statement": "The initial Markdown/plain-text narrative-fragment path reuses compatible prepared bytes after a reader restart without repeating that fragment\u2019s projection/rendering; local operation requires no remote service. Remaining UI surfaces are an explicit later expansion."
           },
           {
             "id": "dependency-pipeline",
@@ -31,30 +35,30 @@
           },
           {
             "id": "bounded-work",
-            "statement": "Foreground rendering and optional background warming use bounded resources; duplicate in-flight requests may share the same keyed work, while disk persistence and optional uploads run separately and do not delay displaying a completed response."
+            "statement": "The first slice uses normal foreground rendering and one bounded background persistence/warming path. Requests do not wait for speculative warming, disk writes or queue capacity. Record cold/warm behavior and stored bytes without claiming an agreed performance threshold."
           },
           {
             "id": "safe-publication",
-            "statement": "Captured generations cannot mix, disk objects and manifests are published atomically, and the authored Saga/repository remain unchanged by caching."
+            "statement": "Captured local generations cannot mix; disk objects and surface entries publish atomically outside authored data. Cleanup preserves current/retained references and does not delete shared publications."
           }
         ]
       }
     },
     {
       "id": "portable-publication",
-      "title": "Build and transfer complete static snapshots"
-    },
-    {
-      "id": "shared-reading",
-      "title": "Reuse shared views and sync commits in the background"
+      "title": "Package prepared fragments as a complete static bundle"
     },
     {
       "id": "static-hosting",
-      "title": "Serve and verify the standalone static website"
+      "title": "Verify the full bundle on Pages and reuse its warmed local cache"
+    },
+    {
+      "id": "shared-reading",
+      "title": "Reuse and synchronize ready fragments during normal operation"
     },
     {
       "id": "publication-ready",
-      "title": "Checkpoint: static publication works end to end",
+      "title": "Checkpoint: static export and incremental sync work",
       "checkpoint": {
         "expectations": [
           {
@@ -76,10 +80,925 @@
           {
             "id": "shared-reuse-and-commits",
             "statement": "With shared reading configured, consult the exact CDN snapshot before local generation and fall back to matching local bytes or generation on a miss/unavailable source. After responding, persist locally and optionally upload. While running, the server watches selected-context commits and prepares/publishes views without page visits; restart reconciles the selected snapshot. A second configured server reuses compatible published artifacts without rerendering. Concurrent producers preserve valid immutable objects and complete manifests; incomplete/skipped writes never count as completed publication."
+          },
+          {
+            "id": "export-warms-cache",
+            "statement": "The explicit export command produces a complete Pages-ready bundle and leaves matching fragments in the normal configured local cache. A subsequent matching local view reuses those bytes without rerendering."
           }
         ]
       }
     }
   ],
+  "data_model": {
+    "summary": "Proposed logical relationships for one fragment-caching feature: cache-backed surface preparation yields reusable descriptors/objects; full static export packages those objects and therefore warms normal local reading; later sync shares ready objects. Green creates derived associations, blue extends presentation reuse, gray pins existing canonical definitions. No authored Saga/source/evidence relationship is deleted. Existing Source repository and Reviewer snapshot cache nodes retain exact baseline/overall-ERD links. The first four Tasks implement the local narrative slice; complete bundle and cloud use come later.",
+    "changes": [
+      {
+        "id": "snapshot-manifest",
+        "operation": "create",
+        "relation": "Snapshot input context selects a complete manifest",
+        "after": "For explicit static export, one captured input context selects zero or one complete bundle manifest for its exact format/catalog. Runtime fragment caching and synchronization can operate before a complete bundle exists.",
+        "rationale": "Keep predictable commit/context lookup separate from content hashes and refuse mixed generations."
+      },
+      {
+        "id": "manifest-surfaces",
+        "operation": "create",
+        "relation": "An exported bundle manifest enumerates its required surface descriptors",
+        "after": "One complete manifest enumerates one or more required surface descriptors for its captured context. A descriptor can appear in zero or more complete manifests when its actual input fingerprint is unchanged.",
+        "rationale": "Completeness requires pages the user never visited, plus all promised variants."
+      },
+      {
+        "id": "surface-object",
+        "operation": "create",
+        "relation": "A surface descriptor names its immutable content object",
+        "after": "A descriptor is reusable by its stable render-input fingerprint and names exactly one output object. An object can be named by zero or more descriptors across snapshots. Its digest identifies bytes; the input fingerprint permits lookup before rerendering.",
+        "rationale": "Deduplicate identical bytes while retaining the context in which they are used."
+      },
+      {
+        "id": "surface-dependencies",
+        "operation": "create",
+        "relation": "Descriptors declare additional immutable dependencies",
+        "after": "Each descriptor names zero or more dependency objects; an object may be required by zero or more descriptors. The complete publication includes their transitive closure.",
+        "rationale": "Lazy drawers, SVG, scripts, fonts and prepared source data must work without live Saga APIs."
+      },
+      {
+        "id": "local-surface-entry",
+        "operation": "create",
+        "relation": "A snapshot context has independently ready local surface entries",
+        "after": "One context has zero or more local entries keyed by surface and representation. Each entry selects one prepared descriptor by its input fingerprint, including unchanged work reused from an earlier commit; an entry can exist before a complete publication manifest.",
+        "rationale": "One cache-backed fragment producer serves requests and export. Preparing the complete export naturally fills the normal cache; later sync uses the same ready descriptors."
+      },
+      {
+        "id": "object-placement",
+        "operation": "create",
+        "relation": "One immutable object can have multiple verified storage copies",
+        "after": "An object has zero or more verified placements identified by location and digest, including normal local cache, a complete export bundle and later shared storage. All placements retain the same immutable byte identity.",
+        "rationale": "Availability and replication are separate from meaning; a missing local copy can be recovered without a new Saga revision."
+      },
+      {
+        "id": "presentation-reuse",
+        "operation": "change",
+        "relation": "Local read surfaces reuse their rendered presentation",
+        "before": "sagaFiles retains parsed content/deck presentation inside the running process, while the existing persisted review index stores comparison/coverage data, not portable UI fragments.",
+        "after": "Extend presentation reuse with captured-context local surface entries and immutable output objects outside the repository. Preserve the existing comparison/coverage index and authored source records.",
+        "rationale": "Enable cross-restart rendering reuse and team transfer without replacing source-of-truth data or adding revision history."
+      }
+    ],
+    "diagram": {
+      "version": 1,
+      "width": 3000,
+      "height": 1840,
+      "styles": {
+        "blue": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "blue-edge": {
+          "fill": "none",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 23
+        },
+        "caption": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@muted",
+          "stroke_width": 0,
+          "font_size": 23
+        },
+        "gray": {
+          "fill": "@diagram-gray-tint",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@diagram-gray-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "gray-edge": {
+          "fill": "none",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 23
+        },
+        "green": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "green-edge": {
+          "fill": "none",
+          "stroke": "@diagram-green-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 23
+        },
+        "purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "purple-edge": {
+          "fill": "none",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 23
+        },
+        "section": {
+          "fill": "none",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 28
+        },
+        "text": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "stroke_width": 0,
+          "font_size": 24
+        },
+        "title": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "stroke_width": 0,
+          "font_size": 40
+        },
+        "yellow": {
+          "fill": "@diagram-yellow-tint",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "yellow-edge": {
+          "fill": "none",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@ink",
+          "stroke_width": 3,
+          "font_size": 23
+        }
+      },
+      "elements": [
+        {
+          "id": "heading",
+          "kind": "text",
+          "label": "Derived presentation: what is created, changed, and preserved?",
+          "x": 40,
+          "y": 22,
+          "width": 2920,
+          "height": 64,
+          "style": "title",
+          "align": "start",
+          "wrap": true
+        },
+        {
+          "id": "subheading",
+          "kind": "text",
+          "label": "PROPOSED LOGICAL RECORDS \u2014 not new authored Saga schemas or SQL tables. Select a green/blue element for its explicit relationship assessment.",
+          "x": 40,
+          "y": 96,
+          "width": 2920,
+          "height": 68,
+          "style": "caption",
+          "align": "start",
+          "wrap": true
+        },
+        {
+          "id": "artifact-model",
+          "kind": "group",
+          "shape": "section",
+          "label": "NEW DERIVED ARTIFACT RELATIONSHIPS",
+          "x": 40,
+          "y": 190,
+          "width": 2920,
+          "height": 990,
+          "style": "section",
+          "color": "green"
+        },
+        {
+          "id": "context",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Snapshot input context",
+          "x": 70,
+          "y": 130,
+          "width": 450,
+          "height": 230,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "snapshot_key",
+              "type": "input identity",
+              "key": "pk"
+            },
+            {
+              "name": "commits + renderer",
+              "type": "captured inputs"
+            }
+          ]
+        },
+        {
+          "id": "manifest",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Static bundle manifest",
+          "x": 770,
+          "y": 130,
+          "width": 450,
+          "height": 230,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "snapshot_key",
+              "type": "exact lookup",
+              "key": "pk"
+            },
+            {
+              "name": "catalog + descriptors",
+              "type": "complete set"
+            }
+          ]
+        },
+        {
+          "id": "descriptor",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Surface descriptor",
+          "x": 1470,
+          "y": 130,
+          "width": 450,
+          "height": 230,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "input_fingerprint",
+              "type": "render dependencies",
+              "key": "pk"
+            },
+            {
+              "name": "surface + representation",
+              "type": "route variant"
+            },
+            {
+              "name": "object_digest",
+              "type": "output address",
+              "key": "fk"
+            },
+            {
+              "name": "dependencies",
+              "type": "object addresses"
+            }
+          ]
+        },
+        {
+          "id": "object",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Immutable object",
+          "x": 2170,
+          "y": 130,
+          "width": 450,
+          "height": 230,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "digest",
+              "type": "sha256 bytes",
+              "key": "pk"
+            },
+            {
+              "name": "media_type",
+              "type": "HTML/SVG/JSON/etc"
+            }
+          ]
+        },
+        {
+          "id": "local-entry",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Local surface index entry",
+          "x": 770,
+          "y": 660,
+          "width": 450,
+          "height": 205,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "context + surface + variant",
+              "type": "local key",
+              "key": "pk"
+            },
+            {
+              "name": "descriptor",
+              "type": "input fingerprint"
+            }
+          ]
+        },
+        {
+          "id": "copy",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Stored object copy",
+          "x": 2170,
+          "y": 660,
+          "width": 450,
+          "height": 205,
+          "parent": "artifact-model",
+          "style": "green",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "location + digest",
+              "type": "placement key",
+              "key": "pk"
+            },
+            {
+              "name": "verified bytes",
+              "type": "cache/export/shared"
+            }
+          ]
+        },
+        {
+          "id": "selects",
+          "kind": "edge",
+          "label": "CREATE \u00b7 selects complete view",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "context",
+          "to": "manifest",
+          "points": [
+            {
+              "x": 560,
+              "y": 425
+            },
+            {
+              "x": 810,
+              "y": 425
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 570,
+            "y": 355,
+            "width": 230,
+            "height": 80
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "lists",
+          "kind": "edge",
+          "label": "CREATE \u00b7 enumerates",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "manifest",
+          "to": "descriptor",
+          "points": [
+            {
+              "x": 1260,
+              "y": 425
+            },
+            {
+              "x": 1510,
+              "y": 425
+            }
+          ],
+          "head": "one-or-many",
+          "label_box": {
+            "x": 1270,
+            "y": 355,
+            "width": 230,
+            "height": 80
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "content",
+          "kind": "edge",
+          "label": "CREATE \u00b7 content object",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "descriptor",
+          "to": "object",
+          "points": [
+            {
+              "x": 1960,
+              "y": 415
+            },
+            {
+              "x": 2210,
+              "y": 415
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 1970,
+            "y": 345,
+            "width": 230,
+            "height": 80
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "deps",
+          "kind": "edge",
+          "label": "CREATE \u00b7 additional dependency objects",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "descriptor",
+          "to": "object",
+          "points": [
+            {
+              "x": 1735,
+              "y": 550
+            },
+            {
+              "x": 1735,
+              "y": 700
+            },
+            {
+              "x": 2435,
+              "y": 700
+            },
+            {
+              "x": 2435,
+              "y": 550
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 1770,
+            "y": 610,
+            "width": 600,
+            "height": 60
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "index",
+          "kind": "edge",
+          "label": "CREATE \u00b7 incremental reuse before completeness",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "context",
+          "to": "local-entry",
+          "points": [
+            {
+              "x": 335,
+              "y": 550
+            },
+            {
+              "x": 335,
+              "y": 950
+            },
+            {
+              "x": 810,
+              "y": 950
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 360,
+            "y": 800,
+            "width": 420,
+            "height": 100
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "entry",
+          "kind": "edge",
+          "label": "CREATE \u00b7 points at ready descriptor",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "local-entry",
+          "to": "descriptor",
+          "points": [
+            {
+              "x": 1260,
+              "y": 950
+            },
+            {
+              "x": 1360,
+              "y": 950
+            },
+            {
+              "x": 1360,
+              "y": 500
+            },
+            {
+              "x": 1510,
+              "y": 500
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 1380,
+            "y": 745,
+            "width": 610,
+            "height": 60
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "copies",
+          "kind": "edge",
+          "label": "CREATE \u00b7 verified placements",
+          "x": 0,
+          "y": 0,
+          "style": "green-edge",
+          "from": "object",
+          "to": "copy",
+          "points": [
+            {
+              "x": 2435,
+              "y": 550
+            },
+            {
+              "x": 2760,
+              "y": 550
+            },
+            {
+              "x": 2760,
+              "y": 950
+            },
+            {
+              "x": 2660,
+              "y": 950
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 2465,
+            "y": 735,
+            "width": 430,
+            "height": 70
+          },
+          "align": "middle",
+          "wrap": true,
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "incomplete",
+          "kind": "text",
+          "label": "One producer fills the normal cache. Runtime requests use ready entries; export prepares the full view and packages those same objects; later sync shares them.",
+          "x": 60,
+          "y": 880,
+          "width": 1920,
+          "height": 85,
+          "parent": "artifact-model",
+          "style": "text",
+          "align": "start",
+          "wrap": true
+        },
+        {
+          "id": "baseline",
+          "kind": "group",
+          "shape": "section",
+          "label": "EXISTING CANONICAL BASELINES \u00b7 UNCHANGED AUTHORED RECORDS",
+          "x": 40,
+          "y": 1260,
+          "width": 2920,
+          "height": 450,
+          "style": "section",
+          "color": "gray"
+        },
+        {
+          "id": "source",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Source repository / commits",
+          "note": "Exact existing definition. Select to inspect its baseline and matching overall ERD appearance.",
+          "x": 70,
+          "y": 100,
+          "width": 790,
+          "height": 190,
+          "parent": "baseline",
+          "style": "gray",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "canonical target + digest",
+              "type": "existing definition"
+            }
+          ],
+          "source": {
+            "target": "urn:change-saga:change-saga:data-entity:source-repository",
+            "revision": "sha256:99546125c37169b6dc98a82607edcb851b1e29a4a4262cab102feb1f467e6dc5"
+          }
+        },
+        {
+          "id": "cache",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Reviewer snapshot cache",
+          "note": "Exact existing definition. Select to inspect its baseline and matching overall ERD appearance.",
+          "x": 1070,
+          "y": 100,
+          "width": 790,
+          "height": 190,
+          "parent": "baseline",
+          "style": "gray",
+          "wrap": true,
+          "fields": [
+            {
+              "name": "canonical target + digest",
+              "type": "existing definition"
+            }
+          ],
+          "source": {
+            "target": "urn:change-saga:change-saga:data-entity:snapshot-cache",
+            "revision": "sha256:6cc55728d17cd3441dba36173c6a01cae3938192dc8261592d0e185a82fbdb27"
+          }
+        },
+        {
+          "id": "read-view",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Read surface \u2192 presentation\nCHANGE: extend in-process presentation reuse with derived, restart-safe surface entries. Keep existing comparison/coverage cache.",
+          "x": 2090,
+          "y": 100,
+          "width": 730,
+          "height": 235,
+          "parent": "baseline",
+          "style": "blue",
+          "wrap": true
+        },
+        {
+          "id": "legend",
+          "kind": "text",
+          "label": "GREEN = create derived associations \u00b7 BLUE = change presentation reuse \u00b7 GRAY = existing baseline. No authored data relationships are deleted. Cardinality ends describe logical associations; storage accesses are taught in the walkthrough.",
+          "x": 60,
+          "y": 1750,
+          "width": 2870,
+          "height": 70,
+          "style": "caption",
+          "align": "start",
+          "wrap": true
+        }
+      ]
+    },
+    "bindings": [
+      {
+        "change": "snapshot-manifest",
+        "element": "context"
+      },
+      {
+        "change": "snapshot-manifest",
+        "element": "manifest"
+      },
+      {
+        "change": "snapshot-manifest",
+        "element": "selects"
+      },
+      {
+        "change": "manifest-surfaces",
+        "element": "manifest"
+      },
+      {
+        "change": "manifest-surfaces",
+        "element": "descriptor"
+      },
+      {
+        "change": "manifest-surfaces",
+        "element": "lists"
+      },
+      {
+        "change": "surface-object",
+        "element": "descriptor"
+      },
+      {
+        "change": "surface-object",
+        "element": "object"
+      },
+      {
+        "change": "surface-object",
+        "element": "content"
+      },
+      {
+        "change": "surface-dependencies",
+        "element": "deps"
+      },
+      {
+        "change": "local-surface-entry",
+        "element": "local-entry"
+      },
+      {
+        "change": "local-surface-entry",
+        "element": "index"
+      },
+      {
+        "change": "local-surface-entry",
+        "element": "entry"
+      },
+      {
+        "change": "object-placement",
+        "element": "object"
+      },
+      {
+        "change": "object-placement",
+        "element": "copy"
+      },
+      {
+        "change": "object-placement",
+        "element": "copies"
+      },
+      {
+        "change": "presentation-reuse",
+        "element": "read-view"
+      },
+      {
+        "change": "presentation-reuse",
+        "element": "cache"
+      },
+      {
+        "change": "presentation-reuse",
+        "element": "local-entry"
+      }
+    ]
+  },
+  "assumptions": {
+    "human_input": "Initial Assumptions: the user\u2019s five statements beginning \u201cMy current assumptions\u201d, with the fifth subsequently clarified as no loss of read-only utility and a public/open-source first hosted scope. Expectations come from the user\u2019s explicit local-static-reading, response-first caching, static website, server-owned watching, team reuse and outside-Git directions, then incremental reuse and export warming. Latest clarification: static export is a consequence/capability of the same fragment-caching feature; these are a set of user stories, not separate Roadmap features. An explicit command drives the common preparation pipeline and packages its fragments; it leaves the normal cache warm. Build order: local cache, full static exports, incremental fragment sync. Checks/if-false guidance and current Task applicability are authored planning guidance, not observations or proof of approval. All records remain unverified.",
+    "initial": [
+      {
+        "id": "commit-identity",
+        "title": "Commits keep views on the same snapshot",
+        "statement": "commit hashes are a valid identifier for fragments and can be used to keep everything on the same page",
+        "tasks": [
+          "store-local-fragments",
+          "render-narrative-fragments",
+          "reuse-and-warm-fragments"
+        ],
+        "check": "Capture a full Saga commit plus repository/Saga path, exact source/comparison commits, surface representation and renderer/format identity. Change each input independently: incompatible output must not hit an old manifest. Compare two machines on the same inputs. A commit selects the snapshot; content hashes identify output bytes. Existing snapshotcache.Key and derivedSnapshotFormat show why the commit alone is not a sufficient complete cache key.",
+        "if_false": "Revisit snapshot addressing and all shared reuse before implementation; never use a bare commit as proof that every rendering context is compatible.",
+        "status": "unverified"
+      },
+      {
+        "id": "fragment-boundaries",
+        "title": "The UI can be divided along commit boundaries",
+        "statement": "UI can be fragmented along commit liines",
+        "tasks": [
+          "render-narrative-fragments",
+          "reuse-and-warm-fragments"
+        ],
+        "check": "Inventory the supported pages, full/partial variants, drawers, navigation and shared assets. Render an exact committed snapshot and assert every fragment belongs to that captured input set; exercise cross-page links after a source change and forbid mixed generations.",
+        "if_false": "Revisit projection boundaries and manifest dependency closure before local persistence or sharing; retain live rendering until each supported surface has a valid boundary.",
+        "status": "unverified"
+      },
+      {
+        "id": "bounded-cache-cost",
+        "title": "Warming and storage remain practical",
+        "statement": "We can warm and store the fragments performantly and it's not going to blast someones disk to store them in a cache directory",
+        "tasks": [
+          "reuse-and-warm-fragments",
+          "remove-obsolete-fragments"
+        ],
+        "check": "Measure cold/warm request latency, background CPU, bytes on disk and peak memory on an agreed representative Saga. Exercise many commits, restart and configured budget eviction. User-requested rendering must not await persistence/upload or a full write queue. Agree a disk budget, workload and acceptable warming overhead before calling this supported; no numerical budget or performance result exists yet. The human proposed removing stale local fragments. Exercise cleanup of superseded working generations, incompatible renderer artifacts and unreferenced objects while preserving active reads, retained snapshots and pending publication work. An old commit is not inherently invalid; its local retention is an eviction choice.",
+        "if_false": "Revisit warming scope/concurrency, representation size and retention before proceeding with broad prewarming; preserve on-demand reading and prevent unbounded disk growth.",
+        "status": "unverified"
+      },
+      {
+        "id": "shared-transfer",
+        "title": "Prepared fragments can be synchronized through cloud storage",
+        "statement": "We can sync our fragemnts where it makes sense across the cloud",
+        "check": "Use two independent local servers with the same configured namespace: A publishes exact immutable objects and a complete manifest; B verifies and reuses them without rendering. Exercise misses, bounded timeouts, corruption, interrupted upload, concurrent producers and read/write endpoint separation. No cloud access or deployment has been performed.",
+        "if_false": "Revisit the transport/publication adapter and credential boundary; keep local disk reuse independently useful rather than weakening integrity or snapshot identity.",
+        "status": "unverified"
+      },
+      {
+        "id": "static-utility",
+        "title": "Static assets preserve the full read-only Saga experience",
+        "statement": "The entire read-only UX and UI of a Saga can be represented as static fragments without loss of read-only utility, without an ECS container or running Change Saga server for viewing. The first hosted scope uses public/open-source repositories and public artifacts; GitHub login/private-repository access is deferred.",
+        "check": "Navigate supported read-only surfaces from a public static-only host with no Saga backend, target checkout or viewer login. Include prepared code/diffs, deep links, project subpaths, browser interactions and supported isolated HTML/prototypes. Public GitHub commit/compare reads may run directly in the browser without a token; test the prepared source/diff artifacts as the normal snapshot path so every view need not make a fresh API request. Live comments, approvals, authoring and private-repository authentication are deferred. Full UX-equivalence is unverified.",
+        "if_false": "Revisit static projection, asset/source preparation and hosting boundaries before claiming read-only parity. Disclose any missing read-only behavior and revise the approach rather than quietly requiring a running Saga server.",
+        "status": "unverified"
+      }
+    ],
+    "outcome": [
+      {
+        "id": "local-static-reading",
+        "title": "Read locally from prepared UI assets",
+        "statement": "UI loads from static assets locally",
+        "tasks": [
+          "reuse-and-warm-fragments"
+        ],
+        "check": "Restart the reader on unchanged compatible inputs and confirm prepared UI bytes are served without the corresponding projection/render build; repeat with shared transfer unconfigured.",
+        "if_false": "Local reuse has not met the expected outcome; inspect cache keys, artifact closure and restart behavior.",
+        "status": "unverified"
+      },
+      {
+        "id": "response-before-caching",
+        "title": "Caching stays off the response path",
+        "statement": "caching [must not] get in the way of rendering; it should be an async job that writes the bytes after we've delivered the response",
+        "tasks": [
+          "reuse-and-warm-fragments"
+        ],
+        "check": "Inject slow/full disk writes, a saturated persistence queue and unavailable upload. Assert response completion precedes optional persistence and upload and enqueue cannot block the foreground path. Distinguish bytes written to HTTP from a browser having painted them; no browser-paint timing guarantee is claimed.",
+        "if_false": "Fix ownership/handoff and bounded background work before accepting the local checkpoint; a correct disk cache does not excuse delayed responses.",
+        "status": "unverified"
+      },
+      {
+        "id": "static-website",
+        "title": "Publish a selected commit as a static website",
+        "statement": "I can upload my change-saga as a static website somewhere [from] a commit hash",
+        "check": "Use the explicit static-export command with a selected full commit to create a complete bundle, without needing an active viewing server or sync process. Serve the bundle using plain static HTTP under a project prefix with no backend or checkout available to the visitor. Verify exact displayed code/diff context. Cache reuse may improve the export, but is not a prerequisite.",
+        "if_false": "Publication is incomplete; correct the route/asset/source closure or explicitly revisit supported scope with the human.",
+        "status": "unverified"
+      },
+      {
+        "id": "automatic-sync",
+        "title": "The running server contributes shared views",
+        "statement": "the change-saga server can be smart and start a sync/watch job in the background",
+        "check": "While the configured server is running but no page is being visited, create a selected-context commit and verify preparation and upload. Stop/restart and verify reconciliation of the selected snapshot; inspect retries and incomplete-publication status. No separate always-on daemon is promised.",
+        "if_false": "Repair watcher lifecycle and reconciliation before the shared-publication checkpoint; page visits cannot substitute for this expected behavior.",
+        "status": "unverified"
+      },
+      {
+        "id": "team-reuse",
+        "title": "One teammate can reuse another teammate\u2019s work",
+        "statement": "a decentrailized setup means everyones change-saga can be fast on a team",
+        "check": "Run A and B against the same complete snapshot/context/renderer. After A publishes, B must use verified shared artifacts rather than rerendering. Record actual hit rate, avoided build counts and latency; do not assume a numerical speedup.",
+        "if_false": "Revisit portable identities, shared lookup and warm policy; record the actual result instead of claiming distributed reuse from upload success alone.",
+        "status": "unverified"
+      },
+      {
+        "id": "outside-authored-history",
+        "title": "Generated presentation stays outside Git history",
+        "statement": "these fragments [should not] be part of the repo version history as they're a projection of the schema",
+        "tasks": [
+          "store-local-fragments",
+          "remove-obsolete-fragments"
+        ],
+        "check": "Compare authored Saga/repository bytes before and after rendering, warming, upload, cache eviction and export. Generated artifacts must remain in configured cache/export locations outside authored history.",
+        "if_false": "Correct placement and publication defaults; do not commit generated presentation artifacts into the authored Saga.",
+        "status": "unverified"
+      },
+      {
+        "id": "incremental-generation",
+        "title": "Normal operation reuses and syncs prepared fragments",
+        "statement": "During normal server operation, reuse unchanged fragments and prepare/synchronize affected fragments incrementally. A command that creates a complete static bundle at a commit is a separate operation.",
+        "tasks": [
+          "store-local-fragments",
+          "render-narrative-fragments",
+          "reuse-and-warm-fragments"
+        ],
+        "check": "Prepare two narrative fragments, commit a change to one and inspect actual render counts: only the affected fragment rerenders; the other descriptor/object is reused by the new snapshot. Confirm an unrelated source-file commit does not rerender unchanged prose. Run this through normal requests/background warming without invoking the full-bundle export command. Individual ready fragments must not wait for a complete bundle. No numerical efficiency threshold is agreed.",
+        "if_false": "Revise fragment input keys and producer dependencies so a new commit does not force blanket invalidation. Do not claim incremental generation merely because the final object upload deduplicates bytes.",
+        "status": "unverified"
+      },
+      {
+        "id": "export-warms-local-cache",
+        "title": "A static export leaves normal local reading warm",
+        "statement": "Creating a full static export at a commit also generates a warm normal local fragment cache, and the resulting complete bundle works when uploaded to GitHub Pages.",
+        "check": "Export a selected commit to an output directory, then open a matching local commit/view with the same renderer. Use render counters to show that prepared fragments are read from the normal configured cache rather than rerendered. Serve the bundle under a Pages-style project prefix without a Saga backend/visitor checkout. No result or speedup is claimed yet.",
+        "if_false": "Fix the exporter\u2019s use of the common cache namespace/store and its standalone asset closure before treating the export feature as complete. Do not substitute an export-only temporary cache.",
+        "status": "unverified"
+      }
+    ]
+  },
   "created_at": "2026-12-08T01:57:07.330303Z"
 }
