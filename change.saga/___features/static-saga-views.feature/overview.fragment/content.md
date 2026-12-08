@@ -2,7 +2,7 @@
 
 Prepare Saga UI fragments once, reuse them locally, export them as a complete static website and share ready fragments with teammates. These are capabilities of **one fragment-caching feature**, using the existing native renderer and one preparation pipeline.
 
-This work is planned. The [full Plan](/plans/static-saga-views) contains 42 visible peer Tasks, a detailed [walkthrough](/plans/static-saga-views/walkthrough), the native [Data Model whiteboard](/plans/static-saga-views/data-model) and the human’s [Assumptions & Expectations](/plans/static-saga-views/assumptions). Each Task is scoped for one engineer coding without AI in two days or less. Both human checkpoints remain unpassed; the assumptions and expectations remain unverified.
+The initial local narrative cache, warming and cleanup are implemented; complete native-surface export and shared synchronization remain planned. The [full Plan](/plans/static-saga-views) contains 42 visible peer Tasks, a detailed [walkthrough](/plans/static-saga-views/walkthrough), the native [Data Model whiteboard](/plans/static-saga-views/data-model) and the human’s [Assumptions & Expectations](/plans/static-saga-views/assumptions). Each Task is scoped for one engineer coding without AI in two days or less. The user explicitly passed local-ready after reviewing the local build and prepared HTML. Publication-ready remains person-owned and unpassed; the assumptions and expectations remain unverified.
 
 ## Three user stories {#user-outcomes}
 
@@ -82,7 +82,7 @@ Interactive authored documents use a trusted same-URL wrapper. Top-level entry c
 
 Use render counters, restart and one-fragment-change fixtures, bounded worker/cancellation checks and measured cache bytes. Serve the complete bundle through a plain static host with no Saga backend or visitor checkout, test nested prefixes, exact source, all registered continuations and native interactions. Then use two independent readers to demonstrate shared hits, coherent concurrent publication and idle commit/restart synchronization. Export must also prove it warms matching normal local reading.
 
-These are implementation acceptance instructions. The current feature is not implemented, benchmarked or deployed, and planning has recorded no successful feature runs or human approvals.
+These are implementation acceptance instructions. The local narrative slice has passed its human checkpoint with focused and race checks plus bounded restart/cleanup demonstrations. Complete static export and shared synchronization are not implemented, and no deployment or general performance benchmark is claimed; detailed checks and limits are in the local Task summaries.
 
 ## Two human delivery checkpoints {#delivery-checkpoints}
 

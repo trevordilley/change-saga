@@ -37,8 +37,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "0.5\u20131 day for shared types, canonicalization/interface seam and one existing narrative adapter; no full route inventory implementation."
+    "reason": "0.5–1 day for shared types, canonicalization/interface seam and one existing narrative adapter; no full route inventory implementation."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T07:15:27.191440Z"
+  "state": "in_progress",
+  "created_at": "2026-12-08T07:15:27.19144Z"
 }

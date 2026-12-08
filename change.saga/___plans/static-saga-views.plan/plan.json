@@ -35,7 +35,7 @@
         "expectations": [
           {
             "id": "disk-reuse",
-            "statement": "The initial Markdown/plain-text narrative-fragment path reuses compatible prepared bytes after a reader restart without repeating that fragment\u2019s projection/rendering; local operation requires no remote service. Remaining UI surfaces are an explicit later expansion."
+            "statement": "The initial Markdown/plain-text narrative-fragment path reuses compatible prepared bytes after a reader restart without repeating that fragment’s projection/rendering; local operation requires no remote service. Remaining UI surfaces are an explicit later expansion."
           },
           {
             "id": "dependency-pipeline",
@@ -49,7 +49,172 @@
             "id": "safe-publication",
             "statement": "A fragment key, deep-owned input and returned bytes stay paired. Local observations are never advertised as exact committed snapshots. Objects/descriptors/entries publish in dependency order through atomic file operations outside authored data. Cleanup prunes orphan descriptors/objects, preserves retained roots and either returns coherent owned bytes or permits a safe miss; three retained contexts bounds history, not an absolute byte quota."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-08T20:49:32.413577Z",
+          "by": "Workspace user",
+          "reason": "The Workspace user explicitly approved the reviewed local stage in this conversation: \"Okay, so I approve,commit this work and carry on to the next checkpoint\". Approval follows the local-ready package at 3b40fb4b and inspection of the native Saga overview fragment requests and saved HTML. The disclosed full-server timeout remains a verification limit; this pass covers the initial narrative slice, not full UI/export/shared delivery.",
+          "to_come": [
+            {
+              "task": "prepare-surface-contract",
+              "phase": "export-contract"
+            },
+            {
+              "task": "prepare-selected-snapshot",
+              "phase": "export-inputs"
+            },
+            {
+              "task": "prepare-git-history-context",
+              "phase": "export-history-context"
+            },
+            {
+              "task": "prepare-page-shells",
+              "phase": "prepare-shells"
+            },
+            {
+              "task": "prepare-comparison-code",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-coverage-surfaces",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-directory-pages",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-history-feedback",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-pinned-code",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-plan-pages",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-product-pages",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-review-pages",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-technical-inspectors",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-technical-pages",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "prepare-visual-assets",
+              "phase": "prepare-surfaces"
+            },
+            {
+              "task": "export-isolated-documents",
+              "phase": "export-routing"
+            },
+            {
+              "task": "export-route-manifest",
+              "phase": "export-routing"
+            },
+            {
+              "task": "export-request-transport",
+              "phase": "export-transports"
+            },
+            {
+              "task": "export-css-resources",
+              "phase": "export-browser"
+            },
+            {
+              "task": "export-directory-controls",
+              "phase": "export-browser"
+            },
+            {
+              "task": "export-htmx-transport",
+              "phase": "export-browser"
+            },
+            {
+              "task": "export-package-resources",
+              "phase": "export-browser"
+            },
+            {
+              "task": "export-fetch-navigation",
+              "phase": "export-navigation"
+            },
+            {
+              "task": "export-package-navigation",
+              "phase": "export-package-runtime"
+            },
+            {
+              "task": "export-complete-command",
+              "phase": "portable-publication"
+            },
+            {
+              "task": "export-closure-checks",
+              "phase": "export-closure"
+            },
+            {
+              "task": "export-cache-reuse-acceptance",
+              "phase": "static-hosting"
+            },
+            {
+              "task": "export-prefix-acceptance",
+              "phase": "static-hosting"
+            },
+            {
+              "task": "shared-configure-locations",
+              "phase": "shared-reading"
+            },
+            {
+              "task": "shared-publish-entries",
+              "phase": "shared-transfer"
+            },
+            {
+              "task": "shared-read-prepared",
+              "phase": "shared-transfer"
+            },
+            {
+              "task": "shared-handoff-responses",
+              "phase": "shared-requests"
+            },
+            {
+              "task": "shared-watch-commits",
+              "phase": "shared-watching"
+            },
+            {
+              "task": "shared-reconcile-publication",
+              "phase": "shared-recovery"
+            },
+            {
+              "task": "shared-prove-team-reuse",
+              "phase": "shared-verification"
+            }
+          ],
+          "met": [
+            {
+              "expectation": "disk-reuse",
+              "how": "Real-Git handler counters add no Markdown/template calls for matching repeats or reconstructed-app restart (4/2/2 cold; 8/2/2 repeat; 12/2/2 restart). Separate native-process restarts and a controlled valid-digest saved-byte probe passed and were restored. No remote service is configured."
+            },
+            {
+              "expectation": "dependency-pipeline",
+              "how": "Reviewed direct capture/key/lookup/render path and passed Write/Flush ordering, blocked writer, full queue, failed write/flush, capture bypass and producer-error checks. Optional owned-byte handoff occurs after application Write/Flush and never waits for queue space; no browser-paint acknowledgment is claimed."
+            },
+            {
+              "expectation": "bounded-work",
+              "how": "One eight-slot persistence owner and one sequential same-producer warmer are implemented; demand does not join speculative rendering or writer/GC locks. Focused and targeted race checks passed. Tiny two-fragment published records measured 6426 bytes; no latency threshold or disk quota is inferred."
+            },
+            {
+              "expectation": "safe-publication",
+              "how": "Owned DTO/key/output pairing, digest verification and object-before-descriptor-before-entry publication are tested. Same-bucket locked cleanup preserves valid retained reachability, current/queued/inflight snapshots and safe prune misses. Native process cycles retained 1/2/3/3/3 contexts with two shared descriptors/objects; authored fixture bytes stayed unchanged. Local observations never claim clean commits; target three is a history count, not a quota."
+            }
+          ]
+        }
       }
     },
     {
@@ -335,7 +500,7 @@
         {
           "id": "subheading",
           "kind": "text",
-          "label": "PROPOSED LOGICAL RECORDS \u2014 not new authored Saga schemas or SQL tables. Select a green/blue element for its explicit relationship assessment.",
+          "label": "PROPOSED LOGICAL RECORDS — not new authored Saga schemas or SQL tables. Select a green/blue element for its explicit relationship assessment.",
           "x": 40,
           "y": 96,
           "width": 2920,
@@ -512,7 +677,7 @@
         {
           "id": "selects",
           "kind": "edge",
-          "label": "CREATE \u00b7 selects complete view",
+          "label": "CREATE · selects complete view",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -543,7 +708,7 @@
         {
           "id": "lists",
           "kind": "edge",
-          "label": "CREATE \u00b7 enumerates",
+          "label": "CREATE · enumerates",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -574,7 +739,7 @@
         {
           "id": "content",
           "kind": "edge",
-          "label": "CREATE \u00b7 content object",
+          "label": "CREATE · content object",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -605,7 +770,7 @@
         {
           "id": "deps",
           "kind": "edge",
-          "label": "CREATE \u00b7 additional dependency objects",
+          "label": "CREATE · additional dependency objects",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -644,7 +809,7 @@
         {
           "id": "index",
           "kind": "edge",
-          "label": "CREATE \u00b7 incremental reuse before completeness",
+          "label": "CREATE · incremental reuse before completeness",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -679,7 +844,7 @@
         {
           "id": "entry",
           "kind": "edge",
-          "label": "CREATE \u00b7 points at ready descriptor",
+          "label": "CREATE · points at ready descriptor",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -718,7 +883,7 @@
         {
           "id": "copies",
           "kind": "edge",
-          "label": "CREATE \u00b7 verified placements",
+          "label": "CREATE · verified placements",
           "x": 0,
           "y": 0,
           "style": "green-edge",
@@ -771,7 +936,7 @@
           "id": "baseline",
           "kind": "group",
           "shape": "section",
-          "label": "EXISTING CANONICAL BASELINES \u00b7 UNCHANGED AUTHORED RECORDS",
+          "label": "EXISTING CANONICAL BASELINES · UNCHANGED AUTHORED RECORDS",
           "x": 40,
           "y": 1260,
           "width": 2920,
@@ -831,7 +996,7 @@
           "id": "read-view",
           "kind": "node",
           "shape": "rect",
-          "label": "Read surface \u2192 presentation\nCHANGE: extend in-process presentation reuse with derived, restart-safe surface entries. Keep existing comparison/coverage cache.",
+          "label": "Read surface → presentation\nCHANGE: extend in-process presentation reuse with derived, restart-safe surface entries. Keep existing comparison/coverage cache.",
           "x": 2090,
           "y": 100,
           "width": 730,
@@ -843,7 +1008,7 @@
         {
           "id": "legend",
           "kind": "text",
-          "label": "GREEN = create derived associations \u00b7 BLUE = change presentation reuse \u00b7 GRAY = existing baseline. No authored data relationships are deleted. Cardinality ends describe logical associations; storage accesses are taught in the walkthrough.",
+          "label": "GREEN = create derived associations · BLUE = change presentation reuse · GRAY = existing baseline. No authored data relationships are deleted. Cardinality ends describe logical associations; storage accesses are taught in the walkthrough.",
           "x": 60,
           "y": 1750,
           "width": 2870,
@@ -934,7 +1099,7 @@
     ]
   },
   "assumptions": {
-    "human_input": "Initial Assumptions: the user\u2019s five statements beginning \u201cMy current assumptions\u201d, with the fifth subsequently clarified as no loss of read-only utility and a public/open-source first hosted scope. Expectations come from the user\u2019s explicit local-static-reading, response-first caching, static website, server-owned watching, team reuse and outside-Git directions, then incremental reuse and export warming. Latest clarification: static export is a consequence/capability of the same fragment-caching feature; these are a set of user stories, not separate Roadmap features. An explicit command drives the common preparation pipeline and packages its fragments; it leaves the normal cache warm. Build order: local cache, full static exports, incremental fragment sync. Checks/if-false guidance and current Task applicability are authored planning guidance, not observations or proof of approval. All records remain unverified.",
+    "human_input": "Initial Assumptions: the user’s five statements beginning “My current assumptions”, with the fifth subsequently clarified as no loss of read-only utility and a public/open-source first hosted scope. Expectations come from the user’s explicit local-static-reading, response-first caching, static website, server-owned watching, team reuse and outside-Git directions, then incremental reuse and export warming. Latest clarification: static export is a consequence/capability of the same fragment-caching feature; these are a set of user stories, not separate Roadmap features. An explicit command drives the common preparation pipeline and packages its fragments; it leaves the normal cache warm. Build order: local cache, full static exports, incremental fragment sync. Checks/if-false guidance and current Task applicability are authored planning guidance, not observations or proof of approval. All records remain unverified.",
     "initial": [
       {
         "id": "commit-identity",
@@ -1046,9 +1211,6 @@
         "id": "shared-transfer",
         "title": "Prepared fragments can be synchronized through cloud storage",
         "statement": "We can sync our fragemnts where it makes sense across the cloud",
-        "check": "Use two independent local readers with the same configured namespace. A publishes independently ready immutable objects/descriptors/committed context entries; B verifies and reuses them without rendering, including direct known-input-key reuse when a new commit entry is absent. Exercise the configured total read budget, missing/corrupt data, interrupted uploads, concurrent conditional S3 writes, restart and local eviction. Complete export remains a separate batch closure operation. AWS S3 plus independent HTTPS reads is a proposed technical choice, not human-provided credentials or a cloud deployment.",
-        "if_false": "Revisit the transport/publication adapter and credential boundary; keep local disk reuse independently useful rather than weakening integrity or snapshot identity.",
-        "status": "unverified",
         "tasks": [
           "shared-configure-locations",
           "shared-publish-entries",
@@ -1057,15 +1219,15 @@
           "shared-watch-commits",
           "shared-reconcile-publication",
           "shared-prove-team-reuse"
-        ]
+        ],
+        "check": "Use two independent local readers with the same configured namespace. A publishes independently ready immutable objects/descriptors/committed context entries; B verifies and reuses them without rendering, including direct known-input-key reuse when a new commit entry is absent. Exercise the configured total read budget, missing/corrupt data, interrupted uploads, concurrent conditional S3 writes, restart and local eviction. Complete export remains a separate batch closure operation. AWS S3 plus independent HTTPS reads is a proposed technical choice, not human-provided credentials or a cloud deployment.",
+        "if_false": "Revisit the transport/publication adapter and credential boundary; keep local disk reuse independently useful rather than weakening integrity or snapshot identity.",
+        "status": "unverified"
       },
       {
         "id": "static-utility",
         "title": "Static assets preserve the full read-only Saga experience",
         "statement": "The entire read-only UX and UI of a Saga can be represented as static fragments without loss of read-only utility, without an ECS container or running Change Saga server for viewing. The first hosted scope uses public/open-source repositories and public artifacts; GitHub login/private-repository access is deferred.",
-        "check": "Navigate supported read-only surfaces from a public static-only host with no Saga backend, target checkout or viewer login. Include prepared code/diffs, deep links, project subpaths, browser interactions and supported isolated HTML/prototypes. Public GitHub commit/compare reads may run directly in the browser without a token; test the prepared source/diff artifacts as the normal snapshot path so every view need not make a fresh API request. Live comments, approvals, authoring and private-repository authentication are deferred. Full UX-equivalence is unverified.",
-        "if_false": "Revisit static projection, asset/source preparation and hosting boundaries before claiming read-only parity. Disclose any missing read-only behavior and revise the approach rather than quietly requiring a running Saga server.",
-        "status": "unverified",
         "tasks": [
           "prepare-surface-contract",
           "prepare-selected-snapshot",
@@ -1095,7 +1257,10 @@
           "export-closure-checks",
           "export-cache-reuse-acceptance",
           "export-prefix-acceptance"
-        ]
+        ],
+        "check": "Navigate supported read-only surfaces from a public static-only host with no Saga backend, target checkout or viewer login. Include prepared code/diffs, deep links, project subpaths, browser interactions and supported isolated HTML/prototypes. Public GitHub commit/compare reads may run directly in the browser without a token; test the prepared source/diff artifacts as the normal snapshot path so every view need not make a fresh API request. Live comments, approvals, authoring and private-repository authentication are deferred. Full UX-equivalence is unverified.",
+        "if_false": "Revisit static projection, asset/source preparation and hosting boundaries before claiming read-only parity. Disclose any missing read-only behavior and revise the approach rather than quietly requiring a running Saga server.",
+        "status": "unverified"
       }
     ],
     "outcome": [
@@ -1144,9 +1309,6 @@
         "id": "static-website",
         "title": "Publish a selected commit as a static website",
         "statement": "I can upload my change-saga as a static website somewhere [from] a commit hash",
-        "check": "Use the explicit static-export command with a selected full commit to create a complete bundle, without needing an active viewing server or sync process. Serve the bundle using plain static HTTP under a project prefix with no backend or checkout available to the visitor. Verify exact displayed code/diff context. Cache reuse may improve the export, but is not a prerequisite.",
-        "if_false": "Publication is incomplete; correct the route/asset/source closure or explicitly revisit supported scope with the human.",
-        "status": "unverified",
         "tasks": [
           "prepare-surface-contract",
           "prepare-selected-snapshot",
@@ -1176,29 +1338,29 @@
           "export-closure-checks",
           "export-cache-reuse-acceptance",
           "export-prefix-acceptance"
-        ]
+        ],
+        "check": "Use the explicit static-export command with a selected full commit to create a complete bundle, without needing an active viewing server or sync process. Serve the bundle using plain static HTTP under a project prefix with no backend or checkout available to the visitor. Verify exact displayed code/diff context. Cache reuse may improve the export, but is not a prerequisite.",
+        "if_false": "Publication is incomplete; correct the route/asset/source closure or explicitly revisit supported scope with the human.",
+        "status": "unverified"
       },
       {
         "id": "automatic-sync",
         "title": "The running server contributes shared views",
         "statement": "the change-saga server can be smart and start a sync/watch job in the background",
-        "check": "While the configured server is running but no page is being visited, create a selected-context commit and verify preparation and upload. Stop/restart and verify reconciliation of the selected snapshot; inspect retries and incomplete-publication status. No separate always-on daemon is promised.",
-        "if_false": "Repair watcher lifecycle and reconciliation before the shared-publication checkpoint; page visits cannot substitute for this expected behavior.",
-        "status": "unverified",
         "tasks": [
           "shared-configure-locations",
           "shared-watch-commits",
           "shared-reconcile-publication",
           "shared-prove-team-reuse"
-        ]
+        ],
+        "check": "While the configured server is running but no page is being visited, create a selected-context commit and verify preparation and upload. Stop/restart and verify reconciliation of the selected snapshot; inspect retries and incomplete-publication status. No separate always-on daemon is promised.",
+        "if_false": "Repair watcher lifecycle and reconciliation before the shared-publication checkpoint; page visits cannot substitute for this expected behavior.",
+        "status": "unverified"
       },
       {
         "id": "team-reuse",
-        "title": "One teammate can reuse another teammate\u2019s work",
+        "title": "One teammate can reuse another teammate’s work",
         "statement": "a decentrailized setup means everyones change-saga can be fast on a team",
-        "check": "Run A and B against the same complete snapshot/context/renderer. After A publishes, B must use verified shared artifacts rather than rerendering. Record actual hit rate, avoided build counts and latency; do not assume a numerical speedup.",
-        "if_false": "Revisit portable identities, shared lookup and warm policy; record the actual result instead of claiming distributed reuse from upload success alone.",
-        "status": "unverified",
         "tasks": [
           "shared-configure-locations",
           "shared-publish-entries",
@@ -1207,7 +1369,10 @@
           "shared-watch-commits",
           "shared-reconcile-publication",
           "shared-prove-team-reuse"
-        ]
+        ],
+        "check": "Run A and B against the same complete snapshot/context/renderer. After A publishes, B must use verified shared artifacts rather than rerendering. Record actual hit rate, avoided build counts and latency; do not assume a numerical speedup.",
+        "if_false": "Revisit portable identities, shared lookup and warm policy; record the actual result instead of claiming distributed reuse from upload success alone.",
+        "status": "unverified"
       },
       {
         "id": "outside-authored-history",
@@ -1249,9 +1414,6 @@
         "id": "export-warms-local-cache",
         "title": "A static export leaves normal local reading warm",
         "statement": "Creating a full static export at a commit also generates a warm normal local fragment cache, and the resulting complete bundle works when uploaded to GitHub Pages.",
-        "check": "Export a selected commit to an output directory, then open a matching local commit/view with the same renderer. Use render counters to show that prepared fragments are read from the normal configured cache rather than rerendered. Serve the bundle under a Pages-style project prefix without a Saga backend/visitor checkout. No result or speedup is claimed yet.",
-        "if_false": "Fix the exporter\u2019s use of the common cache namespace/store and its standalone asset closure before treating the export feature as complete. Do not substitute an export-only temporary cache.",
-        "status": "unverified",
         "tasks": [
           "define-fragment-addresses",
           "prepare-surface-contract",
@@ -1259,7 +1421,10 @@
           "export-complete-command",
           "export-cache-reuse-acceptance",
           "export-prefix-acceptance"
-        ]
+        ],
+        "check": "Export a selected commit to an output directory, then open a matching local commit/view with the same renderer. Use render counters to show that prepared fragments are read from the normal configured cache rather than rerendered. Serve the bundle under a Pages-style project prefix without a Saga backend/visitor checkout. No result or speedup is claimed yet.",
+        "if_false": "Fix the exporter’s use of the common cache namespace/store and its standalone asset closure before treating the export feature as complete. Do not substitute an export-only temporary cache.",
+        "status": "unverified"
       }
     ]
   },
