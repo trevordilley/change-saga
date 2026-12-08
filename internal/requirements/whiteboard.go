@@ -365,7 +365,11 @@ func PublishWhiteboard(ctx context.Context, root, sagaID, boardID, revision, par
 		if err := validateWhiteboardItemPins(root, sagaID, boardID, document); err != nil {
 			return err
 		}
-		if _, err := resolveWhiteboard(root, sagaID, value); err != nil {
+		resolved, err := resolveWhiteboard(root, sagaID, value)
+		if err != nil {
+			return err
+		}
+		if err := validateWhiteboardPrototypePins(root, sagaID, resolved.Composition); err != nil {
 			return err
 		}
 		dir := filepath.Join(root, WhiteboardDir, boardID)
@@ -483,6 +487,9 @@ func ValidateWhiteboard(root, sagaID, boardID string) error {
 	if err != nil || value == nil {
 		return err
 	}
-	_, err = resolveWhiteboard(root, sagaID, *value)
-	return err
+	resolved, err := resolveWhiteboard(root, sagaID, *value)
+	if err != nil {
+		return err
+	}
+	return validateWhiteboardPrototypePins(root, sagaID, resolved.Composition)
 }

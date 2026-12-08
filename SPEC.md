@@ -566,7 +566,8 @@ historical reads. Git retains whiteboard history; normalization removes obsolete
 styles, icons, groups, annotations and renderer. Groups can nest; frames may
 embed ERDs. Sources identify a stable `target` and exact content digest in the
 compatibility-named `revision` field, with optional `element` or owned
-`relationship` selectors. Supported composition sources are ERDs and data entities.
+`relationship` selectors. Supported composition sources are ERDs and data entities, plus registered
+prototypes on native `prototype` elements.
 A frame pins a whole ERD. Component and System inspection uses an element's
 `documentation` link instead. Source updates replace the current board only
 after explicit reassessment. A stale pin never follows current content; exact
@@ -577,6 +578,30 @@ paths, retain their semantic endpoints at overview scale and may have authored
 bends. Focused descriptions include transformed bounds, source pins and relevant
 connection context. Opaque SVG imports render as whole diagrams; explicit source
 bindings can support inspection, but internal targeting requires recorded bounds.
+**Prototype nodes.** `kind: "prototype"` is a native rectangular element with
+explicit geometry (width at least 240, height at least 180), style, label and
+optional summary. Its required `source.target` is a canonical same-Saga
+prototype URN; `source.revision` MUST be the exact `sha256:` authored-content
+digest of its definition, with no element/relationship selectors. It MUST NOT
+be decorative or specify a shape. Publication/check validates the registered
+identity and exact saved definition; reads keep missing references explicit
+without removing surrounding board content. Ordinary groups, connections,
+notes and element metadata retain their meanings.
+
+Portable diagram rendering emits a static title/summary preview. In a whiteboard,
+focus/zoom can expose controls, but MUST NOT activate the app. Explicit Activate
+mounts one interactive frame in the node's transformed canvas bounds. Exit,
+camera navigation or leaving the page removes it. Canvas pan/zoom and prototype
+interaction have separate focus/pointer ownership. Repository and packaged HTML
+reuse the prototype viewer's opaque `allow-scripts` sandbox and contained `/p/`
+resource routes. External/embed providers retain link-out behavior; this kind
+grants no new permissions. Open prototype links to `/prototypes/<id>` with the
+same `content_digest`, preserving the full viewer and its annotations. Stale,
+retired, unavailable and unsupported sources remain disclosed. Exact definitions
+may resolve through Git; missing definitions/assets/commits MUST NOT substitute
+current content. Existing boards need no migration; older readers rejecting an
+unknown element kind require an upgrade.
+
 **Element references.** Semantic elements may carry optional `evidence` (code
 references), `criterion_links` (the complete-slide Item link shape: stable `id`,
 exact `criterion`, `story_revision`, and `rationale`), `record` (a same-Saga record
@@ -585,7 +610,7 @@ pin). Inventory-format-2 `selections` and optional `documentation_view` reuse
 Item syntax and validation: exact declared pin paths, evidence IDs, contained
 line subsets and selected-byte digests. Eligible selections contribute inherited
 coverage; selection and containing-evidence health stay separate, including
-semantic reassessment when only bytes outside a subset changed. `code` remains displayed code-block text; `source` retains its ERD/data-entity
+semantic reassessment when only bytes outside a subset changed. `code` remains displayed code-block text; `source` retains its exact record
 composition meaning. These additions are optional; existing diagrams and Sagas
 need no migration. Decorative elements cannot own evidence or semantic links.
 An evidence reference stores `commit`, `path`, optional inclusive `start`/`end`,

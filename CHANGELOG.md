@@ -10,6 +10,15 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+### Added
+
+- **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
+  prototypes by exact content digest. Technical Design whiteboards show lightweight
+  previews, explicitly activate supported HTML in the canvas, and open the full
+  annotated prototype page. Stale, retired, missing and provider sources stay
+  disclosed. Existing boards need no migration; older readers need an upgrade to
+  read boards using this element kind.
+
 ## [0.10.2] - 2026-11-28
 
 ### Changed

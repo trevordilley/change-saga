@@ -182,7 +182,7 @@ func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pin := e.Documentation
-	if pin == nil && e.Source != nil {
+	if pin == nil && e.Source != nil && e.Kind != "prototype" {
 		pin = &saga.DocumentationLink{Target: e.Source.Target, Revision: e.Source.Revision}
 	}
 	view := annotationAffordanceView{Label: item.Label, CodeID: id, CodeCount: count, Documentation: documentationControl(pin, appearance, len(e.Selections)), Stories: whiteboardElementStories(records, *item, id)}

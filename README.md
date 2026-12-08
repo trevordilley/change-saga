@@ -388,7 +388,10 @@ Replace the example IDs with those returned by your Saga.
 Explore architecture, infrastructure, data flows, and an ERD as connected,
 zoomable diagrams. A whiteboard element can carry exact code evidence and links
 to criteria, records, and technical definitions. Open its controls to inspect
-the saved source and intent without leaving the diagram.
+the saved source and intent without leaving the diagram. Native prototype nodes
+can reference registered prototypes: focus one, explicitly activate it to try the
+saved app in the canvas, or open its full page with story annotations. See the
+[working example](examples/whiteboard-prototypes/README.md).
 
 List the boards, then inspect one by its returned ID (here, `architecture`):
 

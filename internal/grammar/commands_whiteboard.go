@@ -6,7 +6,7 @@ var whiteboardCommands = []Command{
 		Name: "whiteboard publish", Status: StatusImplemented, Mutates: true,
 		Writes:  []string{"whiteboard"},
 		Usage:   "change-saga whiteboard publish --id ID [--name TITLE] [--repo PATH] --from FILE|- <saga>",
-		Summary: "publish the complete current technical-design whiteboard with exact source pins; Git records its history",
+		Summary: "publish the complete current technical-design whiteboard with exact source pins, including native prototype nodes; Git records its history",
 		Flags: []Flag{
 			required("id", "ID", "whiteboard document identity"),
 			optional("name", "TITLE", "authored board title"),

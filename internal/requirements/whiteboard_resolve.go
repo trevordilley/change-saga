@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/twentyideas/changesaga/internal/diagram"
 )
@@ -114,6 +115,12 @@ func validateDiagramSources(inventory *Inventory, doc diagram.Document, director
 	}
 	for _, element := range doc.Elements {
 		if element.Source == nil {
+			continue
+		}
+		if element.Kind == "prototype" {
+			if !strings.HasPrefix(element.Source.Target, "urn:change-saga:"+inventory.SagaID+":prototype:") {
+				return fmt.Errorf("element %s prototype must belong to this Saga", element.ID)
+			}
 			continue
 		}
 		record, _, err := resolveDiagramSource(inventory, *element.Source)

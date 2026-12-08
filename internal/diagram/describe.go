@@ -79,7 +79,7 @@ func Describe(d Document, offset, limit int) Description {
 	return Description{Elements: all[offset:end], Offset: offset, Total: len(all), NextOffset: end, HasMore: end < len(all), Omitted: append([]string{}, Omitted...), Reveal: d.Reveal, Steps: reveal.steps}
 }
 
-var textSections = []struct{ kind, heading string }{{"frame", "Frames"}, {"connection", "Connections"}, {"section", "Sections"}, {"group", "Groups"}, {"node", "Nodes"}, {"edge", "Edges"}, {"text", "Text"}, {"code", "Code examples"}, {"graphic", "Graphics"}, {"note", "Notes"}}
+var textSections = []struct{ kind, heading string }{{"prototype", "Prototypes"}, {"frame", "Frames"}, {"connection", "Connections"}, {"section", "Sections"}, {"group", "Groups"}, {"node", "Nodes"}, {"edge", "Edges"}, {"text", "Text"}, {"code", "Code examples"}, {"graphic", "Graphics"}, {"note", "Notes"}}
 
 // WriteText renders the elements as compact Graphviz-like reading text in
 // sections, preserving document order within each section.

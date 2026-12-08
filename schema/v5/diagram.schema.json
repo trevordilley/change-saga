@@ -270,7 +270,8 @@
             "annotation",
             "code",
             "frame",
-            "connection"
+            "connection",
+            "prototype"
           ],
           "description": "A sticky is a palette-coloured square of wrapped label text; an annotation is a bubble, pin, highlight, or bracket. Describe lists both as notes about their about element."
         },
@@ -908,6 +909,60 @@
                   ]
                 }
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "prototype"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "source",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "decorative": {
+                "const": false
+              },
+              "shape": {
+                "const": ""
+              },
+              "width": {
+                "minimum": 240
+              },
+              "height": {
+                "minimum": 180
+              },
+              "source": {
+                "properties": {
+                  "target": {
+                    "pattern": "^urn:change-saga:[A-Za-z0-9][A-Za-z0-9._-]{0,127}:prototype:[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                  },
+                  "revision": {
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "element"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "relationship"
+                      ]
+                    }
+                  ]
+                }
+              }
             }
           }
         }

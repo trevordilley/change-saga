@@ -1459,7 +1459,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 			return nil, err
 		}
 	case "prototype":
-		if data.Prototype, err = a.prototypePage(r.Context(), graph, document.Manifest.ID, route.id, r.URL.Query().Get("revision")); err != nil {
+		if data.Prototype, err = a.prototypePage(r.Context(), graph, document.Manifest.ID, route.id, firstNonEmptyString(r.URL.Query().Get("content_digest"), r.URL.Query().Get("revision"))); err != nil {
 			return nil, err
 		}
 	}

@@ -47,7 +47,7 @@ var (
 	identifier    = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 	colorPattern  = regexp.MustCompile(`^(#[a-fA-F0-9]{6}|none)$`)
 	reservedID    = "diagram-"
-	elementKinds  = map[string]bool{"node": true, "edge": true, "text": true, "group": true, "graphic": true, "sticky": true, "annotation": true, "code": true, "frame": true, "connection": true}
+	elementKinds  = map[string]bool{"node": true, "edge": true, "text": true, "group": true, "graphic": true, "sticky": true, "annotation": true, "code": true, "frame": true, "connection": true, "prototype": true}
 	nodeShapes    = map[string]bool{"service": true, "datastore": true, "decision": true, "rect": true, "ellipse": true, "boundary": true}
 	frameShapes   = map[string]bool{"rect": true, "boundary": true, "section": true}
 	textAlignment = map[string]bool{"": true, "start": true, "middle": true, "end": true}
@@ -395,6 +395,8 @@ func (d Document) Validate() error {
 			fail("%s", problem)
 		}
 		switch e.Kind {
+		case "prototype":
+			validatePrototype(e, fail)
 		case "node":
 			if !nodeShapes[e.Shape] {
 				fail("node shape must be one of %s", strings.Join(shapeNames(), ", "))
@@ -408,7 +410,7 @@ func (d Document) Validate() error {
 					fail("edge needs explicit from and to nodes")
 					break
 				}
-				if n, ok := byID[end]; !ok || n.Kind != "node" {
+				if n, ok := byID[end]; !ok || (n.Kind != "node" && n.Kind != "prototype") {
 					fail("edge endpoint %q is not a node", end)
 				}
 			}
@@ -527,6 +529,7 @@ func Contract() map[string]any {
 		"reveal_modes":         RevealModes(),
 		"terminators":          TerminatorNames(),
 		"composition": map[string]any{
+			"prototype":            "kind prototype with source target (canonical prototype URN) and revision (exact sha256 content digest), width >= 240, height >= 180, label and optional summary; whiteboards activate supported local HTML in place; other diagrams render a static preview",
 			"frame":                "kind frame with source target/revision, positive width/height, label and summary; children fit uniformly and center in the frame",
 			"connection":           "kind connection with from/to instance paths and optional element-local bends; semantic source is explicit, never inferred from a line",
 			"paths":                "slash-separated group/frame appearances; relative to the containing document or / for board-root paths",

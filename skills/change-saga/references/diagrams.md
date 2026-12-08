@@ -781,3 +781,17 @@ To show only the relevant code of a documented entity, add `--selections`
 naming the path of saved pins, the evidence ID and the subset range. Pin an
 older content digest only with `--documentation-view` naming the saved Saga commit
 that bound it. Intent and selections are never approval or proof of coverage.
+
+### Registered prototypes on whiteboards
+
+Use native `kind: "prototype"` with a same-Saga `source.target` prototype URN and
+its exact definition digest in `source.revision`. Obtain both from
+`query prototype`'s `data.prototype` (`target`, `content_digest`); do not use the
+source package digest, commit, a URL, or a latest selector. Author a label,
+summary and geometry (minimum 240 × 180; about 900 × 650 works well for an app).
+Publish the complete board normally. Group transforms, connections, notes and
+ordinary code/story controls still apply. Exported/slide diagrams show static
+previews. Only the whiteboard explicitly activates supported local HTML in the
+node; Open prototype retains the full existing viewer and annotations. Never
+repin a stale or missing source implicitly. See the
+[whiteboard guide](../../../docs/whiteboards.md#interactive-prototype-nodes).
