@@ -167,6 +167,12 @@ func (d *DirectoryDataset) PageProducer(shell PageShellData) PageShellProducer {
 // native captured shell. Use PageShellCatalog{Pages:d, Capability:...} to feed
 // all representations through the same producer and normal SurfacePreparer.
 func (d *DirectoryDataset) PageProducerFor(capture func(context.Context, CapturedViewContext, DirectoryPageArgs) (PageShellData, error)) PageShellProducer {
+	return d.PageProducerWithInline(capture, nil)
+}
+
+// PageProducerWithInline composes peer-owned raw native inline content through
+// the same PageShellContent/SurfaceSpec path as complete directory inputs.
+func (d *DirectoryDataset) PageProducerWithInline(capture func(context.Context, CapturedViewContext, DirectoryPageArgs) (PageShellData, error), captureInline func(context.Context, CapturedViewContext, DirectoryPageArgs, DirectoryTechnicalInlineSelection) (PageShellContent, error)) PageShellProducer {
 	return PageShellProducer{Capture: func(ctx context.Context, view CapturedViewContext, request SurfaceRequest, _ PageCapability) (PageShellCapture, error) {
 		if err := ctx.Err(); err != nil {
 			return PageShellCapture{}, err
@@ -174,6 +180,24 @@ func (d *DirectoryDataset) PageProducerFor(capture func(context.Context, Capture
 		content, err := d.Content(request)
 		if err != nil {
 			return PageShellCapture{}, err
+		}
+		var pageContent PageShellContent = content
+		selection, err := content.TechnicalInlineSelection()
+		if err != nil {
+			return PageShellCapture{}, err
+		}
+		if selection.Required() {
+			if captureInline == nil {
+				return PageShellCapture{}, fmt.Errorf("native technical directory requires peer-owned inline capture")
+			}
+			inline, err := captureInline(ctx, view, content.args, selection)
+			if err != nil {
+				return PageShellCapture{}, err
+			}
+			pageContent, err = content.WithTechnicalInline(inline)
+			if err != nil {
+				return PageShellCapture{}, err
+			}
 		}
 		if capture == nil {
 			return PageShellCapture{}, fmt.Errorf("directory producer requires native shell capture")
@@ -201,7 +225,7 @@ func (d *DirectoryDataset) PageProducerFor(capture func(context.Context, Capture
 			}
 		}
 		selectGroup(owned.Nav)
-		return PageShellCapture{Shell: owned, Content: content}, nil
+		return PageShellCapture{Shell: owned, Content: pageContent}, nil
 	}}
 }
 func (c DirectoryPageContent) discoverPageReads(ctx context.Context, _ []byte) ([]SurfaceRequest, error) {

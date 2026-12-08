@@ -74,7 +74,7 @@ func directoryContent(t *testing.T, d *DirectoryDataset, path, group string) Dir
 }
 func directoryData(t *testing.T, d *DirectoryDataset, path, group string) *pageData {
 	t.Helper()
-	data, err := directoryContent(t, d, path, group).pageContent(context.Background(), PageStaticReadOnly)
+	data, err := directoryContent(t, d, path, group).directoryContent(context.Background(), PageStaticReadOnly)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,6 +180,15 @@ func TestPreparedDirectoryCompleteDOMAndDetailCatalog(t *testing.T) {
 			return err
 		}
 		spec, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, PageShellRequest(entry.Request, RepresentationCore, PageStaticReadOnly))
+		if args.Path == "/technical/erd" {
+			if err == nil {
+				t.Fatal("table-only ERD capture claimed a completed native page")
+			}
+			if directoryData(t, d, args.Path, args.Group).Technical.DataModel.Entities.Total != 1 {
+				t.Fatal("independent complete table projection unavailable")
+			}
+			return nil
+		}
 		if err != nil {
 			return err
 		}

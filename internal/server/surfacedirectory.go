@@ -92,23 +92,24 @@ type directorySectionMetadata struct {
 	HasCode bool
 }
 type directoryRaw struct {
-	Newness        *directoryNewnessInputs
-	LazyNarratives []string
-	PinnedNames    []directoryPinnedName
-	States         directoryNativeStates
-	Links          []directoryCapturedLink
-	Document       *saga.Saga
-	Records        requirements.Document
-	Quality        quality.Document
-	Inventory      requirements.Inventory
-	Metadata       requirements.WhiteboardMetadata
-	MetadataStored bool
-	Whiteboards    []DirectoryWhiteboard
-	Places         []directoryTermPlaces
-	Counts         []directoryItemCount
-	GateLabels     []directoryGateLabel
-	Fragments      []directoryFragmentMetadata
-	Sections       []directorySectionMetadata
+	TechnicalInline DirectoryTechnicalInlineSelection
+	Newness         *directoryNewnessInputs
+	LazyNarratives  []string
+	PinnedNames     []directoryPinnedName
+	States          directoryNativeStates
+	Links           []directoryCapturedLink
+	Document        *saga.Saga
+	Records         requirements.Document
+	Quality         quality.Document
+	Inventory       requirements.Inventory
+	Metadata        requirements.WhiteboardMetadata
+	MetadataStored  bool
+	Whiteboards     []DirectoryWhiteboard
+	Places          []directoryTermPlaces
+	Counts          []directoryItemCount
+	GateLabels      []directoryGateLabel
+	Fragments       []directoryFragmentMetadata
+	Sections        []directorySectionMetadata
 	// Summary owns the eager technical landing/data-model prose. Home's prose
 	// stays in its native lazy descriptors and is declared as a dependency.
 	Summary *directorySummaryInputs
@@ -166,7 +167,7 @@ func CaptureDirectoryDataset(ctx context.Context, sources DirectoryPageSources) 
 	for i := range tests.Features {
 		tests.Features[i].Dir = ""
 	}
-	raw := directoryRaw{Newness: captureDirectoryNewness(sources.Newness), States: captureDirectoryStates(sources.Records, sources.Inventory), Document: &doc, Records: records, Quality: tests, Inventory: sources.Inventory, Metadata: sources.WhiteboardMetadata, MetadataStored: sources.WhiteboardMetadata.Stored, Whiteboards: sources.Whiteboards, Counts: counts}
+	raw := directoryRaw{TechnicalInline: captureDirectoryTechnicalInline(sources), Newness: captureDirectoryNewness(sources.Newness), States: captureDirectoryStates(sources.Records, sources.Inventory), Document: &doc, Records: records, Quality: tests, Inventory: sources.Inventory, Metadata: sources.WhiteboardMetadata, MetadataStored: sources.WhiteboardMetadata.Stored, Whiteboards: sources.Whiteboards, Counts: counts}
 	graph := newAppGraph(sources.Document, sources.Records, sources.Quality)
 	report, _ := splitReportAndDeckSections(sources.Document.Section)
 	for _, f := range report.Fragments {
@@ -244,6 +245,9 @@ func CaptureDirectoryDataset(ctx context.Context, sources DirectoryPageSources) 
 			return nil, err
 		}
 		selected := owned
+		if path != "/technical/erd" {
+			selected.TechnicalInline = DirectoryTechnicalInlineSelection{}
+		}
 		if path != "/technical/systems" && path != "/technical/components" && path != "/technical/erd" {
 			selected.Newness = nil
 		}
@@ -367,7 +371,7 @@ func (c DirectoryPageContent) decode() (directoryRaw, error) {
 	}
 	return raw, nil
 }
-func (c DirectoryPageContent) pageContent(ctx context.Context, capability PageCapability) (*pageData, error) {
+func (c DirectoryPageContent) directoryContent(ctx context.Context, capability PageCapability) (*pageData, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
