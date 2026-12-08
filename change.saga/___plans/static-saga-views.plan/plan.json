@@ -45,6 +45,10 @@
       }
     },
     {
+      "id": "export-contract",
+      "title": "Agree the native producer and finite catalog API"
+    },
+    {
       "id": "export-inputs",
       "title": "Capture immutable selected-commit export inputs"
     },
@@ -63,6 +67,10 @@
     {
       "id": "export-browser",
       "title": "Adapt native reading to headerless static hosting"
+    },
+    {
+      "id": "export-package-runtime",
+      "title": "Connect contained package navigation to isolated wrappers"
     },
     {
       "id": "portable-publication",

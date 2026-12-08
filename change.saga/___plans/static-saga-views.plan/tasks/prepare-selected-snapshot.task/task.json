@@ -7,7 +7,8 @@
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "depends_on": [
     "store-local-fragments",
-    "reuse-and-warm-fragments"
+    "reuse-and-warm-fragments",
+    "prepare-surface-contract"
   ],
   "code": [
     {

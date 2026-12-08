@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-package-navigation",
+  "title": "Navigate contained documents through the trusted sandbox bridge",
+  "phase": "export-package-runtime",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-package-resources",
+    "export-css-resources",
+    "export-fetch-navigation"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 185,
+      "end": 191,
+      "digest": "sha256:a8623f3d6aefccfc15d856555e9fb4f468465bcd9ec38e543e91302ec8c954b6",
+      "note": "Native prototype frame and Open URL context."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/prototype_page.go",
+      "start": 67,
+      "end": 111,
+      "digest": "sha256:d68c4b338c2e15b42109d77f8ea9a4b7f58726dacecff1a0ac446c05b4ddd8d1",
+      "note": "Current source-kind/open-URL behavior to preserve."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2393,
+      "end": 2415,
+      "digest": "sha256:2452fc182dd54283c40573cab6f65f8ea15d8d8a0cd53f0a4111cd09adf3d493",
+      "note": "Opaque sandbox/read-only server policy to retain."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5\u20132 days for finite resource-attribute and contained-navigation bridge with browser fixtures on the already prepared graph/CSS; excludes arbitrary runtime emulation."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:15:27.238877Z"
+}

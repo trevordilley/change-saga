@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "export-package-resources",
-  "title": "Resolve relative resources inside isolated authored packages",
+  "title": "Build the contained HTML and SVG resource graph",
   "phase": "export-browser",
   "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
   "depends_on": [
@@ -13,31 +13,31 @@
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/prototype_page.go",
-      "start": 26,
-      "end": 33,
-      "digest": "sha256:830d225cf946cffdb6fb292c37989570e1f3a6a13897c9eb8a3c49da5854d2f2",
-      "note": "Prototype-relative path contract."
-    },
-    {
-      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
-      "path": "internal/server/prototype_page.go",
       "start": 193,
       "end": 226,
       "digest": "sha256:933247f614364367152ba4b64493539d44f0c4412c7101a08f5b963593f36f52",
-      "note": "Package containment remains mandatory."
+      "note": "Existing package containment and asset-file contract."
     },
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
-      "start": 2393,
-      "end": 2399,
-      "digest": "sha256:8b88c270c903e315a7ea4510e5b7218ddec8d31892038ed0d3b40d374fc987bf",
-      "note": "Native supported script/style/image policy."
+      "start": 2182,
+      "end": 2240,
+      "digest": "sha256:17e6333ff00c4418325130c83d87459bf74e28cd68bcf98da4d70997e3aaf0c7",
+      "note": "Existing fragment file path, media and symlink checks."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 185,
+      "end": 191,
+      "digest": "sha256:a8623f3d6aefccfc15d856555e9fb4f468465bcd9ec38e543e91302ec8c954b6",
+      "note": "Native prototype frame consumes packaged entrypoint."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "2 days for bounded HTML/CSS/SVG resource conversion and package-scoped DOM URL handling; unsupported native network/ESM cases are diagnosed, never silently discarded."
+    "reason": "1\u20131.5 days for declarative contained HTML/SVG graph resolution and serialization using existing parsers; excludes CSS conversion and runtime bridge."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:58:58.408990Z"

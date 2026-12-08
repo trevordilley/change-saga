@@ -8,7 +8,9 @@
   "depends_on": [
     "export-fetch-navigation",
     "export-directory-controls",
-    "export-package-resources"
+    "export-package-resources",
+    "export-css-resources",
+    "export-package-navigation"
   ],
   "code": [
     {

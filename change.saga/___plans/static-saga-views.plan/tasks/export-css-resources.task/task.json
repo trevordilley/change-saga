@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "export-css-resources",
+  "title": "Convert package CSS resources without losing relative assets",
+  "phase": "export-browser",
+  "story": "urn:change-saga:change-saga:story:share-prepared-saga-views",
+  "depends_on": [
+    "export-isolated-documents",
+    "export-route-manifest"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/prototype_page.go",
+      "start": 26,
+      "end": 33,
+      "digest": "sha256:830d225cf946cffdb6fb292c37989570e1f3a6a13897c9eb8a3c49da5854d2f2",
+      "note": "Package-relative entrypoint path contract."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2239,
+      "end": 2249,
+      "digest": "sha256:fe1bae939e4ccd73337c0f5425d5b39435743ca6391f89b33a41bca8260d6a57",
+      "note": "Native opaque-frame font serving and MIME boundary."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2393,
+      "end": 2399,
+      "digest": "sha256:8b88c270c903e315a7ea4510e5b7218ddec8d31892038ed0d3b40d374fc987bf",
+      "note": "Authored content policy and opaque isolation constraint."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1\u20131.5 days for bounded CSS token/reference conversion and focused fixtures; HTML graph and runtime navigation are separate."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T07:15:27.223174Z"
+}

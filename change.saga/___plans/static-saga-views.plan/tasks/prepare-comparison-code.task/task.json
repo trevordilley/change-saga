@@ -38,7 +38,7 @@
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/gitdiff/treecache.go",
       "start": 104,
-      "end": 188,
+      "end": 186,
       "digest": "sha256:f541448751a6f5e2ffc6cfe99c983f69bf9cc709ff2205a14e080cecab179e7f",
       "note": "Existing comparison key captures effective attributes/configuration, Git version/environment and commit objects before reuse."
     },
