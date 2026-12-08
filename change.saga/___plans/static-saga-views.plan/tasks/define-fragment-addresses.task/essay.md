@@ -1,0 +1,19 @@
+# Give snapshots, render inputs and output bytes separate addresses
+
+A prepared explanation needs three different names. The selected view tells us which snapshot the reader asked for. The render-input fingerprint lets us find work before rendering it. The output digest identifies the bytes we already produced. Implement these small value types and their deterministic encoding in proposed `internal/fragmentcache/identity.go`, so storage and narrative capture can use one concrete contract. This prerequisite serves the existing reopen-prepared-saga story.
+
+## Chosen contract
+
+Define a versioned snapshot context containing repository namespace, Saga ID and repository-relative Saga path, a tagged committed or local-observation identity, source/comparison context when applicable, and renderer/format identity. A committed context requires a full selected object ID supplied by an immutable-source caller. A live file-stat fingerprint or a HEAD read never proves that working files equal that commit. Local contexts are explicitly local observations and cannot be advertised as complete committed publications. Use an explicit no-comparison value for this prose family rather than preparing a comparison just to fill a field.
+
+Keep cache placement separate: an owning local Saga root selects the private cache bucket; it is not serialized into portable context or input identity. A later export must pass that original owner when it reads from a temporary selected-tree directory, or it would warm a different cache. A portable repository namespace is supplied by the caller; this Task does not infer repository equivalence from arbitrary remotes. Local-only reading works with a local namespace when no portable namespace is configured. A local namespace is never presented as a portable public repository identity.
+
+Define a surface key as target plus representation and representation version. Define a prepared descriptor as input fingerprint, representation, renderer/format, content type, output digest and an explicit dependency list, empty for the first narrative HTML family. Context/surface entries select descriptors; descriptors select immutable byte objects. No complete website manifest is needed to make one entry ready. These are derived cache records outside authored Saga schemas.
+
+Encode explicit typed fields deterministically, with distinct tagged domains for context keys, render-input keys and output-byte digests. The input-key encoder consumes an already captured ordered input value from capture-narrative-inputs; it never invokes Markdown or a template. It includes only context that affects the returned representation. Changing the selected commit alone changes context addressing but need not change a fragment input key. Output digests are SHA-256 over the exact output bytes. Existing snapshotcache.Key is a placement/reference example, not a portable key to copy: it includes an absolute Saga path.
+
+## Completion and review
+
+Add focused value-level tests: the same supplied portable namespace and inputs at two different checkout paths yield identical portable keys; two commits can select the same input key; changed body/landmark/representation/renderer inputs miss; identical output bytes retain one output digest. Invalid or untagged local/committed contexts are refused. Run `go test ./internal/fragmentcache -run 'Identity|Fingerprint'` after those tests exist. Manager acceptance requires reviewing the actual serialized fields and checking that computing an input key cannot render. No current feature implementation or cross-machine reuse result is claimed by this planning Task.
+
+See Snapshot addressing and Artifact relationships in the walkthrough. Initial Assumptions commit-identity and fragment-boundaries remain unverified; use their existing cards without changing the human's wording or provenance.

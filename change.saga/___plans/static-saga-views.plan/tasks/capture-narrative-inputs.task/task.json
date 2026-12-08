@@ -1,0 +1,59 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "capture-narrative-inputs",
+  "created_at": "2026-12-08T06:59:18.807456Z",
+  "title": "Capture the prose and metadata before looking for prepared work",
+  "phase": "local-inputs",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/sagafiles.go",
+      "start": 85,
+      "end": 116,
+      "digest": "sha256:e4717e769d24526a3f3a4fd493d66e509c29bd6d81d221afa59e7dcfbf912910",
+      "note": "Current narrative metadata is loaded lazily after a stat-based observation; recapture selected render inputs rather than treating this pointer as frozen bytes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 206,
+      "end": 250,
+      "digest": "sha256:74113d42bba29e1a0eba944ee58632ac8395d0527cdb74160f6a9abf25f9bd4f",
+      "note": "The current freshness walk hashes path/size/mtime; use byte fingerprints for persistent render identity."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/saga/load.go",
+      "start": 355,
+      "end": 399,
+      "digest": "sha256:b46361202184c2158bbda409379b62e9746dec9e3c6f2f3bdfa77293bce0a2d1",
+      "note": "Reuse ordinary fragment target construction, validation and HasCode markers in the bounded capture helper."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/saga/load.go",
+      "start": 402,
+      "end": 473,
+      "digest": "sha256:1fc9bf26ef38b2d595006572336dc0ae489e6f5f47aa669dd6b71d86f359d80b",
+      "note": "Landmark loading reads manifests and body headings and records code-presence markers; capture this selected input set without loading evidence."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 1993,
+      "end": 2035,
+      "digest": "sha256:9657eb8473707e450747081abdb5aa96356f1f67d0c0b34bf5a0fd3c5ccad034",
+      "note": "Current view construction reads diagram notes and content from disk; eligible captured producers must avoid those later reads."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One engineer coding without AI: About two human developer days for one ordinary fragment family: a bounded package capture helper, owned typed input, deterministic projection and edit-race/key tests. No rendering, disk cache, complete Saga snapshot or arbitrary dependency discovery is included."
+  },
+  "state": "planned",
+  "depends_on": [
+    "define-fragment-addresses"
+  ]
+}

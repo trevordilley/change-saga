@@ -1,0 +1,40 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "define-fragment-addresses",
+  "created_at": "2026-12-08T06:59:18.767143Z",
+  "title": "Give snapshots, render inputs and output bytes separate addresses",
+  "phase": "artifact-contract",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 71,
+      "end": 98,
+      "digest": "sha256:31b73c5568dcf694d3ebe70bacf91f78b502ba272fed6fa63feede7649a18776",
+      "note": "Existing comparison-cache key separates inputs but contains an absolute Saga path; do not copy it as portable fragment identity."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 21,
+      "end": 67,
+      "digest": "sha256:130e72c87a43951b26bb2fba5a58ae0981f021adfdfa5f8f95b4a49447637547",
+      "note": "Current freshness context distinguishes several observed file sets; it is not the render-input value or immutable commit capture."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/assets.go",
+      "start": 61,
+      "end": 85,
+      "digest": "sha256:f6c9e231b0a67711dc5cf973adc3b21e464b63a9f1b02447b60139841fa06b67",
+      "note": "Reuse current renderer identity as an explicit compatibility input; this is not the output-byte digest."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One engineer coding without AI: About one human developer day for typed value records, deterministic encoding and key tests. This excludes input-file capture, disk I/O, Git/remote discovery and rendering; those are separate Tasks."
+  },
+  "state": "planned"
+}

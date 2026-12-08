@@ -7,50 +7,69 @@
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "code": [
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
       "start": 772,
       "end": 802,
       "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
-      "note": "Extract the existing narrative fragment rendering path; keep slide-specific decoration separate."
+      "note": "Extract only the ordinary narrative route; preserve unknown/invalid-target and slide handling contracts."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
-      "path": "internal/server/server.go",
-      "start": 1922,
-      "end": 1951,
-      "digest": "sha256:379a3b62ba2d46487929ba86a866817e8f3893125792c65bddd8ca614d454a78",
-      "note": "Keep the current scope and deferred-content behavior."
-    },
-    {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
       "start": 1977,
       "end": 2041,
       "digest": "sha256:d58e409d2fc79fda7dce6582d2b50ce289506fb4a2c77d212ee6beaf52ebb246",
-      "note": "Reuse makeFragmentView for native narrative content and marked places."
+      "note": "Split native view construction so captured narrative rendering consumes owned body/metadata and performs no later disk reads."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 384,
+      "end": 394,
+      "digest": "sha256:bfea7eb79ae5f6f6835b05d0f607ff5e433eba9d515a07ffd94ce75c7aeb8a88",
+      "note": "Current permalink/history controls use hash and root-relative links, with no snapshot commit interpolation."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/template.go",
+      "start": 409,
+      "end": 413,
+      "digest": "sha256:6101ef40a7dde21e73aaf3d3c7266a30058deb13deb788196a6e054b4298de42",
+      "note": "Reuse the current fragment template and preserve its landmark/lazy-code/link attributes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/recordlinks.go",
+      "start": 17,
+      "end": 39,
+      "digest": "sha256:f64a7bab1141cc57296c6c35db528c503e5c35ff001db9b530535de2fb8acac3",
+      "note": "Markdown URNs render to reader-relative record resolvers; the current page destination is resolved when followed."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
-      "start": 2418,
+      "start": 2413,
       "end": 2428,
-      "digest": "sha256:11474f0748f79b4c89d4fd4886827d8c9827149c1c75cb5d5d71db3c85503c82",
-      "note": "Current renderHTML already produces bytes in a buffer before writing."
+      "digest": "sha256:f592d6a982bec874199292e12f7af5f2d35b3b9b8fced7b5f3bdc8a9d6317d05",
+      "note": "Preserve buffer-before-response template failure behavior while returning owned bytes."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server_test.go",
       "start": 616,
       "end": 636,
       "digest": "sha256:95bb1fbc0092d4e9bb51efd7d6fe596eb0a5f059664a07c546f85d1afd679b62",
-      "note": "Preserve the regression that prose reads do not build source comparisons."
+      "note": "Retain the regression that ordinary prose never builds the source comparison."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "A bounded extraction of the existing Markdown/plain-text narrative handler and its renderer, retaining its current DOM/links. No page-shell, code, slide or prototype export is included."
+    "reason": "One engineer coding without AI: About 1 to 1.5 human developer days for the existing ordinary Markdown/plain-text fragment branch, using the preceding captured input interface and native template. No key discovery, store, worker, page shell, slide or prototype changes are included."
   },
   "state": "planned",
-  "created_at": "2026-12-08T05:29:33.464305Z"
+  "created_at": "2026-12-08T05:29:33.464305Z",
+  "depends_on": [
+    "capture-narrative-inputs"
+  ]
 }

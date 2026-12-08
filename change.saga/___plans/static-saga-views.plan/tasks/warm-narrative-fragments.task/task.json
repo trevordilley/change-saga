@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "warm-narrative-fragments",
+  "created_at": "2026-12-08T06:59:18.912100Z",
+  "title": "Warm ordinary narrative fragments through the request producer",
+  "phase": "local-warming",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 386,
+      "end": 437,
+      "digest": "sha256:68462358c880b19c87f12d54baface788653534e0231fdbaff36a5d568d04441",
+      "note": "Extend current local watcher's coalesced warm pass and preserve its explicit idle/cancellation policy."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 440,
+      "end": 465,
+      "digest": "sha256:4f6e84072327d7730e650fe6a26960635048a1d81cde128ea5f6df1878658d53",
+      "note": "Preserve useful existing data-cache warming while adding direct use of the common byte preparation path."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/sagafiles.go",
+      "start": 107,
+      "end": 116,
+      "digest": "sha256:246ae9717edf142d0107335d83397f791374a6a1067972f112211381d4239c86",
+      "note": "Use narrative catalog loading for enumeration, but actual fingerprint/capture remains per selected fragment."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 772,
+      "end": 802,
+      "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
+      "note": "The initial eligible family is bounded by this route; warming must use its producer contract rather than a second renderer."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "One engineer coding without AI: About one to 1.5 human developer days for one eligible-fragment enumeration pass added to the existing warmer, using completed prepare/persistence APIs and focused count/cancellation tests. No full-surface traversal, idle-independent sync or scheduler is included."
+  },
+  "state": "planned",
+  "depends_on": [
+    "reuse-and-warm-fragments"
+  ]
+}
