@@ -541,6 +541,7 @@ func Contract() map[string]any {
 		"operations":  OperationNames,
 		"font":        FontPath,
 		"limits":      map[string]int{"elements": MaxElements, "fragment_bytes": MaxFragmentBytes, "label_runes": MaxLabelRunes, "note_runes": MaxNoteRunes},
+		"prototype":   prototypeContract(),
 		"entity":      entityContract(),
 		"code":        codeContract(),
 		"reveal":      "an optional document reveal (\"reveal\": \"fade\") fades the drawing in step by step when a reader opens its slide; an element's optional integer step (1-" + fmt.Sprint(MaxRevealStep) + ") orders it, defaulting to its reading order among semantic elements; equal steps appear together",
