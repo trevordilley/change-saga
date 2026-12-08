@@ -46,7 +46,7 @@ func narrativeWarmFixture(t *testing.T) (*app, *narrativeStageCounts, *fragmentc
 		err := cache.PublishContext(ctx, key, descriptor, body)
 		completed <- err
 		return err
-	}, 8)
+	}, 8, nil)
 	t.Cleanup(application.fragmentPersistence.stop)
 	return application, counts, cache, completed
 }
@@ -161,7 +161,7 @@ func TestNarrativeWarmEligibilityAndDataOrder(t *testing.T) {
 	a.fragmentPersistence = newFragmentPersistence(context.Background(), a.root, func(context.Context, fragmentcache.ContextKey, fragmentcache.Descriptor, []byte) error {
 		completed <- nil
 		return nil
-	}, 8)
+	}, 8, nil)
 	defer a.fragmentPersistence.stop()
 	var paths []string
 	a.warmCaches(context.Background(), http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -271,7 +271,7 @@ func TestNarrativeWarmFullQueueDoesNotDelayDemand(t *testing.T) {
 		close(blocked)
 		<-ctx.Done()
 		return ctx.Err()
-	}, 1)
+	}, 1, nil)
 	defer owner.stop()
 	a.fragmentPersistence = owner
 	document := a.sagaFiles(context.Background()).narrative()

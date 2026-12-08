@@ -88,9 +88,15 @@ func TestNarrativeFragmentDemandIncrementalRestart(t *testing.T) {
 		}
 		application.fragmentPersistence = newFragmentPersistence(context.Background(), root, func(ctx context.Context, key fragmentcache.ContextKey, descriptor fragmentcache.Descriptor, body []byte) error {
 			err := cache.PublishContext(ctx, key, descriptor, body)
+			if err != nil {
+				completed <- err
+			}
+			return err
+		}, 8, func(ctx context.Context, roots []fragmentcache.ContextKey, retain int) error {
+			err := cache.PruneContext(ctx, roots, retain)
 			completed <- err
 			return err
-		}, 8)
+		})
 		t.Cleanup(application.fragmentPersistence.stop)
 		return application
 	}
@@ -189,7 +195,7 @@ func TestNarrativeFragmentDamagedObjectsAndCleanError(t *testing.T) {
 	}
 	counts := &narrativeStageCounts{}
 	p := countedNarrativePreparer(cache, counts)
-	owner := newFragmentPersistence(context.Background(), document.Root, cache.PublishContext, 2)
+	owner := newFragmentPersistence(context.Background(), document.Root, cache.PublishContext, 2, nil)
 	defer owner.stop()
 	key := owner.contextFor(document)
 	first, _, err := p.prepareNarrativeFragment(document, surface.Target, serverTemplate(t), key)
