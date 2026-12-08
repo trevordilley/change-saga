@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "1.5 days for existing asset producer extraction and package walk; isolated static resource packaging is a separate Task."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated ecd9e37a, dfa1f7e0, 44d0463e plus shared inventory-visual request helper. Finite owned native asset/package inventories retain selected original Git pins, default/light/dark variants, native response metadata and explicit native/authored provenance; cache hits retain metadata without rendering. CaptureInventory pairs callback-scoped native metadata with owned deferred consistency checks using the same loader; native live validation stays unchanged. Exact-state API/asset/history race passed requirements3.270s/server6.187s; earlier combined integration race passed server27.307s plus cache/requirements/diagram/prototypes. Extra private composition-state restoration734cf5c5 was not integrated; existing native ResolveComposition reuse/parity is retained. No full-server, complete static closure, browser/headerless transport or publication/security certification claimed. Human statements/provenance unchanged.",
   "created_at": "2026-12-08T06:58:58.405808Z"
 }
