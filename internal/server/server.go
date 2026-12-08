@@ -458,7 +458,7 @@ func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowse
 	}
 	if fragments, err := fragmentcache.Default(fragmentcache.CacheOwner{SagaRoot: abs}); err == nil {
 		application.narratives.cache = fragments
-		application.fragmentPersistence = newFragmentPersistence(ctx, abs, fragments.PublishContext, 8)
+		application.fragmentPersistence = newFragmentPersistence(ctx, abs, fragments.PublishContext, 8, fragments.PruneContext)
 		defer application.fragmentPersistence.stop()
 	}
 	mux := newMux(application)
