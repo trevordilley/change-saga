@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/prototypes"
 )
 
@@ -83,26 +84,26 @@ func (a *app) prototypePage(ctx context.Context, graph *appGraph, sagaID, id, re
 		current = prototype.CurrentRevision.ID
 	}
 	selected := current
+	var pinError error
 	if requested != "" {
-		return nil, fmt.Errorf("use a Git commit to view historical documentation")
+		if !currentrecord.ValidDigest(requested) {
+			return nil, fmt.Errorf("use a Git commit to view historical documentation")
+		}
+		var pinned *prototypes.Revision
+		prototype, pinned, pinError = document.ResolvePin(target, requested)
+		if pinError == nil {
+			selected = pinned.ID
+		} else {
+			selected = ""
+			view.Unavailable = "The exact saved prototype is unavailable. Nothing was substituted."
+		}
 	}
 	if revision := prototype.Revision(selected); revision != nil {
 		view.Title, view.State = revision.Title, string(revision.State)
-		switch revision.Source.Kind {
-		case prototypes.SourceHTML:
-			view.FrameURL = prototypeFileHref(id, revision.ID, revision.Source.Entrypoint)
-			view.OpenURL = view.FrameURL
-		case prototypes.SourceRepo:
-			view.FrameURL = prototypeFileHref(id, revision.ID, revision.Source.RepoEntry())
-			view.OpenURL = view.FrameURL
-			view.Location, view.Commit = revision.Source.Entrypoint, shortCommit(revision.Source.Commit)
-			view.Stale = prototypes.RepoStaleness(ctx, a.sourceDir, revision.Source, "HEAD")
-		case prototypes.SourceExternal, prototypes.SourceEmbed:
-			view.ExternalURL = revision.Source.URL
-		default:
-			view.Unavailable = "This prototype source cannot be shown here."
-		}
-	} else {
+		source := a.prototypeSourceView(ctx, document, *prototype, *revision)
+		view.FrameURL, view.OpenURL, view.ExternalURL = source.FrameURL, source.OpenURL, source.ExternalURL
+		view.Location, view.Commit, view.Stale, view.Unavailable = source.Location, source.Commit, source.Stale, source.Unavailable
+	} else if pinError == nil {
 		view.Unavailable = "Legacy prototype content is ambiguous. Preserve the files in Git and select complete current content explicitly."
 	}
 	selectedURN, _ := prototypes.RevisionURN(sagaID, id, selected)
@@ -113,6 +114,10 @@ func (a *app) prototypePage(ctx context.Context, graph *appGraph, sagaID, id, re
 		row := prototypeAnnotationView{
 			ID: annotation.ID, Rationale: annotation.Rationale, Selector: prototypeSelectorLabel(annotation.Selector),
 			Target: graph.link(annotation.Target), OnRevision: annotation.PrototypeRevision == "" || annotation.PrototypeRevision == selectedURN,
+		}
+		if selectedRevision := prototype.Revision(selected); annotation.PrototypeContentDigest != "" {
+			row.OnRevision = selectedRevision != nil && annotation.PrototypeContentDigest == selectedRevision.Source.ContentDigest
+			row.Revision = annotation.PrototypeContentDigest
 		}
 		if revision := annotation.PrototypeRevision; revision != "" {
 			row.Revision = revision
@@ -160,8 +165,22 @@ func (a *app) prototypeFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	revision := prototype.Revision(r.PathValue("revision"))
+	revisionID := r.PathValue("revision")
+	revision := prototype.Revision(revisionID)
+	if strings.HasPrefix(revisionID, "sha256-") {
+		target, _ := prototypes.PrototypeURN(document.SagaID, prototype.Identity.ID)
+		var err error
+		prototype, revision, err = document.ResolvePin(target, "sha256:"+strings.TrimPrefix(revisionID, "sha256-"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	if revision == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if err := document.CheckFiles(*prototype, *revision); err != nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -232,4 +251,51 @@ func writePrototypeFile(w http.ResponseWriter, r *http.Request, name string, dat
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeContent(w, r, filepath.Base(name), modified, bytes.NewReader(data))
+}
+
+// The full page and in-canvas node share source selection, disclosures and URLs.
+func (a *app) prototypeSourceView(ctx context.Context, document prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision) prototypePageView {
+	view := prototypePageView{}
+	if prototype.CurrentRevision == nil {
+		view.Stale = "Current prototype content is ambiguous."
+	} else {
+		current, _ := currentrecord.Digest(*prototype.CurrentRevision)
+		pinned, _ := currentrecord.Digest(revision)
+		if current != pinned {
+			view.Stale = "Stale reference: this is the exact saved prototype; the registered prototype has changed."
+		}
+		if prototype.CurrentRevision.State == prototypes.StateRetired {
+			view.Stale += " The registered prototype is retired."
+		}
+	}
+	if revision.State == prototypes.StateRetired {
+		view.Stale += " This saved prototype is retired."
+	}
+	if err := document.CheckFiles(prototype, revision); err != nil {
+		view.Unavailable = "The saved prototype package is missing or unsafe. Nothing was substituted."
+		return view
+	}
+	switch revision.Source.Kind {
+	case prototypes.SourceHTML:
+		view.FrameURL = prototypeFileHref(prototype.Identity.ID, revision.ID, revision.Source.Entrypoint)
+	case prototypes.SourceRepo:
+		view.Location, view.Commit = revision.Source.Entrypoint, shortCommit(revision.Source.Commit)
+		if _, ok := prototypes.ReadRepoFile(ctx, a.sourceDir, revision.Source, revision.Source.RepoEntry()); !ok {
+			view.Unavailable = "The exact repository source is missing. Nothing was substituted."
+			return view
+		}
+		view.FrameURL = prototypeFileHref(prototype.Identity.ID, revision.ID, revision.Source.RepoEntry())
+		if stale := prototypes.RepoStaleness(ctx, a.sourceDir, revision.Source, "HEAD"); stale != "" {
+			view.Stale += " " + stale
+		}
+	case prototypes.SourceExternal:
+		view.ExternalURL = revision.Source.URL
+	case prototypes.SourceEmbed:
+		view.ExternalURL = revision.Source.FallbackURL
+	default:
+		view.Unavailable = "This prototype source cannot be shown here."
+	}
+	view.OpenURL = view.FrameURL
+	view.Stale = strings.TrimSpace(view.Stale)
+	return view
 }

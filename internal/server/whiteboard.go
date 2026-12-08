@@ -31,6 +31,7 @@ type whiteboardView struct {
 	Frames                []whiteboardFrameView
 	Sections              []whiteboardSectionView
 	StaleElements         []whiteboardStaleElement
+	Prototypes            []whiteboardPrototypeView
 	Notes                 []whiteboardNoteView
 }
 
@@ -103,6 +104,8 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 		current, err := requirements.LoadWhiteboard(a.root, inventory.SagaID, id, "")
 		view.Historical = err != nil || current == nil || whiteboardContentDigest(*current) != view.Revision
 	}
+	view.Prototypes = a.whiteboardPrototypes(inventory.SagaID, resolved)
+	view.Visual = enhancePrototypePreviews(view.Visual, view.Prototypes)
 	view.StaleElements = staleElements
 	view.Role = metadata.Role(id)
 	if revision == "" && metadata.Boards[id].Name != "" {
@@ -296,7 +299,12 @@ const whiteboardTemplates = `
 {{define "whiteboard-start"}}
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
 <div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}">{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
-<div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}</div>
+<div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}" aria-label="{{.Title}} prototype" hidden>
+<header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button><a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
+{{if .Notice}}<p class="whiteboard-prototype-notice" role="status">{{.Notice}}</p>{{end}}
+<div class="whiteboard-prototype-body" data-prototype-body><p>{{.Summary}}</p><p class="whiteboard-prototype-hint">{{if .FrameURL}}Loading the saved prototype automatically…{{else}}Use Open prototype to inspect this saved reference.{{end}}</p></div>
+{{if .FrameURL}}<footer><span>Live while visible. Tab leaves the app; use Navigate canvas to pan over it.</span><button type="button" data-prototype-navigate>Navigate canvas</button></footer>{{end}}
+</section>{{end}}</div></div>
 <header class="whiteboard-heading whiteboard-overlay">
 <h1>{{if .Name}}{{.Name}}{{else}}Whiteboard{{end}}</h1>
 {{if .DeprecationTarget}}<div class="whiteboard-deprecations whiteboard-overlay" data-deprecation-load hx-get="/api/deprecations?compact=1&amp;target={{urlquery .DeprecationTarget}}&amp;children=1&amp;content_digest={{urlquery .Revision}}" hx-trigger="load, saga:deprecations" hx-target="this" hx-swap="innerHTML" aria-live="polite"></div>{{end}}
@@ -304,6 +312,7 @@ const whiteboardTemplates = `
 <details class="whiteboard-description"><summary>Description</summary><div class="whiteboard-description-body">
 {{end}}
 {{define "whiteboard-end"}}
+{{if .Prototypes}}<p class="whiteboard-help">Visible supported prototypes run automatically. Navigate canvas lets you pan over them without resetting their state. Leaving the viewport unloads a prototype. Open prototype shows its full page and annotations.</p>{{end}}
 <p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit</p>
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
@@ -317,8 +326,9 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
-<label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
+<label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
+{{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
 <span data-whiteboard-mode aria-live="polite">Full board</span>
 </div>
 {{if .Frames}}<details class="whiteboard-sources whiteboard-overlay"><summary>Source provenance</summary><div class="whiteboard-sources-body"><ul>
@@ -334,6 +344,25 @@ const whiteboardTemplates = `
 `
 
 const whiteboardStyles = `
+.whiteboard-viewport [data-prototype-badge]{fill:var(--ink);font:600 18px var(--ui);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.whiteboard-prototype-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.whiteboard-prototype{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;box-sizing:border-box;border:2px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--ink);font:16px var(--ui);pointer-events:none;cursor:default;overflow:hidden}
+.whiteboard-prototype[hidden]{display:none}
+.whiteboard-prototype header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.whiteboard-prototype header strong{font-size:20px}
+.whiteboard-prototype-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.whiteboard-prototype button,.whiteboard-prototype a{pointer-events:auto;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:3px;text-decoration:none;cursor:pointer}
+.whiteboard-prototype button:hover,.whiteboard-prototype a:hover{border-color:var(--accent)}
+.whiteboard-prototype button:focus-visible,.whiteboard-prototype a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.whiteboard-prototype [hidden]{display:none}
+.whiteboard-prototype-body{flex:1;min-height:0;padding:20px;overflow:auto}
+.whiteboard-prototype-hint{color:var(--muted)}
+.whiteboard-prototype-notice{margin:0;padding:10px 16px;background:var(--warning-bg,var(--bg));color:var(--ink);font-weight:600}
+.whiteboard-prototype[data-prototype-active=true] .whiteboard-prototype-body{padding:0}
+.whiteboard-prototype iframe{display:block;width:100%;height:100%;border:0;background:#fff;pointer-events:auto}
+.whiteboard[data-prototype-navigation=true] .whiteboard-prototype iframe{pointer-events:none}
+.whiteboard-prototype footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-top:1px solid var(--line);font-size:13px}
+
 @font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}
 .whiteboard-viewport text,.erd-viewport svg[data-renderer] text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",sans-serif}
 /* Scope the canvas shell to the active page, including boosted navigation. */

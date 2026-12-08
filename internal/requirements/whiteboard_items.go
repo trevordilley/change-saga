@@ -60,6 +60,9 @@ func CurrentWhiteboardItems(root, sagaID string) ([]*saga.Item, error) {
 func validateWhiteboardItems(sagaID string, doc diagram.Document) error {
 	seen := map[string]bool{}
 	for _, e := range doc.Elements {
+		if e.Kind == "prototype" && (e.Source == nil || !strings.HasPrefix(e.Source.Target, "urn:change-saga:"+sagaID+":prototype:")) {
+			return fmt.Errorf("%s: prototype must belong to this Saga", e.ID)
+		}
 		if e.Documentation != nil && !saga.ValidDocumentationLink(sagaID, *e.Documentation) {
 			return fmt.Errorf("%s: documentation needs an exact Component, System or data-entity revision", e.ID)
 		}

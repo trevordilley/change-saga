@@ -187,6 +187,68 @@ Avoid an elaborate automatic layout or routing engine. Shared slide presentation
 capabilities apply where their semantics fit; ERDs do not need fabricated slide
 Items or fragment-owned evidence records.
 
+## Interactive prototype nodes
+
+A native `prototype` element references an existing registered Saga prototype.
+Use `query prototype --saga change.saga --prototype ID` and copy
+`data.prototype.target` and `data.prototype.content_digest` into `source.target`
+and `source.revision`. This is the definition's authored-content digest, not
+its HTML package digest or repository commit. Publication never chooses a newer source.
+
+```json
+{
+  "id": "checkout-preview", "kind": "prototype", "label": "Checkout",
+  "summary": "Try the saved checkout flow.",
+  "x": 200, "y": 300, "width": 900, "height": 650, "style": "primary",
+  "source": {
+    "target": "urn:change-saga:shop:prototype:checkout",
+    "revision": "sha256:<64 lowercase hex from data.prototype.content_digest>"
+  }
+}
+```
+
+Place it in the complete document's `elements` array and publish normally.
+Prototype nodes support group coordinates, connections, notes and ordinary
+code/story metadata. Minimum geometry is 240 × 180; use about 900 × 650 for a
+usable app viewport, and large title styles for an overview. `source` takes no
+internal element or relationship selector. The title and summary form a cheap
+static preview, including in exported SVG and slide diagrams.
+
+Supported local HTML prototypes run automatically when their nodes enter the
+visible viewport, including the board's opening overview. No selection,
+activation click or zoom threshold is required. Several visible nodes can run
+at once. Ordinary pan, zoom and optional section focus keep the same frame and
+app state while the node stays visible; only its canvas bounds change.
+
+Use the toolbar's **Navigate canvas** toggle to pan or scroll over interactive
+frames. It temporarily routes pointer and keyboard input to the board while
+keeping the apps running. Toggle it off to interact again. Tab past an app
+reaches its Navigate canvas button; Escape on a prototype control or the canvas
+also returns focus to canvas navigation. Keys inside a sandbox belong to that prototype.
+Automatic loading never moves keyboard focus into an app.
+
+Nodes outside the viewport unload their frames and cancel pending loads.
+Returning starts them automatically with a fresh session. Leaving the page
+cleans up all frames and pending requests. Missing or invalid saved resources
+show an error instead of loading a replacement.
+
+**Open prototype** opens the existing full prototype page in a new tab, selecting
+the same exact content digest and retaining its story/criterion annotations.
+Repository-backed and Saga-packaged HTML reuse the existing `allow-scripts`
+sandbox and contained `/p/` resource routes. External and embedded providers
+keep their supported link-out behavior; they receive no new iframe permissions.
+
+Stale and retired references remain disclosed. A saved definition is recovered
+from real Git history when available, and its exact repository commit or
+retained HTML package is used. Missing definitions, packages or commits never
+fall back to current content. Commit the original prototype content before
+changing it if a whiteboard must keep playing that saved version. `whiteboard
+check` reports unresolved pins; the reader keeps the surrounding board usable.
+Try the [working counter example](../examples/whiteboard-prototypes/README.md).
+
+Existing boards require no migration. Older readers reject the new element
+kind; upgrade them before reading boards containing prototype nodes.
+
 ## Relationships and evidence
 
 Every meaningful line should explain how its endpoints relate. Distinguish a

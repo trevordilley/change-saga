@@ -23,6 +23,40 @@ Preserve identities, relationships and real evidence; validate the data, render 
 in the reader, and inspect the combined result after edits or merges.
 `
 
+// Keep the ordinary help and text spec on the same complete authoring path.
+const whiteboardPrototypeGuidance = `
+Registered prototypes on whiteboards:
+  1. Read the existing prototype and its exact definition pin:
+     change-saga query prototype --saga change.saga --prototype PROTOTYPE_ID
+     Copy data.prototype.target to source.target and data.prototype.content_digest
+     to source.revision. Do not use data.prototype.source.content_digest (the HTML
+     package hash) or a repository commit as the definition pin.
+  2. For an existing board, keep its complete source:
+     change-saga whiteboard get --id architecture change.saga > board.json
+     Add a native element to its elements array, preserving the other elements:
+     {"id":"checkout","kind":"prototype","label":"Checkout","x":200,"y":150,
+      "width":900,"height":650,"style":"primary",
+      "source":{"target":"<data.prototype.target>","revision":"<data.prototype.content_digest>"}}
+     A new board needs a complete diagram document; spec --json exposes a full
+     example at whiteboards.diagram_source.prototype.example_document.
+  3. Publish the complete board and check its references:
+     change-saga whiteboard publish --id architecture --from board.json change.saga
+     change-saga whiteboard check --id architecture change.saga
+  Visible supported html/repo nodes run automatically, together, without an
+  activation click, selection or zoom threshold. Pan/zoom preserves visible
+  sessions; offscreen exit unloads them and entry starts them automatically.
+  Navigate canvas routes input over live apps without resetting them. Open
+  prototype retains the canonical full page and story/criterion annotations.
+  External/embed providers remain link-out only. Stale pins stay exact; missing
+  sources never substitute current content. No autoplay flag is needed.
+`
+
+func printWhiteboardPrototypeGuidance(name string, out io.Writer) {
+	if name == "whiteboard" || name == "whiteboard publish" {
+		fmt.Fprint(out, whiteboardPrototypeGuidance)
+	}
+}
+
 func printPlanningGuidance(name string, out io.Writer) {
 	family, _, _ := strings.Cut(name, " ")
 	if (family != "plan" && family != "task") || name == "plan guide" {
