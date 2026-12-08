@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "0.5–1 day for shared types, canonicalization/interface seam and one existing narrative adapter; no full route inventory implementation."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Integrated d7229571 from reviewed worker b1c2ec2: shared typed requests/specs, explicit representations and pre-render fingerprints; changed request/input rejection; owned completed/pending/failed results with bounded native status/headers; cancellable existing-readiness continuation and same-store EnsurePersist without rerendering completed bytes. Native narrative demand/warming use the adapter, preserving existing narrative-html keys and omitted descriptor defaults. Finite callback catalog and hit/miss dependency discovery interfaces are in place; full native closure, selected snapshot/history, export and sync remain peer Tasks. Final managed race command: go test -race ./internal/server ./internal/fragmentcache -run Test(Surface|Narrative|FragmentCache|Store|Identity|Fingerprint|Prune) -count=1 -parallel=2 -p=1 -timeout=8m; PASS server 6.809s/cache 3.459s. Operator inspected full production diff, transition/error/key-coherence tests, metadata compatibility and integration diff check. No full-server suite claim or human assumption assessment change; publication-ready remains unpassed.",
   "created_at": "2026-12-08T07:15:27.19144Z"
 }
