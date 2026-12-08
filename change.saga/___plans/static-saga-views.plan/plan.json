@@ -9,12 +9,20 @@
       "title": "Define portable snapshot and fragment identities"
     },
     {
+      "id": "local-inputs",
+      "title": "Capture exact narrative inputs and provide local storage"
+    },
+    {
       "id": "local-rendering",
       "title": "Persist reusable read-only presentation"
     },
     {
       "id": "local-open",
       "title": "Render requested views and persist fragments in the background"
+    },
+    {
+      "id": "local-warming",
+      "title": "Warm ordinary prose through the same cache-aware producer"
     },
     {
       "id": "local-cleanup",

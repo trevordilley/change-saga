@@ -1,0 +1,17 @@
+# Warm ordinary narrative fragments through the request producer
+
+After request reuse works, make the existing local watcher prepare the same ordinary narrative family before the next read. A user can reopen the first prepared path without rendering every explanation again. This is one bounded extension of reopen-prepared-saga; it does not attempt to create a complete static website or watch commits for remote publication.
+
+## Extend the existing local warmer
+
+The current warmCaches deliberately renders real requirements/reviews/terms responses to populate their data caches. Preserve that useful work. After it, enumerate ordinary non-slide Markdown/plain-text fragments in the captured narrative catalog, applying exactly the eligibility predicate from capture-narrative-inputs. Add a single sequential pass that invokes prepareNarrativeFragment and hands ready results to the existing bounded persistence worker. Do not call the HTTP handler to write a discarded response merely to recover the bytes, do not run templates a second time for saving, and do not call full export.
+
+Keep current local watch polling/idle behavior. The later shared-sync stretch owns the user-requested server-lifetime commit watcher and restart reconciliation; completing this local warmer does not establish that expectation. Check cancellation between fragments, and abandon superseded enumeration after observing changed local catalog context instead of stamping every result with the catalog's old context. Each prepared descriptor still addresses its own owned actual inputs. Local context entries remain local observations; only an immutable caller can create a committed-snapshot mapping.
+
+Warming has no foreground queue entitlement. A demand miss calls the preparation function directly, even while this pass is busy. Do not add application-wide priorities, a general work DAG or per-target distributed locks. A full persistence queue may drop warming writes as it drops demand writes; each fragment attempt consumes bounded memory and releases its result before continuing. The implementation may stop the current pass on a saturated queue and let later demand/changes resume useful work. It must not spin or retain an unbounded list of rendered bodies awaiting disk.
+
+## Verification and acceptance
+
+Use two ordinary explanations and instrument actual Markdown/template calls. After the initial pass and writes finish, normal reads hit saved bytes. Change one body and run another pass: one fragment renders while the unchanged descriptor is reused. An unrelated source commit leaves both reusable. Include a body edit during enumeration and require that no old context falsely claims a newly captured value. Saturate/block persistence and ensure a simultaneous demand response finishes; cancel the server while warming and ensure no further reads/producer calls begin after join.
+
+Run added focused warmer tests with `go test ./internal/server -run 'NarrativeWarm|NarrativeFragment|TestFragmentContentNeverLoadsTheSourceComparison'`. Record cold/warm behavior, capture/render counts and stored bytes on the same fixture; neither a percentage speedup nor a disk-size SLA is agreed. The manager checks the native watcher lifetime, eligible catalog and reuse counts before the local gate. See Current foundations, Response first and Local work sequence. Initial Assumption bounded-cache-cost and Expectation incremental-generation remain unverified, and this Task does not mark automatic-sync supported.

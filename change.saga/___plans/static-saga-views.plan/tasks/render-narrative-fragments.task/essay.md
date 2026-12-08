@@ -1,27 +1,21 @@
 # Return reusable bytes from the narrative renderer
 
-Create one reusable producer for the first supported fragment family: non-slide narrative explanations with Markdown or plain-text content. This intentionally starts with the prose already fetched by `/api/fragment?target=...`; it is not a generic cache in front of every HTTP handler.
+Extract one producer that turns captured ordinary narrative inputs into owned HTML bytes and a content type. It serves the same fragmentContent route used today and becomes the producer consumed by local lookup, warming and later complete export. This Task delivers the rendering boundary for reopen-prepared-saga, not all read-only surfaces.
 
-## Concrete change
+## Native rendering from owned inputs
 
-Extract the narrative setup and template execution from `fragmentContent` into proposed `renderNarrativeFragment`. It accepts the captured document/target and returns owned HTML bytes plus the content type. Reuse `makeFragmentView` and the existing `fragment` template, preserving DOM IDs, marked places, permalinks and read-only links. Keep the original handler calling this producer, so the browser receives the same narrative output.
+Consume the captured value from capture-narrative-inputs. Add proposed renderNarrativeFragment and a byte-fed ordinary-fragment view helper in `internal/server/narrativefragments.go`. Reuse the existing makeFragmentView logic and the native `fragment` template. Separate the ordinary Markdown/plain-text branch so the captured producer never reopens the entrypoint or calls loadSlideNotes. Keep the existing disk-backed helper for unsupported images, HTML, diagrams and slides. Return an owned byte buffer; template errors return an error before any HTTP status/body is sent. Leave persistence, lookup and response writing to callers.
 
-Return sufficient captured-context information for the caller to key those bytes. Reuse current freshness state and `rendererIdentity`; include the exact narrative target and a representation/version identifier. Local working data must have its local generation identity instead of being labelled as a clean commit. Keep the producer free of disk persistence, uploads and comparison/coverage preparation.
+Preserve today's viewScope{} output: DOM IDs, namespaced headings, marked-place attributes, region affordances and lazy-code presence. Run Markdown only after a cache miss, not while forming the input key. Keep ordinary fragment rendering free of requirements decoration, coverage and source comparisons. Slide-specific decoration and its requirements.Load remain on the existing route. No second renderer, Next.js application or frontend replacement is part of this work.
 
-Slide decoration, full/partial page shells, live review routes and code/prototype assets stay on their existing paths in this first slice. Retain current browser cache headers. We are adding internal rendered-byte reuse, not removing `no-store` everywhere. This small boundary lets later surfaces adopt the producer/store pattern deliberately.
+## Contextual links are part of the representation
 
-## Identify the inputs before rendering
+Current ordinary prose HTML does not embed the selected commit in its links. It carries hash permalinks, root-relative history/deprecation/code affordances, and Markdown record links rewritten to `/records/<URN>`. Their destination is resolved by the currently open reader. Preserve that local-live representation exactly, including `Cache-Control: no-store` at the handler. Internal disk reuse does not change browser caching or promise that a previously opened live page freezes later lazy requests to a commit.
 
-Expose a stable fingerprint of this narrative fragment's actual rendering inputs before template execution: target/representation, entrypoint bytes, the metadata and marked places consumed by the template, and renderer/format identity. Use stable values, not absolute checkout paths or file timestamps, in this fingerprint. Include a snapshot/source-context value if it affects the returned bytes. A whole-repository commit identifies the view but is not by itself a reason to invalidate unrelated fragments.
+A host prefix or static route mapping that changes these bytes is a different explicit rendering context and must change the input fingerprint. Do not rewrite links to a chosen commit in this extraction. Later export Tasks own static route/dependency closure and must also populate compatible normal-local descriptors to meet export warming. This boundary prevents a clean committed snapshot, a live reader and a deployment prefix from accidentally sharing incompatible HTML.
 
-For the initial Markdown/plain-text family, enumerate these inputs directly at the existing producer. Do not introduce an inferred cross-repository dependency graph. A changed metadata field used in the output must invalidate it; an unrelated committed file must not.
+## Verification and manager acceptance
 
-## Dependencies and walkthrough
+Add producer-equivalence tests for an overview and feature explanation with a heading, landmark, plain text, a record URN link and lazy-code indicator. Include empty Markdown/plain-text bodies and their existing Open file fallback links; renaming the captured entrypoint changes that fallback URL and must invalidate its input key. Compare meaningful body, IDs, attributes and links against the existing native path. Render a captured input after its source files are changed/removed and require unchanged output; the producer must not perform a second file read. Keep template failures as clean errors and keep TestFragmentContentNeverLoadsTheSourceComparison passing.
 
-This is independent of `store-local-fragments`; request integration joins them. See Current foundations, Artifact relationships and Response first. Initial Assumptions `fragment-boundaries` and `commit-identity` are the relevant checks. No assumption becomes supported just because a helper is extracted.
-
-## Verification and completion
-
-Exercise an ordinary overview explanation and a feature explanation with an anchor/marked place through the current handler before and after extraction. Assert the meaningful body/IDs/links match, the producer returns owned bytes, and source comparison preparation is never called. Keep `TestFragmentContentNeverLoadsTheSourceComparison` passing. Proposed command: `go test ./internal/server -run 'TestFragmentContentNeverLoadsTheSourceComparison|TestNarrativeFragmentProducer'` after the added test exists.
-
-The manager reviews the selected media/target boundary and the unchanged browser output. Do not generalize this Task into all read surfaces, add a second template system or replace existing cache/data preparation.
+Run `go test ./internal/server -run 'NarrativeFragmentProducer|TestFragmentContentNeverLoadsTheSourceComparison|TestAnEssaysRecordLinkPointsAtThisReader'` after the new tests exist. The named comparison-independence and record-link tests were actually run on the planning baseline and passed; no future producer test is reported as run. The manager inspects byte ownership, absence of file reads and preserved links in the actual reader. See Current foundations and Response first. Assumption fragment-boundaries remains unverified.

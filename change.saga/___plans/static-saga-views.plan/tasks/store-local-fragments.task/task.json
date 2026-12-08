@@ -3,46 +3,49 @@
   "version": 5,
   "id": "store-local-fragments",
   "title": "Store rendered fragments outside the repository",
-  "phase": "artifact-contract",
+  "phase": "local-inputs",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "code": [
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
-      "path": "internal/snapshotcache/snapshotcache.go",
-      "start": 71,
-      "end": 98,
-      "digest": "sha256:31b73c5568dcf694d3ebe70bacf91f78b502ba272fed6fa63feede7649a18776",
-      "note": "Reference for separating cache inputs; its absolute Saga path must not become portable artifact identity."
-    },
-    {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/snapshotcache/snapshotcache.go",
       "start": 155,
       "end": 186,
       "digest": "sha256:02a255b99083f23e1e52482926d2e677940766bd6ece3a854be57f856b5a8464",
-      "note": "Reuse the user-cache placement and CHANGE_SAGA_CACHE_DIR convention."
+      "note": "Follow OS user-cache placement and the existing override convention, with a separate fragment child directory."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/store/store.go",
       "start": 222,
       "end": 282,
       "digest": "sha256:8490e92547fa083a6ff6da1965f122df6954e21e9c82e2c36ca572c43f51ce0f",
-      "note": "Reuse atomic file publication rather than creating a transaction system."
+      "note": "Reuse atomic object/descriptor/entry publication rather than a new transaction mechanism."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/store/store.go",
+      "start": 374,
+      "end": 417,
+      "digest": "sha256:f54df6b2f2978ffbccdadaf5bad3af7ec945bfb7a64e8f12c7c65ec14bb663cd",
+      "note": "Use the existing bounded cross-process writer lock on the cache bucket only for mutations; never request reads."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/snapshotcache/snapshotcache_test.go",
       "start": 40,
       "end": 99,
       "digest": "sha256:b61bd94bc4f0fead382af93c3fcb5a17236fdbb596763faa6cf8dec50aeb4486",
-      "note": "Reference for same-input reuse and changed-input misses."
+      "note": "Reference for repeated same-input reuse and changed-input misses; proposed fragments need their own tests."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "A small file-store package with explicit keys, byte objects, index entries and restart tests; no renderer refactor, remote provider or full-site exporter is included."
+    "reason": "One engineer coding without AI: About 1.5 to 2 human developer days for a small file store using the preceding value contract and existing atomic-write/lock helpers, with restart and missing-object tests. No input-capture, render integration, worker, cleanup policy, exporter or transport is included."
   },
   "state": "planned",
-  "created_at": "2026-12-08T05:28:12.069598Z"
+  "created_at": "2026-12-08T05:28:12.069598Z",
+  "depends_on": [
+    "define-fragment-addresses"
+  ]
 }

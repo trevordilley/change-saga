@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "reuse-and-warm-fragments",
-  "title": "Reuse saved narrative fragments and persist responses in the background",
+  "title": "Reuse saved narrative bytes and persist after responding",
   "phase": "local-open",
   "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
   "depends_on": [
@@ -11,49 +11,49 @@
   ],
   "code": [
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/server.go",
       "start": 772,
       "end": 802,
       "digest": "sha256:9943b7af5b2521945ae19b59e1b23c8c4e98eb6052256240c061a24fee589538",
-      "note": "Wire cache lookup around this one narrative handler, leaving unsupported surfaces on the normal path."
+      "note": "Integrate cache-aware preparation only for eligible narrative fragments while preserving live fallback and slide behavior."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
-      "path": "internal/server/assets.go",
-      "start": 61,
-      "end": 85,
-      "digest": "sha256:f6c9e231b0a67711dc5cf973adc3b21e464b63a9f1b02447b60139841fa06b67",
-      "note": "Use the existing rendererIdentity as a key input."
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 841,
+      "end": 848,
+      "digest": "sha256:9eb0a68135764f4f1a13e1616db94aab8a1d4dbe24dbe9713b9f79b0c1a1d492",
+      "note": "Retain current no-store HTTP headers even when internally reusing saved bytes."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
-      "path": "internal/server/freshness.go",
-      "start": 21,
-      "end": 67,
-      "digest": "sha256:130e72c87a43951b26bb2fba5a58ae0981f021adfdfa5f8f95b4a49447637547",
-      "note": "Reuse captured Saga/source/freshness identities instead of loading a comparison for prose."
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 2413,
+      "end": 2428,
+      "digest": "sha256:f592d6a982bec874199292e12f7af5f2d35b3b9b8fced7b5f3bdc8a9d6317d05",
+      "note": "Current response rendering buffers before writing; new orchestration must preserve failure behavior and write-before-handoff order."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
       "path": "internal/server/freshness.go",
       "start": 372,
       "end": 408,
       "digest": "sha256:4ebc57e58f1598aba466294ca95306bdf12f9bb405becd4822a2bcaed7c7ad04",
-      "note": "Follow existing server-owned worker lifetime and cancellation."
+      "note": "Reference for server-owned cancellation/join semantics; add a bounded persistence worker, not an independent daemon."
     },
     {
-      "commit": "02963683f2a57578c209132885a6e563f36b67d6",
-      "path": "internal/server/freshness.go",
-      "start": 440,
-      "end": 465,
-      "digest": "sha256:4f6e84072327d7730e650fe6a26960635048a1d81cde128ea5f6df1878658d53",
-      "note": "Extend useful data warming with narrative output reuse; existing response discarding is not a performance bug."
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server_test.go",
+      "start": 616,
+      "end": 636,
+      "digest": "sha256:95bb1fbc0092d4e9bb51efd7d6fe596eb0a5f059664a07c546f85d1afd679b62",
+      "note": "Cache integration must continue to avoid comparison preparation on prose reads."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "One handler family, one bounded persistence worker and an extension of the existing warmer. It consumes the preceding two small interfaces; no cross-machine sync or scheduler is included."
+    "reason": "One engineer coding without AI: About two human developer days for one handler, shared lookup-or-render orchestration, one bounded persistence worker and focused restart/order tests. Capture, key construction, storage, warming enumeration and cleanup are already separate Tasks; no transport or export is included."
   },
   "state": "planned",
   "created_at": "2026-12-08T05:29:35.41778Z"

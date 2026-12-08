@@ -1,29 +1,19 @@
 # Store rendered fragments outside the repository
 
-Build the small storage layer used by the first local fragment path. A prepared explanation should survive a server restart, without putting generated HTML in `change.saga` or Git history. This is a prerequisite of the local-static-reading story, not a complete static website.
+Implement the disposable local file store that lets one prepared explanation survive a reader restart. Consume the value contract from define-fragment-addresses; do not combine key design, Git discovery and rendering in this Task. The result is a package API used by requests, later export and later shared imports, all serving reopen-prepared-saga.
 
-## Concrete change
+## Concrete storage and lookup
 
-Add proposed `internal/fragmentcache` with a plain snapshot-context descriptor, a surface/representation key, an index entry and immutable byte objects. The context includes canonical repository/Saga identity, captured commit or local-generation identity, source context and renderer/format identity. The caller supplies captured inputs; this package does not inspect Git or start a comparison. Hash the canonical context for the snapshot’s surface map, the actual fragment inputs for prepared-work lookup, and output bytes for object identity. Two people who fetched the same commit can address the same committed context; absolute checkout paths belong only in local cache placement.
+Add proposed `internal/fragmentcache/store.go`. Use the OS user-cache convention and `CHANGE_SAGA_CACHE_DIR`, with a fragment-specific child directory so the current comparison/coverage cache remains separate. The owning original Saga root selects local placement. Reject cache placement inside that authored Saga. Keep generated objects, descriptors and context entries out of authored data and Git. The exporter will supply this same owning namespace even when its immutable input lives in a temporary checkout.
 
-Put the store under the existing OS user-cache convention, respecting `CHANGE_SAGA_CACHE_DIR`, in a fragment-specific subdirectory. Save object bytes and then publish the small surface entry with the existing atomic-file helper. An entry records its content type and object digest. Read hits return owned bytes; an absent object or missing entry is a normal miss. No database, background daemon, multi-provider registry, full publication manifest or durable delivery queue is part of this Task.
+Within a bucket, keep immutable byte objects by output digest, prepared descriptors by render-input fingerprint, and independently ready context/surface entries selecting descriptors. Publish in that order: object, descriptor, entry. Use store.WriteFile/WriteJSON for atomic replacement/create; never expose a descriptor whose output object is still being written. Take the existing store.WithSagaLock on the cache bucket for the entire mutation, in addition to the store's small in-process mutation lock. This lock is used only by background writes and explicit preparation jobs, never by request lookup. A failed write leaves a miss or disposable orphan, not a reason to delay or fail reading.
 
-The proposed Data Model's local entry → descriptor → object relationships are the contract for this slice. Complete publication manifests come later. Keep the existing comparison/coverage cache unchanged.
+Lookup takes an already computed input fingerprint and expected representation/renderer. Read the descriptor, then read and verify the output digest, and return owned bytes plus content type. Missing, truncated, incompatible or removed files are misses. Context maps can accelerate discovery but cannot bypass the current input-key match. A new snapshot may reference a descriptor prepared under an older snapshot. On such a hit, creation of the new context entry is background bookkeeping, never a synchronous prerequisite for the response.
 
-## Reuse unchanged work across commits
+Keep this first format bounded: dependencies are explicit and empty for narrative HTML; do not build a dependency engine, complete publication catalog, database or delivery queue. The store does not read Saga/source Git, decide what to render or call a template. Identity tests from the preceding Task remain the authority for serialized key behavior.
 
-Keep two addresses separate. A snapshot context identifies the selected commit/view, while a fragment-input fingerprint identifies the data actually used to produce this fragment. Store the prepared descriptor under that input fingerprint and let the new snapshot's surface entry reference the existing descriptor/object. A new commit does not automatically force a new render of every fragment.
+## Verification and acceptance
 
-The input fingerprint includes the target/representation, renderer/format and the content/metadata dependencies supplied by the narrative producer. Include context values only when they affect these bytes. This first slice needs a small input-key lookup, not a general repository dependency engine or patch-based reconstruction. Content hashes deduplicate output objects even when changed inputs happen to render identical bytes.
+Add package tests that write one descriptor/object/entry, reopen the store and recover byte-identical output; reuse that descriptor in a second context; and show that changed input/renderer/representation cannot hit it. Two input descriptors producing identical bytes must share one object. Delete an object between descriptor read and object open: lookup must report a miss, and previously returned owned bytes must remain valid. Exercise an interrupted publication and a contending writer using the existing atomic-write and lock patterns. Verify the authored Saga is unchanged.
 
-Extend restart/key tests with two distinct snapshot contexts using the same fragment-input fingerprint: both should resolve the same prepared bytes. Changing a relevant input must miss.
-
-## Dependencies and walkthrough
-
-This Task and `render-narrative-fragments` can be implemented independently. The request integration needs both. See Snapshot addressing, Artifact relationships and the Local work sequence slides. Initial Assumptions `commit-identity` and `fragment-boundaries` shape the key; `bounded-cache-cost` will be checked when the pipeline is exercised.
-
-## Verification and completion
-
-Add focused package tests that write an entry, reopen the store and read byte-identical output; change the context/renderer and get a miss; store identical bytes for two surface entries without a second object; remove the derived store and rebuild it. Verify no authored files change. Proposed command: `go test ./internal/fragmentcache` once the package exists.
-
-The manager reviews the concrete key fields, placement and call contract, and checks the restart result. A passing storage test does not establish site completeness, a performance target or either checkpoint.
+Run `go test ./internal/fragmentcache` once the package exists. The manager inspects actual file order, digest verification, cache placement and the absence of request-side writer locks. A passing storage test proves neither website completeness nor a performance target. See Artifact relationships and Snapshot addressing; commit-identity and outside-authored-history remain the relevant unverified records.
