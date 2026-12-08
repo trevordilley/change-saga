@@ -78,6 +78,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days for explicit repository/revision option plumbing through existing history, layers and saved-pin readers plus focused fixtures; tree materialization and surface rendering are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed571fa749+b6f902a9+c20d3ada integrated as c423d3a0+ff6ed1c4+9f42d3ab. Existing readers now accept original Location/selected path/full SagaHead/source repository and exact review ranges; live wrappers retained. Bounded lineage/cursor/events/layers and GitSource-backed saved/nested whiteboard pins avoid moving HEAD and temp identity; linked original worktrees classify by common Git directory. Strict path/carried lookup errors propagate; legitimate absent parent Saga is empty history. Native replacement/config/env/version context validates process-local lineage caches. History command hints use separate retained current OpenRoot or are omitted; extracted roots never escape there. Original exact CodeResolver/prototype readers reused, no new extraction/cache owner. Worker full package/9 CLI native scenarios and focused races passed. Operator combined integration managed race: go test -race -p=1 -parallel=2 -count=1 -timeout=6m ./internal/sagalineage ./internal/changeview ./internal/server -run TestBoundedLineage|TestCheckedLineage|TestRetained|TestSelected; PASS1.790s/6.014s/11.388s. Inspected production diffs plus moved/linked/old pin/missing DB/cursor/first-Saga/I-O/temp command/context invalidation fixtures. Full-server compatibility remains unclaimed; all13 authored human assessments unchanged, publication-ready unpassed.",
   "created_at": "2026-12-08T07:06:14.008113Z"
 }

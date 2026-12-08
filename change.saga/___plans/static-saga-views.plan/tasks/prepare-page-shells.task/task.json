@@ -30,8 +30,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "0.5\u20131 day for a bounded existing shell/template compositor extraction and explicit representation tests; no page-family implementation."
+    "reason": "0.5–1 day for a bounded existing shell/template compositor extraction and explicit representation tests; no page-family implementation."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:58:58.400975Z"
 }
