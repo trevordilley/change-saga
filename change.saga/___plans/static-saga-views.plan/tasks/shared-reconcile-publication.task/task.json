@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "shared-reconcile-publication",
-  "title": "Recover incomplete shared publication after failures and restart",
+  "title": "Recover missing shared entries after failures and restart",
   "phase": "shared-recovery",
   "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
   "depends_on": [
@@ -52,7 +52,7 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "About 1.5 human developer days: extend the single watcher with selected-context reconciliation and bounded retry state, plus status and restart tests. Existing immutable objects and deterministic catalog remove the need for a durable job database."
+    "reason": "About 1.5 human developer days: extend the single watcher with selected-context reconciliation and bounded retry state, plus status/restart tests. No durable job database or complete-site publication is included."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:57:55.780461Z"

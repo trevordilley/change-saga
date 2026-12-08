@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "shared-publish-entries",
-  "title": "Publish ready fragments and complete manifests atomically",
+  "title": "Publish ready fragments to S3 without overwriting shared objects",
   "phase": "shared-transfer",
   "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
   "depends_on": [
@@ -15,7 +15,7 @@
       "start": 230,
       "end": 289,
       "digest": "sha256:d6e5461df0644f156e35d3697250ce2348686d71a98d86371557df726c48f30e",
-      "note": "Reuse atomic exclusive create; existing-file equality must be checked without overwriting immutable shared content."
+      "note": "Reference for local persistence only; S3 conditional PutObject provides the separate proposed upload commit boundary."
     },
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
@@ -23,7 +23,7 @@
       "start": 41,
       "end": 86,
       "digest": "sha256:edab7d45bdff273d46e1f5af75c90e810a66a3b445dcb46f9faf57639ae40fb7",
-      "note": "Reference real atomic-failure and exclusive-write test shapes; add publication-specific concurrency and ordering tests."
+      "note": "Keep local atomic/exclusive persistence tests intact; new S3 transport tests must prove remote operation ordering separately."
     },
     {
       "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
@@ -40,11 +40,19 @@
       "end": 192,
       "digest": "sha256:415a8d40dc5cd46d58da3326f00c3ab1f54cd8d90c13f617736bb211c53f0377",
       "note": "Keep normal local cache placement independent from the new publication destination."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "go.mod",
+      "start": 1,
+      "end": 11,
+      "digest": "sha256:bd6a86774690544b70d87a8945ed7372228c439ef0a74c39b9a879bbc0de2b0a",
+      "note": "Current module baseline has no AWS SDK; proposed implementation adds only AWS SDK v2 config and S3 modules for one concrete upload transport."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "About two human developer days: one directory publisher over existing byte objects/descriptors and the export closure checker, with interrupted/concurrent file-publication tests. No cloud SDK or watcher is included."
+    "reason": "About two human developer days: one S3 HeadObject/PutObject/GetObject adapter over the existing artifact format, conditional-write/error/ordering tests and bounded cancellation. Configuration, watcher and complete export are separate Tasks."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:57:55.682459Z"

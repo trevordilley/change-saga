@@ -2,7 +2,7 @@
   "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
   "version": 5,
   "id": "shared-configure-locations",
-  "title": "Configure shared reads and publication independently",
+  "title": "Configure public reads and S3 uploads independently",
   "phase": "shared-configuration",
   "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
   "depends_on": [
@@ -57,11 +57,19 @@
       "end": 145,
       "digest": "sha256:73a4c06da83d4c2b9fa280b077210a3c862121d137bb8a76a4b0671acc8eaf61",
       "note": "Reference managed server status/stop lifecycle test to retain while extending configuration coverage."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "go.mod",
+      "start": 1,
+      "end": 11,
+      "digest": "sha256:bd6a86774690544b70d87a8945ed7372228c439ef0a74c39b9a879bbc0de2b0a",
+      "note": "Current module baseline has no AWS SDK; proposed implementation adds only AWS SDK v2 config and S3 modules for one concrete upload transport."
     }
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "About 1.5 human developer days: one options value threaded through foreground and managed startup, matching detached-server reuse, focused CLI tests and usage documentation. No network transport or provider SDK is included."
+    "reason": "About two human developer days: one shared options value threaded through managed startup/reuse, SDK default-config construction in the background, and CLI/config tests. No uploader operations or resource provisioning are included."
   },
   "state": "planned",
   "created_at": "2026-12-08T06:57:55.609037Z"
