@@ -1,0 +1,59 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-reconcile-publication",
+  "title": "Recover missing shared entries after failures and restart",
+  "phase": "shared-recovery",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "shared-watch-commits"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/freshness.go",
+      "start": 388,
+      "end": 437,
+      "digest": "sha256:191a25cc5a1760bc13552e48d7825a47930cadbd677451de5eefb5995fc3e2ff",
+      "note": "Extend one bounded loop with reconcile/retry state rather than a daemon or durable job queue."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime.go",
+      "start": 36,
+      "end": 59,
+      "digest": "sha256:3dc83909768d7c162545ff0fb84677c50773daa99be7e9c038fc42867a6dc055",
+      "note": "Extend managed status additively with truthful non-secret shared preparation/publication progress."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime.go",
+      "start": 150,
+      "end": 166,
+      "digest": "sha256:9aa88aaf6f8d6430c4777d8a72219c206ddf13b7ef474a7fa88e75af076df337",
+      "note": "Reference managed state publication boundary for adding server-owned sync progress reporting."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/snapshotcache/snapshotcache.go",
+      "start": 298,
+      "end": 333,
+      "digest": "sha256:b3a54eaee6325e186bd23b6c378a5945cb8195eb6d2ac6f677eca38736361221",
+      "note": "Reference stage-then-publish ordering; shared completion is instead based on the new per-surface graph and export closure."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime_test.go",
+      "start": 122,
+      "end": 145,
+      "digest": "sha256:a9724287678f2748f2ee7a1d9380364ff1d837bb26c63a4bdd1c1d1331fbca33",
+      "note": "Retain CLI status/stop contract and extend status assertions without exposing secrets."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 1.5 human developer days: extend the single watcher with selected-context reconciliation and bounded retry state, plus status/restart tests. No durable job database or complete-site publication is included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.780461Z"
+}

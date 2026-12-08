@@ -65,6 +65,30 @@
       "title": "Reuse and synchronize ready fragments during normal operation"
     },
     {
+      "id": "shared-configuration",
+      "title": "Configure independent shared read and publication locations"
+    },
+    {
+      "id": "shared-transfer",
+      "title": "Read and publish exact ready surface entries"
+    },
+    {
+      "id": "shared-requests",
+      "title": "Use shared artifacts on the normal response path"
+    },
+    {
+      "id": "shared-watching",
+      "title": "Prepare selected committed contexts without page visits"
+    },
+    {
+      "id": "shared-recovery",
+      "title": "Reconcile incomplete publication after failures and restart"
+    },
+    {
+      "id": "shared-verification",
+      "title": "Demonstrate incremental reuse between independent readers"
+    },
+    {
       "id": "publication-ready",
       "title": "Checkpoint: static export and incremental sync work",
       "checkpoint": {

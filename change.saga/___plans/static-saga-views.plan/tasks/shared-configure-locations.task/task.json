@@ -1,0 +1,76 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-configure-locations",
+  "title": "Configure public reads and S3 uploads independently",
+  "phase": "shared-configuration",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "reuse-and-warm-fragments",
+    "remove-obsolete-fragments"
+  ],
+  "code": [
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/cli.go",
+      "start": 1335,
+      "end": 1374,
+      "digest": "sha256:f225242be03aeaf360719c9cc8ab32081a64317356423a685574dd8eac4d6c27",
+      "note": "Edit serve/open startup to accept and forward independent shared locations without changing existing route contracts."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime.go",
+      "start": 36,
+      "end": 59,
+      "digest": "sha256:3dc83909768d7c162545ff0fb84677c50773daa99be7e9c038fc42867a6dc055",
+      "note": "Extend private/public runtime configuration with non-secret effective shared settings for managed reuse and inspection."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime.go",
+      "start": 61,
+      "end": 105,
+      "digest": "sha256:0d4dc61a79c28ccfe62e9d04d75e9b0ef1b49cf358f707034b16d4976d98b068",
+      "note": "Include effective shared options in detached reuse matching and child command arguments."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime.go",
+      "start": 150,
+      "end": 166,
+      "digest": "sha256:9aa88aaf6f8d6430c4777d8a72219c206ddf13b7ef474a7fa88e75af076df337",
+      "note": "Pass the same effective options through the managed child startup path."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/server/server.go",
+      "start": 97,
+      "end": 106,
+      "digest": "sha256:3f0cf142029fee7886b6b34651f6ae3cfc0a84d6cf06df39c727a5a7a1398e73",
+      "note": "Add explicit shared options alongside existing managed startup inputs; preserve the zero-value behavior."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/cli/server_runtime_test.go",
+      "start": 91,
+      "end": 145,
+      "digest": "sha256:73a4c06da83d4c2b9fa280b077210a3c862121d137bb8a76a4b0671acc8eaf61",
+      "note": "Reference managed server status/stop lifecycle test to retain while extending configuration coverage."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "go.mod",
+      "start": 1,
+      "end": 11,
+      "digest": "sha256:bd6a86774690544b70d87a8945ed7372228c439ef0a74c39b9a879bbc0de2b0a",
+      "note": "Current module baseline has no AWS SDK; proposed implementation adds only AWS SDK v2 config and S3 modules for one concrete upload transport."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About two human developer days: one shared options value threaded through managed startup/reuse, SDK default-config construction in the background, and CLI/config tests. No uploader operations or resource provisioning are included."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T06:57:55.609037Z"
+}
