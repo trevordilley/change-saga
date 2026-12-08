@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -180,12 +181,63 @@ func TestNarrativeFragmentProducerCleanTemplateError(t *testing.T) {
 	tmpl := template.Must(template.New("test").Funcs(template.FuncMap{
 		"fail": func() (string, error) { return "", failure },
 	}).Parse(`{{define "fragment"}}partial output{{fail}}{{end}}`))
-	body, contentType, err := renderNarrativeFragment(tmpl, saga.NarrativeFragmentInputs{})
+	inputs := saga.NarrativeFragmentInputs{MediaType: "text/plain"}
+	body, contentType, err := renderNarrativeFragment(tmpl, inputs)
 	if !errors.Is(err, failure) || body != nil || contentType != "" || !strings.Contains(err.Error(), "render narrative fragment") {
 		t.Fatalf("failure returned usable output: %q, %q, %v", body, contentType, err)
 	}
-	body, contentType, err = renderNarrativeFragment(template.New("missing"), saga.NarrativeFragmentInputs{})
+	body, contentType, err = renderNarrativeFragment(template.New("missing"), inputs)
 	if err == nil || body != nil || contentType != "" {
 		t.Fatalf("missing template returned usable output: %q, %q, %v", body, contentType, err)
+	}
+}
+
+func TestNarrativeFragmentProducerRejectsUnsupportedMedia(t *testing.T) {
+	tmpl := template.Must(template.New("test").Funcs(template.FuncMap{
+		"rendered": func() string {
+			t.Fatal("unsupported media reached the fragment template")
+			return ""
+		},
+	}).Parse(`{{define "fragment"}}{{rendered}}{{end}}`))
+	for _, mediaType := range []string{"", "text/html", "image/svg+xml", "image/png", "application/json"} {
+		t.Run(mediaType, func(t *testing.T) {
+			body, contentType, err := renderNarrativeFragment(tmpl, saga.NarrativeFragmentInputs{MediaType: mediaType})
+			if !errors.Is(err, saga.ErrNarrativeCaptureUnsupported) || body != nil || contentType != "" {
+				t.Fatalf("unsupported media returned usable output: %q, %q, %v", body, contentType, err)
+			}
+		})
+	}
+}
+
+func TestNarrativeFragmentProducerPreservesScopedDiskPath(t *testing.T) {
+	dir := t.TempDir()
+	writeServerFile(t, filepath.Join(dir, "visual.svg"), `<svg viewBox="0 0 1200 640"></svg>`)
+	writeServerFile(t, filepath.Join(dir, "source.json"), `{"version":1,"width":100,"height":100,"elements":[{"id":"a","kind":"node","shape":"rect","x":0,"y":0,"width":10,"height":10,"style":"normal","label":"A","note":"Bound note"},{"id":"b","kind":"node","shape":"rect","x":20,"y":0,"width":10,"height":10,"style":"normal","label":"B","note":"Unbound note"}]}`)
+	fragment := &saga.Fragment{
+		ID: "visual", Target: "visual-target", Directory: dir, Entrypoint: "visual.svg", MediaType: "image/svg+xml",
+		Diagram:   &saga.DiagramSource{Source: "source.json"},
+		Landmarks: []saga.Landmark{{ID: "mark", Target: "mark-target", Selector: saga.LandmarkSelector{Type: "element", ElementID: "a"}}},
+	}
+	scope := viewScope{backgroundFrames: true, changes: map[string][]gitdiff.Atom{
+		fragment.Target: {{Path: "source.go", Kind: "line", Side: "new", Line: 1, Content: "new"}},
+		"mark-target":   {{Path: "source.go", Kind: "line", Side: "new", Line: 1, Content: "new"}},
+	}}
+	view := makeFragmentView(fragment, scope)
+	if !view.Interactive || !view.BackgroundFrame || view.AspectRatio != "1.87500000" || !strings.Contains(view.URL, "?saga_aspect=1.87500000") {
+		t.Fatalf("disk-backed SVG view lost frame/aspect behavior: %#v", view)
+	}
+	if view.ChangeCount != 1 || view.Attached == nil || view.LandmarkViews[0].ChangeCount != 1 || view.LandmarkViews[0].Attached == nil {
+		t.Fatal("shared view lost scoped fragment/landmark code")
+	}
+	if !strings.Contains(string(view.LandmarkViews[0].Note), "Bound note") || len(view.ElementNotes) != 1 || view.ElementNotes[0].ElementID != "b" || !strings.Contains(string(view.ElementNotes[0].Note), "Unbound note") {
+		t.Fatal("disk-backed view lost bound/unbound slide notes")
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	scope.deferContent = true
+	deferred := makeFragmentView(fragment, scope)
+	if !deferred.Deferred || deferred.Interactive || deferred.Attached != nil || len(deferred.LandmarkViews) != 0 {
+		t.Fatal("descriptor unexpectedly materialized disk-backed content or code")
 	}
 }
