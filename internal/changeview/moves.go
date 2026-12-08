@@ -14,7 +14,11 @@ import (
 // where it was then, and a commit before the Saga never reads an unrelated
 // one that had its name.
 func sagaPathAt(ctx context.Context, location Location, commit string) (string, bool) {
-	return sagalineage.Of(ctx, location.Repo, location.Path).PathAt(ctx, location.Repo, commit)
+	lineage, err := locationLineage(ctx, location)
+	if err != nil {
+		return "", false
+	}
+	return lineage.PathAt(ctx, location.Repo, commit)
 }
 
 // recordCommits is readCommits over a record's files, oldest first, followed
@@ -24,8 +28,11 @@ func sagaPathAt(ctx context.Context, location Location, commit string) (string, 
 // move carried, edited or not, so a squash-merged rename that also revised
 // records still reaches back to where they began.
 func recordCommits(ctx context.Context, location Location, files []string) ([]commitInfo, error) {
-	lineage := sagalineage.Of(ctx, location.Repo, location.Path)
-	eras := lineage.Eras(ctx, location.Repo, "HEAD")
+	lineage, err := locationLineage(ctx, location)
+	if err != nil {
+		return nil, err
+	}
+	eras := lineage.Eras(ctx, location.Repo, firstNonEmpty(location.historyHead, "HEAD"))
 	current := make([]string, 0, len(files))
 	for _, file := range files {
 		joined := path.Join(location.Path, file)
@@ -127,4 +134,11 @@ func movedRecordPath(carried sagalineage.Carried, move sagalineage.Move, file st
 		}
 	}
 	return path.Join(move.From, relative) + "/", exact, exists
+}
+
+func locationLineage(ctx context.Context, location Location) (sagalineage.Lineage, error) {
+	if location.historyHead == "" {
+		return sagalineage.Of(ctx, location.Repo, location.Path), nil
+	}
+	return sagalineage.At(ctx, location.Repo, location.Path, location.historyHead)
 }

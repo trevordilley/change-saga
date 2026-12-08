@@ -57,7 +57,10 @@ func FindGitContentAt(source GitSource, packagePath, digest string) (GitContent,
 	if head == "" {
 		head = "HEAD"
 	}
-	lineage := sagalineage.Of(ctx, gitDir, strings.TrimSuffix(source.SagaPath, "/"))
+	lineage, err := sagalineage.At(ctx, gitDir, strings.TrimSuffix(source.SagaPath, "/"), head)
+	if err != nil {
+		return GitContent{}, err
+	}
 	paths := []string{path.Join(source.SagaPath, filepath.ToSlash(packagePath))}
 	for _, move := range lineage.Moves {
 		paths = append(paths, path.Join(move.From, filepath.ToSlash(packagePath)))

@@ -2,6 +2,7 @@ package changeview
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -20,6 +21,13 @@ type OpenOptions struct {
 	Changes  gitdiff.ChangeSet
 	Report   coverage.Report
 	Resolver coverage.Resolver
+	// Location is the original Saga repository and its path at SagaHead.
+	// Retained reads require both; SagaRoot remains the selected authored tree.
+	Location *Location
+	SagaHead string
+	// SourceRepository is the original source object database. Checkout remains
+	// the selected file/attribute tree, paired with its callback context.
+	SourceRepository string
 }
 
 // Open derives the layers of a comparison. It decides which Saga snapshots to
@@ -28,22 +36,43 @@ type OpenOptions struct {
 // checked out, so uncommitted authoring shows). A companion Saga is read at
 // the Saga commits whose sync cursor matched each side.
 func Open(ctx context.Context, options OpenOptions) (Layers, *Inventory, error) {
-	location, locateErr := Locate(ctx, options.SagaRoot)
+	var location Location
+	var locateErr error
+	if options.Location != nil || options.SagaHead != "" {
+		if options.Location == nil {
+			return Layers{}, nil, fmt.Errorf("selected comparison requires original Saga location")
+		}
+		var err error
+		location, err = retainLocation(ctx, *options.Location, options.SagaHead)
+		if err != nil {
+			return Layers{}, nil, err
+		}
+	} else {
+		location, locateErr = Locate(ctx, options.SagaRoot)
+	}
+	sourceRepo := firstNonEmpty(options.SourceRepository, options.Checkout)
+	if options.SagaHead != "" {
+		if _, _, ok := gitexec.GitDirs(ctx, sourceRepo); !ok {
+			return Layers{}, nil, fmt.Errorf("original source repository %s is unavailable", sourceRepo)
+		}
+	}
 	compute := Options{
 		SagaRoot: options.SagaRoot, Document: options.Document, Changes: options.Changes,
-		Report: options.Report, Resolver: options.Resolver, Location: location, Checkout: options.Checkout,
+		Report: options.Report, Resolver: options.Resolver, Location: location, Checkout: options.Checkout, SourceRepository: sourceRepo, SagaHead: options.SagaHead,
 	}
 	var diagnostics []Diagnostic
 	switch {
 	case locateErr != nil:
 		diagnostics = append(diagnostics, Diagnostic{Code: "saga_history_unavailable", Message: locateErr.Error() + "; every record is treated as added"})
-	case sameRepository(ctx, location.Repo, options.Checkout):
+	case SameRepository(ctx, location.Repo, sourceRepo):
 		compute.Base = options.Changes.BaseOID
-		if checkedOut, _ := revParse(ctx, location.Repo, "HEAD"); checkedOut != options.Changes.HeadOID {
+		if options.SagaHead != "" {
+			compute.Head = options.SagaHead
+		} else if checkedOut, _ := revParse(ctx, location.Repo, "HEAD"); checkedOut != options.Changes.HeadOID {
 			compute.Head = options.Changes.HeadOID
 		}
 	default:
-		sides, err := companionSides(ctx, location, options.Checkout, options.Changes)
+		sides, err := companionSides(ctx, location, sourceRepo, options.Changes)
 		if err != nil {
 			return Layers{}, nil, err
 		}
@@ -58,15 +87,39 @@ func Open(ctx context.Context, options OpenOptions) (Layers, *Inventory, error) 
 	return layers, inventory, nil
 }
 
-func sameRepository(ctx context.Context, sagaRepo, checkout string) bool {
-	codeRepo, err := gitexec.TopLevel(ctx, checkout)
-	if err != nil {
+// SameRepository compares original object database identities, including linked
+// worktrees. Checkout placement and declared repository URIs are not identities.
+func SameRepository(ctx context.Context, sagaRepo, checkout string) bool {
+	_, sagaCommon, sagaOK := gitexec.GitDirs(ctx, sagaRepo)
+	_, codeCommon, codeOK := gitexec.GitDirs(ctx, checkout)
+	if !sagaOK || !codeOK {
 		return false
 	}
-	if resolved, err := filepath.EvalSymlinks(codeRepo); err == nil {
-		codeRepo = resolved
+	canonical := func(value string) string {
+		if resolved, err := filepath.EvalSymlinks(value); err == nil {
+			value = resolved
+		}
+		return filepath.Clean(value)
 	}
-	return filepath.Clean(codeRepo) == filepath.Clean(sagaRepo)
+	return canonical(sagaCommon) == canonical(codeCommon)
+}
+
+func retainLocation(ctx context.Context, location Location, head string) (Location, error) {
+	if !gitexec.IsObjectName(head) {
+		return Location{}, fmt.Errorf("selected Saga history requires a full commit OID")
+	}
+	if location.Repo == "" || location.Path == "" || location.Path == "." {
+		return Location{}, fmt.Errorf("selected Saga history requires original repository and Saga path")
+	}
+	resolved, err := revParse(ctx, location.Repo, head)
+	if err != nil {
+		return Location{}, fmt.Errorf("selected Saga history %s in %s is unavailable: %w", head, location.Repo, err)
+	}
+	location.historyHead = resolved
+	if _, err := gitexec.Output(ctx, "-C", location.Repo, "cat-file", "-e", resolved+":"+location.Path+"/saga.json"); err != nil {
+		return Location{}, fmt.Errorf("selected Saga path %s at %s is unavailable: %w", location.Path, resolved, err)
+	}
+	return location, nil
 }
 
 func revParse(ctx context.Context, repo, revision string) (string, error) {

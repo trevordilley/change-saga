@@ -121,8 +121,9 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 		return fmt.Errorf("selected source repository %s is unavailable: %w", sourceRepo, err)
 	}
 	sourceRepo = sourceLocation.Repo
+	sameRepo := changeview.SameRepository(ctx, location.Repo, sourceRepo)
 	sourceRef := selection.SourceRevision
-	if sourceRef == "" && sourceRepo == location.Repo {
+	if sourceRef == "" && sameRepo {
 		sourceRef = sagaOID
 	}
 	if sourceRef == "" {
@@ -138,7 +139,7 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 		return err
 	}
 	sourceNamespace := selection.SourceNamespace
-	if sourceNamespace.ID == "" && sourceRepo == location.Repo {
+	if sourceNamespace.ID == "" && sameRepo {
 		sourceNamespace = selection.Repository
 	}
 	if err := sourceNamespace.Validate(); err != nil {

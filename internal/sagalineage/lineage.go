@@ -14,6 +14,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os/exec"
 	"path"
 	"strings"
@@ -48,29 +49,47 @@ type Era struct {
 // Of reads the lineage of the Saga at sagaPath, as of the repository's HEAD.
 // The history beneath a commit never changes, so it is read once per head.
 func Of(ctx context.Context, repo, sagaPath string) Lineage {
-	lineage := Lineage{Path: sagaPath}
-	if sagaPath == "" || sagaPath == "." {
-		return lineage
+	lineage, err := At(ctx, repo, sagaPath, "HEAD")
+	if err != nil {
+		return Lineage{Path: sagaPath}
 	}
-	head, err := output(ctx, repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-	head = strings.TrimSpace(head)
-	if err != nil || head == "" {
-		return lineage
+	return lineage
+}
+
+// At reads the lineage rooted at sagaPath at head, independently of the
+// checkout's current path or HEAD. An unavailable history source is an error.
+func At(ctx context.Context, repo, sagaPath, head string) (Lineage, error) {
+	lineage := Lineage{Path: sagaPath}
+	resolved, err := output(ctx, repo, "rev-parse", "--verify", "--quiet", head+"^{commit}")
+	head = strings.TrimSpace(resolved)
+	if err != nil {
+		return lineage, fmt.Errorf("resolve Saga history head: %w", err)
+	}
+	if head == "" {
+		return lineage, fmt.Errorf("Saga history head did not resolve to a commit")
+	}
+	if sagaPath == "" || sagaPath == "." {
+		return lineage, nil
 	}
 	key := repo + "\x00" + sagaPath + "\x00" + head
 	if cached, ok := lineages.Load(key); ok {
-		return cached.(Lineage)
+		return cached.(Lineage), nil
 	}
-	lineage.Moves = moves(ctx, repo, sagaPath, head)
+	lineage.Moves, err = moves(ctx, repo, sagaPath, head)
+	if err != nil {
+		return lineage, err
+	}
 	oldest, before := sagaPath, head
 	if count := len(lineage.Moves); count > 0 {
 		oldest, before = lineage.Moves[count-1].From, lineage.Moves[count-1].Commit+"^1"
 	}
-	if born, err := output(ctx, repo, "log", "-1", "--diff-filter=A", "--format=%H", before, "--", path.Join(oldest, manifestName)); err == nil {
-		lineage.Born = strings.TrimSpace(born)
+	born, err := output(ctx, repo, "log", "-1", "--diff-filter=A", "--format=%H", before, "--", path.Join(oldest, manifestName))
+	if err != nil {
+		return lineage, err
 	}
+	lineage.Born = strings.TrimSpace(born)
 	lineages.Store(key, lineage)
-	return lineage
+	return lineage, nil
 }
 
 var lineages sync.Map
@@ -80,11 +99,11 @@ var lineages sync.Map
 // and most of the Saga's files arrived byte for byte at the same relative
 // path. Git calls one near-identical manifest a rename of another, so a Saga
 // deleted in the commit that added a new one would otherwise pass for it.
-func moves(ctx context.Context, repo, sagaPath, head string) []Move {
+func moves(ctx context.Context, repo, sagaPath, head string) ([]Move, error) {
 	manifest := path.Join(sagaPath, manifestName)
 	log, err := output(ctx, repo, "log", "--follow", "--diff-filter=R", "--name-status", "-z", "--format=%x1e%H", head, "--", manifest)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	result := []Move{}
 	want := sagaPath
@@ -105,7 +124,7 @@ func moves(ctx context.Context, repo, sagaPath, head string) []Move {
 		result = append(result, move)
 		want = move.From
 	}
-	return result
+	return result, nil
 }
 
 func sameSaga(ctx context.Context, repo string, move Move) bool {

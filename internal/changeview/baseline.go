@@ -21,7 +21,7 @@ func BaseSide(ctx context.Context, sagaRoot, checkout string, changes gitdiff.Ch
 	if err != nil {
 		return SagaSide{}, []Diagnostic{{Code: "saga_history_unavailable", Message: err.Error()}}
 	}
-	if sameRepository(ctx, location.Repo, checkout) {
+	if SameRepository(ctx, location.Repo, checkout) {
 		return SagaSide{Commit: changes.BaseOID, Source: SideGit}, nil
 	}
 	found, err := companionSides(ctx, location, checkout, changes)

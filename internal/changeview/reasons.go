@@ -5,12 +5,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os/exec"
 	"path"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/sagalineage"
 )
@@ -48,7 +48,7 @@ func readCommits(ctx context.Context, repo, from, to string, paths ...string) ([
 	}
 	args := []string{"-C", repo, "log", "--reverse", "--no-renames", "--name-only", "--format=%x1e%H%x00%an <%ae>%x00%aI%x00%s%x00%b%x00", revision, "--"}
 	args = append(args, paths...)
-	command := exec.CommandContext(ctx, "git", args...)
+	command := gitexec.CommandContext(ctx, args...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	output, err := command.Output()
@@ -76,7 +76,7 @@ func readCommits(ctx context.Context, repo, from, to string, paths ...string) ([
 // that introduced it. Lines older than the range are omitted.
 func blame(ctx context.Context, repo, from, head, path string) map[int]string {
 	lines := map[int]string{}
-	output, err := exec.CommandContext(ctx, "git", "-C", repo, "blame", "--porcelain", from+".."+head, "--", path).Output()
+	output, err := gitexec.CommandContext(ctx, "-C", repo, "blame", "--porcelain", from+".."+head, "--", path).Output()
 	if err != nil {
 		return lines
 	}
@@ -112,6 +112,7 @@ type reasonSources struct {
 	codeRepo, sagaRepo, sagaPath string
 	codeFrom, codeTo             string
 	sagaFrom, sagaTo             string
+	sagaAnchor                   string
 	companion                    bool
 }
 
@@ -127,7 +128,11 @@ func attachReasons(ctx context.Context, layers *Layers, sources reasonSources, b
 	if sources.companion {
 		recordCommits = nil
 		if sources.sagaTo != "" {
-			recordCommits, _ = readCommits(ctx, sources.sagaRepo, sources.sagaFrom, sources.sagaTo, sources.sagaPath)
+			var err error
+			recordCommits, err = readCommits(ctx, sources.sagaRepo, sources.sagaFrom, sources.sagaTo, sources.sagaPath)
+			if err != nil {
+				layers.Diagnostics = append(layers.Diagnostics, Diagnostic{Code: "record_reasons_unavailable", Message: err.Error()})
+			}
 		}
 	}
 	collapsed := map[string]saga.Merge{}
@@ -149,7 +154,17 @@ func attachReasons(ctx context.Context, layers *Layers, sources reasonSources, b
 	prefixes := []string{prefix}
 	unchanged := map[string]map[string]bool{}
 	if prefix != "" {
-		lineage := sagalineage.Of(ctx, sources.sagaRepo, sources.sagaPath)
+		var lineage sagalineage.Lineage
+		if sources.sagaAnchor != "" {
+			var err error
+			lineage, err = sagalineage.At(ctx, sources.sagaRepo, sources.sagaPath, sources.sagaAnchor)
+			if err != nil {
+				layers.Diagnostics = append(layers.Diagnostics, Diagnostic{Code: "record_reasons_unavailable", Message: err.Error()})
+				return
+			}
+		} else {
+			lineage = sagalineage.Of(ctx, sources.sagaRepo, sources.sagaPath)
+		}
 		for _, move := range lineage.Moves {
 			prefixes = append(prefixes, move.From+"/")
 			carried := sagalineage.CarriedBy(ctx, sources.sagaRepo, move)

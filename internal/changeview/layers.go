@@ -12,6 +12,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/impact"
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -194,6 +195,9 @@ type Options struct {
 	// in a different repository.
 	Checkout  string
 	Companion bool
+	// SagaHead bounds the opened authored tree's original history. Empty is live.
+	SagaHead         string
+	SourceRepository string
 }
 
 // Snapshot pairs a loaded Saga snapshot with its inventory.
@@ -217,22 +221,48 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	}
 	defer os.RemoveAll(temp)
 
-	head, err := loadSnapshot(ctx, options.SagaRoot, options.Document)
+	var inventorySources []currentrecord.GitSource
+	if options.SagaHead != "" {
+		location, retainErr := retainLocation(ctx, options.Location, options.SagaHead)
+		if retainErr != nil {
+			return Layers{}, nil, retainErr
+		}
+		options.Location = location
+		for _, commit := range []string{options.Base, options.Head} {
+			if commit == "" {
+				continue
+			}
+			if !gitexec.IsObjectName(commit) {
+				return Layers{}, nil, fmt.Errorf("selected Saga comparison requires full commit OIDs")
+			}
+			if _, err := gitexec.Output(ctx, "-C", location.Repo, "merge-base", "--is-ancestor", commit, options.SagaHead); err != nil {
+				return Layers{}, nil, fmt.Errorf("Saga comparison commit %s is outside selected history %s: %w", commit, options.SagaHead, err)
+			}
+		}
+		inventorySources = []currentrecord.GitSource{snapshotSource(ctx, location, options.SagaHead)}
+	}
+	head, err := loadSnapshot(ctx, options.SagaRoot, options.Document, inventorySources...)
 	if err != nil {
 		return Layers{}, nil, fmt.Errorf("load the opened Saga: %w", err)
 	}
 	opened := head
 	layers.Saga.Head = SagaSide{Source: SideWorking}
-	if options.Head != "" {
+	if options.SagaHead != "" {
+		layers.Saga.Head = SagaSide{Source: SideGit, Commit: options.SagaHead}
+	}
+	if options.Head != "" && options.Head != options.SagaHead {
 		root, readErr := extract(ctx, options.Location, options.Head, temp+"/head")
 		if readErr == nil {
-			if at, loadErr := loadSnapshot(ctx, root, nil, currentrecord.GitSource{Repository: options.Location.Repo, SagaPath: options.Location.Path, Commit: options.Head}); loadErr == nil {
+			if at, loadErr := loadSnapshot(ctx, root, nil, snapshotSource(ctx, options.Location, options.Head)); loadErr == nil {
 				head, layers.Saga.Head = at, SagaSide{Commit: options.Head, Source: SideGit}
 			} else {
 				readErr = loadErr
 			}
 		}
 		if readErr != nil {
+			if options.SagaHead != "" {
+				return Layers{}, nil, fmt.Errorf("selected Saga head: %w", readErr)
+			}
 			layers.Diagnostics = append(layers.Diagnostics, Diagnostic{Code: "saga_at_head_unavailable",
 				Message: "the Saga could not be read at " + options.Head + " (" + readErr.Error() + "); the opened Saga stands in for head"})
 		}
@@ -242,7 +272,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	if options.Base != "" {
 		root, readErr := extract(ctx, options.Location, options.Base, temp+"/base")
 		if readErr == nil {
-			at, loadErr := loadSnapshot(ctx, root, nil, currentrecord.GitSource{Repository: options.Location.Repo, SagaPath: options.Location.Path, Commit: options.Base})
+			at, loadErr := loadSnapshot(ctx, root, nil, snapshotSource(ctx, options.Location, options.Base))
 			if loadErr == nil {
 				base, layers.Saga.Base = at, SagaSide{Commit: options.Base, Source: SideGit}
 			} else {
@@ -250,6 +280,9 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 			}
 		}
 		if readErr != nil && !errors.Is(readErr, errAbsent) {
+			if options.SagaHead != "" {
+				return Layers{}, nil, fmt.Errorf("selected Saga base: %w", readErr)
+			}
 			layers.Diagnostics = append(layers.Diagnostics, Diagnostic{Code: "saga_at_base_unreadable",
 				Message: "the Saga at " + options.Base + " could not be read (" + readErr.Error() + "); every record is treated as added"})
 		}
@@ -266,7 +299,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	// Code impact is read from the head Saga's references. When head is the
 	// opened Saga, that is what coverage already evaluated; a Saga read at a
 	// head commit is evaluated on its own references.
-	report, document := options.Report, options.Document
+	report, document := options.Report, opened.document
 	if head != opened {
 		document = head.document
 		report = coverage.Evaluate(ctx, head.document, saga.Validation{Valid: true}, options.Changes, options.Resolver)
@@ -302,8 +335,8 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 
 	layers.Code = codeLayer(options.Changes, report, projection, termAtoms, head.inventory, changedByURN, affected)
 	sources := reasonSources{
-		codeRepo: options.Checkout, codeFrom: options.Changes.BaseOID, codeTo: options.Changes.HeadOID,
-		sagaRepo: options.Location.Repo, sagaPath: options.Location.Path, sagaFrom: options.Base, sagaTo: firstNonEmpty(options.Head, "HEAD"),
+		codeRepo: firstNonEmpty(options.SourceRepository, options.Checkout), codeFrom: options.Changes.BaseOID, codeTo: options.Changes.HeadOID,
+		sagaRepo: options.Location.Repo, sagaPath: options.Location.Path, sagaFrom: options.Base, sagaTo: firstNonEmpty(options.Head, firstNonEmpty(options.SagaHead, "HEAD")), sagaAnchor: options.Location.historyHead,
 		companion: options.Companion,
 	}
 	if options.Checkout != "" && options.Location.Repo != "" {
@@ -625,4 +658,9 @@ func termImpact(ctx context.Context, inventory *Inventory, changes gitdiff.Chang
 		}
 	}
 	return result
+}
+
+func snapshotSource(ctx context.Context, location Location, commit string) currentrecord.GitSource {
+	at, _ := sagaPathAt(ctx, location, commit)
+	return currentrecord.GitSource{Repository: location.Repo, SagaPath: at, Commit: commit}
 }

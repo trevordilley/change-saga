@@ -253,8 +253,14 @@ func ListWhiteboardRevisionIDs(root, sagaID, boardID string) ([]string, error) {
 // internal revision selectors are rejected, and missing evidence never falls
 // back to current content. Ordinary reads do not persist normalization.
 func LoadWhiteboard(root, sagaID, boardID, revision string) (*WhiteboardRevision, error) {
+	return LoadWhiteboardWithOptions(root, sagaID, boardID, revision, LoadOptions{})
+}
+
+// LoadWhiteboardWithOptions resolves saved content using the retained original
+// GitSource, while current authored bytes always come from root.
+func LoadWhiteboardWithOptions(root, sagaID, boardID, revision string, options LoadOptions) (*WhiteboardRevision, error) {
 	if currentrecord.ValidDigest(revision) {
-		current, err := LoadWhiteboard(root, sagaID, boardID, "")
+		current, err := LoadWhiteboardWithOptions(root, sagaID, boardID, "", options)
 		if err != nil {
 			return nil, err
 		}
@@ -267,7 +273,12 @@ func LoadWhiteboard(root, sagaID, boardID, revision string) (*WhiteboardRevision
 				return current, nil
 			}
 		}
-		saved, err := currentrecord.FindGitContent(root, filepath.Join(WhiteboardDir, boardID), revision)
+		var saved currentrecord.GitContent
+		if options.GitSource != nil {
+			saved, err = currentrecord.FindGitContentAt(*options.GitSource, filepath.Join(WhiteboardDir, boardID), revision)
+		} else {
+			saved, err = currentrecord.FindGitContent(root, filepath.Join(WhiteboardDir, boardID), revision)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -435,15 +446,27 @@ func preserveLegacyWhiteboardInGit(ctx context.Context, root, boardID string, hi
 }
 
 func LoadResolvedWhiteboard(root, sagaID, boardID, revision string) (*ResolvedWhiteboard, error) {
-	v, err := LoadWhiteboard(root, sagaID, boardID, revision)
+	return LoadResolvedWhiteboardWithOptions(root, sagaID, boardID, revision, LoadOptions{})
+}
+
+func LoadResolvedWhiteboardWithOptions(root, sagaID, boardID, revision string, options LoadOptions) (*ResolvedWhiteboard, error) {
+	v, err := LoadWhiteboardWithOptions(root, sagaID, boardID, revision, options)
 	if err != nil || v == nil {
 		return nil, err
 	}
-	return resolveWhiteboard(root, sagaID, *v)
+	return resolveWhiteboardWithOptions(root, sagaID, *v, options)
 }
 
 func resolveWhiteboard(root, sagaID string, v WhiteboardRevision) (*ResolvedWhiteboard, error) {
-	inventory, err := LoadInventory(root, sagaID)
+	return resolveWhiteboardWithOptions(root, sagaID, v, LoadOptions{})
+}
+
+func resolveWhiteboardWithOptions(root, sagaID string, v WhiteboardRevision, options LoadOptions) (*ResolvedWhiteboard, error) {
+	var sources []currentrecord.GitSource
+	if options.GitSource != nil {
+		sources = append(sources, *options.GitSource)
+	}
+	inventory, err := LoadInventory(root, sagaID, sources...)
 	if err != nil {
 		return nil, err
 	}

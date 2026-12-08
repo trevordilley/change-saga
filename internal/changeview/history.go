@@ -3,14 +3,15 @@ package changeview
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/currentrecord"
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
@@ -32,7 +33,8 @@ type History struct {
 	// Reviews are the pull request reviews that changed the record: one of
 	// its commits is in the review's range or landed it, or a review Item
 	// points at it. The reasoning behind today's state is one step away.
-	Reviews []ReviewLink `json:"reviews"`
+	Reviews     []ReviewLink `json:"reviews"`
+	Diagnostics []Diagnostic `json:"diagnostics,omitempty"`
 }
 
 // ReviewLink names one review that changed a record.
@@ -61,14 +63,51 @@ type HistoryEvent struct {
 
 // NodeHistory reads the history of the record urn in the Saga at root.
 func NodeHistory(ctx context.Context, root, urn string) (History, error) {
-	document, validation, err := saga.Load(root)
-	if err != nil {
-		return History{}, err
+	return NodeHistoryWithOptions(ctx, root, urn, HistoryOptions{})
+}
+
+// HistoryOptions separates selected authored files from original Git history.
+// Location.Path is the Saga path at the full SagaHead OID. SourceRepository is
+// the original code repository for companion cursor mapping, never a temp tree.
+// ReviewRanges supplies captured exact source ranges for open reviews; omitted
+// moving ranges are diagnosed rather than resolved from current branch tips.
+type HistoryOptions struct {
+	Document         *saga.Saga
+	Location         *Location
+	SagaHead         string
+	SourceRepository string
+	ReviewRanges     map[string]HistoryRange
+}
+
+type HistoryRange struct{ Base, Head string }
+
+func NodeHistoryWithOptions(ctx context.Context, root, urn string, options HistoryOptions) (History, error) {
+	document := options.Document
+	var sources []currentrecord.GitSource
+	var retained Location
+	captured := options.Location != nil || options.SagaHead != ""
+	if captured {
+		if options.Location == nil {
+			return History{}, fmt.Errorf("selected history requires original Saga location")
+		}
+		var err error
+		retained, err = retainLocation(ctx, *options.Location, options.SagaHead)
+		if err != nil {
+			return History{}, err
+		}
+		sources = []currentrecord.GitSource{snapshotSource(ctx, retained, options.SagaHead)}
 	}
-	if !validation.Valid {
-		return History{}, fmt.Errorf("the Saga is invalid; run change-saga validate")
+	if document == nil {
+		loaded, validation, err := saga.Load(root)
+		if err != nil {
+			return History{}, err
+		}
+		if !validation.Valid {
+			return History{}, fmt.Errorf("the Saga is invalid; run change-saga validate")
+		}
+		document = loaded
 	}
-	current, err := loadSnapshot(ctx, root, document)
+	current, err := loadSnapshot(ctx, root, document, sources...)
 	if err != nil {
 		return History{}, err
 	}
@@ -80,7 +119,10 @@ func NodeHistory(ctx context.Context, root, urn string) (History, error) {
 		return History{}, fmt.Errorf("no record %s in the Saga", urn)
 	}
 	history := History{NodeRef: refOf(node), Files: node.Files, Replaced: []string{}, Events: []HistoryEvent{}, Reviews: []ReviewLink{}}
-	location, err := Locate(ctx, root)
+	location := retained
+	if !captured {
+		location, err = Locate(ctx, root)
+	}
 	if err != nil {
 		history.Uncommitted = true
 		return history, nil
@@ -91,13 +133,25 @@ func NodeHistory(ctx context.Context, root, urn string) (History, error) {
 		paths = append(paths, path.Join(location.Path, file))
 	}
 	commits := []commitInfo{}
-	if _, err := revParse(ctx, location.Repo, "HEAD"); err == nil {
+	if _, err := revParse(ctx, location.Repo, firstNonEmpty(location.historyHead, "HEAD")); err == nil {
 		if commits, err = recordCommits(ctx, location, historyFiles); err != nil {
 			return History{}, err
 		}
+	} else if captured {
+		return History{}, fmt.Errorf("selected Saga history is unavailable: %w", err)
 	}
-	status, _ := exec.CommandContext(ctx, "git", append([]string{"-C", location.Repo, "status", "--porcelain", "--"}, paths...)...).Output()
-	history.Uncommitted = len(commits) == 0 || len(strings.TrimSpace(string(status))) > 0
+	if !captured {
+		status, _ := gitexec.CommandContext(ctx, append([]string{"-C", location.Repo, "status", "--porcelain", "--"}, paths...)...).Output()
+		history.Uncommitted = len(commits) == 0 || len(strings.TrimSpace(string(status))) > 0
+	}
+	sourceRepo := firstNonEmpty(options.SourceRepository, location.Repo)
+	companion := false
+	if captured {
+		if _, _, ok := gitexec.GitDirs(ctx, sourceRepo); !ok {
+			return History{}, fmt.Errorf("original source repository %s is unavailable", sourceRepo)
+		}
+		companion = !SameRepository(ctx, location.Repo, sourceRepo)
+	}
 	merges := map[string]saga.Merge{}
 	for _, merge := range document.Merges {
 		merges[merge.Commit] = merge
@@ -111,7 +165,17 @@ func NodeHistory(ctx context.Context, root, urn string) (History, error) {
 		} else if parent, err := revParse(ctx, location.Repo, commit.Commit+"^1"); err == nil {
 			event.Against = parent
 		}
-		event.Against, event.Head = codeComparison(ctx, location, event.Against, event.Head)
+		if captured {
+			if companion {
+				var err error
+				event.Against, event.Head, err = capturedCodeComparison(ctx, location, sourceRepo, event.Against, event.Head)
+				if err != nil {
+					return History{}, err
+				}
+			}
+		} else {
+			event.Against, event.Head = codeComparison(ctx, location, event.Against, event.Head)
+		}
 		event.Open = []string{"change-saga", "open"}
 		if event.Against != "" {
 			event.Open = append(event.Open, "--against", event.Against)
@@ -119,11 +183,31 @@ func NodeHistory(ctx context.Context, root, urn string) (History, error) {
 		event.Open = append(event.Open, "--head", event.Head, root)
 		history.Events = append(history.Events, event)
 	}
-	history.Reviews = reviewLinks(ctx, location.Repo, root, document, node.URN, commits)
+	if captured {
+		reviewCommits := append([]commitInfo{}, commits...)
+		for index := range reviewCommits {
+			for _, event := range history.Events {
+				if event.Commit == reviewCommits[index].Commit {
+					reviewCommits[index].Commit = event.Head
+					break
+				}
+			}
+		}
+		history.Reviews, history.Diagnostics = capturedReviewLinks(ctx, sourceRepo, root, document, node.URN, reviewCommits, options.ReviewRanges)
+	} else {
+		history.Reviews = reviewLinks(ctx, location.Repo, root, document, node.URN, commits)
+	}
 	if len(history.Events) > 0 {
 		introduced := history.Events[len(history.Events)-1]
 		history.Introduced = &introduced
-		history.Replaced = replacedAt(ctx, location, commits[0].Commit, node.URN)
+		replaced, err := replacedAt(ctx, location, commits[0].Commit, node.URN)
+		if err != nil {
+			if captured {
+				return History{}, err
+			}
+		} else {
+			history.Replaced = replaced
+		}
 	}
 	return history, nil
 }
@@ -174,7 +258,7 @@ func codeComparison(ctx context.Context, location Location, against, head string
 		if !exists {
 			return ""
 		}
-		data, err := exec.CommandContext(ctx, "git", "-C", location.Repo, "show", commit+":"+path.Join(at, saga.CursorName)).Output()
+		data, err := gitexec.CommandContext(ctx, "-C", location.Repo, "show", commit+":"+path.Join(at, saga.CursorName)).Output()
 		if err != nil {
 			return ""
 		}
@@ -192,29 +276,48 @@ func codeComparison(ctx context.Context, location Location, against, head string
 
 // replacedAt pairs the Saga just before the introducing commit with the Saga
 // at it and returns what the record replaced there.
-func replacedAt(ctx context.Context, location Location, introduced, urn string) []string {
+func replacedAt(ctx context.Context, location Location, introduced, urn string) ([]string, error) {
 	replaced := []string{}
 	parent, err := revParse(ctx, location.Repo, introduced+"^1")
 	if err != nil {
-		return replaced
+		if location.historyHead != "" {
+			parents, readErr := gitexec.Output(ctx, "-C", location.Repo, "rev-list", "--parents", "-n", "1", introduced)
+			if readErr != nil {
+				return nil, readErr
+			}
+			if len(strings.Fields(string(parents))) != 1 {
+				return nil, err
+			}
+		}
+		return replaced, nil
 	}
 	temp, err := os.MkdirTemp("", "change-saga-history-")
 	if err != nil {
-		return replaced
+		return nil, err
 	}
 	defer os.RemoveAll(temp)
-	load := func(commit, dir string) *Inventory {
+	load := func(commit, dir string) (*Inventory, error) {
 		root, err := extract(ctx, location, commit, temp+"/"+dir)
-		if err != nil {
-			return &Inventory{Nodes: map[string]*Node{}}
+		if errors.Is(err, errAbsent) {
+			return &Inventory{Nodes: map[string]*Node{}}, nil
 		}
-		at, err := loadSnapshot(ctx, root, nil, currentrecord.GitSource{Repository: location.Repo, SagaPath: location.Path, Commit: commit})
 		if err != nil {
-			return &Inventory{Nodes: map[string]*Node{}}
+			return nil, err
 		}
-		return at.inventory
+		at, err := loadSnapshot(ctx, root, nil, snapshotSource(ctx, location, commit))
+		if err != nil {
+			return nil, err
+		}
+		return at.inventory, nil
 	}
-	before, after := load(parent, "before"), load(introduced, "after")
+	before, err := load(parent, "before")
+	if err != nil {
+		return nil, err
+	}
+	after, err := load(introduced, "after")
+	if err != nil {
+		return nil, err
+	}
 	changes := diff(before, after)
 	pair(changes, before, after)
 	for _, change := range changes {
@@ -227,13 +330,19 @@ func replacedAt(ctx context.Context, location Location, introduced, urn string) 
 			replaced = append(replaced, change.Pair.Candidates...)
 		}
 	}
-	return replaced
+	return replaced, nil
 }
 
 // reviewLinks finds the reviews that changed a record: a commit that touched
 // it lies in the review's range or is the commit the review landed as, or an
 // Item of the review deck points at it.
 func reviewLinks(ctx context.Context, repo, root string, document *saga.Saga, urn string, commits []commitInfo) []ReviewLink {
+	return readReviewLinks(ctx, repo, root, document, urn, commits, nil)
+}
+
+// A range reader lets retained history reuse native review matching without
+// resolving moving refs or changing authored review merge state.
+func readReviewLinks(ctx context.Context, repo, root string, document *saga.Saga, urn string, commits []commitInfo, rangeAt func(*saga.Review) HistoryRange) []ReviewLink {
 	links := []ReviewLink{}
 	touched := map[string]bool{}
 	for _, commit := range commits {
@@ -243,15 +352,20 @@ func reviewLinks(ctx context.Context, repo, root string, document *saga.Saga, ur
 		var because []string
 		base, head := "", ""
 		if review.Merged != nil {
-			base, head = review.Merged.Base, review.Merged.Head
 			if touched[review.Merged.Landed] {
 				because = append(because, "landed as "+shortCommit(review.Merged.Landed))
 			}
+		}
+		if rangeAt != nil {
+			rng := rangeAt(review)
+			base, head = rng.Base, rng.Head
+		} else if review.Merged != nil {
+			base, head = review.Merged.Base, review.Merged.Head
 		} else if rng, err := reviewstate.ResolveRange(ctx, repo, review); err == nil {
 			base, head = rng.BaseOID, rng.HeadOID
 		}
 		if base != "" && head != "" {
-			if output, err := exec.CommandContext(ctx, "git", "-C", repo, "rev-list", base+".."+head, "--").Output(); err == nil {
+			if output, err := gitexec.CommandContext(ctx, "-C", repo, "rev-list", base+".."+head, "--").Output(); err == nil {
 				for _, commit := range strings.Fields(string(output)) {
 					if touched[commit] {
 						because = append(because, "changed in "+shortCommit(commit))
@@ -284,4 +398,67 @@ func shortCommit(commit string) string {
 		return commit[:12]
 	}
 	return commit
+}
+
+// A companion history event must name the source commits recorded at both
+// Saga sides. It cannot silently substitute Saga OIDs for absent mappings.
+func capturedCodeComparison(ctx context.Context, location Location, sourceRepo, against, head string) (string, string, error) {
+	cursorAt := func(commit string) (string, error) {
+		if commit == "" {
+			return "", nil
+		}
+		at, exists := sagaPathAt(ctx, location, commit)
+		if !exists {
+			return "", nil
+		}
+		data, err := gitexec.Output(ctx, "-C", location.Repo, "show", commit+":"+path.Join(at, saga.CursorName))
+		if err != nil {
+			return "", fmt.Errorf("selected companion cursor at %s is unavailable: %w", commit, err)
+		}
+		var cursor saga.Cursor
+		if err := json.Unmarshal(data, &cursor); err != nil {
+			return "", err
+		}
+		if err := saga.ValidateCursor(cursor); err != nil {
+			return "", err
+		}
+		if _, err := revParse(ctx, sourceRepo, cursor.Commit); err != nil {
+			return "", fmt.Errorf("selected companion source cursor %s is unavailable: %w", cursor.Commit, err)
+		}
+		return cursor.Commit, nil
+	}
+	from, err := cursorAt(against)
+	if err != nil {
+		return "", "", err
+	}
+	to, err := cursorAt(head)
+	if err != nil {
+		return "", "", err
+	}
+	if to == "" {
+		return "", "", fmt.Errorf("selected companion history has no cursor at %s", head)
+	}
+	return from, to, nil
+}
+
+func capturedReviewLinks(ctx context.Context, repo, root string, document *saga.Saga, urn string, commits []commitInfo, ranges map[string]HistoryRange) ([]ReviewLink, []Diagnostic) {
+	diagnostics := []Diagnostic{}
+	immutable := map[string]HistoryRange{}
+	for _, review := range document.Reviews {
+		rng, supplied := ranges[review.ID]
+		if !supplied && review.Merged != nil {
+			rng, supplied = HistoryRange{Base: review.Merged.Base, Head: review.Merged.Head}, true
+		}
+		if supplied && gitexec.IsObjectName(rng.Base) && gitexec.IsObjectName(rng.Head) {
+			if _, err := revParse(ctx, repo, rng.Base); err == nil {
+				if _, err := revParse(ctx, repo, rng.Head); err == nil {
+					immutable[review.ID] = rng
+					continue
+				}
+			}
+		}
+		diagnostics = append(diagnostics, Diagnostic{Code: "review_history_range_unavailable", Message: "review " + review.ID + " has no available captured exact range; saved Item and landed links remain"})
+	}
+	links := readReviewLinks(ctx, repo, root, document, urn, commits, func(review *saga.Review) HistoryRange { return immutable[review.ID] })
+	return links, diagnostics
 }

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
@@ -22,6 +21,8 @@ type Location struct {
 	Repo string
 	// Path is the Saga directory relative to Repo, in slash form.
 	Path string
+	// historyHead anchors Path for retained selected history; empty uses live HEAD.
+	historyHead string
 }
 
 // Locate finds the Git repository that holds the Saga at root.
@@ -56,12 +57,16 @@ func extract(ctx context.Context, location Location, commit, dest string) (strin
 	if location.Path == "" || location.Path == "." {
 		return "", fmt.Errorf("a Saga at the root of its repository cannot be read at a commit")
 	}
-	at, exists := sagaPathAt(ctx, location, commit)
+	lineage, err := locationLineage(ctx, location)
+	if err != nil {
+		return "", err
+	}
+	at, exists := lineage.PathAt(ctx, location.Repo, commit)
 	if !exists {
 		return "", errAbsent
 	}
 	location.Path = at
-	command := exec.CommandContext(ctx, "git", "-C", location.Repo, "archive", "--format=tar", commit, "--", location.Path)
+	command := gitexec.CommandContext(ctx, "-C", location.Repo, "archive", "--format=tar", commit, "--", location.Path)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	output, err := command.Output()

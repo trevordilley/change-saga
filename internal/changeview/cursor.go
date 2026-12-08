@@ -4,14 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"os/exec"
+	"fmt"
 	"path"
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/sagalineage"
 )
 
 // CursorCommit is one Saga commit and the code commit its sync cursor
@@ -25,25 +24,42 @@ type CursorCommit struct {
 // cursor and the code commit it named.
 func CursorHistory(ctx context.Context, location Location) ([]CursorCommit, error) {
 	history := []CursorCommit{}
-	if _, err := revParse(ctx, location.Repo, "HEAD"); err != nil {
+	if _, err := revParse(ctx, location.Repo, firstNonEmpty(location.historyHead, "HEAD")); err != nil {
+		if location.historyHead != "" {
+			return nil, err
+		}
 		// A Saga repository with no commits yet has no cursor history.
 		return history, nil
 	}
 	// The cursor moved with the Saga; each era reads it where the Saga was.
-	for _, era := range sagalineage.Of(ctx, location.Repo, location.Path).Eras(ctx, location.Repo, "HEAD") {
+	lineage, err := locationLineage(ctx, location)
+	if err != nil {
+		return nil, err
+	}
+	for _, era := range lineage.Eras(ctx, location.Repo, firstNonEmpty(location.historyHead, "HEAD")) {
 		file := path.Join(era.Path, saga.CursorName)
-		output, err := exec.CommandContext(ctx, "git", "-C", location.Repo, "log", "--format=%H", era.Range(), "--", file).Output()
+		output, err := gitexec.CommandContext(ctx, "-C", location.Repo, "log", "--format=%H", era.Range(), "--", file).Output()
 		if err != nil {
 			return nil, err
 		}
 		for _, commit := range strings.Fields(string(output)) {
-			data, err := exec.CommandContext(ctx, "git", "-C", location.Repo, "show", commit+":"+file).Output()
+			data, err := gitexec.CommandContext(ctx, "-C", location.Repo, "show", commit+":"+file).Output()
 			if err != nil {
+				if location.historyHead != "" {
+					return nil, fmt.Errorf("selected cursor history at %s is unavailable: %w", commit, err)
+				}
 				continue
 			}
 			var cursor saga.Cursor
 			decoder := json.NewDecoder(bytes.NewReader(data))
-			if decoder.Decode(&cursor) != nil || saga.ValidateCursor(cursor) != nil {
+			decodeErr := decoder.Decode(&cursor)
+			if decodeErr == nil {
+				decodeErr = saga.ValidateCursor(cursor)
+			}
+			if decodeErr != nil {
+				if location.historyHead != "" {
+					return nil, fmt.Errorf("invalid selected cursor history at %s: %w", commit, decodeErr)
+				}
 				continue
 			}
 			history = append(history, CursorCommit{SagaCommit: commit, Cursor: cursor.Commit})
@@ -88,6 +104,32 @@ func companionSides(ctx context.Context, location Location, checkout string, cha
 		result.diagnostics = append(result.diagnostics, Diagnostic{Code: "saga_cursor_missing",
 			Message: "no Saga commit's sync cursor documents the merge-base " + short(changes.BaseOID) + " or an ancestor; every record is treated as added"})
 	}
+	// Retained reads never inspect the original working cursor. The bounded log
+	// includes the selected cursor, even when the original checkout advanced.
+	if location.historyHead != "" {
+		data, err := gitexec.Output(ctx, "-C", location.Repo, "show", location.historyHead+":"+path.Join(location.Path, saga.CursorName))
+		var cursor saga.Cursor
+		if err != nil {
+			return sides{}, fmt.Errorf("selected companion cursor is unavailable: %w", err)
+		}
+		if err := json.Unmarshal(data, &cursor); err != nil {
+			return sides{}, err
+		}
+		if err := saga.ValidateCursor(cursor); err != nil {
+			return sides{}, err
+		}
+		if cursor.Commit == changes.HeadOID {
+			result.head = location.historyHead
+			return result, nil
+		}
+		for _, entry := range history {
+			if entry.Cursor == changes.HeadOID {
+				result.head = entry.SagaCommit
+				return result, nil
+			}
+		}
+		return sides{}, fmt.Errorf("selected Saga %s has no cursor mapping for source head %s", location.historyHead, changes.HeadOID)
+	}
 	working, ok, err := saga.ReadCursor(location.Repo + "/" + location.Path)
 	if err != nil {
 		return sides{}, err
@@ -129,4 +171,14 @@ func short(commit string) string {
 		return commit[:12]
 	}
 	return commit
+}
+
+// CursorHistoryAt reads cursor mappings only through the selected Saga head.
+// location.Path must name the Saga directory at that head.
+func CursorHistoryAt(ctx context.Context, location Location, head string) ([]CursorCommit, error) {
+	retained, err := retainLocation(ctx, location, head)
+	if err != nil {
+		return nil, err
+	}
+	return CursorHistory(ctx, retained)
 }
