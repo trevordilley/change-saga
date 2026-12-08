@@ -33,6 +33,38 @@
       "end": 173,
       "digest": "sha256:0c53ec1b50094e790ea4dd1d9dc3ad372184c3ac30bde96a7983f5e0c5ac06f4",
       "note": "Review-specific code, diff and coverage handlers."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache.go",
+      "start": 104,
+      "end": 188,
+      "digest": "sha256:f541448751a6f5e2ffc6cfe99c983f69bf9cc709ff2205a14e080cecab179e7f",
+      "note": "Existing comparison key captures effective attributes/configuration, Git version/environment and commit objects before reuse."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache.go",
+      "start": 74,
+      "end": 92,
+      "digest": "sha256:48f4be4e2d9714f770bd8acd05e52c2481a29e2bf5e38367454adf7f148ffcc0",
+      "note": "Existing cache refuses persistence when comparison inputs change during build."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache_test.go",
+      "start": 28,
+      "end": 83,
+      "digest": "sha256:5ebc132a7c730dce6bd41a99a3a780514d9ecf3055bc2a50c2800b11a5c3d8a6",
+      "note": "Regression covers nested same-size/mtime attributes and driver configuration changes."
+    },
+    {
+      "commit": "2d842bef9acace23ef6b1c898922caa6a17ef268",
+      "path": "internal/gitdiff/treecache_test.go",
+      "start": 123,
+      "end": 151,
+      "digest": "sha256:6610150940136d4cbe1bcba6d607681ad3778865f219f534eb319efe018b7e01",
+      "note": "Regression covers failures and effective inputs changing during comparison build."
     }
   ],
   "sizing": {
