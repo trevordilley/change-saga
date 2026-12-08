@@ -1173,12 +1173,8 @@ func (a *app) shellVersion(ctx context.Context, files *sagaFiles, merged map[str
 // URL loaded afresh cannot differ.
 func (a *app) renderPage(w http.ResponseWriter, r *http.Request, data *pageData, failure string) {
 	w.Header().Add("Vary", pageVary)
-	name := "page"
-	if partialPageRequest(r) {
-		name = "page-partial"
-		data.StaleShell = data.ShellVersion == "" || r.Header.Get("X-Saga-Shell") != data.ShellVersion
-	}
-	renderHTML(w, a.template, name, data, failure)
+	page, name, _ := composePage(pageRepresentation(r, data.ShellVersion), data)
+	renderHTML(w, a.template, name, page, failure)
 }
 
 // pageVary names the request headers a page's answer depends on.

@@ -20,14 +20,16 @@ type SurfaceKind string
 type Representation string
 
 const (
-	SurfaceNarrative        SurfaceKind    = "narrative"
-	RepresentationFull      Representation = "native-full"
-	RepresentationHX        Representation = "native-hx"
-	RepresentationAsync     Representation = "native-async"
-	RepresentationCore      Representation = "read-only-core"
-	RepresentationInspector Representation = "code-inspector-html"
-	RepresentationJSON      Representation = "json"
-	RepresentationAsset     Representation = "asset"
+	SurfaceNarrative                 SurfaceKind    = "narrative"
+	RepresentationFull               Representation = "native-full"
+	RepresentationHX                 Representation = "native-hx"
+	RepresentationHXKeptShell        Representation = "native-hx-kept-shell"
+	RepresentationHXReplacementShell Representation = "native-hx-replacement-shell"
+	RepresentationAsync              Representation = "native-async"
+	RepresentationCore               Representation = "read-only-core"
+	RepresentationInspector          Representation = "code-inspector-html"
+	RepresentationJSON               Representation = "json"
+	RepresentationAsset              Representation = "asset"
 )
 
 // CapturedViewContext is process-local capture/resolution context, never a key
@@ -72,7 +74,7 @@ func (r SurfaceRequest) canonical() ([]byte, error) {
 		return nil, fmt.Errorf("surface requires a typed family request")
 	}
 	switch r.Representation {
-	case RepresentationFull, RepresentationHX, RepresentationAsync, RepresentationCore, RepresentationInspector, RepresentationJSON, RepresentationAsset:
+	case RepresentationFull, RepresentationHX, RepresentationHXKeptShell, RepresentationHXReplacementShell, RepresentationAsync, RepresentationCore, RepresentationInspector, RepresentationJSON, RepresentationAsset:
 	default:
 		return nil, fmt.Errorf("unknown surface representation %q", r.Representation)
 	}
