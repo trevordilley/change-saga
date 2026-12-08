@@ -25,11 +25,39 @@ type InventoryVisualInputs struct {
 	Bindings    []Binding                  `json:"bindings"`
 }
 
-func CaptureInventoryVisuals(root, sagaID string, sources ...currentrecord.GitSource) ([]InventoryVisualInputs, error) {
+// InventoryCapture pairs native metadata with every deferred visual consistency
+// check. Inventory is a callback-scoped native reader: it may retain original
+// history locators and lazily resolve saved pins. Project owned page inputs
+// before releasing the selected tree; only Visuals are detached render inputs.
+// Successful capture retains schema/pin/file digest validation, but does not
+// claim render consistency until the paired Visuals are prepared/validated.
+type InventoryCapture struct {
+	Inventory Inventory
+	Visuals   []InventoryVisualInputs
+}
+
+// CaptureInventory uses the native loader once without SVG rendering, then
+// captures its complete finite consistency closure. Consumers must keep Visuals
+// with their metadata projection for post-key rendering or asset dependencies.
+func CaptureInventory(root, sagaID string, sources ...currentrecord.GitSource) (InventoryCapture, error) {
 	inventory, err := loadInventory(root, sagaID, false, sources...)
 	if err != nil {
-		return nil, err
+		return InventoryCapture{}, err
 	}
+	visuals, err := captureInventoryVisuals(root, &inventory)
+	if err != nil {
+		return InventoryCapture{}, err
+	}
+	return InventoryCapture{Inventory: inventory, Visuals: visuals}, nil
+}
+
+func CaptureInventoryVisuals(root, sagaID string, sources ...currentrecord.GitSource) ([]InventoryVisualInputs, error) {
+	captured, err := CaptureInventory(root, sagaID, sources...)
+	return captured.Visuals, err
+}
+
+func captureInventoryVisuals(root string, inventory *Inventory) ([]InventoryVisualInputs, error) {
+	var err error
 	result := []InventoryVisualInputs{}
 	for _, record := range inventory.Records {
 		for _, revision := range record.Revisions {
@@ -49,7 +77,7 @@ func CaptureInventoryVisuals(root, sagaID string, sources ...currentrecord.GitSo
 				if err != nil {
 					return nil, err
 				}
-				composition, err := resolveInventoryComposition(root, &inventory, doc, revision.Directory)
+				composition, err := resolveInventoryComposition(root, inventory, doc, revision.Directory)
 				if err != nil {
 					return nil, err
 				}
