@@ -425,10 +425,17 @@ func TestPinnedCodeDiagramAndWhiteboardPanelsMatchNativeAndOwnBytes(t *testing.T
 	}
 	// Incremental catalog includes both native lazy panel routes.
 	paths := map[string]int{}
-	if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(surface CatalogSurface) error { paths[surface.Request.LogicalPath]++; return nil }); err != nil {
+	directBoardOwner := false
+	if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(surface CatalogSurface) error {
+		paths[surface.Request.LogicalPath]++
+		if surface.Request.LogicalPath == "/api/reference-code" && surface.Request.CanonicalArgs.(PinnedCodeArgs).Target == requirements.WhiteboardElementTarget("test", "pinned", "saved") {
+			directBoardOwner = true
+		}
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
-	if paths["/api/diagram-annotation"] == 0 || paths["/api/whiteboard-element"] != 1 {
+	if !directBoardOwner || paths["/api/diagram-annotation"] == 0 || paths["/api/whiteboard-element"] != 1 {
 		t.Fatalf("missing native code panels: %+v", paths)
 	}
 	offline := filepath.Join(t.TempDir(), "offline")
@@ -684,4 +691,121 @@ func TestPinnedCodeDocumentationDependenciesSurviveCacheHit(t *testing.T) {
 		t.Fatal("cache hit lost exact code bytes or lazy requests")
 	}
 	_ = repo
+}
+
+func TestPinnedCodeUnrelatedSourceCommitReusesNativeProjectionAndStrictLiveKey(t *testing.T) {
+	for _, family := range []string{"task", "direct-item"} {
+		t.Run(family, func(t *testing.T) {
+			fixture, document, _ := pinnedTaskFixture(t)
+			request := PinnedCodeSurfaceRequest("/api/task-code", PinnedCodeArgs{Plan: "pins", Task: "read"})
+			if family == "direct-item" {
+				target := saga.ReviewItemTarget("app", "pr-7", "queue", "node")
+				item := findItem(document, target)
+				if item == nil || item.Documentation != nil || len(item.Selections) != 0 {
+					t.Fatal("fixture must have direct Item evidence without a definition pin")
+				}
+				request = PinnedCodeSurfaceRequest("/api/reference-code", PinnedCodeArgs{Target: target})
+				found := false
+				producer := PinnedCodeSurfaceProducer{Document: document, SourceRoot: fixture.repo}
+				if err := producer.EnumerateReadSurfaces(context.Background(), CapturedViewContext{}, func(surface CatalogSurface) error {
+					if surface.Request.LogicalPath == request.LogicalPath && surface.Request.CanonicalArgs == request.CanonicalArgs {
+						found = true
+					}
+					return nil
+				}); err != nil {
+					t.Fatal(err)
+				}
+				if !found {
+					t.Fatal("direct Item evidence omitted without Documentation pin")
+				}
+				application := &app{root: fixture.root, sourceDir: fixture.repo, template: serverTemplate(t)}
+				response := httptest.NewRecorder()
+				application.referenceCodePage(response, httptest.NewRequest(http.MethodGet, "/api/reference-code?target="+target, nil))
+				if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "postgres") {
+					t.Fatalf("metadata-only direct Item drawer is not reachable: %d %s", response.Code, response.Body.String())
+				}
+			}
+			producer := PinnedCodeSurfaceProducer{Document: document, SourceRoot: fixture.repo, Template: serverTemplate(t)}
+			strict, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			live := producer
+			live.AllowUnavailable = true
+			liveSpec, err := live.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if liveSpec.InputFingerprint != strict.InputFingerprint {
+				t.Fatal("successful strict/live policy split the normal drawer key")
+			}
+			cache, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: fixture.root})
+			if err != nil {
+				t.Fatal(err)
+			}
+			renders, discovers, hits := 0, 0, 0
+			counted := pinnedCountingProducer{PinnedCodeSurfaceProducer: producer, renders: &renders, discovers: &discovers}
+			preparer := SurfacePreparer{Producer: counted, Store: cache, Cache: narrativeLookupFunc(func(key fragmentcache.InputKey, surface fragmentcache.Surface, renderer fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
+				value, found := cache.Lookup(key, surface, renderer)
+				if found {
+					hits++
+				}
+				return value, found
+			})}
+			ready, err := preparer.PrepareSurface(context.Background(), strict)
+			if err != nil {
+				t.Fatal(err)
+			}
+			key, err := surfaceContext("unrelated-source").Key()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = preparer.EnsurePersist(context.Background(), key, ready); err != nil {
+				t.Fatal(err)
+			}
+			writeServerFile(t, filepath.Join(fixture.repo, "unrelated.txt"), "unrelated source change\n")
+			serverGit(t, fixture.repo, "add", "unrelated.txt")
+			serverGit(t, fixture.repo, "commit", "-qm", "unrelated source commit")
+			changed, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := strict.OwnedInputs.(PinnedCodeSurfaceInputs)
+			after := changed.OwnedInputs.(PinnedCodeSurfaceInputs)
+			if before.Code.ViewCommit == after.Code.ViewCommit || before.Code.References[0].At.Location.Commit == after.Code.References[0].At.Location.Commit {
+				t.Fatal("fixture did not advance actual captured source provenance")
+			}
+			if changed.InputFingerprint != strict.InputFingerprint {
+				t.Fatal("unrelated source commit invalidated identical native drawer inputs")
+			}
+			hit, err := preparer.PrepareSurface(context.Background(), changed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if hits != 1 || renders != 1 || discovers != 2 || !bytes.Equal(hit.Body, ready.Body) {
+				t.Fatalf("unchanged drawer did extra code/template projection: hits=%d renders=%d discovers=%d", hits, renders, discovers)
+			}
+			// A source OID present in a native stale reason remains byte-affecting.
+			writeServerFile(t, filepath.Join(fixture.repo, "moved.go"), "package queue\n\nfunc Enqueue() string { return \"redis\" }\n")
+			serverGit(t, fixture.repo, "add", "moved.go")
+			serverGit(t, fixture.repo, "commit", "-qm", "change referenced bytes")
+			stale, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if stale.InputFingerprint == strict.InputFingerprint || !stale.OwnedInputs.(PinnedCodeSurfaceInputs).Code.References[0].Stale {
+				t.Fatal("native stale status/reason omitted from key")
+			}
+			writeServerFile(t, filepath.Join(fixture.repo, "unrelated.txt"), "another unrelated source change\n")
+			serverGit(t, fixture.repo, "add", "unrelated.txt")
+			serverGit(t, fixture.repo, "commit", "-qm", "new source view for stale diagnostic")
+			staleLater, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if staleLater.OwnedInputs.(PinnedCodeSurfaceInputs).Code.References[0].Note == stale.OwnedInputs.(PinnedCodeSurfaceInputs).Code.References[0].Note || staleLater.InputFingerprint == stale.InputFingerprint {
+				t.Fatal("source OID genuinely rendered in stale reason was dropped")
+			}
+		})
+	}
 }

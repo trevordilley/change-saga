@@ -203,3 +203,29 @@ func projectCapturedCode(input CapturedCode) []*termCodeView {
 	}
 	return views
 }
+
+// Provenance (view OID, resolution comparison identity and raw resolver
+// findings) remains owned by CapturedCode. These fixed typed inputs describe
+// exactly what code projection consumes, without projecting or highlighting.
+type capturedCodeRenderInputs struct {
+	Subject                    string
+	Pinned, Notes, Provisional bool
+	References                 []capturedReferenceRenderInputs
+	Blobs                      []CapturedCodeBlob
+}
+type capturedReferenceRenderInputs struct {
+	Requested                                  coderef.Reference
+	Path                                       string
+	Start, End, Blob                           int
+	RangeDigest                                string
+	Integrity, Resolution, Note, LocationLabel string
+	Stale                                      bool
+}
+
+func (input CapturedCode) nativeRenderInputs() capturedCodeRenderInputs {
+	result := capturedCodeRenderInputs{Subject: input.Subject, Pinned: input.Pinned, Notes: input.Notes, Provisional: input.Provisional, Blobs: input.Blobs}
+	for _, reference := range input.References {
+		result.References = append(result.References, capturedReferenceRenderInputs{Requested: reference.Requested, Path: reference.Displayed.Path, Start: reference.Displayed.Start, End: reference.Displayed.End, Blob: reference.Blob, RangeDigest: reference.RangeDigest, Integrity: reference.Integrity, Resolution: reference.Resolution, Note: reference.Note, LocationLabel: reference.LocationLabel, Stale: reference.Stale})
+	}
+	return result
+}

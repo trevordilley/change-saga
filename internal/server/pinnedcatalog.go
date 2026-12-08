@@ -330,5 +330,33 @@ func (p PinnedCodeSurfaceProducer) documentedCode(ctx context.Context) ([]docume
 	if err := walk(p.Document.Section); err != nil {
 		return nil, err
 	}
+	// Deck Items can own evidence directly, without any Documentation pin or
+	// technical selection. Review/standalone decks need not appear in Section.
+	for _, item := range allCodeItems(p.Document) {
+		if seen[item.Target] {
+			continue
+		}
+		if len(item.Code) > 0 {
+			var references []coderef.Reference
+			for _, file := range item.Code {
+				references = append(references, file.References...)
+			}
+			if len(references) > 0 {
+				owners = append(owners, documentedCode{target: item.Target, references: references})
+				seen[item.Target] = true
+			}
+			continue
+		}
+		// Native narrative mutation indexes omit standalone review decks. Their
+		// already-validated legacy flat Items use the same bounded evidence reader;
+		// complete-slide Items already carry their authoritative evidence above.
+		if item.HasCode && index.Targets[item.Target] == "" && item.Directory != "" {
+			index.Targets[item.Target] = item.Directory
+			index.FlatTargets[item.Target] = true
+		}
+		if err := add(item.Target, item.HasCode); err != nil {
+			return nil, err
+		}
+	}
 	return owners, ctx.Err()
 }

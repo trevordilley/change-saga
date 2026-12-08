@@ -79,7 +79,28 @@ type CapturedAttachedCode struct {
 }
 
 func (i PinnedCodeSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
-	encoded, err := json.Marshal(i)
+	// Keep exact capture provenance in OwnedInputs, but key only typed values
+	// consumed by native projection. A new unchanged viewed commit must not
+	// invalidate a drawer; rendered stale reasons and labels remain inputs.
+	var selections *capturedSelectionRenderInputs
+	if i.Selections != nil {
+		value := capturedSelectionRenderInputs{View: i.Selections.View}
+		for _, selected := range i.Selections.Selected {
+			value.Selected = append(value.Selected, selected.nativeRenderInputs())
+		}
+		selections = &value
+	}
+	encoded, err := json.Marshal(struct {
+		Code                  capturedCodeRenderInputs
+		Provisional           bool
+		Blobs                 []CapturedCodeBlob
+		Title, Target, Commit string
+		TaskRow               taskCodeRow
+		Diagram               *CapturedDiagramCode
+		ReadPanels            []PinnedCodeArgs
+		Comparison            *CapturedAttachedCode
+		Selections            *capturedSelectionRenderInputs
+	}{i.Code.nativeRenderInputs(), pinnedInputsProvisional(i), i.Blobs, i.Title, i.Target, i.Commit, i.TaskRow, i.Diagram, i.ReadPanels, i.Comparison, selections})
 	return []fragmentcache.InputValue{{Name: "pinned-code", Value: encoded}}, err
 }
 
@@ -146,6 +167,18 @@ func (p PinnedCodeSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 				refs = record.references
 				found = true
 				break
+			}
+		}
+		if !found && p.live != nil {
+			owners, err := p.documentedCode(ctx)
+			if err != nil {
+				return SurfaceSpec{}, err
+			}
+			for _, owner := range owners {
+				if owner.target == args.Target {
+					refs, found = owner.references, true
+					break
+				}
 			}
 		}
 		if !found {
@@ -581,3 +614,8 @@ func (r selectedCodeResolver) Resolve(ctx context.Context, reference coderef.Ref
 	return r.native.Resolve(ctx, reference, head)
 }
 func (r selectedCodeResolver) resolutionRepository() string { return r.native.Repository() }
+
+type capturedSelectionRenderInputs struct {
+	View     itemSelectionsView
+	Selected []capturedCodeRenderInputs
+}
