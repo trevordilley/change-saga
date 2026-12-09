@@ -145,7 +145,13 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	if err != nil {
 		return fail(err)
 	}
-	requests, err := p.PrepareStaticRequests(ctx, manifest, StaticRequestOptions{BasePath: base, ObjectURL: objectURL})
+	var activeAssets []PrepareResult
+	for _, object := range manifest.Objects {
+		if object.Use == StaticPublicRead && object.Asset != nil && authoredClass(object.Descriptor.ContentType) == AssetActive {
+			activeAssets = append(activeAssets, ready[object.Selector])
+		}
+	}
+	requests, err := p.PrepareStaticRequests(ctx, manifest, StaticRequestOptions{BasePath: base, ObjectURL: objectURL, ActiveAssets: activeAssets})
 	if err != nil {
 		return fail(err)
 	}
@@ -167,15 +173,22 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	}
 	// Keep every projection in the ordinary store, including the inert document
 	// payload. Only the explicitly public artifacts enter the file table.
+	counted := map[fragmentcache.InputKey]bool{}
+	for _, result := range ready {
+		counted[result.descriptor.Input] = true
+	}
 	persist := func(result PrepareResult) error {
 		if !staticHTMXCompletedReceipt(result) {
 			return fmt.Errorf("incomplete export projection")
 		}
-		_, hit := store.Lookup(result.descriptor.Input, result.descriptor.Surface, result.descriptor.Renderer)
-		if hit {
-			counts.Reused++
-		} else {
-			counts.Prepared++
+		if !counted[result.descriptor.Input] {
+			_, hit := store.Lookup(result.descriptor.Input, result.descriptor.Surface, result.descriptor.Renderer)
+			if hit {
+				counts.Reused++
+			} else {
+				counts.Prepared++
+			}
+			counted[result.descriptor.Input] = true
 		}
 		_, err := p.EnsurePersist(ctx, key, result)
 		return err
@@ -212,7 +225,7 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	for _, object := range manifest.Objects {
 		// Request transport needs concrete bytes for every public native read,
 		// but raw active resources are served only through isolated packages.
-		if object.Use != StaticPublicRead || object.Asset != nil && object.Asset.Class != AssetNative {
+		if object.Use != StaticPublicRead || object.Asset != nil && authoredClass(object.Descriptor.ContentType) == AssetActive {
 			continue
 		}
 		result := ready[object.Selector]
@@ -229,13 +242,16 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 			return fail(err)
 		}
 	}
-	// A digest-addressed native route table may refer to authored resources as
-	// receipt metadata. The package/navigation adapter owns those public reads.
+	if err = files.verifyRequests(base, requests.Config); err != nil {
+		return fail(err)
+	}
 	publication := struct {
-		Complete bool           `json:"complete"`
-		Native   StaticManifest `json:"native"`
-		BasePath string         `json:"base_path"`
-	}{true, manifest, base}
+		Complete    bool                   `json:"complete"`
+		Native      StaticManifest         `json:"native"`
+		BasePath    string                 `json:"base_path"`
+		ShellPolicy string                 `json:"shell_policy"`
+		Artifacts   []staticExportArtifact `json:"artifacts"`
+	}{true, manifest, base, selectedShellReceiptPolicy, files.artifacts()}
 	data, err := json.MarshalIndent(publication, "", "  ")
 	if err != nil {
 		return fail(err)
@@ -342,6 +358,46 @@ type staticExportFile struct {
 	digest fragmentcache.OutputDigest
 }
 type staticExportFiles map[string]staticExportFile
+
+type staticExportArtifact struct {
+	File   string                     `json:"file"`
+	Digest fragmentcache.OutputDigest `json:"digest"`
+}
+
+func (files staticExportFiles) artifacts() []staticExportArtifact {
+	result := make([]staticExportArtifact, 0, len(files))
+	for name, file := range files {
+		result = append(result, staticExportArtifact{File: name, Digest: file.digest})
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].File < result[j].File })
+	return result
+}
+
+// Every public native request needs a verified physical file or the accepted
+// exact active-asset inert payload. Package wrappers cannot substitute for the
+// original body read used by native annotation/visual consumers.
+func (files staticExportFiles) verifyRequests(base string, config StaticRequestConfig) error {
+	for _, entry := range config.Entries {
+		if entry.AssetPayload != nil {
+			if fragmentcache.DigestOutput(entry.AssetPayload.Bytes) != entry.Descriptor.Output {
+				return fmt.Errorf("inert native request body mismatch: %s", entry.Key)
+			}
+			continue
+		}
+		if !strings.HasPrefix(entry.ObjectURL, base) {
+			return fmt.Errorf("native request object outside prefix")
+		}
+		u, err := url.Parse(strings.TrimPrefix(entry.ObjectURL, base))
+		if err != nil {
+			return err
+		}
+		file, ok := files[u.Path]
+		if !ok || file.digest != entry.Descriptor.Output || fragmentcache.DigestOutput(file.body) != entry.Descriptor.Output {
+			return fmt.Errorf("native request lacks verified concrete body: %s", entry.Key)
+		}
+	}
+	return nil
+}
 
 func (files staticExportFiles) addURL(base, logical string, body []byte, digest fragmentcache.OutputDigest) error {
 	if !strings.HasPrefix(logical, base) {

@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -9,6 +11,50 @@ import (
 	"github.com/twentyideas/changesaga/internal/planstore"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
+
+func TestStaticExportRelatedFactsIgnoreDirtyOriginalSourceAndIndex(t *testing.T) {
+	f := newServerReviewFixture(t)
+	documentTheFixture(t, f)
+	commit := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
+	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: commit, SourceRevision: f.head, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}}
+	selection, err := staticExportSelection(t.Context(), selection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var previous map[string][]relatedReviewView
+	for capture := range 2 {
+		if capture == 1 {
+			writeServerFile(t, filepath.Join(f.repo, "queue.go"), "package future\n\nfunc NewGeometry(){}\n")
+			serverGit(t, f.repo, "add", "queue.go")
+			serverGit(t, f.repo, "commit", "-qm", "Advance original beyond selected source")
+			writeServerFile(t, filepath.Join(f.repo, ".gitattributes"), "*.go binary\n")
+			serverGit(t, f.repo, "add", ".gitattributes")
+			writeServerFile(t, filepath.Join(f.repo, "queue.go"), "DIRTY ORIGINAL SOURCE\n")
+		}
+		before := serverGit(t, f.repo, "status", "--porcelain")
+		err := ReadSelectedSnapshot(t.Context(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+			facts, err := captureStaticExportNativeFacts(ctx, selected)
+			if err != nil {
+				return err
+			}
+			if facts.RelatedReviews.incomplete || facts.RelatedReviews.Reviews != 1 {
+				t.Fatal("incomplete selected native intersections")
+			}
+			if capture == 0 {
+				previous = facts.RelatedReviews.byRecord
+			} else if !reflect.DeepEqual(previous, facts.RelatedReviews.byRecord) {
+				t.Fatal("dirty original/source index changed selected review footnotes", previous, facts.RelatedReviews.byRecord)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if after := serverGit(t, f.repo, "status", "--porcelain"); before != after {
+			t.Fatal("export capture changed original source/index")
+		}
+	}
+}
 
 func TestStaticExportNativeReviewPlanFacts(t *testing.T) {
 	f := newServerReviewFixture(t)

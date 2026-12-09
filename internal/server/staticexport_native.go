@@ -180,7 +180,12 @@ func captureStaticExportNativeFacts(ctx context.Context, selected SelectedSnapsh
 	for _, value := range selected.View.ReviewRanges {
 		ranges[value.ID] = value
 	}
-	related := buildRelatedReviewsUsing(ctx, selected.SourceRoot, full, records, selected.View.CodeResolver, map[string][]string{}, func(_ context.Context, _ string, review *saga.Review) (reviewstate.Range, error) {
+	relatedResolver, _, closeRelated, err := (PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot, Range: rng}).codeContext(ctx, selected.View)
+	if err != nil {
+		return StaticCaptureFacts{}, err
+	}
+	defer closeRelated()
+	related := buildRelatedReviewsUsing(ctx, selected.SourceRoot, full, records, relatedResolver, map[string][]string{}, func(_ context.Context, _ string, review *saga.Review) (reviewstate.Range, error) {
 		value, ok := ranges[review.ID]
 		if !ok {
 			return reviewstate.Range{}, fmt.Errorf("missing captured review range %s", review.ID)

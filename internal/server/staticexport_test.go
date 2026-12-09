@@ -251,6 +251,14 @@ func TestStaticExportBatchCapOverlapWarmAndJoinedCancellation(t *testing.T) {
 	if probe.max.Load() != 4 || probe.calls.Load() != 12 || probe.active.Load() != 0 {
 		t.Fatal("batch cap/join", probe.max.Load(), probe.calls.Load(), probe.active.Load())
 	}
+	failing := &staticExportBatchProbe{fail: true}
+	failed, failedPreparer := staticExportBatchFixture(t, 12, failing)
+	if _, _, err := prepareStaticExportBatch(t.Context(), failed, failedPreparer); err == nil || !strings.Contains(err.Error(), "owned batch failure") {
+		t.Fatal("batch failure cause lost", err)
+	}
+	if failing.active.Load() != 0 || failing.calls.Load() > 4 {
+		t.Fatal("failed batch left active or started queued work", failing.active.Load(), failing.calls.Load())
+	}
 	_, counts, err := prepareStaticExportBatch(t.Context(), captured, p)
 	if err != nil || counts.Prepared != 0 || counts.Reused != 12 || probe.calls.Load() != 12 {
 		t.Fatal("warm batch rerendered", counts, err, probe.calls.Load())
@@ -277,6 +285,9 @@ func TestStaticExportOutputCollisionCancellationAndRequiredPin(t *testing.T) {
 	inside := filepath.Join(repo, "site")
 	if _, err := ExportStatic(t.Context(), selection, StaticExportOptions{Output: inside}); err == nil {
 		t.Fatal("authored repository accepted as output")
+	}
+	if _, err := ExportStatic(t.Context(), selection, StaticExportOptions{Output: filepath.Join(t.TempDir(), "site"), CacheRoot: filepath.Join(repo, "cache")}); err == nil {
+		t.Fatal("fragment cache entered authored Git repository")
 	}
 	parent := t.TempDir()
 	selection.RequiredSourceCommits = []string{strings.Repeat("b", 40)}
@@ -308,5 +319,75 @@ func TestStaticExportOutputCollisionCancellationAndRequiredPin(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(output, "manifest.json")); !os.IsNotExist(err) {
 		t.Fatal("interruption exposed complete manifest")
+	}
+}
+
+func TestStaticExportInterruptedAfterNativeCacheWarming(t *testing.T) {
+	selection, repo, _ := fragmentSlideFixture(t)
+	serverGit(t, repo, "remote", "add", "origin", "https://example.test/acme/app.git")
+	cache := t.TempDir()
+	store, err := fragmentcache.Open(cache, fragmentcache.CacheOwner{SagaRoot: selection.SagaRoot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(t.TempDir(), "interrupted")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	type outcome struct {
+		report StaticExportReport
+		err    error
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		report, err := ExportStatic(ctx, selection, StaticExportOptions{Output: output, CacheRoot: cache})
+		done <- outcome{report, err}
+	}()
+	timer := time.NewTimer(45 * time.Second)
+	defer timer.Stop()
+	tick := time.NewTicker(time.Millisecond)
+	defer tick.Stop()
+	var descriptors []string
+	observed := false
+	for !observed {
+		select {
+		case result := <-done:
+			t.Fatalf("export finished before interruption: %+v %v", result.report, result.err)
+		case <-timer.C:
+			t.Fatal("native cache warming not observed")
+		case <-tick.C:
+			descriptors, err = filepath.Glob(filepath.Join(store.Root(), "descriptors", "*.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(descriptors) > 0 {
+				cancel()
+				observed = true
+			}
+		}
+	}
+	result := <-done
+	if !errors.Is(result.err, context.Canceled) || result.report.Output != "" {
+		t.Fatal("interrupted export falsely succeeded", result)
+	}
+	if _, err := os.Stat(filepath.Join(output, "manifest.json")); !os.IsNotExist(err) {
+		t.Fatal("interruption exposed completed manifest", err)
+	}
+	valid := false
+	for _, file := range descriptors {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		var d fragmentcache.Descriptor
+		if json.Unmarshal(body, &d) != nil {
+			continue
+		}
+		if _, ok := store.Lookup(d.Input, d.Surface, d.Renderer); ok {
+			valid = true
+			break
+		}
+	}
+	if !valid {
+		t.Fatal("interruption discarded already warmed valid normal objects")
 	}
 }

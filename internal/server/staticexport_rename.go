@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"syscall"
 )
 
@@ -10,6 +11,10 @@ import (
 // over our own empty reservation. A competing export can never replace it.
 // No completed manifest is visible at the destination before the rename.
 func staticExportRename(stage, output string) error {
+	// Windows MoveFile (syscall.Rename) already refuses any existing target.
+	if runtime.GOOS == "windows" {
+		return syscall.Rename(stage, output)
+	}
 	if err := os.Mkdir(output, 0700); err != nil {
 		return fmt.Errorf("reserve export output: %w", err)
 	}
