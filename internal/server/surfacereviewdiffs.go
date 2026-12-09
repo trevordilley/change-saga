@@ -95,24 +95,52 @@ func (raw reviewItemRaw) diff(ctx context.Context, index int) (*reviewDiffView, 
 	return native.referenceDiff(ctx, entry.Reference), nil
 }
 
-// This is the native page selection, shared by boundary discovery and render.
-// No Markdown/template/visual rendering participates in capture or keying.
+// The native view builder runs only after lookup misses. Capture computes
+// continuation boundaries from owned source windows, without constructing a
+// review/page/diff view or executing Markdown/templates.
 func (raw reviewItemRaw) page(ctx context.Context, offset int) (reviewItemDiffsView, error) {
 	return makeReviewItemDiffsView(ctx, raw.Review, raw.Target, len(raw.References), offset, raw.diff)
 }
+func (raw reviewItemRaw) sourceLineCount(ctx context.Context, index int) (int, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	entry := raw.References[index]
+	path, start, end := entry.Reference.Path, entry.Reference.Start, entry.Reference.End
+	atHead := entry.Resolution.Current()
+	if atHead {
+		path, start, end = entry.Resolution.Location.Path, entry.Resolution.Location.Start, entry.Resolution.Location.End
+	} else if !entry.Reference.WholeFile() {
+		start, end = 0, 0
+	}
+	patch, ok := raw.Patches[path]
+	if !ok {
+		return 0, fmt.Errorf("required captured patch unavailable for %s", path)
+	}
+	// Reuse the native patch-window and context trimming algorithms. These
+	// source rows are counted only; note/HTML/view projection remains miss-only.
+	lines := diffLinesTouching(patch, start, end)
+	if atHead && start > 0 {
+		lines = trimDiffToRange(lines, start, end, reviewDiffContext)
+	}
+	return min(len(lines), reviewDiffLineCap), ctx.Err()
+}
 func (raw reviewItemRaw) offsets(ctx context.Context) ([]int, error) {
 	offsets := []int{0}
-	at := 0
-	for at < len(raw.References) {
-		view, err := raw.page(ctx, at)
-		if err != nil {
-			return nil, err
+	for at := 0; at < len(raw.References); {
+		next, lines := at, 0
+		for next < len(raw.References) && (next == at || (next-at < reviewItemDiffsPage && lines < reviewItemDiffLinesPage)) {
+			count, err := raw.sourceLineCount(ctx, next)
+			if err != nil {
+				return nil, err
+			}
+			lines += count
+			next++
 		}
-		at += len(view.Diffs)
-		if view.More == nil {
-			break
+		at = next
+		if at < len(raw.References) {
+			offsets = append(offsets, at)
 		}
-		offsets = append(offsets, at)
 	}
 	return offsets, ctx.Err()
 }

@@ -345,7 +345,7 @@ func testPreparedReviewItemOffsets(t *testing.T, lines, count, span int, wantOff
 func TestPreparedReviewRefusesMissingRangeObjectCancelAndDrift(t *testing.T) {
 	f := savedHistoryFixture(t)
 	state := reviewstate.NewLandings(f.repo).Detect(context.Background(), mustReviewDocument(t, f.root).FindReview("pr-7"))
-	for _, which := range []string{"metadata", "range", "object", "cancel", "drift", "outline"} {
+	for _, which := range []string{"metadata", "range", "object", "cancel", "drift", "outline", "missing-state", "extra-state", "duplicate-review", "duplicate-range", "invalid-source", "non-oid"} {
 		t.Run(which, func(t *testing.T) {
 			err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
 				doc := mustReviewDocument(t, s.SagaRoot)
@@ -356,6 +356,21 @@ func TestPreparedReviewRefusesMissingRangeObjectCancelAndDrift(t *testing.T) {
 				case "range":
 					s.View.ReviewRanges = nil
 					metadata.ReviewRanges = nil
+				case "non-oid":
+					s.View.SourceCommit = "HEAD"
+					metadata.SourceCommit = "HEAD"
+				case "missing-state":
+					metadata.States = map[string]reviewstate.State{}
+				case "extra-state":
+					metadata.States["unrelated"] = state
+				case "duplicate-review":
+					doc.Reviews = append(doc.Reviews, doc.Reviews[0])
+					metadata.States["unrelated"] = state
+				case "duplicate-range":
+					s.View.ReviewRanges = append(s.View.ReviewRanges, s.View.ReviewRanges[0])
+					metadata.ReviewRanges = append([]CapturedRange{}, s.View.ReviewRanges...)
+				case "invalid-source":
+					metadata.States["pr-7"] = reviewstate.State{State: reviewstate.StateOpen, Source: "unverified"}
 				case "object":
 					doc.FindReview("pr-7").Approvals[0].Commit = strings.Repeat("0", 40)
 				case "outline":
@@ -371,6 +386,9 @@ func TestPreparedReviewRefusesMissingRangeObjectCancelAndDrift(t *testing.T) {
 				d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: metadata})
 				if err == nil || d != nil {
 					return fmt.Errorf("immutable success for %s", which)
+				}
+				if which == "non-oid" && !strings.Contains(err.Error(), "full object IDs") {
+					return fmt.Errorf("non-OID receipt reached source access before validation: %v", err)
 				}
 				return nil
 			})
@@ -563,6 +581,60 @@ func TestPreparedReviewRejectsProvisionalCurrencyEvenWhenNativeLabelsItOutdated(
 		_, err = buildReviewPageReport(ctx, s, doc, review, validated, authors, reviewstate.State{State: reviewstate.StateOpen, Source: reviewstate.StateDetected}, provisionalReviewResolver{Resolver: resolver})
 		if err == nil || !strings.Contains(err.Error(), "provisional") {
 			return fmt.Errorf("native provisional currency became immutable success: %v", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPreparedReviewOffsetCaptureRequiresOwnedSourcePatch(t *testing.T) {
+	location := coderef.Location{Commit: strings.Repeat("a", 40), Path: "queue.go", Start: 1, End: 1}
+	raw := reviewItemRaw{References: []reviewItemReference{{Reference: coderef.Reference{Commit: location.Commit, Path: location.Path, Start: 1, End: 1}, Resolution: coderesolve.Resolution{State: coderesolve.Current, Location: location}}}}
+	if _, err := raw.offsets(context.Background()); err == nil {
+		t.Fatal("missing raw patch became a finite immutable success")
+	}
+	raw.Patches = map[string]string{"queue.go": ""}
+	if offsets, err := raw.offsets(context.Background()); err != nil || !reflect.DeepEqual(offsets, []int{0}) {
+		t.Fatalf("owned empty source patch should remain an ordinary unchanged window: %v %v", offsets, err)
+	}
+}
+
+func TestPreparedReviewUnconsumedLandingProvenanceKeepsKeyAndBytes(t *testing.T) {
+	f := newServerReviewFixture(t)
+	base := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "main"))
+	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: f.head, SourceRevision: f.head, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: f.head, Exact: true}}}
+	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
+		doc := mustReviewDocument(t, s.SagaRoot)
+		// Counterfactual receipt sensitivity check only: both native provenance
+		// enums are valid, but neither is presented as a new observed landing fact.
+		var before []fragmentcache.InputKey
+		var bodies [][]byte
+		for i, source := range []string{reviewstate.StateDetected, reviewstate.StateUnknown} {
+			states := map[string]reviewstate.State{"pr-7": {State: reviewstate.StateOpen, Source: source}}
+			d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, states)})
+			if err != nil {
+				return err
+			}
+			p := d.PageProducer(PageShellData{SagaID: "app", SagaTitle: "App", ShellVersion: "captured-shell"})
+			for j, a := range []ReviewPageArgs{{}, {DetailsAll: true}, {Review: "pr-7"}} {
+				request := PageShellRequest(ReviewPageRequest(a), RepresentationCore, PageStaticReadOnly)
+				spec, err := p.DescribeSurface(ctx, s.View, request)
+				if err != nil {
+					return err
+				}
+				ready, err := (SurfacePreparer{Producer: p}).PrepareSurface(ctx, spec)
+				if err != nil {
+					return err
+				}
+				if i == 0 {
+					before = append(before, spec.InputFingerprint)
+					bodies = append(bodies, ready.Body)
+				} else if before[j] != spec.InputFingerprint || !bytes.Equal(bodies[j], ready.Body) {
+					return fmt.Errorf("unconsumed landing provenance invalidated %s", request.LogicalPath)
+				}
+			}
 		}
 		return nil
 	})

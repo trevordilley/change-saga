@@ -35,10 +35,35 @@ type ReviewPageSources struct {
 }
 
 func (m ReviewLandingMetadata) validate(s SelectedSnapshot, document *saga.Saga) error {
+	if !coderef.ValidCommit(m.SagaCommit) || !coderef.ValidCommit(m.SourceCommit) {
+		return fmt.Errorf("review landing facts require full object IDs")
+	}
 	if m.SagaCommit == "" || m.SagaCommit != s.View.SagaGitSource.Commit || m.SourceCommit != s.View.SourceCommit || !slices.Equal(m.ReviewRanges, s.View.ReviewRanges) {
 		return fmt.Errorf("review landing facts must correspond to selected commits and exact review ranges")
 	}
+
+	if len(m.States) != len(document.Reviews) {
+		return fmt.Errorf("review landing facts must cover exactly the consumed reviews")
+	}
+	ranges := map[string]bool{}
+	for _, rng := range m.ReviewRanges {
+		if !coderef.ValidCommit(rng.Base) || !coderef.ValidCommit(rng.Head) {
+			return fmt.Errorf("review landing ranges require full object IDs")
+		}
+		if rng.ID == "" || ranges[rng.ID] {
+			return fmt.Errorf("review landing facts require unique exact range identities")
+		}
+		ranges[rng.ID] = true
+	}
+	seen := map[string]bool{}
 	for _, r := range document.Reviews {
+		if r == nil || r.ID == "" || seen[r.ID] {
+			return fmt.Errorf("review landing facts require unique native review identities")
+		}
+		seen[r.ID] = true
+		if !ranges[r.ID] {
+			return fmt.Errorf("review %s requires its independent exact range", r.ID)
+		}
 		state, ok := m.States[r.ID]
 		if !ok {
 			return fmt.Errorf("review %s requires captured native landing state", r.ID)
@@ -68,10 +93,14 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 	if document == nil || document.Root != selected.SagaRoot || selected.View.SagaGitSource.Commit == "" {
 		return nil, fmt.Errorf("review capture requires selected native document")
 	}
-	if err := selected.ValidateSourceInputs(ctx); err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	// Reject ref-shaped/mismatched receipts before any native Git read.
 	if err := sources.Landing.validate(selected, document); err != nil {
+		return nil, err
+	}
+	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return nil, err
 	}
 	d := &ReviewDataset{sagaID: document.Manifest.ID, pages: map[string][]byte{}, reads: map[string][]SurfaceRequest{}}
