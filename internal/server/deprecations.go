@@ -94,50 +94,28 @@ func (a *app) deprecations(w http.ResponseWriter, r *http.Request) {
 	if resolver != nil {
 		evidenceResolver = resolver
 	}
-	selected := map[string]bool{target: true}
-	if target != "" && q.Get("children") == "1" {
-		// Visibility roll-up only: each child keeps its exact authored scope.
-		document := files.narrative()
-		if document == nil {
-			// Annotation inspection also admits an invalid narrative's readable
-			// children, as before; ordinary pages require a valid narrative.
-			if partial, _, err := saga.LoadNarrative(a.root); err == nil {
-				document = partial
-			}
+	selected := deprecationTargetSelection(nil, manifest.ID, target, q.Get("children") == "1", func() *saga.Saga {
+		if document := files.narrative(); document != nil {
+			return document
 		}
-		if document != nil {
-			fragment := findFragmentByTarget(document, target)
-			if fragment != nil {
-				for _, landmark := range fragment.Landmarks {
-					selected[landmark.Target] = true
-				}
-			}
-			for _, review := range document.Reviews {
-				if review.Deck != nil {
-					for _, slide := range review.Deck.Slides {
-						if slide.Target == target {
-							for _, item := range slide.Items {
-								selected[item.Target] = true
-							}
-						}
+		if partial, _, err := saga.LoadNarrative(a.root); err == nil {
+			return partial
+		}
+		return nil
+	}, func(id string) []string {
+		var targets []string
+		if board, e := requirements.LoadResolvedWhiteboard(a.root, manifest.ID, id, q.Get("content_digest")); e == nil && board != nil {
+			if description, e := board.Composition.Describe(""); e == nil {
+				for _, instance := range append(description.Elements, description.Connections...) {
+					if instance.Source != nil {
+						targets = append(targets, instance.Source.Target)
 					}
 				}
 			}
 		}
-		prefix := "urn:change-saga:" + manifest.ID + ":whiteboard:"
-		if strings.HasPrefix(target, prefix) {
-			revision := q.Get("content_digest")
-			if board, e := requirements.LoadResolvedWhiteboard(a.root, manifest.ID, strings.TrimPrefix(target, prefix), revision); e == nil && board != nil {
-				if description, e := board.Composition.Describe(""); e == nil {
-					for _, instance := range append(description.Elements, description.Connections...) {
-						if instance.Source != nil {
-							selected[instance.Source.Target] = true
-						}
-					}
-				}
-			}
-		}
-	}
+		return targets
+	})
+
 	if q.Get("compact") == "1" && !panel.Code {
 		a.compactDeprecations(w, doc, selected, q)
 		return
@@ -148,33 +126,63 @@ func (a *app) deprecations(w http.ResponseWriter, r *http.Request) {
 		panel.Records = files.contentDeprecations(doc).Records(r.Context(), selected)
 	}
 	if q.Get("compact") == "1" {
-		allowed := map[string]bool{}
-		for _, row := range panel.Records {
-			allowed[row.Identity.ID] = true
-		}
-		summaries := deprecationSummaries(doc, nil)
-		compact := summaries[:0]
-		for _, row := range summaries {
-			if allowed[row.ID] {
-				detail := r.URL.Query()
-				detail.Del("compact")
-				detail.Set("deprecation", row.URN)
-				row.DetailHref = "/api/deprecations?" + detail.Encode()
-				compact = append(compact, row)
-			}
-		}
+		compact := codeDeprecationSummaries(doc, panel.Records, q)
 		writeIncrementalHeaders(w, "text/html; charset=utf-8")
 		renderHTML(w, a.template, "deprecation-summary", compact, "Deprecations could not be listed.")
 		return
 	}
+	panel = projectDeprecationPanel(panel.Records, panel.Code, q.Get("content_digest"))
+	render()
+}
+
+// Shared native visibility roll-up. The selected caller supplies its owned,
+// nonrendering composition read; ordinary requests retain their existing loader.
+func deprecationTargetSelection(document *saga.Saga, sagaID, target string, children bool, fallback func() *saga.Saga, boardTargets func(string) []string) map[string]bool {
+	selected := map[string]bool{target: true}
+	if target == "" || !children {
+		return selected
+	}
+	if document == nil && fallback != nil {
+		document = fallback()
+	}
+	if document != nil {
+		fragment := findFragmentByTarget(document, target)
+		if fragment != nil {
+			for _, landmark := range fragment.Landmarks {
+				selected[landmark.Target] = true
+			}
+		}
+		for _, review := range document.Reviews {
+			if review.Deck != nil {
+				for _, slide := range review.Deck.Slides {
+					if slide.Target == target {
+						for _, item := range slide.Items {
+							selected[item.Target] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	prefix := "urn:change-saga:" + sagaID + ":whiteboard:"
+	if strings.HasPrefix(target, prefix) && boardTargets != nil {
+		for _, child := range boardTargets(strings.TrimPrefix(target, prefix)) {
+			selected[child] = true
+		}
+	}
+	return selected
+}
+
+func projectDeprecationPanel(records []deprecationview.Record, code bool, digest string) deprecationPanel {
+	panel := deprecationPanel{Records: records, Code: code}
 	if len(panel.Records) > 100 {
 		panel.Records = panel.Records[:100]
 		panel.Truncated = true
 	}
-	if q.Get("content_digest") != "" && len(panel.Records) > 0 {
-		panel.Note = fmt.Sprintf("Selected content digest %s. Annotations retain their authored pins; current target health is shown separately.", q.Get("content_digest"))
+	if digest != "" && len(panel.Records) > 0 {
+		panel.Note = fmt.Sprintf("Selected content digest %s. Annotations retain their authored pins; current target health is shown separately.", digest)
 	}
-	render()
+	return panel
 }
 
 const deprecationTemplates = `

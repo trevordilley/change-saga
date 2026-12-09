@@ -10,6 +10,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/requirements"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 type Resolver interface {
@@ -61,16 +62,62 @@ type Filter struct {
 	History                         bool
 }
 
+// TargetReader is the native target-domain read boundary. Selected capture
+// supplies the same reader with deferred inventory consistency checks.
+type TargetReader interface {
+	Observe(requirements.DeprecationTarget) requirements.DeprecationTargetHealth
+	RelatedCode(string) ([]saga.CodeFile, error)
+}
+
+// Inputs owns authored heads and native observations before panel projection.
+// No roots, resolver handles, rendered rows or templates are retained.
+type Inputs struct {
+	Records []RecordInput
+	Filter  Filter
+}
+type DeprecationRevisionInput requirements.DeprecationRevision
+type DeprecationEventInput requirements.DeprecationEvent
+
+type RecordInput struct {
+	Deprecation                   string
+	Identity                      requirements.RecordIdentity
+	State                         string
+	RevisionHeads, LifecycleHeads []string
+	CurrentRevision               *DeprecationRevisionInput
+	CurrentLifecycle              *DeprecationEventInput
+	Assertions                    []AssertionInput
+	Stories                       []StoryLink
+	History                       *requirements.Deprecation
+}
+type AssertionInput struct {
+	RelatedCodeWarning string
+	Revision           string
+	Definition         DeprecationRevisionInput
+	TargetHealth       requirements.DeprecationTargetHealth
+	ReplacementHealth  *requirements.DeprecationTargetHealth
+	Code               []EvidenceInput
+}
+type EvidenceInput struct {
+	Role, Owner, Record string
+	Reference           coderef.Reference
+	Resolution          coderesolve.Resolution
+	Provisional         bool
+}
+
 func Records(ctx context.Context, doc requirements.Document, head string, resolver Resolver, filter Filter) []Record {
-	rows := []Record{}
-	targets := requirements.DeprecationTargets{Root: doc.Root, SagaID: doc.SagaID}
+	targets := &requirements.DeprecationTargets{Root: doc.Root, SagaID: doc.SagaID}
+	return RecordsFromInputs(CaptureInputs(ctx, doc, head, resolver, filter, targets))
+}
+
+func CaptureInputs(ctx context.Context, doc requirements.Document, head string, resolver Resolver, filter Filter, targets TargetReader) Inputs {
+	rows := []RecordInput{}
 	var evaluator *requirements.RelationEvaluator
 	for _, dep := range doc.Deprecations {
 		urn, _ := requirements.DeprecationURN(doc.SagaID, dep.Identity.ID)
 		if filter.ID != "" && filter.ID != urn && filter.ID != dep.Identity.ID {
 			continue
 		}
-		row := Record{Deprecation: urn, Identity: dep.Identity, State: "conflicted", RevisionHeads: dep.RevisionHeads, LifecycleHeads: dep.LifecycleHeads, CurrentRevision: dep.CurrentRevision, CurrentLifecycle: dep.CurrentLifecycle, Assertions: []Assertion{}, Stories: []StoryLink{}}
+		row := RecordInput{Deprecation: urn, Identity: dep.Identity, State: "conflicted", RevisionHeads: dep.RevisionHeads, LifecycleHeads: dep.LifecycleHeads, CurrentRevision: (*DeprecationRevisionInput)(dep.CurrentRevision), CurrentLifecycle: (*DeprecationEventInput)(dep.CurrentLifecycle), Assertions: []AssertionInput{}, Stories: []StoryLink{}}
 		if dep.CurrentLifecycle != nil && dep.CurrentRevision != nil {
 			row.State = string(dep.CurrentLifecycle.State)
 		}
@@ -113,13 +160,12 @@ func Records(ctx context.Context, doc requirements.Document, head string, resolv
 				continue
 			}
 		}
-		matched := false
 		for _, revision := range dep.Revisions {
 			revURN, _ := requirements.DeprecationRevisionURN(doc.SagaID, dep.Identity.ID, revision.ID)
 			if !contains(dep.RevisionHeads, revURN) {
 				continue
 			}
-			assertion := Assertion{Revision: revURN, Definition: revision, TargetHealth: targets.Observe(revision.Target), Code: []Evidence{}}
+			assertion := AssertionInput{Revision: revURN, Definition: DeprecationRevisionInput(revision), TargetHealth: targets.Observe(revision.Target), Code: []EvidenceInput{}}
 			if revision.Replacement != nil {
 				health := targets.Observe(*revision.Replacement)
 				assertion.ReplacementHealth = &health
@@ -137,10 +183,7 @@ func Records(ctx context.Context, doc requirements.Document, head string, resolv
 				if resolver != nil {
 					resolution = resolver.Resolve(ctx, reference, view)
 				}
-				evidence := Evidence{Role: role, Owner: urn, Record: revURN, Reference: reference, Resolution: resolution, Provisional: resolution.Provisional}
-				if filter.Ref != nil {
-					evidence.Match = Match(reference, resolution, *filter.Ref)
-				}
+				evidence := EvidenceInput{Role: role, Owner: urn, Record: revURN, Reference: reference, Resolution: resolution, Provisional: resolution.Provisional}
 				assertion.Code = append(assertion.Code, evidence)
 			}
 			if filter.Ref != nil {
@@ -154,22 +197,12 @@ func Records(ctx context.Context, doc requirements.Document, head string, resolv
 						if resolver != nil {
 							resolution = resolver.Resolve(ctx, reference, filter.Ref.Commit)
 						}
-						assertion.Code = append(assertion.Code, Evidence{Role: "related_target_code", Owner: revision.Target.Target, Record: file.Path, Reference: reference, Resolution: resolution, Provisional: resolution.Provisional, Match: Match(reference, resolution, *filter.Ref)})
+						assertion.Code = append(assertion.Code, EvidenceInput{Role: "related_target_code", Owner: revision.Target.Target, Record: file.Path, Reference: reference, Resolution: resolution, Provisional: resolution.Provisional})
 					}
 				}
 			}
 
-			targetMatch := filter.Target == "" || revision.Target.Target == filter.Target
-			scopeMatch := filter.Scope == "" || revision.Scope == filter.Scope
-			refMatch := filter.Ref == nil
-			for _, evidence := range assertion.Code {
-				refMatch = refMatch || evidence.Match != ""
-			}
-			matched = matched || (targetMatch && scopeMatch && refMatch)
 			row.Assertions = append(row.Assertions, assertion)
-		}
-		if !matched {
-			continue
 		}
 		if filter.History {
 			history := dep
@@ -177,7 +210,61 @@ func Records(ctx context.Context, doc requirements.Document, head string, resolv
 		}
 		rows = append(rows, row)
 	}
+	return Inputs{Records: rows, Filter: filter}
+}
+
+// RecordsFromInputs performs the native evidence matching and panel projection
+// from owned observations; it never reads a repository or target domain.
+func RecordsFromInputs(inputs Inputs) []Record {
+	rows := []Record{}
+	for _, input := range inputs.Records {
+		if !matchesInput(input, inputs.Filter) {
+			continue
+		}
+		row := Record{Deprecation: input.Deprecation, Identity: input.Identity, State: input.State, RevisionHeads: input.RevisionHeads, LifecycleHeads: input.LifecycleHeads, CurrentRevision: (*requirements.DeprecationRevision)(input.CurrentRevision), CurrentLifecycle: (*requirements.DeprecationEvent)(input.CurrentLifecycle), Assertions: []Assertion{}, Stories: input.Stories, History: input.History}
+		for _, raw := range input.Assertions {
+			assertion := Assertion{RelatedCodeWarning: raw.RelatedCodeWarning, Revision: raw.Revision, Definition: requirements.DeprecationRevision(raw.Definition), TargetHealth: raw.TargetHealth, ReplacementHealth: raw.ReplacementHealth, Code: []Evidence{}}
+			for _, code := range raw.Code {
+				resolution := code.Resolution
+				resolution.Provisional = code.Provisional
+				evidence := Evidence{Role: code.Role, Owner: code.Owner, Record: code.Record, Reference: code.Reference, Resolution: resolution, Provisional: code.Provisional}
+				if inputs.Filter.Ref != nil {
+					evidence.Match = Match(code.Reference, resolution, *inputs.Filter.Ref)
+				}
+				assertion.Code = append(assertion.Code, evidence)
+			}
+			row.Assertions = append(row.Assertions, assertion)
+		}
+		rows = append(rows, row)
+	}
 	return rows
+}
+
+// SelectedIDs discovers the finite detail links without panel projection.
+func SelectedIDs(inputs Inputs) []string {
+	var ids []string
+	for _, input := range inputs.Records {
+		if matchesInput(input, inputs.Filter) {
+			ids = append(ids, input.Identity.ID)
+		}
+	}
+	return ids
+}
+func matchesInput(input RecordInput, filter Filter) bool {
+	for _, assertion := range input.Assertions {
+		targetMatch := filter.Target == "" || assertion.Definition.Target.Target == filter.Target
+		scopeMatch := filter.Scope == "" || assertion.Definition.Scope == filter.Scope
+		refMatch := filter.Ref == nil
+		for _, code := range assertion.Code {
+			resolution := code.Resolution
+			resolution.Provisional = code.Provisional
+			refMatch = refMatch || (filter.Ref != nil && Match(code.Reference, resolution, *filter.Ref) != "")
+		}
+		if targetMatch && scopeMatch && refMatch {
+			return true
+		}
+	}
+	return false
 }
 
 // Match keeps uncertain evidence visible at its recorded path. Only an exact

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/deprecationview"
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
 
@@ -36,14 +37,9 @@ func deprecationSummaries(doc requirements.Document, selected map[string]bool) [
 		if dep.CurrentRevision != nil && dep.CurrentLifecycle != nil {
 			row.State = string(dep.CurrentLifecycle.State)
 		}
-		matched := selected == nil
+		matched := deprecationSummarySelected(dep, doc.SagaID, selected)
 		var reasons []string
-		for _, revision := range dep.Revisions {
-			head, _ := requirements.DeprecationRevisionURN(doc.SagaID, dep.Identity.ID, revision.ID)
-			if !slices.Contains(dep.RevisionHeads, head) {
-				continue
-			}
-			matched = matched || selected[revision.Target.Target]
+		for _, revision := range deprecationDefinitionHeads(dep, doc.SagaID) {
 			if row.Scope == "" {
 				row.Scope = revision.Scope
 			} else if row.Scope != revision.Scope {
@@ -64,6 +60,30 @@ func deprecationSummaries(doc requirements.Document, selected map[string]bool) [
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// This is the native compact selection, shared with pre-render closure capture.
+func deprecationSummarySelected(dep requirements.Deprecation, sagaID string, selected map[string]bool) bool {
+	if selected == nil {
+		return true
+	}
+	for _, revision := range deprecationDefinitionHeads(dep, sagaID) {
+		if selected[revision.Target.Target] {
+			return true
+		}
+	}
+	return false
+}
+
+func deprecationDefinitionHeads(dep requirements.Deprecation, sagaID string) []requirements.DeprecationRevision {
+	var heads []requirements.DeprecationRevision
+	for _, revision := range dep.Revisions {
+		head, _ := requirements.DeprecationRevisionURN(sagaID, dep.Identity.ID, revision.ID)
+		if slices.Contains(dep.RevisionHeads, head) {
+			heads = append(heads, revision)
+		}
+	}
+	return heads
 }
 
 func deprecationPlaceLink(place deprecationPlace, graph *appGraph, metadata requirements.WhiteboardMetadata) deprecationPlace {
@@ -156,6 +176,12 @@ func makeDeprecationDirectoryPage(doc requirements.Document, graph *appGraph, me
 // compactDeprecations is embedded beside content. It contains no expanded
 // prose or provenance and does not perform code resolution.
 func (a *app) compactDeprecations(w http.ResponseWriter, doc requirements.Document, selected map[string]bool, query url.Values) {
+	rows := compactDeprecationRows(doc, selected, query)
+	writeIncrementalHeaders(w, "text/html; charset=utf-8")
+	renderHTML(w, a.template, "deprecation-summary", rows, "Deprecations could not be listed.")
+}
+
+func compactDeprecationRows(doc requirements.Document, selected map[string]bool, query url.Values) []deprecationSummary {
 	rows := deprecationSummaries(doc, selected)
 	for i := range rows {
 		q := maps.Clone(query)
@@ -163,8 +189,22 @@ func (a *app) compactDeprecations(w http.ResponseWriter, doc requirements.Docume
 		q.Set("deprecation", rows[i].URN)
 		rows[i].DetailHref = "/api/deprecations?" + q.Encode()
 	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "deprecation-summary", rows, "Deprecations could not be listed.")
+	return rows
+}
+
+func codeDeprecationSummaries(doc requirements.Document, records []deprecationview.Record, query url.Values) []deprecationSummary {
+	allowed := map[string]bool{}
+	for _, row := range records {
+		allowed[row.Identity.ID] = true
+	}
+	summaries := compactDeprecationRows(doc, nil, query)
+	compact := summaries[:0]
+	for _, row := range summaries {
+		if allowed[row.ID] {
+			compact = append(compact, row)
+		}
+	}
+	return compact
 }
 
 const deprecationDiscoveryTemplates = `
