@@ -1,0 +1,50 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-execution.schema.json",
+  "version": 5,
+  "title": "Run Quality execution and coverage checks",
+  "blocks": [
+    {
+      "id": "requirements",
+      "kind": "instructions",
+      "prose": "Run from the source checkout. These canonical cases describe integration and unit verification of the Quality tooling. Their automated implementations are not classified as E2E. Git and access to the pinned Go toolchain are required. No credentials or historical run results are needed."
+    },
+    {
+      "id": "toolchain",
+      "kind": "setup",
+      "prose": "Keep the Go toolchain setting inside this document’s shell session; do not change the installed binary or global Go configuration.",
+      "shell": "export GOTOOLCHAIN=go1.26.6"
+    },
+    {
+      "id": "quality-suite",
+      "kind": "invocation",
+      "prose": "One suite invocation supports both canonical cases. It checks direct selection, source currency, shared setup/order/cwd, no-execute emission, explicit E2E classification, coverage omissions, schema compatibility, native pages and Git-owned history. The shell emitter does not run this command.",
+      "shell": "go test ./internal/quality ./internal/livingapp ./internal/cli ./internal/server ./internal/saga ./internal/changeview -run 'TestExecution|TestQuality|TestE2E|TestNativeExecution|TestReviewTestPlan' -count=1",
+      "cwd": ".",
+      "tests": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+          "test_revision": "sha256:a465946353eaca81f51a16fca4219ee2bae0fb937936103f758a5a3600ecc390"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+          "test_revision": "sha256:c75bf0c43dfa60ddd582b321baf960991a868e0f3a77ef503269d633a45223ee"
+        }
+      ],
+      "needs": [
+        "toolchain"
+      ],
+      "code": [
+        {
+          "commit": "7bf860aeb6abefce75b0a8d67bde78a4fb271bca",
+          "path": "go.mod",
+          "digest": "sha256:bd6a86774690544b70d87a8945ed7372228c439ef0a74c39b9a879bbc0de2b0a"
+        }
+      ]
+    },
+    {
+      "id": "reader-inspection",
+      "kind": "instructions",
+      "prose": "Mechanical reader assertions do not establish visual readability. Open Quality → Execution in the native reader and inspect prose, shell blocks, mappings and stale notices in light and dark mode. Read `docs/quality-execution.md` from this checkout for the persisted format."
+    }
+  ]
+}

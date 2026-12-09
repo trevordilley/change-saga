@@ -552,6 +552,7 @@ the record's own content for the top of the page. */
 .reading-page>.reading-details[open]{padding:0 22px 22px}
 .reading-page>.reading-details[open]>summary{margin:0 -22px 16px;border-bottom:1px solid var(--line-soft)}
 .reading-page .term-code{overflow-x:auto}
+[data-quality-execution-page] .term-code-lines th{white-space:nowrap;overflow-wrap:normal}
 .reading-page .term-evidence-status .trace-note{display:block;margin:14px 0 0;line-height:1.6}
 .reading-links{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .reading-links>li{padding:16px 20px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:500 16px/1.6 var(--ui)}

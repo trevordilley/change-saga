@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "authored-instructions",
+        "statement": "Reusable execution documentation has a native Quality page and stable mappings from suite invocations to exact canonical test definitions, retaining prose, shared setup, environment/manual requirements, working directories and optional cleanup independently of historical run results."
+      },
+      {
+        "id": "deterministic-selection",
+        "statement": "An explicit Git range, story or criterion, optional named review, or all-case scope yields selected cases, reasons, source evidence, invocation mappings and gaps, with shell or JSON emission that needs no AI per selection and never executes tests."
+      },
+      {
+        "id": "quality-currency",
+        "statement": "Changes to definitions, criterion pins, exact test/product source evidence and relevant execution dependencies remain explicit staleness; stale evidence cannot establish CURRENT implemented E2E coverage, unrelated unchanged dependencies stay current, and reads never refresh pins."
+      },
+      {
+        "id": "e2e-omissions",
+        "statement": "Coverage reports include accepted current criteria and stories with zero tests, distinguish definition coverage, CURRENT implemented explicitly classified E2E coverage and execution availability, and name missing criteria and fully/partially/uncovered stories without using run results."
+      }
+    ],
+    "citations": [],
+    "overview": "Execution documentation is authored once by a person or AI. Subsequent selection follows recorded dependencies and emits instructions mechanically. Suite, package, label and custom script commands can support several canonical cases across language ecosystems. Selection and coverage remain omission checks; neither establishes that tests passed.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can maintain reusable execution instructions and obtain recorded verification for a change so I can automate choosing what to run without reconstructing commands or relying on historical run results.",
+    "story": "urn:change-saga:change-saga:story:quality-execution-documentation",
+    "title": "Select runnable verification from a change"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:quality-execution-documentation"
+  }
+}

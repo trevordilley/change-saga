@@ -1,0 +1,14 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "quality-e2e-omission-counts-e2e-omissions",
+  "type": "verifies",
+  "from": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+  "to": "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions",
+  "scope": "self",
+  "rationale": "The ordered fixture scenarios exercise this authored requirement, including relevant positive, negative and boundary behavior.",
+  "from_revision": "sha256:c75bf0c43dfa60ddd582b321baf960991a868e0f3a77ef503269d633a45223ee",
+  "to_revision": "sha256:2c364859e22a7d2546503c4042648a79af4365bf6828969290d4581348e328c0",
+  "state": "active",
+  "created_at": "2026-12-09T23:13:31.786891Z"
+}

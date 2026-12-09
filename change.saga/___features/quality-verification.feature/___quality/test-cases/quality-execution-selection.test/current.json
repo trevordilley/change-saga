@@ -1,0 +1,50 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "automation": "automated",
+    "coverage_kinds": [
+      "positive",
+      "negative",
+      "edge"
+    ],
+    "expected_result": "Recorded definitions, mappings, instructions and omissions are reported independently of execution results.",
+    "level": "integration",
+    "preconditions": [
+      "Use isolated synthetic fixtures; source availability is set by each scenario. No historical execution record is needed."
+    ],
+    "steps": [
+      {
+        "id": "select",
+        "action": "Create a synthetic Git comparison with recorded test-to-criterion evidence; select by comparison, story, criterion, review adapter and all-case scope.",
+        "expected_result": "The selected cases and source provenance are retained, whole-story selection is explicit and unknown changes remain gaps.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
+        ]
+      },
+      {
+        "id": "emit",
+        "action": "Map several cases to one suite, with shared setup, a working directory, prose requirements and an earlier prerequisite; request JSON and shell output containing an inert marker command.",
+        "expected_result": "The suite and setup appear once in authored order with their context, and the marker command is emitted without creating its marker.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:authored-instructions",
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
+        ]
+      },
+      {
+        "id": "staleness",
+        "action": "Change mapped definition/source pins or a prerequisite, and compare with a change to an unrelated invocation dependency; inspect missing commands and manual/hybrid portions.",
+        "expected_result": "Relevant stale mappings and source evidence remain explicit, unaffected dependencies stay current, and partial scripts retain available instructions and explicit gap comments.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:quality-currency"
+        ]
+      }
+    ],
+    "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+    "title": "Select and emit authored suite instructions"
+  },
+  "state": {
+    "state": "proposed",
+    "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "quality-execution-selection-deterministic-selection",
+  "type": "verifies",
+  "from": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+  "to": "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection",
+  "scope": "self",
+  "rationale": "The ordered fixture scenarios exercise this authored requirement, including relevant positive, negative and boundary behavior.",
+  "from_revision": "sha256:a465946353eaca81f51a16fca4219ee2bae0fb937936103f758a5a3600ecc390",
+  "to_revision": "sha256:2c364859e22a7d2546503c4042648a79af4365bf6828969290d4581348e328c0",
+  "state": "active",
+  "created_at": "2026-12-09T23:13:05.885358Z"
+}

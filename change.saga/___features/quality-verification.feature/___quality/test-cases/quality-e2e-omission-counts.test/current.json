@@ -1,0 +1,49 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "automation": "automated",
+    "coverage_kinds": [
+      "positive",
+      "negative",
+      "edge"
+    ],
+    "expected_result": "Recorded definitions, mappings, instructions and omissions are reported independently of execution results.",
+    "level": "unit",
+    "preconditions": [
+      "Use isolated synthetic fixtures; source availability is set by each scenario. No historical execution record is needed."
+    ],
+    "steps": [
+      {
+        "id": "counts",
+        "action": "Build accepted-story fixtures containing a current explicit E2E case and a sibling unit case, each with exact implementation evidence and execution mappings.",
+        "expected_result": "Definition, CURRENT implemented E2E and execution availability counts remain distinct, and a story with one qualifying criterion is partial.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions"
+        ]
+      },
+      {
+        "id": "reject",
+        "action": "Vary the candidate classification, lifecycle, relation/source pins and implementation evidence; remove all historical runs.",
+        "expected_result": "Unit/integration/unclassified automation, inactive cases, stale relationships and missing/stale implementation cannot establish CURRENT E2E coverage, and removing runs does not change the report.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions"
+        ]
+      },
+      {
+        "id": "denominator",
+        "action": "Add an accepted story whose criterion has no linked test case.",
+        "expected_result": "It remains in the denominator with its missing criterion identity and an uncovered story count.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions"
+        ]
+      }
+    ],
+    "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+    "title": "Distinguish E2E omissions from definition and instruction coverage"
+  },
+  "state": {
+    "state": "proposed",
+    "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts"
+  }
+}
