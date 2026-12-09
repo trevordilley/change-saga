@@ -490,7 +490,7 @@ var (
 	xlinkNamespace = "http://www.w3.org/1999/xlink"
 	xmlNamespace   = "http://www.w3.org/XML/1998/namespace"
 	visualElements = setOf("svg", "g", "defs", "symbol", "use", "title", "desc", "metadata", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "textpath", "a", "marker", "lineargradient", "radialgradient", "stop", "clippath", "mask", "pattern", "style")
-	visualAttrs    = setOf("id", "class", "style", "type", "media", "version", "role", "lang", "href",
+	visualAttrs    = setOf("pointer-events", "id", "class", "style", "type", "media", "version", "role", "lang", "href",
 		"x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "dx", "dy", "width", "height", "d", "points", "pathlength",
 		"transform", "viewbox", "preserveaspectratio", "rotate", "textlength", "lengthadjust", "startoffset", "method", "spacing", "side",
 		"fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",

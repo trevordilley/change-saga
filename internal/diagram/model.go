@@ -229,13 +229,27 @@ func (d Document) Element(id string) (Element, bool) {
 	return Element{}, false
 }
 
+// UnmarshalJSON applies the additive metadata contract on every source ingress,
+// including nested inventory documents and complete-source publication. A strict
+// top-level decoder alone cannot detect null metadata hidden by nil pointers.
+func (d *Document) UnmarshalJSON(data []byte) error {
+	type wireDocument Document
+	var wire wireDocument
+	if err := decodeStrict(data, &wire); err != nil {
+		return err
+	}
+	value := Document(wire)
+	if err := checkAbstractionEncoding(data, value); err != nil {
+		return err
+	}
+	*d = value
+	return nil
+}
+
 // Decode strictly reads exactly one Document.
 func Decode(data []byte) (Document, error) {
 	var d Document
 	if err := decodeStrict(data, &d); err != nil {
-		return Document{}, err
-	}
-	if err := checkAbstractionEncoding(data, d); err != nil {
 		return Document{}, err
 	}
 	return d, nil

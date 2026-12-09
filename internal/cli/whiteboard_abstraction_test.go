@@ -28,9 +28,6 @@ func sagaFileHashes(t *testing.T, root string) map[string][32]byte {
 		if d.IsDir() {
 			return nil
 		}
-		if strings.Contains(d.Name(), "lock") {
-			return nil
-		}
 		b, err := os.ReadFile(path)
 		if err == nil {
 			rel, _ := filepath.Rel(root, path)
@@ -192,6 +189,24 @@ func TestSpecWhiteboardAbstractionHelp(t *testing.T) {
 	for _, want := range []string{"whiteboard abstraction edit", "expected-content-digest", "level-map-clear", "level-rename"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatal("missing grammar", want)
+		}
+	}
+}
+
+func TestWhiteboardAbstractionCompleteSourceRejectsNull(t *testing.T) {
+	root, _, _ := abstractionCLIFixture(t)
+	before := sagaFileHashes(t, root)
+	for _, raw := range []string{`{"version":1,"width":800,"height":600,"elements":[],"abstraction":null}`, `{"version":1,"width":800,"height":600,"elements":[{"id":"x","kind":"node","shape":"rect","x":0,"y":0,"width":100,"height":100,"style":"normal","abstraction":null}]}`} {
+		file := filepath.Join(t.TempDir(), "null.json")
+		if err := os.WriteFile(file, []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if err := Whiteboard(context.Background(), []string{"publish", "--id", "selected", "--from", file, root}, &out); err == nil {
+			t.Fatal("complete publication silently discarded null metadata")
+		}
+		if !reflect.DeepEqual(before, sagaFileHashes(t, root)) {
+			t.Fatal("rejected full source wrote files")
 		}
 	}
 }
