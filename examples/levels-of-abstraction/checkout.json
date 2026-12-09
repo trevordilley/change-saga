@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "width": 1000,
+  "height": 700,
+  "abstraction": {
+    "version": 1,
+    "initial_level": "overview",
+    "levels": [
+      {"id":"overview","name":"Overview","zoom":1},
+      {"id":"detail","name":"Detail","zoom":2}
+    ]
+  },
+  "elements": [
+    {"id":"summary","kind":"node","shape":"rect","label":"Checkout","x":100,"y":80,"width":600,"height":320,"style":"normal","abstraction":{"through":"overview"}},
+    {"id":"contents","kind":"node","shape":"entity","label":"Checkout records","x":100,"y":80,"width":600,"height":320,"style":"normal","fields":[{"name":"id","type":"uuid"},{"name":"status","type":"text"}],"abstraction":{"from":"detail","expands":"summary"}},
+    {"id":"identity","kind":"node","shape":"rect","label":"Identity persists","x":100,"y":480,"width":280,"height":100,"style":"normal"},
+    {"id":"detail-link","kind":"edge","from":"identity","to":"contents","x":0,"y":0,"points":[{"x":240,"y":480},{"x":240,"y":400}],"head":"arrow","style":"secondary","abstraction":{"from":"detail"}}
+  ]
+}

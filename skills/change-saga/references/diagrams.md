@@ -798,3 +798,28 @@ without resetting them. Viewport exit unloads a frame and re-entry restarts it
 automatically. Open prototype retains the full existing viewer and annotations. Never
 repin a stale or missing source implicitly. See the
 [whiteboard guide](../../../docs/whiteboards.md#interactive-prototype-nodes).
+
+## Explicit levels of abstraction
+
+Read [the tested authoring workflow](../../../examples/levels-of-abstraction/README.md)
+for complete source plus the shared level/range/expansion/map operation array.
+Whiteboards use `whiteboard abstraction edit --expected-content-digest`; saved
+slides use `diagram edit --expected`. Preserve observed digests, stable IDs,
+geometry and exact pins. Dry run validates the final graph without writes;
+stale digests fail unchanged. `whiteboard export --id ID [--level ID] --output
+FILE.svg` selects one root anchor outside the Saga; omission uses initial/first.
+The full source and its Items stay authored even when paint is outside that view.
+
+No metadata means zero saved levels. One level still permits physical zoom.
+The small gauge is read-only; Go to level keeps the camera center and is separate
+from Focus section. Home, Fit and resize follow the documented camera contract.
+Geometric parents do not gate child paint: author each incoming representation's
+range. Imported appearances own local registries; a complete ordered map starts
+at the frame's first active host level and clamps at its final child anchor.
+Omitting/clearing a map freezes the source opening level. A frame gates its whole
+appearance and endpoints limit connections. Legacy visibility/detail policies
+are inactive in opted-in scopes, retained in source and reported by describe.
+
+A successful schema check, scripted pointer event or earlier prototype does not
+prove intuitive physical zoom, Safari pinch, discoverability to another agent,
+or independent-Saga reconciliation. Preserve those limits and human wording.

@@ -1,0 +1,6 @@
+[
+  {"op":"expand-clear","id":"contents"},
+  {"op":"range-clear","id":"contents"},
+  {"op":"range-set","id":"contents","set":{"from":"detail"}},
+  {"op":"expand-set","id":"contents","set":{"expands":"summary"}}
+]

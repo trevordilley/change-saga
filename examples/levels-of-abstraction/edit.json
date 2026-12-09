@@ -1,0 +1,9 @@
+[
+  {"op":"level-add","id":"code","set":{"name":"Code","zoom":8}},
+  {"op":"level-rename","id":"detail","set":{"name":"Service detail"}},
+  {"op":"level-move","id":"detail","before":"code","set":{"zoom":4}},
+  {"op":"range-set","id":"summary","set":{"through":"overview"}},
+  {"op":"range-set","id":"contents","set":{"from":"detail"}},
+  {"op":"expand-set","id":"contents","set":{"expands":"summary"}},
+  {"op":"level-remove","id":"code"}
+]

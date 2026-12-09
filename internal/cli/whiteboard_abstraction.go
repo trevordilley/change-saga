@@ -90,4 +90,13 @@ Levels of abstraction:
   Existing element IDs, geometry and exact pins are preserved by abstraction edits.
   Initial-level selection and explicit opt-out remain complete-source edits.
   Complete-source whiteboard publish and slide authoring remain supported.
+  whiteboard export --id ID [--level ID] --output FILE.svg writes one static root
+  anchor outside the Saga; omission selects authored initial/first, not the last
+  browser camera. Complete source, Items, identity and exact pins remain saved.
+  Zero metadata means zero saved levels; one level still zooms physically.
+  The depth gauge is read-only. Go to level is separate from Focus section.
+  Home chooses the exact initial anchor; Fit fits the whole board; resize keeps
+  world center/width. Legacy overview-only paint is suppressed in opted-in scopes,
+  detailed fields are kept, and inactive legacy policies stay saved with diagnostics.
+  Tested source and operation files: examples/levels-of-abstraction/README.md.
 `

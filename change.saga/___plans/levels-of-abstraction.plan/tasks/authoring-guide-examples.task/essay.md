@@ -47,3 +47,20 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Verification evidence (2026-12-09)
+
+The committed-style runnable corpus under examples/levels-of-abstraction uses
+one shared operation array through public whiteboard and saved-slide adapters.
+Tests cover add/rename/move/remove, range/expansion edits and clearing/repair,
+expected-digest conflicts and dry run, plus actual registered rich-source map
+and freeze operations with unchanged exact pins. Installed help and the
+repository diagram reference describe export, camera/depth separation, fixed
+legacy detail and limits. The focused CLI suite passed and the broad CLI suite
+passed (176.005s).
+
+These are observations by the implementing agent and executable examples.
+A fresh AI's authoring/discoverability observations have not been collected;
+passing parser tests alone does not establish that required outcome. This Task
+stays in progress for that observation; the original human statement stays
+unverified.
