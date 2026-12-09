@@ -47,3 +47,20 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Verification evidence (2026-12-09)
+
+The real CLI compatibility test hashes Saga files around get/describe/check/
+list/query and an unrelated save, then opts in only the selected board. Original
+geometry and all elements remain, a neighboring board retains exact bytes and
+omitted abstraction metadata is not injected. The focused compatibility suite
+and broad CLI/diagram/requirements packages passed.
+
+The actual ebdeeb93 executable was built in an archived temporary checkout:
+ordinary get JSON and representative SVG bytes match current output; authored
+files remain unchanged around reads. The old reader rejects new abstraction
+metadata with exit 1 and an explicit unknown-field error without rewriting
+files. See format-compatibility.md for the source, digest and limits. Existing
+legacy SVG goldens are unchanged. The intentional shared camera resize change
+is checked separately in the browser matrix; compatibility does not promise
+the old implicit refit navigation.
