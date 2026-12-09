@@ -33,7 +33,7 @@ func TestStaticCSSHeaderlessBrowser(t *testing.T) {
 		AdaptedSVG []byte          `json:"adapted_svg"`
 	}{Files: map[string]file{}}
 	svg, fonts := staticNativeDiagram(t)
-	projection, err := (SurfacePreparer{}).PrepareStaticFonts(context.Background(), append([]PrepareResult{svg}, fonts...), StaticFontOptions{BasePath: "/embedded/"})
+	projection, err := (SurfacePreparer{}).PrepareStaticFonts(context.Background(), append([]PrepareResult{svg}, fonts...), StaticFontOptions{BasePath: "/embedded/", Packages: staticFontOptions().Packages})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -169,8 +169,10 @@ func staticNativeDiagram(t *testing.T) (PrepareResult, []PrepareResult) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := AssetArgs{Package: "native-diagram", File: "diagram.svg"}
-	source, _ := staticDocumentAssetFromInputs(t, assetRequest(SurfaceVisual, "/internal/native-diagram.svg", args), AssetSurfaceInputs{Bytes: body, MediaType: "image/svg+xml", Class: AssetNative, Provenance: AssetNativeRenderer})
+	args := AssetArgs{Package: "owned-package", File: "diagrams/native.svg"}
+	inputs := authoredAssetInputs("image/svg+xml", body, AssetSourceIdentity{Path: "diagrams/native.svg"}, AssetAuthoredSlide)
+	inputs.ResourceURL = "/pkg/diagrams/native.svg"
+	source, _ := staticDocumentAssetFromInputs(t, assetRequest(SurfaceAsset, inputs.ResourceURL, args), inputs)
 	fonts := []PrepareResult{}
 	for _, font := range []struct {
 		url  string
@@ -221,7 +223,7 @@ func svgWithoutStyles(t *testing.T, data []byte) string {
 func TestStaticCSSNativeSVGFontsAndReceiptBinding(t *testing.T) {
 	source, fonts := staticNativeDiagram(t)
 	inputs := append([]PrepareResult{source}, fonts...)
-	projection, err := (SurfacePreparer{}).PrepareStaticFonts(context.Background(), inputs, StaticFontOptions{BasePath: "/org/repo/"})
+	projection, err := (SurfacePreparer{}).PrepareStaticFonts(context.Background(), inputs, staticFontOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,8 +231,8 @@ func TestStaticCSSNativeSVGFontsAndReceiptBinding(t *testing.T) {
 		t.Fatal("native fonts missing")
 	}
 	r := projection.Resources[0]
-	if r.Path != "" || source.Asset.ResourceURL != "" {
-		t.Fatal("invented native visual ResourceURL")
+	if r.Path != "/org/repo/pkg/diagrams/native.svg" || r.ResourceURL != source.Asset.ResourceURL {
+		t.Fatal("captured authored SVG resource identity changed")
 	}
 	body, _, err := staticFontContent(source, r)
 	if err != nil {

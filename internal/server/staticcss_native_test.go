@@ -95,6 +95,15 @@ func TestStaticCSSSelectedFullInventoryAndExtensionlessNativeURL(t *testing.T) {
 			authoredSVG = result
 		}
 	}
+	internalChecks := 0
+	for _, result := range completed {
+		if result.Asset.ResourceURL == "" {
+			internalChecks++
+		}
+	}
+	if internalChecks == 0 {
+		t.Fatal("actual whole inventory lacked internal check receipts")
+	}
 	foundAliases := false
 	for key, count := range aliases {
 		if key.Package == "native-shell" && count > 1 {
@@ -132,9 +141,9 @@ func TestStaticCSSSelectedFullInventoryAndExtensionlessNativeURL(t *testing.T) {
 		fontOptions.Packages = append(fontOptions.Packages, StaticFontPackage{Package: pkg, RootURL: root})
 	}
 	sort.Slice(fontOptions.Packages, func(i, j int) bool { return fontOptions.Packages[i].Package < fontOptions.Packages[j].Package })
-	fonts, err := (SurfacePreparer{}).PrepareStaticFonts(ctx, published, fontOptions)
+	fonts, err := (SurfacePreparer{}).PrepareStaticFonts(ctx, completed, fontOptions)
 	if err != nil {
-		t.Fatal("actual published inventory refused native aliases/font projection", err)
+		t.Fatal("actual completed whole inventory refused native aliases/font projection", err)
 	}
 	cssFound, svgFound := false, false
 	for _, resource := range fonts.Resources {
@@ -175,7 +184,7 @@ func TestStaticCSSSelectedFullInventoryAndExtensionlessNativeURL(t *testing.T) {
 		t.Fatal("capture/projection modified original native inventory source")
 	}
 	// Exact aliases are legitimate; duplicate exact completed requests are not.
-	if _, err := (SurfacePreparer{}).PrepareStaticFonts(ctx, append(published, published[0]), fontOptions); err == nil {
+	if _, err := (SurfacePreparer{}).PrepareStaticFonts(ctx, append(completed, completed[0]), fontOptions); err == nil {
 		t.Fatal("duplicate exact native input accepted")
 	}
 	if os.Getenv("STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE") == "" {
@@ -270,5 +279,21 @@ func TestStaticCSSExactNativeAliasesAndFontDependencies(t *testing.T) {
 	}
 	if len(seen) != 2 {
 		t.Fatal("native aliases collapsed in output mapping")
+	}
+}
+
+func TestStaticCSSInternalCheckOnlyAssetsRemainInternal(t *testing.T) {
+	generated, _ := staticNativeDiagram(t)
+	args := AssetArgs{Package: "internal-diagram-check", File: "diagram.svg"}
+	internal, _ := staticDocumentAssetFromInputs(t, assetRequest(SurfaceVisual, "/internal/diagram-check.svg", args), AssetSurfaceInputs{Bytes: generated.Body, MediaType: "image/svg+xml", Class: AssetNative, Provenance: AssetNativeRenderer})
+	before := bytes.Clone(internal.Body)
+	lookup := &staticCSSLookupCounter{}
+	projection, err := (SurfacePreparer{Cache: lookup}).PrepareStaticFonts(context.Background(), []PrepareResult{internal}, StaticFontOptions{BasePath: "/org/repo/"})
+	if err != nil || len(projection.Resources) != 0 || lookup.calls != 0 || internal.Asset.ResourceURL != "" || !bytes.Equal(internal.Body, before) {
+		t.Fatalf("internal check identity became a publication/font dependency: %v", err)
+	}
+	internal.Completion = SurfacePending
+	if _, err := (SurfacePreparer{Cache: lookup}).PrepareStaticFonts(context.Background(), []PrepareResult{internal}, StaticFontOptions{BasePath: "/org/repo/"}); err == nil {
+		t.Fatal("internal pending result bypassed native receipt validation")
 	}
 }

@@ -29,8 +29,8 @@ type StaticFontOptions struct {
 type StaticFontProjection struct{ Resources []StaticFontResource }
 
 // StaticFontResource is a packaging receipt, never an AssetMetadata replacement.
-// ResourceURL retains the exact captured native alias alongside Source. Path is
-// empty for consumed inline native SVGs without a captured resource URL.
+// ResourceURL retains the exact captured native alias alongside Source.
+// Internal check-only inputs without ResourceURL never create a projection.
 type StaticFontResource struct {
 	Source            AssetArgs
 	ResourceURL       string
@@ -80,8 +80,8 @@ func staticFontRenderer() fragmentcache.Renderer {
 }
 
 // PrepareStaticFonts captures every selected CSS/SVG and actual used font before
-// any projection cache lookup. Callers pass published resources and font inputs;
-// a URL-less SVG is included only when an actual inline consumer composes it.
+// any projection cache lookup. The complete native inventory may be supplied:
+// URL-less implementation/check entries are validated, then kept internal.
 // It uses this preparer's normal original-owner
 // store; callers persist Results explicitly through EnsurePersist. No filesystem
 // reads, remote fetches, import traversal or native cache mutations occur here.
@@ -146,6 +146,11 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		if media != "text/css" && media != "image/svg+xml" {
 			continue
 		}
+		// A generated implementation/check identity is not a GET resource or a
+		// publication gap. Trusted inline visuals already use host fonts.
+		if source.Asset.ResourceURL == "" {
+			continue
+		}
 		// Native trusted page chrome styles retain their normal asset contract.
 		if media == "text/css" && source.Asset.Class == AssetNative {
 			continue
@@ -194,13 +199,6 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		// incidental dependency ordering for equivalent captured inputs.
 		sort.Slice(inputs.Fonts, func(i, j int) bool { return inputs.Fonts[i].Asset.ResourceURL < inputs.Fonts[j].Asset.ResourceURL })
 		logical := source.Asset.ResourceURL
-		if logical == "" {
-			var req struct{ LogicalPath string }
-			if err := json.Unmarshal([]byte(source.descriptor.Surface.Target), &req); err != nil {
-				return StaticFontProjection{}, err
-			}
-			logical = req.LogicalPath
-		}
 		request := SurfaceRequest{Kind: "static-font-projection", Representation: RepresentationAsset, LogicalPath: options.BasePath + strings.TrimPrefix(logical, "/"), CanonicalArgs: staticFontArgs{Source: key}}
 		spec, err := NewSurfaceSpec(request, inputs, staticFontRenderer(), nil)
 		if err != nil {
@@ -210,10 +208,7 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		if err != nil {
 			return StaticFontProjection{}, err
 		}
-		published := ""
-		if source.Asset.ResourceURL != "" {
-			published = request.LogicalPath
-		}
+		published := request.LogicalPath
 		projection.Resources = append(projection.Resources, StaticFontResource{Source: key, ResourceURL: source.Asset.ResourceURL, Path: published, Result: result, source: *source.Asset, sourceOutput: source.OutputDigest, sourceInput: source.descriptor.Input, projectionInput: spec.InputFingerprint, projectionPath: published, projectionOutput: result.OutputDigest, projectionSurface: result.descriptor.Surface})
 	}
 	return projection, ctx.Err()
