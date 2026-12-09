@@ -19,10 +19,17 @@ import (
 // and related-code inspection without a root, resolver or rendered SVG.
 type DeprecationTargetReadFailure struct{ Domain, Reason string }
 
+// DeprecationCompositionInputs pairs native source closure and render options.
+// Rendering remains deferred until after the owning surface key is checked.
+type DeprecationCompositionInputs struct {
+	diagram.CompositionInputs
+	Options diagram.Options
+}
+
 type DeprecationTargetInputs struct {
 	Failures     []DeprecationTargetReadFailure
 	Visuals      []InventoryVisualInputs
-	Compositions []diagram.CompositionInputs
+	Compositions []DeprecationCompositionInputs
 }
 
 // DeprecationTargetCapture uses the ordinary Observe/RelatedCode algorithms.
@@ -243,7 +250,7 @@ func (r *DeprecationTargets) whiteboardComposition(id string) (*diagram.Composit
 	if e != nil {
 		return nil, r.capture.failure("whiteboard-composition", e, true)
 	}
-	r.capture.inputs.Compositions = append(r.capture.inputs.Compositions, inputs)
+	r.capture.inputs.Compositions = append(r.capture.inputs.Compositions, DeprecationCompositionInputs{CompositionInputs: inputs, Options: diagram.Options{Title: board.Name}})
 	for _, source := range inputs.Sources {
 		pin := DocumentationLink{Target: source.Reference.Target, Revision: source.Reference.Revision}
 		revision := r.inventory.Pinned(pin)

@@ -125,6 +125,7 @@ func (i deprecationReadInputs) canonicalSurfaceInputs() ([]fragmentcache.InputVa
 		Records                    []record
 		Code, EmptyPlan, Truncated bool
 		Visuals                    []requirements.InventoryVisualInputs
-	}{summaries, matchingIDs, records, i.Code, i.EmptyPlan, truncated, i.Visuals})
+		Compositions               []requirements.DeprecationCompositionInputs
+	}{summaries, matchingIDs, records, i.Code, i.EmptyPlan, truncated, i.Visuals, i.Compositions})
 	return []fragmentcache.InputValue{{Name: "native-deprecation-read", Value: b}}, e
 }

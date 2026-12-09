@@ -25,9 +25,6 @@ func CaptureSelectedDeprecationReads(ctx context.Context, selected SelectedSnaps
 	if document == nil || document.Root != selected.SagaRoot || selected.View.SagaGitSource.Commit == "" {
 		return nil, fmt.Errorf("deprecation capture requires the selected native document")
 	}
-	if e := selected.ValidateSourceInputs(ctx); e != nil {
-		return nil, e
-	}
 	records, e := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
 	if e != nil {
 		return nil, e
@@ -76,9 +73,6 @@ func CaptureSelectedDeprecationReads(ctx context.Context, selected SelectedSnaps
 	if _, e := dataset.ExpectedInventoryVisualInputs(); e != nil {
 		return nil, e
 	}
-	if e := selected.ValidateSourceInputs(ctx); e != nil {
-		return nil, e
-	}
 	return dataset, ctx.Err()
 }
 
@@ -120,6 +114,9 @@ func captureSelectedDeprecationRead(ctx context.Context, selected SelectedSnapsh
 		head := ""
 		close := func() {}
 		if input.Code {
+			if e := selected.ValidateSourceInputs(ctx); e != nil {
+				return input, nil, e
+			}
 			if selected.View.CodeResolver == nil {
 				return input, nil, fmt.Errorf("selected deprecation evidence requires its original object resolver")
 			}
@@ -186,6 +183,11 @@ func captureSelectedDeprecationRead(ctx context.Context, selected SelectedSnapsh
 			}
 		}
 	}
+	if input.Code {
+		if e := selected.ValidateSourceInputs(ctx); e != nil {
+			return input, nil, e
+		}
+	}
 	return input, ids, nil
 }
 func captureDeprecationDefinition(sagaID string, dep requirements.Deprecation) deprecationReadDefinition {
@@ -196,7 +198,7 @@ func captureDeprecationDefinition(sagaID string, dep requirements.Deprecation) d
 	return row
 }
 
-func captureDeprecationBoardChildren(ctx context.Context, selected SelectedSnapshot, sagaID, id, digest string) ([]string, []requirements.InventoryVisualInputs, []diagram.CompositionInputs, error) {
+func captureDeprecationBoardChildren(ctx context.Context, selected SelectedSnapshot, sagaID, id, digest string) ([]string, []requirements.InventoryVisualInputs, []requirements.DeprecationCompositionInputs, error) {
 	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
 	revision, e := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, sagaID, id, digest, options)
 	if e := ctx.Err(); e != nil {
@@ -234,7 +236,7 @@ func captureDeprecationBoardChildren(ctx context.Context, selected SelectedSnaps
 		}
 	}
 	targets, e := deprecationCompositionTargets(composition)
-	return targets, visuals, []diagram.CompositionInputs{composition}, e
+	return targets, visuals, []requirements.DeprecationCompositionInputs{{CompositionInputs: composition, Options: diagram.Options{Title: revision.Name}}}, e
 }
 func deprecationCompositionTargets(inputs diagram.CompositionInputs) ([]string, error) {
 	composition, e := inputs.Resolve()

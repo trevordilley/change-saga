@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/deprecationview"
-	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
@@ -146,7 +145,7 @@ type deprecationReadInputs struct {
 	Facts                 deprecationview.Inputs
 	Code, EmptyPlan, Full bool
 	Visuals               []requirements.InventoryVisualInputs
-	Compositions          []diagram.CompositionInputs
+	Compositions          []requirements.DeprecationCompositionInputs
 	TargetReadFailures    []requirements.DeprecationTargetReadFailure
 }
 
@@ -214,6 +213,18 @@ func (d *DeprecationReadDataset) RenderSurface(ctx context.Context, s SurfaceSpe
 	}
 	if e := preparePinnedInventoryVisuals(ctx, i.Visuals); e != nil {
 		return SurfaceResponse{}, e
+	}
+	for _, input := range i.Compositions {
+		if e := ctx.Err(); e != nil {
+			return SurfaceResponse{}, e
+		}
+		composition, e := input.Resolve()
+		if e != nil {
+			return SurfaceResponse{}, e
+		}
+		if _, e = composition.Render(input.Options); e != nil {
+			return SurfaceResponse{}, e
+		}
 	}
 	t := nativeDeprecationReadTemplates
 	var data any
