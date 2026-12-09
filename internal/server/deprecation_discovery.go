@@ -100,7 +100,7 @@ func deprecationPlaceLink(place deprecationPlace, graph *appGraph, metadata requ
 		if place.Element != "" {
 			// An appearance belongs to its authored revision, not an unverified
 			// element at the current head.
-			revision := place.Revision[strings.LastIndex(place.Revision, ":")+1:]
+			revision := strings.TrimPrefix(place.Revision, place.Target+":revision:")
 			place.Href = whiteboardFocusHref(whiteboardMetadataHref(metadata, id, revision), place.Element)
 		}
 	case "component", "system", "data-entity", "erd", "erd-overlay":

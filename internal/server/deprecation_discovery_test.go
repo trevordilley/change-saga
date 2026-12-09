@@ -120,3 +120,33 @@ func TestDeprecationTechnicalLinksUseRevisionIDsAndEscapedPresentation(t *testin
 		t.Fatal("unsafe reason rendered")
 	}
 }
+
+func TestDeprecationWhiteboardAppearanceLinkRetainsNativeSavedPin(t *testing.T) {
+	root, repo, _, target := deprecationReadFixture(t)
+	targets := requirements.DeprecationTargets{Root: root, SagaID: "test"}
+	pin, err := targets.Pin(target, "old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(pin.Revision, "sha256:") {
+		t.Fatal("fixture must use an actual native current-format pin", pin)
+	}
+	for _, test := range []struct{ revision, want string }{
+		{pin.Revision, pin.Revision},
+		{target + ":revision:r1", "r1"},
+		{"r1", "r1"},
+	} {
+		place := deprecationPlaceLink(deprecationPlace{Target: target, Revision: test.revision, Element: pin.Element}, nil, requirements.WhiteboardMetadata{})
+		location, err := url.Parse(place.Href)
+		if err != nil || location.Query().Get("content_digest") != test.want || location.Query().Get("focus") != pin.Element {
+			t.Fatalf("appearance lost its exact saved selection: %s (%v)", place.Href, err)
+		}
+		if test.revision == pin.Revision {
+			response := httptest.NewRecorder()
+			newMux(&app{root: root, sourceDir: repo, template: serverTemplate(t)}).ServeHTTP(response, httptest.NewRequest("GET", place.Href, nil))
+			if response.Code != 200 {
+				t.Fatalf("actual native appearance link cannot be opened: %d %s", response.Code, response.Body.String())
+			}
+		}
+	}
+}
