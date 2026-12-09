@@ -1,7 +1,7 @@
 # Add shared operations for named abstraction levels {#task-overview}
 
-Deliver the existing story `name-abstraction-levels` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `name-abstraction-levels` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -46,3 +46,15 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+`196db89d` implements the reviewed level operation shapes and strict payload
+checks. `0475a148` completes the shared operation dispatch. Focused operation and
+contract/spec tests passed; the later public CLI parity check also passed.
+Rename/move retain stable IDs and all geometry/evidence; invalid final graphs
+leave the input unchanged.
+
+The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
+passed. These observations do not pass the next human checkpoint or establish
+the human Assumptions and Expectations. Original baseline pins remain exact.

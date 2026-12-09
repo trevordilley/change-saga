@@ -1,8 +1,9 @@
 # Levels of abstraction: first human checkpoint
 
-Status: ready for human review; 4/24 Tasks are reported done. The
-`contract-review` checkpoint remains unpassed. Later authoring and reader Tasks
-remain held by it.
+Status: the user authorized continuation after this report with “Oh keep going,
+let’s do it.” Commit `51f68b34` records that human approval of `contract-review`
+only. This packet preserves the evidence and limits of the first four Tasks.
+Later checkpoints and human assumption assessments remain separate.
 
 This stretch implements the optional drawing data contract, local graph
 validation, canonical composition index and pure projection/camera helpers.
@@ -27,7 +28,8 @@ validator. The older [proposal study](example.proposal.json) remains conceptual;
 it includes composition commentary rather than a directly publishable document.
 The [authoring proposal](authoring-contract.proposal.md) is the concrete operation
 and adapter grammar for human review before the authoring Tasks begin. Its
-commands are not implemented by this stretch.
+commands were not implemented by this first stretch; they are implemented by the
+subsequent authoring commits identified in that contract.
 
 ## Evidence and limits
 

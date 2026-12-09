@@ -32,6 +32,22 @@
       "end": 158,
       "digest": "sha256:2d95b55647750c6420279c9cf32f0789d6328d61fda33a9cdeafbb7c28f3cba0",
       "note": "Existing text/JSON board description paths."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/abstraction_describe.go",
+      "start": 59,
+      "end": 84,
+      "digest": "sha256:87914022e5ac4c0bf9309c62f0f5319502ce7d25c9d3fc37d9f82ef4f2203e37",
+      "note": "Named local scopes disclose mapped/frozen modes, opening levels and host map positions."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/composition.go",
+      "start": 427,
+      "end": 469,
+      "digest": "sha256:d958e3b6166394e8dd4e0cc2e8d9b92fc6582e52f2b326f93b86210f785e7def",
+      "note": "Bounded focused inspection adds only selected instances plus exact source-scope context and effective membership."
     }
   ],
   "sizing": {

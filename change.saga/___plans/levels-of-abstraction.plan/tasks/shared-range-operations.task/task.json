@@ -25,6 +25,14 @@
       "end": 168,
       "digest": "sha256:f22a51b6297b07a6e3d4624f9bffc0df0e30626bff424af53e0e5924e8a2573a",
       "note": "Existing diagram edit already runs the shared operation engine and complete transaction validation."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/abstraction_edit.go",
+      "start": 166,
+      "end": 245,
+      "digest": "sha256:845ee52628e05e645e786edeec2c667100035445ea6601afa3a6cc117315c5ce",
+      "note": "Shared range, semantic expansion and complete frame-map operations preserve parentage and exact pins."
     }
   ],
   "sizing": {

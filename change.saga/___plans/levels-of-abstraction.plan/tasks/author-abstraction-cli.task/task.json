@@ -33,6 +33,30 @@
       "end": 243,
       "digest": "sha256:9927bb92fb759037bf55f4e28c186fb68775bd25e3f579e0c34fb1d72c926e88",
       "note": "Existing element patch semantics preserve IDs and remove explicitly null fields."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/requirements/whiteboard_abstraction.go",
+      "start": 26,
+      "end": 91,
+      "digest": "sha256:e11f23a69ca7ce1cea0bc61d2cdfabd535d1b19a96ebfb1723c41bd25d4f4b0e",
+      "note": "Single-lock digest guard, complete graph/pin validation, cancellation boundary and selected-board publication."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/cli/whiteboard_abstraction.go",
+      "start": 14,
+      "end": 93,
+      "digest": "sha256:abe620408150b469e5ced5ea29fe83c232897ba1721167946739a059612613ef",
+      "note": "Public adapter consumes the exact shared operation array with dry-run and JSON discovery."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/cli/whiteboard_abstraction_test.go",
+      "start": 214,
+      "end": 260,
+      "digest": "sha256:59c9217e0e8b3e6521ccff3e2a76b86e3533b50dae042408dc566e03dabbf7b2",
+      "note": "Actual public slide/whiteboard CLI parity and unchanged slide evidence/criterion pins."
     }
   ],
   "sizing": {

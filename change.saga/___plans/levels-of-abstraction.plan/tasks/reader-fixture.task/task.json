@@ -25,6 +25,22 @@
       "end": 70,
       "digest": "sha256:62f957fef1a6f3e9a03a9f4ceab510f8b7f2771fdd289cd7063250ce0a6c18c8",
       "note": "Current live counter fixture and server-opening pattern."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "e2e/support/abstraction-fixture.ts",
+      "start": 1,
+      "end": 81,
+      "digest": "sha256:1e90c83f03475752c8b5368f294c6d9495457f4a101def17c038acce10c3ce58",
+      "note": "Production-reader fixture authors zero/one/many levels, nested mapped/frozen exact sources and a live counter."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 1,
+      "end": 57,
+      "digest": "sha256:bb26b3f937ab4d6c860423866bf7103442d7bb760d1d6ff8649ce8fc9abb3b4c",
+      "note": "Chromium publication/load/metadata/plain-membership/field/counter smoke checks and reproducible review screenshots."
     }
   ],
   "sizing": {

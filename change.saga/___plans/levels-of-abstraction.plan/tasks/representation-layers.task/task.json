@@ -41,6 +41,22 @@
       "end": 174,
       "digest": "sha256:30a14befc7c9b84669b6f6952cad49269ae2680f7621515e1e16d756793469ff",
       "note": "The inline SVG attribute allowlist currently has no abstraction attributes."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/render.go",
+      "start": 155,
+      "end": 248,
+      "digest": "sha256:651c151f8317d4be6cc02d1abe647947f0f1c9f854223a4fd47dc70528e7d3da",
+      "note": "Stable semantic paint IDs remain separate from geometric wrappers and revealing children."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/abstraction_render.go",
+      "start": 35,
+      "end": 56,
+      "digest": "sha256:1d0f0c7d7b8f25d5cb3d6367a3943373e056f5b4d4b0460d3a8389a6bee89bb3",
+      "note": "Bounded per-representation projection metadata, opacity and fixed detailed presentation."
     }
   ],
   "sizing": {

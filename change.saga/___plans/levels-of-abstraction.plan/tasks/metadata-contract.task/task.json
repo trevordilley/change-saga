@@ -53,6 +53,14 @@
       "end": 105,
       "digest": "sha256:29025bd27395986411e137eafd40200335b03aaa3aa510993c03aa8ea97b0b4d",
       "note": "Strict unsupported-version and null-metadata refusal without stripping saved data."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/model.go",
+      "start": 235,
+      "end": 247,
+      "digest": "sha256:038469d5ef47efac27069a4ec8e90014c8727b8dfbb1e7978b52168b94df4840",
+      "note": "Follow-up parity at every Document ingress, including complete-source publication; reject null/unsupported metadata rather than dropping it."
     }
   ],
   "sizing": {

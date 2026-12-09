@@ -1,7 +1,7 @@
 # Render abstraction representations without hiding child transforms {#task-overview}
 
-Deliver the existing story `reveal-contained-diagrams` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `reveal-contained-diagrams` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -48,3 +48,15 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+`7e8b743f` separates stable semantic paint IDs from positioned geometric
+wrappers and retains detailed field paint in opted-in scopes. Primitive
+rendering/DOM assertions passed for hidden parent paint with visible children,
+legacy precedence and ordinary-document presentation. The later composed and
+Chromium fixture checks passed, with screenshot inspection of one/many levels.
+
+The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
+passed. These observations do not pass the next human checkpoint or establish
+the human Assumptions and Expectations. Original baseline pins remain exact.

@@ -1,9 +1,10 @@
 # Proposed abstraction authoring contract
 
-Status: awaiting the human `contract-review` checkpoint. These operations and the
-whiteboard adapter are proposals; they are not implemented or advertised as
-supported commands by this increment. The existing complete-source publication
-path remains available. Implementation starts only after the checkpoint passes.
+Status: the user authorized proceeding at `contract-review` with “Oh keep going,
+let’s do it.” Shared operations and the whiteboard adapter are implemented in
+`196db89d`, `0475a148` and `4865f963`. The operation shapes below are the reviewed
+starting contract; remaining reader/experience checkpoints are still separate.
+Complete-source publication remains available.
 
 Use one `diagram.Operation` array for slides and whiteboards. `id` addresses a
 stable level ID for level operations and an existing element ID for range,
@@ -53,7 +54,7 @@ unchanged. Errors identify the element/level/map entry and all relevant affected
 references; a valid schema alone does not establish the intended architectural
 meaning of a merge.
 
-The proposed whiteboard adapter is:
+The whiteboard adapter is:
 
 ```sh
 change-saga whiteboard abstraction edit --id BOARD \

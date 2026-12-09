@@ -25,6 +25,14 @@
       "end": 548,
       "digest": "sha256:14637bef76615447508ee106d3c6ed9553aef1971861d7b63fbdc03abc962700",
       "note": "Offline installed diagram contract to extend."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/abstraction_edit.go",
+      "start": 55,
+      "end": 157,
+      "digest": "sha256:6606441d09f89aaa7964b5dc1c059bb33fe16820704af4bb0a6b343a36393f98",
+      "note": "Shared stable-ID level add/rename/move/remove, including strict payloads and final-state batches."
     }
   ],
   "sizing": {

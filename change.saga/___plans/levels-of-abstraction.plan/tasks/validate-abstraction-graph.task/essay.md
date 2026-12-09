@@ -1,7 +1,7 @@
 # Validate ranges, expansion boundaries and connection overlap {#task-overview}
 
-Deliver the existing story `author-abstraction-ranges` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `author-abstraction-ranges` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 

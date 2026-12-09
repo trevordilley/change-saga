@@ -1,7 +1,7 @@
 # Compile level ranges and frame mappings for resolved instances {#task-overview}
 
-Deliver the existing story `retain-diagrams-across-depths` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `retain-diagrams-across-depths` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 

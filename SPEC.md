@@ -1015,6 +1015,21 @@ sans-serif elsewhere. Code examples use bundled Go Mono at
 
 ### Optional abstraction metadata
 
+The shared operation array supports `level-add`, `level-rename`, `level-move`,
+`level-remove`, `range-set`, `range-clear`, `expand-set`, `expand-clear`,
+`level-map-set` and `level-map-clear`. Discover exact shapes through `spec --json`
+and `whiteboard abstraction --help`. Slide `diagram edit` and
+`whiteboard abstraction edit --id ID --expected-content-digest DIGEST --from
+FILE|- [--dry-run] [--json] SAGA` use the same operation engine. The board adapter
+compares the current digest under one lock, validates the final composed result,
+and writes only that selected board. Stale/invalid/canceled edits and dry runs
+leave authored files unchanged. Original legacy files are retained when the
+selected current record is published; this path performs no neighboring pin
+normalization. Complete-source publication remains available for initial-level
+selection and explicit opt-out. Describe/query output exposes stable names,
+raw metadata, mapped/frozen source modes, gates and effective membership without
+saving inferred metadata.
+
 Drawing version 1 and Saga version 5 accept an optional document `abstraction`
 object with `version: 1`, `levels` (1–32 entries), and optional `initial_level`.
 Each level has a stable `id` (`^[a-z][a-z0-9-]{0,63}$`), a nonblank `name` (at most

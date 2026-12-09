@@ -1,7 +1,7 @@
 # Calculate physical zoom and reversible abstraction depth {#task-overview}
 
-Deliver the existing story `follow-depth-specific-connections` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `follow-depth-specific-connections` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 

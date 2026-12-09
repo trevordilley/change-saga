@@ -1,7 +1,7 @@
 # Add optional abstraction metadata to the drawing contract {#task-overview}
 
-Deliver the existing story `author-abstraction-ranges` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `author-abstraction-ranges` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -59,3 +59,10 @@ increment; production authoring, presentation and input integration are pending.
 
 These checks do not pass a checkpoint or establish the human Assumptions and
 Expectations. The original baseline code pins remain intact.
+
+## Source ingress follow-up {#source-ingress-follow-up}
+
+`f36a7ae3` extends strict metadata checks to every Document JSON ingress,
+including full-source publication and nested inventory drawings. Rejected null
+metadata leaves file hashes unchanged. Focused and final pinned Go suites passed;
+this does not establish the whole-Saga compatibility Assumption.

@@ -1,7 +1,7 @@
 # Expose authored levels and effective membership in queries {#task-overview}
 
-Deliver the existing story `author-abstraction-ranges` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `author-abstraction-ranges` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -47,3 +47,14 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+`4865f963` adds authored names/ranges/maps and canonical scoped membership to
+text/JSON/list/query projections, including mapped versus frozen modes and
+inactive legacy-control diagnostics. Focused/bounded describe tests and CLI
+read-only file-hash checks passed; all inspected exact source pins remain saved.
+
+The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
+passed. These observations do not pass the next human checkpoint or establish
+the human Assumptions and Expectations. Original baseline pins remain exact.
