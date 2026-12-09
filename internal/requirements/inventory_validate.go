@@ -463,6 +463,18 @@ func uniqueEntityPins(sagaID string, pins []DocumentationLink, members map[Docum
 	return nil
 }
 
+// Structured opted-in sources own their complete binding registry. Some bound
+// elements are absent from the selected static SVG; boundERDDiagram validates all
+// bindings against source on every ingress. LoadInventory then regenerates that
+// exact selected SVG and checks its digest. Manual and legacy visuals still must
+// carry every binding ID in the SVG itself.
+func portableVisualBindings(v TechnicalRevision) []Binding {
+	if v.Diagram != nil && v.Diagram.Abstraction != nil {
+		return nil
+	}
+	return v.Bindings
+}
+
 // checkVisualAsset verifies the pinned offline SVG exists with its digest,
 // references nothing external, and contains every bound element.
 func checkVisualAsset(packageDir string, visual Visual, bindings []Binding) error {

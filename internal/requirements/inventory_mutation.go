@@ -138,7 +138,7 @@ func WriteTechnicalRevision(ctx context.Context, root, sagaID string, w Technica
 		return MutationResult{}, fmt.Errorf("visual bytes must accompany exactly the declared visual")
 	}
 	if v.Visual != nil {
-		if err := ValidateVisual(w.Visual, v.Visual.Digest, v.Bindings); err != nil {
+		if err := ValidateVisual(w.Visual, v.Visual.Digest, portableVisualBindings(v)); err != nil {
 			return MutationResult{}, err
 		}
 	}

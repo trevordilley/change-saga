@@ -19,7 +19,7 @@ func Whiteboard(ctx context.Context, args []string, out io.Writer) error {
 	ctx, endGit := gitexec.Begin(ctx)
 	defer endGit()
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		return livingFamilyHelp("whiteboard", []string{"abstraction", "publish", "get", "describe", "check", "list", "assign-role", "unassign-role", "rename", "archive", "restore"}, out)
+		return livingFamilyHelp("whiteboard", []string{"abstraction", "export", "publish", "get", "describe", "check", "list", "assign-role", "unassign-role", "rename", "archive", "restore"}, out)
 	}
 	err := whiteboardCommand(ctx, args[0], args[1:], out)
 	if err != nil && jsonFlagRequested(args) {
@@ -29,6 +29,9 @@ func Whiteboard(ctx context.Context, args []string, out io.Writer) error {
 }
 
 func whiteboardCommand(ctx context.Context, op string, args []string, out io.Writer) error {
+	if op == "export" {
+		return whiteboardExportCommand(ctx, args, out)
+	}
 	if op == "abstraction" {
 		return whiteboardAbstractionCommand(ctx, args, out)
 	}

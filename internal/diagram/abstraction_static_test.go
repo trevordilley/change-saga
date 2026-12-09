@@ -130,3 +130,30 @@ func TestAbstractionStaticMappedAndFrozenSources(t *testing.T) {
 		t.Fatal("single-level selection differs", err)
 	}
 }
+
+func TestAbstractionStaticGappedMapIsDiscrete(t *testing.T) {
+	h, child := mappedFixture()
+	h.Abstraction.InitialLevel = "detail"
+	h.Elements[1].Abstraction.LevelMap["system"] = "code"
+	comp, err := ResolveComposition(h, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &child}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := comp.Render(Options{Level: "detail"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := map[string]bool{}
+	for _, attrs := range svgAttributes(t, data) {
+		paths[attrs["data-abstraction-representation"]] = true
+	}
+	if paths["mapped/outer"] || !paths["mapped/inner"] || strings.Contains(string(data), `opacity="0.5"`) {
+		t.Fatal("static gapped map faded instead of choosing the incoming local representation")
+	}
+	// A root anchor may lie between mapped child anchors. Static output follows
+	// the shared discrete/reduced-motion projection; normal interactive travel
+	// can still fade continuously through that local midpoint.
+	if comp.Abstraction().LocalDepths(2)["mapped"] != .5 {
+		t.Fatal("fixture did not exercise a local midpoint")
+	}
+}

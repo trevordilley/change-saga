@@ -370,7 +370,7 @@ func validateTransactionalSlide(root, recordRoot, path, sagaID string, deck *Dec
 	component := FragmentManifest{Version: CurrentVersion, ID: value.ID, Title: value.Title, MediaType: value.MediaType, Entrypoint: value.Entrypoint, Order: value.Rank}
 	validateFragmentManifestMode(component, path, recordRoot, true, validation)
 
-	slide := &Slide{Path: path, Directory: recordRoot, SlideManifest: value, Target: targets.slide(value.ID)}
+	slide := &Slide{Path: path, Directory: recordRoot, SlideManifest: value, Target: targets.slide(value.ID), Diagram: revision.Diagram}
 	itemIDs, linkIDs := map[string]bool{}, map[string]bool{}
 	for _, transactionItem := range revision.Items {
 		manifest := transactionItem.Item

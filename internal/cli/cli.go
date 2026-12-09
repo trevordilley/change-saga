@@ -1471,6 +1471,7 @@ func Spec(args []string, out io.Writer) error {
 				"source_pins": "depicted sources name stable targets and exact content digests; optional element or owned relationship selector; stale pins never follow current content",
 				"commands": map[string]string{
 					"abstraction edit": commandUsage["whiteboard abstraction edit"],
+					"export":           commandUsage["whiteboard export"],
 					"publish":          commandUsage["whiteboard publish"],
 					"get":              commandUsage["whiteboard get"],
 					"describe":         commandUsage["whiteboard describe"],

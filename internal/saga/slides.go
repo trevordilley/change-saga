@@ -502,7 +502,7 @@ func validateItem(item *Item, slide *Slide, validation *Validation) {
 	legacy := Landmark{Path: item.Path, Directory: item.Directory, Version: CurrentVersion, ID: item.ID, Label: item.Label, Description: item.Description, Selector: item.Selector, Hotspot: item.Hotspot}
 	fragment := &Fragment{Directory: slide.Directory, ID: slide.ID, MediaType: slide.MediaType, Entrypoint: slide.Entrypoint}
 	firstSelectorIssue := len(validation.Issues)
-	validateLandmark(legacy, fragment, validation)
+	validateLandmark(legacy, fragment, validation, item.Selector.Type == "element" && inactiveDiagramElement(slide, item.Selector.ElementID))
 	for index := firstSelectorIssue; index < len(validation.Issues); index++ {
 		validation.Issues[index].Message = strings.NewReplacer("landmark", "item", "fragment", "slide").Replace(validation.Issues[index].Message)
 	}

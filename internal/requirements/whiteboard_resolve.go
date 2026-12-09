@@ -203,11 +203,15 @@ func renderERDDiagram(root string, inventory *Inventory, revision TechnicalRevis
 	if err != nil {
 		return nil, err
 	}
+	return portableDiagramSVG(svg), nil
+}
+
+func portableDiagramSVG(svg []byte) []byte {
 	// Portable inventory assets retain font-family fallbacks but cannot load
 	// assets from the viewer. Strip only the renderer's exact bundled-font rules.
 	for _, font := range [][2]string{{diagram.FontFamily, diagram.FontPath}, {diagram.MonoFontFamily, diagram.MonoFontPath}} {
 		rule := fmt.Sprintf(`@font-face{font-family:"%s";src:url("%s") format("truetype")}`, font[0], font[1])
 		svg = bytes.ReplaceAll(svg, []byte(rule), nil)
 	}
-	return svg, nil
+	return svg
 }

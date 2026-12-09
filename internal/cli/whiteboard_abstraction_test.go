@@ -254,6 +254,16 @@ func TestWhiteboardAbstractionAndSlideCLIShareOperations(t *testing.T) {
 	if !reflect.DeepEqual(saved.Document, slide.source) {
 		t.Fatal("public slide and whiteboard adapters produced different source")
 	}
+	asset, err := os.ReadFile(filepath.Join(slide.deck.Directory, slide.slide.Entrypoint))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(asset), `id="worker"`) || strings.Contains(string(asset), `id="write"`) {
+		t.Fatal("saved static slide retains inactive paint")
+	}
+	if _, ok := slide.source.Element("worker"); !ok {
+		t.Fatal("saved source lost inactive element")
+	}
 	if !reflect.DeepEqual(original.slide.Items[0].Code, slide.slide.Items[0].Code) || !reflect.DeepEqual(original.slide.Items[0].CriterionLinks, slide.slide.Items[0].CriterionLinks) {
 		t.Fatal("abstraction edit changed existing slide evidence/story pins")
 	}
