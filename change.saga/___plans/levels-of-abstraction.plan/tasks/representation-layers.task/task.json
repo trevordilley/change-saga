@@ -47,6 +47,7 @@
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Primitive rendering now gives stable semantic IDs their own paint group while geometric child wrappers remain alive. Fixed-detail primitives suppress overview paint and retain authored entity fields without summary/detail alternatives. Focused diagram/server/requirements abstraction/whiteboard/composition/render tests passed; composed frames and browser integration remain assigned to the next Task.",
   "created_at": "2026-12-08T20:49:43.139948Z"
 }

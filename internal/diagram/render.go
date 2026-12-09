@@ -20,6 +20,8 @@ import (
 type Options struct {
 	Title       string
 	Description string
+	Interactive bool
+	projection  map[string]ProjectedInstance
 }
 
 // widthSlack keeps text measured with the pinned font inside its box when a
@@ -66,11 +68,17 @@ func renderTree(d Document, options Options, composition *Composition, scope str
 	if err := d.Validate(); err != nil {
 		return nil, err
 	}
+	var err error
+	var fixed bool
+	composition, options, fixed, err = prepareAbstractionRender(d, options, composition, scope)
+	if err != nil {
+		return nil, err
+	}
 	face, err := measurementFont()
 	if err != nil {
 		return nil, fmt.Errorf("measurement font: %w", err)
 	}
-	r := renderer{doc: d, face: face, reveal: planReveal(d), composition: composition, scope: scope}
+	r := renderer{options: options, fixedDetail: fixed, doc: d, face: face, reveal: planReveal(d), composition: composition, scope: scope}
 	svg := newNode("svg", "xmlns", "http://www.w3.org/2000/svg", "viewBox", fmt.Sprintf("0 0 %s %s", num(d.Width), num(d.Height)),
 		"role", "img", "aria-labelledby", "diagram-title", "data-renderer", Renderer)
 	svg.add("title", "id", "diagram-title").text = options.Title
@@ -109,6 +117,8 @@ func renderTree(d Document, options Options, composition *Composition, scope str
 }
 
 type renderer struct {
+	options     Options
+	fixedDetail bool
 	composition *Composition
 	scope       string
 	doc         Document
@@ -145,6 +155,17 @@ func (r *renderer) draw(parent string, into *node) error {
 func (r *renderer) element(e Element, into *node) error {
 	style, _ := r.doc.Style(e.Style)
 	g := into.add("g", "id", e.ID, "data-diagram-kind", e.Kind, "transform", fmt.Sprintf("translate(%s %s)", num(e.X), num(e.Y)))
+	childrenInto := g
+	if r.fixedDetail {
+		// The stable semantic ID owns paint only. Geometric children remain under
+		// the translated wrapper when this representation fades out.
+		wrapper := g
+		wrapper.attrs = nil
+		wrapper.set("data-abstraction-transform", joinInstance(r.scope, elementPath(r.doc, e)))
+		wrapper.set("transform", fmt.Sprintf("translate(%s %s)", num(e.X), num(e.Y)))
+		g = wrapper.add("g", "id", e.ID, "data-diagram-kind", e.Kind)
+		childrenInto = wrapper
+	}
 	r.revealStep(e, g)
 	if r.composition != nil {
 		r.compositionMetadata(e, g)
@@ -170,6 +191,7 @@ func (r *renderer) element(e Element, into *node) error {
 			g.add("desc").text = NoteText(e.Note)
 		}
 	}
+	r.abstractionPaint(e, g)
 	switch e.Kind {
 	case "prototype":
 		return r.prototypePreview(e, style, g)
@@ -191,7 +213,7 @@ func (r *renderer) element(e Element, into *node) error {
 				}
 			}
 		}
-		return r.draw(e.ID, g)
+		return r.draw(e.ID, childrenInto)
 	case "graphic":
 		children, err := parseFragment(e.Fragment)
 		if err != nil {
