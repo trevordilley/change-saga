@@ -249,7 +249,7 @@ func TestStaticCSSNativeSVGFontsAndReceiptBinding(t *testing.T) {
 	if bytes.Contains(body, []byte(`src:url(&#34;/_diagram/fonts/`)) {
 		t.Fatal("external native font remains")
 	}
-	for _, mutation := range []string{"body", "descriptor", "selection", "source", "media", "path"} {
+	for _, mutation := range []string{"body", "descriptor", "selection", "source", "native-canonical-request", "media", "path"} {
 		t.Run(mutation, func(t *testing.T) {
 			copy := r
 			copy.Result.Body = bytes.Clone(r.Result.Body)
@@ -265,6 +265,16 @@ func TestStaticCSSNativeSVGFontsAndReceiptBinding(t *testing.T) {
 				copy.Source.File = "other.svg"
 			case "source":
 				s.OutputDigest = "changed"
+			case "native-canonical-request":
+				s.descriptor = new(fragmentcache.Descriptor)
+				*s.descriptor = *source.descriptor
+				s.descriptor.Surface.Target = strings.Replace(s.descriptor.Surface.Target, `"Kind":"native-asset"`, `"Kind":"native-visual"`, 1)
+				if s.descriptor.Surface.Target == source.descriptor.Surface.Target {
+					t.Fatal("fixture did not substitute native canonical request")
+				}
+				if err := validateStaticDocumentAsset(s); err != nil {
+					t.Fatalf("fixture must reach exact receipt binding: %v", err)
+				}
 			case "media":
 				copy.Result.MediaType = "text/html"
 			case "path":

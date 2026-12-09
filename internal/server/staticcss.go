@@ -39,6 +39,7 @@ type StaticFontResource struct {
 	source            AssetMetadata
 	sourceOutput      fragmentcache.OutputDigest
 	sourceInput       fragmentcache.InputKey
+	sourceSurface     fragmentcache.Surface
 	projectionInput   fragmentcache.InputKey
 	projectionPath    string
 	projectionOutput  fragmentcache.OutputDigest
@@ -209,7 +210,7 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 			return StaticFontProjection{}, err
 		}
 		published := request.LogicalPath
-		projection.Resources = append(projection.Resources, StaticFontResource{Source: key, ResourceURL: source.Asset.ResourceURL, Path: published, Result: result, source: *source.Asset, sourceOutput: source.OutputDigest, sourceInput: source.descriptor.Input, projectionInput: spec.InputFingerprint, projectionPath: published, projectionOutput: result.OutputDigest, projectionSurface: result.descriptor.Surface})
+		projection.Resources = append(projection.Resources, StaticFontResource{Source: key, ResourceURL: source.Asset.ResourceURL, Path: published, Result: result, source: *source.Asset, sourceOutput: source.OutputDigest, sourceInput: source.descriptor.Input, sourceSurface: source.descriptor.Surface, projectionInput: spec.InputFingerprint, projectionPath: published, projectionOutput: result.OutputDigest, projectionSurface: result.descriptor.Surface})
 	}
 	return projection, ctx.Err()
 }
@@ -299,7 +300,7 @@ func staticFontContent(source PrepareResult, receipt StaticFontResource) ([]byte
 	a, _ := json.Marshal(source.Asset)
 	b, _ := json.Marshal(receipt.source)
 	r := receipt.Result
-	if receipt.ResourceURL != source.Asset.ResourceURL || receipt.Path != receipt.projectionPath || receipt.Source != source.Asset.Selection || !bytes.Equal(a, b) || source.OutputDigest != receipt.sourceOutput || source.descriptor.Input != receipt.sourceInput || r.Completion != SurfaceCompleted || r.Status != 200 || r.Asset != nil || r.descriptor == nil || r.descriptor.Renderer != staticFontRenderer() || r.descriptor.Input != receipt.projectionInput || r.descriptor.Surface != receipt.projectionSurface || r.OutputDigest != receipt.projectionOutput || r.descriptor.Status != 0 || r.OutputDigest != fragmentcache.DigestOutput(r.Body) || r.descriptor.Output != r.OutputDigest || r.MediaType != source.MediaType || r.descriptor.ContentType != r.MediaType || len(r.Headers) != 0 || len(r.descriptor.Headers) != 0 {
+	if receipt.ResourceURL != source.Asset.ResourceURL || receipt.Path != receipt.projectionPath || receipt.Source != source.Asset.Selection || !bytes.Equal(a, b) || source.OutputDigest != receipt.sourceOutput || source.descriptor.Input != receipt.sourceInput || source.descriptor.Surface != receipt.sourceSurface || r.Completion != SurfaceCompleted || r.Status != 200 || r.Asset != nil || r.descriptor == nil || r.descriptor.Renderer != staticFontRenderer() || r.descriptor.Input != receipt.projectionInput || r.descriptor.Surface != receipt.projectionSurface || r.OutputDigest != receipt.projectionOutput || r.descriptor.Status != 0 || r.OutputDigest != fragmentcache.DigestOutput(r.Body) || r.descriptor.Output != r.OutputDigest || r.MediaType != source.MediaType || r.descriptor.ContentType != r.MediaType || len(r.Headers) != 0 || len(r.descriptor.Headers) != 0 {
 		return nil, "", fmt.Errorf("font adaptation receipt does not match completed native source/projection")
 	}
 	if err := r.descriptor.Validate(); err != nil {
