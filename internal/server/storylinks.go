@@ -67,15 +67,7 @@ type storyLinkDecorator struct {
 
 func (decorator *storyLinkDecorator) decorate(view *fragmentView) error {
 	document, records := decorator.document, decorator.records
-	var deck *saga.Deck
-	for _, candidate := range document.Decks {
-		for _, slide := range candidate.Slides {
-			if slide.Target == view.Target {
-				deck = candidate
-				break
-			}
-		}
-	}
+	deck := nativeFragmentStoryDeck(document, view.Target)
 	if deck == nil {
 		return nil // Narrative landmarks are not slide Items.
 	}
@@ -84,9 +76,11 @@ func (decorator *storyLinkDecorator) decorate(view *fragmentView) error {
 		view.Stories.Title = view.ID
 	}
 	owners := map[string]*landmarkView{}
+	ownerTargets := map[string]bool{}
 	for _, item := range view.LandmarkViews {
 		item.Stories = &storyLinksView{DOMID: item.DOMID, Title: item.Title}
 		owners[item.Target] = item
+		ownerTargets[item.Target] = true
 	}
 	// Compute only this deck's visual pins. No source/code, quality
 	// evidence, or unrelated design content is loaded by a story affordance.
@@ -112,18 +106,11 @@ func (decorator *storyLinkDecorator) decorate(view *fragmentView) error {
 	}
 	stories := decorator.stories
 	for _, relation := range records.Relations {
-		if relation.State != requirements.RelationActive || (relation.Type != requirements.RelationExplains && relation.Type != requirements.RelationAddresses) {
+		ref, selected := nativeFragmentStoryRelation(relation, deck.Target, view.Target, ownerTargets)
+		if !selected {
 			continue
 		}
 		owner := owners[relation.From]
-		broad := relation.From == view.Target || relation.From == deck.Target
-		if owner == nil && !broad {
-			continue
-		}
-		ref, err := livingid.Parse(relation.To)
-		if err != nil || (ref.Kind != livingid.KindStory && ref.Kind != livingid.KindCriterion) {
-			continue
-		}
 		storyID := ref.ID
 		if ref.Kind == livingid.KindCriterion {
 			storyID = ref.ParentID
@@ -165,4 +152,32 @@ func (decorator *storyLinkDecorator) decorate(view *fragmentView) error {
 	}
 	view.Stories.summarize()
 	return nil
+}
+
+// Native raw selection shared by live projection and detached capture. These
+// helpers neither construct views nor read records, assets or history.
+func nativeFragmentStoryDeck(document *saga.Saga, target string) *saga.Deck {
+	var selected *saga.Deck
+	for _, deck := range document.Decks {
+		for _, slide := range deck.Slides {
+			if slide.Target == target {
+				selected = deck
+				break
+			}
+		}
+	}
+	return selected
+}
+func nativeFragmentStoryRelation(relation requirements.Relation, deckTarget, fragmentTarget string, owners map[string]bool) (livingid.Reference, bool) {
+	if relation.State != requirements.RelationActive || relation.Type != requirements.RelationExplains && relation.Type != requirements.RelationAddresses {
+		return livingid.Reference{}, false
+	}
+	if !owners[relation.From] && relation.From != fragmentTarget && relation.From != deckTarget {
+		return livingid.Reference{}, false
+	}
+	ref, e := livingid.Parse(relation.To)
+	if e != nil || ref.Kind != livingid.KindStory && ref.Kind != livingid.KindCriterion {
+		return livingid.Reference{}, false
+	}
+	return ref, true
 }

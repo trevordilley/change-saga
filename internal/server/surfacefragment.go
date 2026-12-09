@@ -48,24 +48,65 @@ type fragmentWrapperInputs struct {
 	Assets []fragmentWrapperAsset
 }
 
+// Only raw values consumed by the native fragment template and body projection
+// enter body identity. Private metadata and validation receipts remain owned.
+type fragmentWrapperItemRenderInputs struct {
+	Kind, Body, Record string
+	Documentation      *saga.DocumentationLink
+	SelectionCount     int
+}
+type fragmentWrapperLandmarkRenderInputs struct {
+	ID, Target, Label string
+	Selector          saga.LandmarkSelector
+	Hotspot           *saga.LandmarkRegion
+	HasCode           bool
+	Item              *fragmentWrapperItemRenderInputs
+}
+
 func (i fragmentWrapperInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
-	// Each resource retains its own asset key and expected inputs. Native asset
-	// dependency closure can include unconsumed package siblings; changing those
-	// must not invalidate wrapper HTML. Entry bytes are already owned in Body.
-	// Checks actually performed by this wrapper remain part of its preimage.
 	var checks []requirements.InventoryVisualInputs
 	for _, asset := range i.Assets {
 		if asset.Inputs.InventoryVisual != nil {
 			checks = append(checks, *asset.Inputs.InventoryVisual)
 		}
 	}
-	i.Assets = nil
+	var stories *fragmentWrapperStoryRenderInputs
+	var e error
+	if i.Stories != nil {
+		stories, e = i.Stories.renderInputs(fragmentWrapperMetadata(i))
+		if e != nil {
+			return nil, e
+		}
+	}
+	var landmarks []fragmentWrapperLandmarkRenderInputs
+	for _, m := range i.Landmarks {
+		l := m.Landmark
+		raw := fragmentWrapperLandmarkRenderInputs{ID: l.ID, Target: l.Target, Label: l.Label, Selector: l.Selector, Hotspot: l.Hotspot, HasCode: m.HasCode}
+		if m.Item != nil {
+			body := ""
+			if m.Item.Kind == "callout" {
+				body = m.Item.Body
+			}
+			raw.Item = &fragmentWrapperItemRenderInputs{Kind: m.Item.Kind, Body: body, Record: m.Item.Record, Documentation: m.Item.Documentation, SelectionCount: len(m.Item.Selections)}
+		}
+		landmarks = append(landmarks, raw)
+	}
+	var body []byte
+	switch i.Fragment.MediaType {
+	case "text/markdown", "text/plain", "text/html", "image/svg+xml":
+		body = i.Body
+	}
 	raw, e := json.Marshal(struct {
-		Native fragmentWrapperInputs
-		Checks []requirements.InventoryVisualInputs
-	}{i, checks})
-	return []fragmentcache.InputValue{{Name: "native-fragment-wrapper-v1", Value: raw}}, e
+		ID, Target, Title, MediaType, Entrypoint string
+		HasCode                                  bool
+		Landmarks                                []fragmentWrapperLandmarkRenderInputs
+		Body, Notes                              []byte
+		Stories                                  *fragmentWrapperStoryRenderInputs
+		Checks                                   []requirements.InventoryVisualInputs
+	}{i.Fragment.ID, i.Fragment.Target, i.Fragment.Title, i.Fragment.MediaType, i.Fragment.Entrypoint, i.HasCode, landmarks, body, i.Notes, stories, checks})
+	return []fragmentcache.InputValue{{Name: "native-fragment-wrapper-v2", Value: raw}}, e
 }
+
 func fragmentWrapperRenderer() fragmentcache.Renderer {
 	return fragmentcache.Renderer{ID: "native-fragment-wrapper/" + rendererIdentity + "/" + diagram.Renderer, FormatVersion: 1}
 }
@@ -171,7 +212,7 @@ func (p FragmentWrapperSurfaceProducer) RenderSurface(ctx context.Context, spec 
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Body: body.Bytes(), MediaType: "text/html; charset=utf-8", Status: 200, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoStore}}}, nil
 }
-func projectFragmentWrapper(i fragmentWrapperInputs) (*fragmentView, error) {
+func fragmentWrapperMetadata(i fragmentWrapperInputs) *saga.Fragment {
 	f := i.Fragment
 	f.HasCode, f.SlideMeta, f.Diagram = i.HasCode, i.Slide, i.Diagram
 	f.Landmarks = nil
@@ -180,7 +221,11 @@ func projectFragmentWrapper(i fragmentWrapperInputs) (*fragmentView, error) {
 		l.HasCode, l.ItemMeta = m.HasCode, m.Item
 		f.Landmarks = append(f.Landmarks, l)
 	}
-	view := makeFragmentViewBase(&f, viewScope{})
+	return &f
+}
+func projectFragmentWrapper(i fragmentWrapperInputs) (*fragmentView, error) {
+	f := fragmentWrapperMetadata(i)
+	view := makeFragmentViewBase(f, viewScope{})
 	var source *diagram.Document
 	if len(i.Notes) > 0 {
 		if decoded, e := diagram.Decode(i.Notes); e == nil {

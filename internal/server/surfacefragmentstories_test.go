@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
+	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/requirements"
@@ -150,17 +151,17 @@ func TestFragmentWrapperNativeNotesItemsStories(t *testing.T) {
 		t.Fatal(e)
 	}
 	changed.Stories.Relations[0].Currency.Status = requirements.CurrencyStale
+	changed.Stories.Relations[0].Binding = fragmentStoryReadBinding(changed.Stories.Relations[0])
 	other, e := NewSurfaceSpec(spec.SurfaceRequest, changed, spec.Renderer, nil)
 	if e != nil || other.InputFingerprint == spec.InputFingerprint {
 		t.Fatal("native status receipt absent from key", e)
 	}
 	changed.Stories.Relations[0].Currency.From = "missing"
 	invalid, e := NewSurfaceSpec(spec.SurfaceRequest, changed, spec.Renderer, nil)
-	if e != nil {
-		t.Fatal(e)
-	}
-	if _, e = (SurfacePreparer{Producer: p}).PrepareSurface(context.Background(), invalid); e == nil {
-		t.Fatal("mismatched currency receipt produced a descriptor")
+	if e == nil {
+		if _, e = (SurfacePreparer{Producer: p}).PrepareSurface(context.Background(), invalid); e == nil {
+			t.Fatal("mismatched currency receipt produced a descriptor")
+		}
 	}
 }
 
@@ -224,5 +225,217 @@ func TestFragmentWrapperOriginalHistoryStoryReceiptAndMissingPin(t *testing.T) {
 	}
 	if !bytes.Equal(ready.Body, native.Body.Bytes()) {
 		t.Fatal("saved original history receipt changed after cleanup")
+	}
+}
+
+func TestFragmentWrapperCriterionCarryStaleLegacyAndBorrowedFreeze(t *testing.T) {
+	selection, repo, target := fragmentSlideFixture(t)
+	root := selection.SagaRoot
+	story := "urn:change-saga:visual:story:checkout"
+	criteria := []requirements.Criterion{{ID: "kept", Statement: "Kept criterion bytes"}, {ID: "changed", Statement: "Original changed criterion"}}
+	if _, e := requirements.ReviseStory(root, "visual", requirements.ReviseStoryInput{Story: story, Title: "Confirmed title", Statement: "Read saved criteria", AcceptanceCriteria: criteria}); e != nil {
+		t.Fatal(e)
+	}
+	serverGit(t, repo, "add", ".")
+	serverGit(t, repo, "commit", "-qm", "confirmed criterion content")
+	records, e := requirements.Load(root, "visual")
+	if e != nil {
+		t.Fatal(e)
+	}
+	confirmed := requirements.ContentPin(story, records.FindStory("checkout").CurrentRevision.ID)
+	doc, v, e := saga.LoadNarrative(root)
+	if e != nil || !v.Valid {
+		t.Fatal(e)
+	}
+	deck := doc.Decks[0]
+	item := deck.Slides[0].Items[0].Target
+	for _, id := range []string{"kept", "changed"} {
+		if _, e = requirements.AddRelation(root, "visual", requirements.AddRelationInput{Feature: "core", ID: "criterion-" + id, Type: requirements.RelationExplains, From: item, To: story + ":criterion:" + id, ToRevision: confirmed, Rationale: "Exact criterion " + id}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	// Legacy broad records remain readable even though current writers require
+	// precise Item ownership. Use their actual persisted native record shape.
+	for id, from := range map[string]string{"legacy-slide": target, "legacy-deck": deck.Target} {
+		writeServerJSON(t, filepath.Join(serverFeatureDir(root), "___requirements/relations/"+id+".json"), requirements.Relation{Schema: currentrecord.RelationSchema, Version: requirements.V5RelationVersion, ID: id, Type: requirements.RelationExplains, From: from, To: story, ToRevision: confirmed, Scope: requirements.ScopeSelf, State: requirements.RelationActive, Rationale: "Retained broad " + id, CreatedAt: time.Now().UTC()})
+	}
+	serverGit(t, repo, "add", ".")
+	serverGit(t, repo, "commit", "-qm", "exact criteria and legacy broad links")
+	criteria[1].Statement = "New changed criterion"
+	if _, e = requirements.ReviseStory(root, "visual", requirements.ReviseStoryInput{Story: story, Title: "Current title", Statement: "Read saved criteria", AcceptanceCriteria: criteria}); e != nil {
+		t.Fatal(e)
+	}
+	serverGit(t, repo, "add", ".")
+	serverGit(t, repo, "commit", "-qm", "current record keeps one criterion and changes another")
+	selection.SagaRevision = strings.TrimSpace(serverGit(t, repo, "rev-parse", "HEAD"))
+	native := nativeWrapper(t, root, target)
+	if native.Code != 200 || !strings.Contains(native.Body.String(), "Whole slide") || !strings.Contains(native.Body.String(), "Whole deck") {
+		t.Fatalf("legacy native fixture failed: %d %s", native.Code, native.Body.String())
+	}
+	var spec SurfaceSpec
+	var producer FragmentWrapperSurfaceProducer
+	e = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
+		assets, e := CaptureAssetInventory(ctx, s)
+		if e != nil {
+			return e
+		}
+		dataset, e := CaptureSelectedFragmentWrappers(ctx, s, assets)
+		if e != nil {
+			return e
+		}
+		borrowed, v, e := saga.LoadNarrative(s.SagaRoot)
+		if e != nil || !v.Valid {
+			return fmt.Errorf("native fixture: %v", e)
+		}
+		rawRecords, e := requirements.LoadWithOptions(s.SagaRoot, "visual", requirements.LoadOptions{GitSource: &s.View.SagaGitSource})
+		if e != nil {
+			return e
+		}
+		rawFragment := findFragmentByTarget(borrowed, target)
+		captured, e := captureFragmentWrapperStories(borrowed, rawRecords, rawFragment)
+		if e != nil {
+			return e
+		}
+		carried, stale := false, false
+		for _, r := range captured.Relations {
+			switch r.Input.Relation.ID {
+			case "criterion-kept":
+				carried = r.Currency.Current() && len(r.Currency.CarriedForward) == 1 && r.Currency.CarriedForward[0].Confirmed == confirmed
+			case "criterion-changed":
+				stale = r.Currency.Status == requirements.CurrencyStale && len(r.Currency.Reasons) > 0
+			}
+		}
+		if !carried || !stale {
+			return fmt.Errorf("native current-record receipts did not carry/stale independently: %+v", captured.Relations)
+		}
+		for n := range dataset.entries {
+			if dataset.entries[n].Fragment.Target == target {
+				dataset.entries[n].Stories = captured
+			}
+		}
+		producer = dataset.Producer()
+		spec, e = producer.DescribeSurface(ctx, s.View, FragmentWrapperRequest(target))
+		if e != nil {
+			return e
+		}
+		// Caller records and dataset receipts are borrowed independently of the spec.
+		for n := range rawRecords.Relations {
+			rawRecords.Relations[n].Rationale = "borrowed edit"
+			rawRecords.Relations[n].ToRevision = "sha256:" + strings.Repeat("f", 64)
+		}
+		rawFragment.Landmarks[0].Label = "borrowed owner edit"
+		for n := range captured.Digests {
+			captured.Digests[n].Digest = "sha256:" + strings.Repeat("f", 64)
+		}
+		captured.Inputs[0].Relation.Rationale = "edited dataset relation"
+		captured.Relations[0].Currency.Status = requirements.CurrencyInvalid
+		return nil
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.RemoveAll(repo); e != nil {
+		t.Fatal(e)
+	}
+	result, e := (SurfacePreparer{Producer: producer}).PrepareSurface(context.Background(), spec)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(result.Body, native.Body.Bytes()) || result.Status != native.Code || result.MediaType != native.Header().Get("Content-Type") {
+		t.Fatalf("source-free carried/stale/legacy output mismatch\nnative:%s\nowned:%s", native.Body.String(), result.Body)
+	}
+}
+
+func TestFragmentWrapperStoryReceiptsRejectMissingDuplicateAndMismatched(t *testing.T) {
+	selection, _, target := fragmentSlideFixture(t)
+	d, view := captureWrapperFixture(t, selection)
+	producer := d.Producer()
+	spec, e := producer.DescribeSurface(context.Background(), view, FragmentWrapperRequest(target))
+	if e != nil {
+		t.Fatal(e)
+	}
+	mutations := map[string]func(*fragmentWrapperStories){
+		"missing observation binding": func(s *fragmentWrapperStories) { s.Relations[0].Binding = "" },
+		"modified observation status": func(s *fragmentWrapperStories) { s.Relations[0].Currency.Status = requirements.CurrencyInvalid },
+		"missing receipt":             func(s *fragmentWrapperStories) { s.Relations = nil },
+		"duplicate receipt":           func(s *fragmentWrapperStories) { s.Relations = append(s.Relations, s.Relations[0]) },
+		"missing deck read":           func(s *fragmentWrapperStories) { s.DeckBinding = fragmentStorySelection{} },
+		"deck mismatch":               func(s *fragmentWrapperStories) { s.DeckTarget += "other" },
+		"owner mismatch":              func(s *fragmentWrapperStories) { s.Owners[0] += "other" },
+		"raw identity":                func(s *fragmentWrapperStories) { s.Inputs[0].Relation.ID += "other" },
+		"raw type":                    func(s *fragmentWrapperStories) { s.Inputs[0].Relation.Type = requirements.RelationAddresses },
+		"raw endpoint":                func(s *fragmentWrapperStories) { s.Inputs[0].Relation.To += "other" },
+		"raw scope":                   func(s *fragmentWrapperStories) { s.Inputs[0].Relation.Scope = "subtree" },
+		"raw version":                 func(s *fragmentWrapperStories) { s.Inputs[0].Relation.Version++ },
+		"raw pin":                     func(s *fragmentWrapperStories) { s.Inputs[0].Relation.ToRevision = "sha256:" + strings.Repeat("f", 64) },
+		"raw rationale":               func(s *fragmentWrapperStories) { s.Inputs[0].Relation.Rationale += "different" },
+		"receipt pin": func(s *fragmentWrapperStories) {
+			s.Relations[0].Input.Relation.ToRevision = "sha256:" + strings.Repeat("f", 64)
+		},
+		"receipt digest":     func(s *fragmentWrapperStories) { s.Relations[0].Digest = "sha256:" + strings.Repeat("f", 64) },
+		"missing digests":    func(s *fragmentWrapperStories) { s.Digests = nil },
+		"duplicate digest":   func(s *fragmentWrapperStories) { s.Digests = append(s.Digests, s.Digests[0]) },
+		"currency endpoints": func(s *fragmentWrapperStories) { s.Relations[0].Currency.From += "other" },
+		"missing currency":   func(s *fragmentWrapperStories) { s.Relations[0].Currency = requirements.RelationCurrency{} },
+	}
+	for name, mutate := range mutations {
+		t.Run(name, func(t *testing.T) {
+			raw, _ := json.Marshal(spec.OwnedInputs)
+			var i fragmentWrapperInputs
+			if e := json.Unmarshal(raw, &i); e != nil {
+				t.Fatal(e)
+			}
+			mutate(i.Stories)
+			// The same constructor also guards direct miss-time native projection.
+			if _, e := newCapturedFragmentStoryDecorator(*i.Stories, fragmentWrapperMetadata(i)); e == nil {
+				t.Fatal("invalid native binding accepted by captured constructor")
+			}
+			if _, e := NewSurfaceSpec(spec.SurfaceRequest, i, spec.Renderer, nil); e == nil {
+				t.Fatal("invalid native binding accepted before fingerprint")
+			}
+		})
+	}
+}
+
+func TestFragmentWrapperStoryKeyUsesOnlyNativeOutputConsumedValues(t *testing.T) {
+	selection, _, target := fragmentSlideFixture(t)
+	d, view := captureWrapperFixture(t, selection)
+	p := d.Producer()
+	spec, e := p.DescribeSurface(context.Background(), view, FragmentWrapperRequest(target))
+	if e != nil {
+		t.Fatal(e)
+	}
+	raw, _ := json.Marshal(spec.OwnedInputs)
+	var i fragmentWrapperInputs
+	if e = json.Unmarshal(raw, &i); e != nil {
+		t.Fatal(e)
+	}
+	// Date and request provenance are bound
+	// validation facts; the native story rows do not render them.
+	i.Stories.Inputs[0].Relation.CreatedAt = i.Stories.Inputs[0].Relation.CreatedAt.Add(time.Hour)
+	i.Stories.Inputs[0].Relation.RequestID = "different validation provenance"
+	i.Fragment.Path = "unconsumed-package-location"
+	i.Fragment.Subtext = "unconsumed fragment metadata"
+	i.Slide.Rank++
+	i.Landmarks[0].Landmark.Description = "unconsumed landmark description"
+	i.Stories.Relations[0].Input = i.Stories.Inputs[0]
+	i.Stories.Relations[0].Binding = fragmentStoryReadBinding(i.Stories.Relations[0])
+	changed, e := NewSurfaceSpec(spec.SurfaceRequest, i, spec.Renderer, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if changed.InputFingerprint != spec.InputFingerprint {
+		t.Fatal("unconsumed validation receipt invalidated wrapper body")
+	}
+	first, e := (SurfacePreparer{Producer: p}).PrepareSurface(context.Background(), spec)
+	if e != nil {
+		t.Fatal(e)
+	}
+	second, e := (SurfacePreparer{Producer: p}).PrepareSurface(context.Background(), changed)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(first.Body, second.Body) {
+		t.Fatal("excluded validation facts actually changed native output")
 	}
 }
