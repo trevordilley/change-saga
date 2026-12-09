@@ -49,3 +49,16 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation progress {#implementation-progress}
+
+The shared camera helpers now drive pointer zoom, buttons, keyboard, Home, Fit,
+resize and a separate level request. Chromium camera tests passed on ordinary,
+one-level and multi-level boards, including anchored wheel input, panning,
+non-first Home, resize at Home/Fit, smooth zoom from a wide Fit and continued
+physical zoom at semantic endpoints. Feature-detected gesture fallback and
+wheel/gesture stream selection passed synthetic overlap checks. Focused pinned
+Go checks and Node typecheck passed. Actual mouse/touchpad and Safari checks
+remain pending; this Task remains in progress and those observations must be
+recorded before experience review. Synthetic delivery does not prove physical
+pinch support or intuitive feel.

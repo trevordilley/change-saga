@@ -1,0 +1,78 @@
+package server
+
+import "github.com/twentyideas/changesaga/internal/diagram"
+
+// Domain math and the adapter stay in the application/page lifetime. Saved
+// documents and exact pins are never changed by camera or projection updates.
+var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
+  function prepareAbstractionScene(board, svg, data) {
+    if (!data?.scene) return null;
+    const A = ChangeSagaAbstraction, scene = data.scene, levels = data.abstraction?.levels || [];
+    const project = A.compileProjector(scene);
+    const paints = qa('[data-abstraction-representation]',svg).map(node=>({node,path:node.dataset.abstractionRepresentation}));
+    const sources = qa('[data-abstraction-source]',svg).map(node=>({node,path:node.dataset.abstractionSource}));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let states = new Map(), depth = 0;
+    return {
+      get states() { return states; },
+      get depth() { return depth; },
+      paint(view) {
+        depth = A.depthForCamera(levels,A.referenceWidth(data),view.width);
+        const values = project(depth,reduced.matches); states = new Map(values.map(v=>[v.path,v]));
+        let changed = false;
+        for (const {node,path} of [...paints,...sources]) {
+          const state = states.get(path); if (!state) continue;
+          const opacity = String(state.opacity), active = String(state.interactive);
+          if (node.getAttribute('opacity')!==opacity) node.setAttribute('opacity',opacity);
+          if (node.dataset.abstractionInteractive!==active) {
+            changed = true;
+            if (!state.interactive && node.contains(document.activeElement)) q('[data-whiteboard-viewport]',board).focus({preventScroll:true});
+            node.dataset.abstractionInteractive=active;
+            node.setAttribute('aria-hidden',String(!state.interactive));
+            node.setAttribute('pointer-events',state.interactive?'auto':'none');
+          }
+        }
+        board.dataset.abstractionDepth=String(depth);
+        const nearest=levels[Math.min(levels.length-1,Math.floor(depth+.5))];
+        if (nearest) board.dataset.abstractionLevel=nearest.id;
+        board.dispatchEvent(new CustomEvent('whiteboard:depth',{detail:{depth,level:nearest,states}}));
+        return changed;
+      }
+    };
+  }
+  // Safari may deliver GestureEvents instead of Ctrl+wheel. Pick one input
+  // stream per gesture: wheel wins before the first gesture animation frame;
+  // otherwise the fallback owns it and duplicate wheel signals are ignored.
+  function prepareWhiteboardGestures(viewport, zoom, signal) {
+    let state=null, frame=0, recentWheel=-Infinity, endedGesture=-Infinity;
+    const wheel = event => {
+      const now=performance.now();
+      if (state?.mode==='gesture'||now-endedGesture<100) return false;
+      recentWheel=now;
+      if (state) {state.mode='wheel';cancelAnimationFrame(frame);frame=0;}
+      return true;
+    };
+    if ('ongesturestart' in window || typeof window.GestureEvent!=='undefined') {
+      viewport.addEventListener('gesturestart',event=>{
+        if (event.target.closest('.whiteboard-prototype')) return;
+        event.preventDefault();
+        state={scale:event.scale||1,factor:1,x:event.clientX,y:event.clientY,mode:performance.now()-recentWheel<80?'wheel':null};
+      },{passive:false,signal});
+      viewport.addEventListener('gesturechange',event=>{
+        if (!state) return;event.preventDefault();
+        const scale=event.scale;
+        if (!(scale>0&&Number.isFinite(scale))) return;
+        state.factor*=state.scale/scale;state.scale=scale;state.x=event.clientX;state.y=event.clientY;
+        if (state.mode==='wheel'||frame) return;
+        frame=requestAnimationFrame(()=>{frame=0;if(!state||state.mode==='wheel')return;state.mode='gesture';const factor=state.factor;state.factor=1;zoom(factor,state.x,state.y);});
+      },{passive:false,signal});
+      viewport.addEventListener('gestureend',event=>{
+        if (!state)return;event.preventDefault();cancelAnimationFrame(frame);frame=0;
+        if (state.mode!=='wheel'&&state.factor!==1)zoom(state.factor,state.x,state.y);
+        if (state.mode==='gesture')endedGesture=performance.now();state=null;
+      },{passive:false,signal});
+    }
+    signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);state=null;},{once:true});
+    return {wheel};
+  }
+`

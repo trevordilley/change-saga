@@ -55,3 +55,89 @@ test("abstraction fixture publishes zero/one/many levels and loads shared intera
     expect(stored.content.document.abstraction).toBeUndefined();
   } finally { await stopSagaServer(server); }
 });
+
+const cameraView = async (page: import('@playwright/test').Page) => page.locator('[data-whiteboard-viewport] > svg').evaluate((node: SVGSVGElement) => {
+  const v=node.viewBox.baseVal;return {x:v.x,y:v.y,width:v.width,height:v.height};
+});
+const jumpLevel = async (page: import('@playwright/test').Page,id:string) => {
+  await page.locator('[data-whiteboard-view]').evaluate((node,id)=>node.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id}})),id);
+};
+
+test('abstraction camera preserves world zoom, anchors input and separates named levels from frame focus',async({page,sagaRepositories:saga,browserEvents})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  try{
+    for(const key of ['ordinary','one','many'] as const){
+      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs[key]);await waitForSettledSaga(page);
+      const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]');await expect(board).toHaveAttribute('data-whiteboard-ready','true');
+      if(key!=='ordinary') await expect.poll(async()=>(await cameraView(page)).width).toBe(key==='one'?1400:2200);
+      const home=await cameraView(page);await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBeCloseTo(home.width*.8,3);
+      if(key==='one')await expect(board).toHaveAttribute('data-abstraction-depth','0');
+      const before=await cameraView(page),rect=(await viewport.boundingBox())!;const ax=.25,ay=.3;
+      await page.mouse.move(rect.x+rect.width*ax,rect.y+rect.height*ay);await page.keyboard.down('Control');await page.mouse.wheel(0,-100);await page.keyboard.up('Control');
+      await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(before.width);const zoomed=await cameraView(page);
+      expect(zoomed.x+zoomed.width*ax).toBeCloseTo(before.x+before.width*ax,2);expect(zoomed.y+zoomed.height*ay).toBeCloseTo(before.y+before.height*ay,2);
+      const depth=await board.getAttribute('data-abstraction-depth');await page.mouse.wheel(30,60);await expect.poll(async()=>(await cameraView(page)).x).not.toBe(zoomed.x);
+      expect((await cameraView(page)).width).toBeCloseTo(zoomed.width,3);expect(await board.getAttribute('data-abstraction-depth')).toBe(depth);
+    }
+    const board=page.locator('[data-whiteboard-view]');await board.locator('[data-whiteboard-focus]').selectOption('frozen');
+    await expect(board.locator('[data-whiteboard-focus]')).toHaveValue('frozen');const focused=await cameraView(page);await jumpLevel(page,'services');await expect.poll(async()=>(await cameraView(page)).width).toBe(1100);
+    const jumped=await cameraView(page);expect(jumped.x+jumped.width/2).toBeCloseTo(focused.x+focused.width/2,2);expect(jumped.y+jumped.height/2).toBeCloseTo(focused.y+focused.height/2,2);await expect(board.locator('[data-whiteboard-focus]')).toHaveValue('frozen');
+    await board.locator('[data-whiteboard-home]').click();await expect.poll(async()=>(await cameraView(page)).width).toBe(2200);const original=await cameraView(page);
+    await page.setViewportSize({width:800,height:1100});await expect.poll(async()=>(await cameraView(page)).height).not.toBe(original.height);const resized=await cameraView(page);
+    expect(resized.width).toBe(original.width);expect(resized.x+resized.width/2).toBeCloseTo(original.x+original.width/2,2);expect(resized.y+resized.height/2).toBeCloseTo(original.y+original.height/2,2);
+    await page.setViewportSize({width:1600,height:400});await board.getByRole('button',{name:'Fit board',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBeGreaterThan(6400);const fit=await cameraView(page);
+    await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBeCloseTo(fit.width*.8,2);
+    const prior=await cameraView(page);await page.setViewportSize({width:1200,height:900});await expect.poll(async()=>(await cameraView(page)).height).not.toBe(prior.height);expect((await cameraView(page)).width).toBeCloseTo(prior.width,2);
+    await jumpLevel(page,'internals');await expect.poll(async()=>(await cameraView(page)).width).toBe(550);await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBe(440);await expect(board).toHaveAttribute('data-abstraction-depth','3');
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});
+
+test('abstraction projection reverses replacements, clamps maps and keeps persistent instances',async({page,sagaRepositories:saga,browserEvents})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'no-preference'});
+  try{
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
+    const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]');
+    await node('identity').evaluate(n=>n.setAttribute('data-retained','yes'));
+    for(const id of ['landscape','systems','services','internals','services','systems','landscape']){
+      await jumpLevel(page,id);await expect(board).toHaveAttribute('data-abstraction-level',id);
+      await expect(node('checkout-summary')).toHaveAttribute('opacity',id==='landscape'?'1':'0');
+      await expect(node('mapped')).toHaveAttribute('opacity',id==='landscape'?'0':'1');
+      await expect(node('mapped/rich-detail')).toHaveAttribute('opacity',['services','internals'].includes(id)?'1':'0');
+      await expect(node('detail-policy')).toHaveAttribute('opacity',['services','internals'].includes(id)?'1':'0');
+      await expect(node('identity')).toHaveAttribute('opacity','1');await expect(node('identity')).toHaveAttribute('data-retained','yes');
+      await expect(node('frozen/rich-detail')).toHaveAttribute('opacity','1');
+    }
+    // Cross the midpoint through real wheel delivery (deltaY is float32 in Chromium).
+    // Pure domain vectors separately cover the exact tie.
+    await jumpLevel(page,'systems');await expect(board).toHaveAttribute('data-abstraction-level','systems');
+    const rect=(await board.locator('[data-whiteboard-viewport]').boundingBox())!;
+    await page.mouse.move(rect.x+rect.width*.3,rect.y+rect.height*.2);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*.50001/.002);await page.keyboard.up('Control');
+    await expect.poll(async()=>Number(await node('mapped/child-summary').getAttribute('opacity'))).toBeCloseTo(.5,3);
+    await expect.poll(async()=>Number(await node('mapped/rich-detail').getAttribute('opacity'))).toBeCloseTo(.5,3);
+    await expect.poll(async()=>Number(await node('detail-policy').getAttribute('opacity'))).toBeCloseTo(.5,3);
+    await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('data-abstraction-interactive','false');
+    await page.emulateMedia({reducedMotion:'reduce'});await expect(node('mapped/child-summary')).toHaveAttribute('opacity','0');await expect(node('mapped/rich-detail')).toHaveAttribute('opacity','1');
+    await expect(svg.locator('[data-frame-overview],[data-connection-overview]')).toHaveCount(0);
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});
+
+test('abstraction camera gesture fallback chooses one stream when gesture and wheel events overlap',async({page,sagaRepositories:saga})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);
+  await page.addInitScript(()=>Object.defineProperty(window,'ongesturestart',{value:null,configurable:true}));
+  try{
+    for(const wheelFirst of [false,true]){
+      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
+      await page.locator('[data-whiteboard-viewport]').evaluate(async(node,wheelFirst)=>{
+        const rect=node.getBoundingClientRect();const fire=(type:string,scale:number)=>{const e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{scale:{value:scale},clientX:{value:rect.x+rect.width/2},clientY:{value:rect.y+rect.height/2}});node.dispatchEvent(e)};
+        fire('gesturestart',1);fire('gesturechange',2);
+        const wheel=()=>node.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
+        if(wheelFirst)wheel();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!wheelFirst)wheel();fire('gestureend',2);
+      },wheelFirst);
+      await expect.poll(async()=>(await cameraView(page)).width).toBeCloseTo(1400*(wheelFirst?Math.exp(-.2):.5),2);
+    }
+  }finally{await stopSagaServer(server)}
+});

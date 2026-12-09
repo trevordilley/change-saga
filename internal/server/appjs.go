@@ -1,6 +1,6 @@
 package server
 
-const appJavaScript = `(() => {
+var appJavaScript = `(() => {
   const q = (selector, root = document) => root.querySelector(selector);
   const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
   document.addEventListener('click', event => {
@@ -3268,7 +3268,7 @@ const appJavaScript = `(() => {
     }
   }
 
-` + diagramInteractionsJavaScript + diagramTracingJavaScript + whiteboardNavigationJavaScript + whiteboardJavaScript + deprecationJavaScript + planJavaScript + `
+` + diagramInteractionsJavaScript + diagramTracingJavaScript + whiteboardNavigationJavaScript + whiteboardAbstractionJavaScript + whiteboardJavaScript + deprecationJavaScript + planJavaScript + `
   applyDiffLayout(rememberedDiffLayout());
   // ----- The page lifecycle -----
   // The shell is loaded once per session: this script, the stylesheet, the

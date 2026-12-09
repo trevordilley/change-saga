@@ -1,7 +1,7 @@
 # Project diagram and connection visibility in the browser {#task-overview}
 
-Deliver the existing story `follow-depth-specific-connections` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `follow-depth-specific-connections` through the bounded change below. The
+implementation evidence below records the completed browser projection.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -47,3 +47,18 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+The cached browser projector now uses the same domain math and compiled source
+ownership as static rendering. It updates retained semantic paint in the camera
+animation frame. Reversible replacement travel, mapped/clamped child depth,
+frozen child opening, endpoint-limited edge opacity, fixed detailed fields,
+reduced motion and retained canonical nodes passed Chromium browser checks.
+The Go 1.26.6 focused diagram/server abstraction, whiteboard and application
+JavaScript checks passed, as did Node 22.22.3 typecheck. Three camera/projection
+browser tests passed. The physical wheel midpoint check crosses slightly beyond
+the tie because Chromium delivers wheel deltas as float32; shared Go/JavaScript
+vectors cover the exact tie. This is implementation evidence, not proof of
+physical Safari pinch, human assumptions, focus/prototype acceptance or a passed
+human checkpoint.

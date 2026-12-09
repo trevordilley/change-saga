@@ -196,7 +196,7 @@ func (s *AbstractionScene) Project(depth float64, reduced bool) []ProjectedInsta
 
 	for _, i := range s.Order {
 		v := s.Instances[i]
-		p := ProjectedInstance{v.Path, 1, true}
+		p := ProjectedInstance{v.Path, 1, !v.Decorative}
 		if v.Suppressed {
 			p.Opacity = 0
 			p.Interactive = false

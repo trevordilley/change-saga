@@ -23,13 +23,14 @@ type AbstractionScope struct {
 }
 
 type AbstractionInstance struct {
-	Path    string      `json:"path"`
-	Scope   string      `json:"scope"`
-	Range   *LevelRange `json:"range,omitempty"`
-	Expands string      `json:"expands,omitempty"`
-	From    string      `json:"from,omitempty"`
-	To      string      `json:"to,omitempty"`
-	Gates   []string    `json:"gates,omitempty"`
+	Decorative bool        `json:"decorative,omitempty"`
+	Path       string      `json:"path"`
+	Scope      string      `json:"scope"`
+	Range      *LevelRange `json:"range,omitempty"`
+	Expands    string      `json:"expands,omitempty"`
+	From       string      `json:"from,omitempty"`
+	To         string      `json:"to,omitempty"`
+	Gates      []string    `json:"gates,omitempty"`
 	// Membership contains root level IDs after endpoint and frame gating. Local
 	// authored membership remains in Range and the owning scope's Levels.
 	Membership []string `json:"membership"`
@@ -167,7 +168,7 @@ func (c *Composition) compileAbstraction() error {
 	}
 	for _, inst := range c.instances {
 		scope := scene.Scopes[scopeIndex[inst.scope]]
-		v := AbstractionInstance{Path: inst.Path, Scope: inst.scope, From: inst.From, To: inst.To, Membership: []string{}, Suppressed: scope.FixedDetail && inst.Element.Visibility == "overview"}
+		v := AbstractionInstance{Decorative: inst.Element.Decorative, Path: inst.Path, Scope: inst.scope, From: inst.From, To: inst.To, Membership: []string{}, Suppressed: scope.FixedDetail && inst.Element.Visibility == "overview"}
 		// About is not a connection endpoint dependency.
 		if inst.Element.Kind != "edge" && inst.Element.Kind != "connection" {
 			v.From = ""

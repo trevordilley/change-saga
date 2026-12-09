@@ -86,17 +86,21 @@ const ChangeSagaAbstraction = (() => {
     });
     return out;
   }
-  function project(scene, depth, reduced = false) {
-    const local = localDepths(scene, depth), index = new Map(scene.instances.map((v, i) => [v.path, i])), out = [];
+  function compileProjector(scene) {
+    const index = new Map(scene.instances.map((v, i) => [v.path, i]));
+    return function(depth, reduced = false) {
+    const local = localDepths(scene, depth), out = [];
     function one(i) {
       if (out[i]) return out[i];
-      const v = scene.instances[i], p = {path:v.path, opacity:v.suppressed ? 0 : 1, interactive:!v.suppressed};
+      const v = scene.instances[i], p = {path:v.path, opacity:v.suppressed ? 0 : 1, interactive:!v.suppressed && !v.decorative};
       if (v.range) { const n = Math.floor(local[v.scope] + .5); p.opacity = Math.min(p.opacity, rangeOpacity(v.range, local[v.scope], reduced)); p.interactive = p.interactive && n >= v.range.from && n <= v.range.through; }
       for (const path of [...(v.gates || []), v.from, v.to]) if (path) { const other = out[index.get(path)]; p.opacity = Math.min(p.opacity, other.opacity); p.interactive = p.interactive && other.interactive; }
       return out[i] = p;
     }
     for (const i of scene.order) one(i);
     return out;
+    };
   }
-  return {referenceWidth, depthForCamera, levelCameraWidth, cameraLimits, normalizeCamera, fitCamera, homeCamera, jumpCamera, zoomCamera, rangeOpacity, mappedDepth, localDepths, project};
+  function project(scene, depth, reduced = false) { return compileProjector(scene)(depth, reduced); }
+  return {referenceWidth, depthForCamera, levelCameraWidth, cameraLimits, normalizeCamera, fitCamera, homeCamera, jumpCamera, zoomCamera, rangeOpacity, mappedDepth, localDepths, compileProjector, project};
 })();

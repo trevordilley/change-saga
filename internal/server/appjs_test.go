@@ -14,7 +14,7 @@ func TestAppJavaScriptSyntaxAndLanguageContract(t *testing.T) {
 	if err != nil {
 		t.Skip("node is not installed")
 	}
-	source := strings.Replace(appJavaScript, "})();", "globalThis.changeSagaTest = {languageForPath, tokenClass, pageKey, sanitizeSVGMeasurementClone};})();", 1)
+	source := strings.Replace(appJavaScript, "  const firstPage = pageRoot();", "globalThis.changeSagaTest = {languageForPath, tokenClass, pageKey, sanitizeSVGMeasurementClone};\n  const firstPage = pageRoot();", 1)
 	prelude := `globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],addEventListener:()=>{},body:{dataset:{}}};
 globalThis.location={href:'http://127.0.0.1/?view=code',pathname:'/',search:'?view=code',hash:''};
 globalThis.history={pushState:()=>{}};globalThis.addEventListener=()=>{};globalThis.innerWidth=1400;
