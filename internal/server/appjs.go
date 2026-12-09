@@ -1159,6 +1159,10 @@ const appJavaScript = `(() => {
       // The submit button is the no-JavaScript path; typing has replaced it.
       q('[data-directory-submit]', directory)?.setAttribute('hidden', '');
     });
+    // The optional static adapter reuses this exact native row comparison.
+    // Live pages do not install it; the static bootstrap explicitly activates
+    // it with the original logical URL after choosing a prepared page.
+    globalThis.SagaStaticDirectories?.mount(root, filterDirectory);
   }
 
   function filterTree() {

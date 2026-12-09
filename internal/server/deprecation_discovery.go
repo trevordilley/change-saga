@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"maps"
 	"net/http"
 	"net/url"
@@ -17,6 +18,10 @@ import (
 type deprecationSummary struct {
 	ID, URN, State, Scope, Reason, Preview, DetailHref string
 	Targets                                            []deprecationPlace
+	// Complete native search facts, including untruncated reasons and decoded
+	// destination paths. Static filtering never infers them from preview HTML.
+	SearchText string
+	Pages      []string
 }
 
 type deprecationPlace struct {
@@ -27,6 +32,11 @@ type deprecationDirectory struct {
 	Rows                                       []deprecationSummary
 	Search, State, Scope, Page, Next, Previous string
 	Total                                      int
+}
+
+func (row deprecationSummary) DirectoryPages() string {
+	encoded, _ := json.Marshal(append([]string{}, row.Pages...))
+	return string(encoded)
 }
 
 func deprecationSummaries(doc requirements.Document, selected map[string]bool) []deprecationSummary {
@@ -139,10 +149,14 @@ func makeDeprecationDirectoryPage(doc requirements.Document, graph *appGraph, me
 			place = deprecationPlaceLink(place, graph, metadata)
 			row.Targets[i] = place
 			text += " " + place.Target + " " + place.Label
-			if href, err := url.Parse(place.Href); err == nil && href.Path == view.Page {
-				matchedPage = true
+			if href, err := url.Parse(place.Href); err == nil && href.Path != "" {
+				row.Pages = append(row.Pages, href.Path)
+				if href.Path == view.Page {
+					matchedPage = true
+				}
 			}
 		}
+		row.SearchText = text
 		if !matchedPage || !strings.Contains(strings.ToLower(text), strings.ToLower(view.Search)) {
 			continue
 		}
@@ -209,5 +223,5 @@ func codeDeprecationSummaries(doc requirements.Document, records []deprecationvi
 
 const deprecationDiscoveryTemplates = `
 {{define "deprecation-summary"}}{{if .}}<div class="deprecation-summary" data-deprecation-summary><button type="button" class="deprecation-badge" data-deprecation-list aria-label="Deprecations on this content">Deprecations · {{len .}}</button><div hidden data-deprecation-entries>{{range .}}<div data-deprecation-entry data-deprecation-id="{{.URN}}" data-deprecation-state="{{.State}}" data-deprecation-href="{{.DetailHref}}" data-deprecation-preview="{{.Preview}}">{{range .Targets}}<span data-deprecation-anchor="{{domID .Target}}" data-deprecation-target="{{.Target}}" data-deprecation-element="{{.Element}}" data-deprecation-revision="{{.Revision}}"></span>{{end}}<button type="button" class="deprecation-entry-button" data-deprecation-detail="{{.DetailHref}}">{{.Preview}}</button><small>{{.Scope}} · {{.State}}</small></div>{{end}}</div></div>{{end}}{{end}}
-{{define "deprecation-directory"}}<article class="deprecation-directory reading-surface"><header class="page-heading"><h1>Deprecations</h1><p>Recorded reasons to stop using content or specific code. Open a record for its current health, replacement and history.</p></header><form method="get" action="/deprecations" class="deprecation-filters"><label>Search <input type="search" aria-label="Search" name="q" value="{{.Search}}" placeholder="Reason or target"></label><label>State <select name="state" aria-label="State"><option value="all">All states</option><option value="active"{{if eq .State "active"}} selected{{end}}>Active</option><option value="withdrawn"{{if eq .State "withdrawn"}} selected{{end}}>Withdrawn</option><option value="conflicted"{{if eq .State "conflicted"}} selected{{end}}>Conflicted</option></select></label><label>Scope <select name="scope" aria-label="Scope"><option value="">Content and code</option><option value="content"{{if eq .Scope "content"}} selected{{end}}>Content</option><option value="code"{{if eq .Scope "code"}} selected{{end}}>Code</option></select></label>{{if .Page}}<input type="hidden" name="page" value="{{.Page}}">{{end}}<button type="submit">Filter</button></form>{{if .Page}}<p>On {{.Page}} · <a href="/deprecations">Show the whole Saga</a></p>{{end}}<p role="status">{{.Total}} recorded {{if eq .Total 1}}deprecation{{else}}deprecations{{end}}</p><ul class="deprecation-results">{{range .Rows}}<li data-deprecation-result="{{.ID}}"><button type="button" class="deprecation-entry-button" data-deprecation-detail="{{.DetailHref}}">{{.Preview}}</button><p>{{.Scope}} · {{.State}}</p>{{range .Targets}}<p>{{if .Href}}<a href="{{.Href}}">Show {{.Label}}{{if .Element}} · {{.Element}}{{end}}</a>{{else}}Target no longer available: <code>{{.Target}}</code>{{end}}</p>{{end}}</li>{{else}}<li>No recorded deprecations match these filters.</li>{{end}}</ul><nav aria-label="Deprecation pages">{{if .Previous}}<a href="{{.Previous}}">Previous</a>{{end}} {{if .Next}}<a href="{{.Next}}">Next</a>{{end}}</nav></article>{{end}}
+{{define "deprecation-directory"}}<article class="deprecation-directory reading-surface"><header class="page-heading"><h1>Deprecations</h1><p>Recorded reasons to stop using content or specific code. Open a record for its current health, replacement and history.</p></header><form method="get" action="/deprecations" class="deprecation-filters"><label>Search <input type="search" aria-label="Search" name="q" value="{{.Search}}" placeholder="Reason or target"></label><label>State <select name="state" aria-label="State"><option value="all">All states</option><option value="active"{{if eq .State "active"}} selected{{end}}>Active</option><option value="withdrawn"{{if eq .State "withdrawn"}} selected{{end}}>Withdrawn</option><option value="conflicted"{{if eq .State "conflicted"}} selected{{end}}>Conflicted</option></select></label><label>Scope <select name="scope" aria-label="Scope"><option value="">Content and code</option><option value="content"{{if eq .Scope "content"}} selected{{end}}>Content</option><option value="code"{{if eq .Scope "code"}} selected{{end}}>Code</option></select></label>{{if .Page}}<input type="hidden" name="page" value="{{.Page}}">{{end}}<button type="submit">Filter</button></form><p data-deprecation-page{{if not .Page}} hidden{{end}}><span data-deprecation-page-label>On {{.Page}}</span> · <a href="/deprecations" data-deprecation-page-clear>Show the whole Saga</a></p><p role="status" data-deprecation-count>{{.Total}} recorded {{if eq .Total 1}}deprecation{{else}}deprecations{{end}}</p><ul class="deprecation-results">{{range .Rows}}<li data-deprecation-result="{{.ID}}" data-deprecation-state="{{.State}}" data-deprecation-scope="{{.Scope}}" data-deprecation-search="{{.SearchText}}" data-deprecation-pages="{{.DirectoryPages}}"><button type="button" class="deprecation-entry-button" data-deprecation-detail="{{.DetailHref}}">{{.Preview}}</button><p>{{.Scope}} · {{.State}}</p>{{range .Targets}}<p>{{if .Href}}<a href="{{.Href}}">Show {{.Label}}{{if .Element}} · {{.Element}}{{end}}</a>{{else}}Target no longer available: <code>{{.Target}}</code>{{end}}</p>{{end}}</li>{{end}}<li data-deprecation-none{{if .Rows}} hidden{{end}}>No recorded deprecations match these filters.</li></ul><nav aria-label="Deprecation pages">{{if .Previous}}<a href="{{.Previous}}">Previous</a>{{end}} {{if .Next}}<a href="{{.Next}}">Next</a>{{end}}</nav></article>{{end}}
 `
