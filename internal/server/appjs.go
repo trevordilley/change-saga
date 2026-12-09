@@ -3618,6 +3618,7 @@ const appJavaScript = `(() => {
     // needs nothing from the server: the popstate and hashchange listeners
     // below restore it. Any other asks for the page's parts.
     document.addEventListener('htmx:historyCacheMiss', event => {
+      if (event.defaultPrevented) return;
       if (pageKey(event.detail.path) === renderedPage) { event.preventDefault(); return; }
       const shell = keptShell();
       if (shell !== undefined) event.detail.xhr.setRequestHeader('X-Saga-Shell', shell);

@@ -25,6 +25,7 @@ function element(attributes) {
   return {attributes:Object.entries(attributes).map(([name,value])=>({name,value})),
     removeAttribute(name){this.attributes=this.attributes.filter(attribute=>attribute.name!==name);}};
 }
+
 const root=element({onload:'alert(1)',ONCLICK:'alert(2)',href:'https://example.test',viewBox:'0 0 400 200',width:'400',id:'root'});
 const child=element({'xlink:href':'javascript:alert(1)',onmouseover:'alert(1)',transform:'translate(10 20)'});
 const local=element({href:'#shape',fill:'red'});
@@ -59,5 +60,38 @@ if(changeSagaTest.tokenClass('"x"','go')!=='tok-string')throw new Error('string 
 	}
 	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
 		t.Fatalf("JavaScript interaction contract failed: %v\n%s", err, output)
+	}
+}
+
+func TestAppJavaScriptRespectsHandledHistoryRestore(t *testing.T) {
+	t.Parallel()
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	prelude := `const listeners=new Map();
+globalThis.document={querySelector:selector=>selector==='#changed-files-panel'?{dataset:{sagaShell:'native-shell'}}:null,
+  querySelectorAll:()=>[],addEventListener:(name,fn)=>{const list=listeners.get(name)||[];list.push(fn);listeners.set(name,list);},body:{dataset:{shellReady:'true'}}};
+globalThis.location={href:'http://127.0.0.1/repo/',pathname:'/repo/',search:'',hash:''};
+globalThis.history={pushState:()=>{}};globalThis.addEventListener=()=>{};globalThis.innerWidth=1400;
+globalThis.htmx={onLoad:()=>{}};globalThis.MutationObserver=class{observe(){}};
+`
+	checks := `
+const assert=require('node:assert/strict');
+const handlers=listeners.get('htmx:historyCacheMiss');
+assert.equal(handlers.length,1);
+handlers[0]({defaultPrevented:true,get detail(){throw Error('handled restore must not enter native XHR or page bookkeeping');}});
+assert.equal(document.body.dataset.shellReady,'true');
+const headers=[];
+handlers[0]({defaultPrevented:false,detail:{path:'/repo/another/',xhr:{setRequestHeader:(...args)=>headers.push(args)}},preventDefault(){throw Error('different native page should request its parts');}});
+assert.deepEqual(headers,[['X-Saga-Shell','native-shell']]);
+assert.equal(document.body.dataset.shellReady,undefined);
+`
+	path := filepath.Join(t.TempDir(), "appjs-history-check.js")
+	if err := os.WriteFile(path, []byte(prelude+appJavaScript+checks), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
+		t.Fatalf("native history lifecycle failed: %v\n%s", err, output)
 	}
 }
