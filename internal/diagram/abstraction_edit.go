@@ -6,7 +6,7 @@ import (
 	"reflect"
 )
 
-var abstractionOperationNames = []string{"level-add", "level-rename", "level-move", "level-remove"}
+var abstractionOperationNames = []string{"level-add", "level-rename", "level-move", "level-remove", "range-set", "range-clear", "expand-set", "expand-clear", "level-map-set", "level-map-clear"}
 
 func isAbstractionOperation(name string) bool {
 	for _, n := range abstractionOperationNames {
@@ -23,7 +23,7 @@ func validateAbstractionOperationFields(raw map[string]json.RawMessage, op strin
 	case "level-add", "level-move":
 		allowed["before"] = true
 		allowed["set"] = true
-	case "level-rename":
+	case "level-rename", "range-set", "expand-set", "level-map-set":
 		allowed["set"] = true
 	}
 	for key := range raw {
@@ -58,14 +58,17 @@ func editAbstraction(d *Document, op Operation) error {
 	case "level-add", "level-move":
 		canonical.Before = op.Before
 		canonical.Set = op.Set
-	case "level-rename":
+	case "level-rename", "range-set", "expand-set", "level-map-set":
 		canonical.Set = op.Set
 	}
 	if !reflect.DeepEqual(op, canonical) {
 		return fmt.Errorf("%s contains unrelated operation fields", op.Op)
 	}
 	if !identifier.MatchString(op.ID) {
-		return fmt.Errorf("id must be a stable level ID")
+		return fmt.Errorf("id must be a stable identifier")
+	}
+	if isElementAbstractionOperation(op.Op) {
+		return editElementAbstraction(d, op)
 	}
 	if op.Op == "level-add" {
 		var set struct {
@@ -149,6 +152,94 @@ func editAbstraction(d *Document, op Operation) error {
 			return fmt.Errorf("cannot remove the last level; explicitly opt out through complete source authoring")
 		}
 		d.Abstraction.Levels = append(d.Abstraction.Levels[:position], d.Abstraction.Levels[position+1:]...)
+	}
+	return nil
+}
+
+func isElementAbstractionOperation(op string) bool {
+	switch op {
+	case "range-set", "range-clear", "expand-set", "expand-clear", "level-map-set", "level-map-clear":
+		return true
+	}
+	return false
+}
+func editElementAbstraction(d *Document, op Operation) error {
+	position := d.Index(op.ID)
+	if position < 0 {
+		return fmt.Errorf("unknown element %s", op.ID)
+	}
+	e := &d.Elements[position]
+	clear := op.Op == "range-clear" || op.Op == "expand-clear" || op.Op == "level-map-clear"
+	if clear && e.Abstraction == nil {
+		return nil
+	}
+	if d.Abstraction == nil {
+		return fmt.Errorf("%s requires a document abstraction registry", op.Op)
+	}
+	if e.Abstraction == nil {
+		e.Abstraction = &ElementAbstraction{}
+	}
+	switch op.Op {
+	case "range-set":
+		var set struct {
+			From    *string `json:"from"`
+			Through *string `json:"through"`
+		}
+		if err := abstractionSet(op.Set, []string{"from", "through"}, &set); err != nil {
+			return err
+		}
+		if set.From == nil && set.Through == nil {
+			return fmt.Errorf("range-set needs from or through; use range-clear to span every level")
+		}
+		e.Abstraction.From = ""
+		e.Abstraction.Through = ""
+		if set.From != nil {
+			if !identifier.MatchString(*set.From) {
+				return fmt.Errorf("from must be a stable level ID")
+			}
+			e.Abstraction.From = *set.From
+		}
+		if set.Through != nil {
+			if !identifier.MatchString(*set.Through) {
+				return fmt.Errorf("through must be a stable level ID")
+			}
+			e.Abstraction.Through = *set.Through
+		}
+	case "range-clear":
+		e.Abstraction.From = ""
+		e.Abstraction.Through = ""
+	case "expand-set":
+		var set struct {
+			Expands string `json:"expands"`
+		}
+		if err := abstractionSet(op.Set, []string{"expands"}, &set); err != nil {
+			return err
+		}
+		if !identifier.MatchString(set.Expands) {
+			return fmt.Errorf("expands must be a same-scope element ID")
+		}
+		e.Abstraction.Expands = set.Expands
+	case "expand-clear":
+		e.Abstraction.Expands = ""
+	case "level-map-set":
+		if e.Kind != "frame" {
+			return fmt.Errorf("level-map-set requires a frame")
+		}
+		var set struct {
+			LevelMap map[string]string `json:"level_map"`
+		}
+		if err := abstractionSet(op.Set, []string{"level_map"}, &set); err != nil {
+			return err
+		}
+		if len(set.LevelMap) == 0 {
+			return fmt.Errorf("level-map-set needs a nonempty complete map; use level-map-clear to freeze the source")
+		}
+		e.Abstraction.LevelMap = set.LevelMap
+	case "level-map-clear":
+		e.Abstraction.LevelMap = nil
+	}
+	if e.Abstraction.From == "" && e.Abstraction.Through == "" && e.Abstraction.Expands == "" && e.Abstraction.LevelMap == nil {
+		e.Abstraction = nil
 	}
 	return nil
 }

@@ -28,7 +28,7 @@ type Operation struct {
 }
 
 // OperationNames lists supported operations for discovery.
-var OperationNames = []string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas", "level-add", "level-rename", "level-move", "level-remove"}
+var OperationNames = append([]string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas"}, abstractionOperationNames...)
 
 // DecodeOperations strictly reads a JSON array of operations.
 func DecodeOperations(data []byte) ([]Operation, error) {

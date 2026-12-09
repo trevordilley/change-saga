@@ -105,3 +105,59 @@ func TestAbstractionLevelOperationsAtomicFailures(t *testing.T) {
 		t.Fatal("rename changed geometry or pins")
 	}
 }
+
+func TestAbstractionRangeExpansionMapEdit(t *testing.T) {
+	d := expansionDoc()
+	before, _ := Encode(d)
+	edited, _, err := Edit(d, abstractionOps(t, `[{"op":"range-set","id":"summary","set":{"through":"abstract"}},{"op":"range-set","id":"child","set":{"from":"system"}},{"op":"range-set","id":"link","set":{"from":"system"}}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if edited.Elements[2].Parent != d.Elements[2].Parent || edited.Elements[2].Abstraction.Expands != "summary" {
+		t.Fatal("range edit changed parent or expansion")
+	}
+	cleared, _, err := Edit(d, abstractionOps(t, `[{"op":"expand-clear","id":"child"},{"op":"range-clear","id":"child"}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared.Elements[2].Abstraction != nil {
+		t.Fatal("empty metadata retained")
+	}
+	h, c := mappedFixture()
+	changed, _, err := Edit(h, abstractionOps(t, `[{"op":"level-map-clear","id":"mapped"}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	comp, err := ResolveComposition(changed, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &c}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if comp.Abstraction().LocalDepths(1)["mapped"] != 1 {
+		t.Fatal("clear did not freeze opening level")
+	}
+	mapped, _, err := Edit(changed, abstractionOps(t, `[{"op":"level-map-set","id":"mapped","set":{"level_map":{"abstract":"system","system":"detail"}}}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(mapped, h) {
+		t.Fatal("map round trip changed source")
+	}
+	after, _ := Encode(d)
+	if string(before) != string(after) {
+		t.Fatal("source changed")
+	}
+	// Rename plus range repair in one batch preserves references and permits an
+	// intermediate graph that is invalid until the rest of the operations apply.
+	_, _, err = Edit(d, abstractionOps(t, `[{"op":"range-clear","id":"summary"},{"op":"expand-clear","id":"child"},{"op":"range-clear","id":"child"}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range []string{`[{"op":"range-set","id":"child","set":{}}]`, `[{"op":"expand-set","id":"child","set":{"expands":"missing"}}]`, `[{"op":"range-set","id":"child","set":{"from":"code","through":"abstract"}}]`, `[{"op":"level-map-set","id":"child","set":{"level_map":{"a":"abstract"}}}]`, `[{"op":"range-set","id":"child","set":{"from":null}}]`} {
+		if _, _, err := Edit(d, abstractionOps(t, raw)); err == nil {
+			t.Errorf("accepted %s", raw)
+		}
+	}
+	if _, err := DecodeOperations([]byte(`[{"op":"range-clear","id":"child","set":{}}]`)); err == nil {
+		t.Fatal("clear accepted set")
+	}
+}

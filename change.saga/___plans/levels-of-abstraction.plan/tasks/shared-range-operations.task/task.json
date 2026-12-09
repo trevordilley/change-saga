@@ -31,6 +31,7 @@
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded split responsibility; see the essay."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Implemented shared strict range-set/clear, expand-set/clear and level-map-set/clear operations, preserving IDs, parentage and exact pins with final-state validation. Diagram abstraction operation tests passed; the selected CLI test regex compiled the CLI package but selected no tests. Adapter-specific CLI behavior will be verified in author-abstraction-cli.",
   "created_at": "2026-12-08T21:47:37.795961Z"
 }
