@@ -113,8 +113,9 @@ func (s *Store) Lookup(input InputKey, surface Surface, renderer Renderer) (Frag
 
 // Publish is a background/explicit mutation. The complete mutation holds both
 // writer locks, publishing object -> descriptor -> context/surface entry using
-// the existing atomic store primitives. Errors can leave disposable orphans;
-// published dependencies are never rolled back out from under readers.
+// the existing atomic store primitives for new/changed values and resyncing
+// verified exact records. Errors can leave disposable orphans; published
+// dependencies are never rolled back out from under readers.
 func (s *Store) Publish(contextKey ContextKey, descriptor Descriptor, body []byte) error {
 	return s.PublishContext(context.Background(), contextKey, descriptor, body)
 }
@@ -144,20 +145,8 @@ func (s *Store) PublishContext(ctx context.Context, contextKey ContextKey, descr
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		objectPath := s.objectPath(descriptor.Output)
-		if err := store.WriteFile(objectPath, body, 0o600, true); err != nil {
-			if !errors.Is(err, os.ErrExist) {
-				return err
-			}
-			// Objects are immutable. An existing digest must already contain
-			// those exact bytes, rather than being silently overwritten.
-			existing, readErr := os.ReadFile(objectPath)
-			if readErr != nil {
-				return readErr
-			}
-			if DigestOutput(existing) != descriptor.Output {
-				return fmt.Errorf("existing fragment object is corrupt")
-			}
+		if err := s.publishObjectContext(ctx, descriptor.Output, body); err != nil {
+			return err
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -168,7 +157,7 @@ func (s *Store) PublishContext(ctx context.Context, contextKey ContextKey, descr
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := store.WriteJSON(s.descriptorPath(descriptor.Input), descriptor, false); err != nil {
+		if err := writePublicationJSON(ctx, s.descriptorPath(descriptor.Input), descriptor, false); err != nil {
 			return err
 		}
 		return s.writeEntryContext(ctx, entry)
@@ -236,7 +225,7 @@ func (s *Store) writeEntryContext(ctx context.Context, entry Entry) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return store.WriteJSON(path, entry, false)
+	return writePublicationJSON(ctx, path, entry, true)
 }
 
 func (s *Store) readDescriptor(input InputKey) (Descriptor, bool) {
