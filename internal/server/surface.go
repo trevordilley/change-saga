@@ -214,6 +214,9 @@ type PrepareResult struct {
 	// Only successful completed results have a descriptor. Before persistence
 	// it describes actual owned bytes, not a claim that the object is durable.
 	descriptor *fragmentcache.Descriptor
+	// Completed implementation units embedded in this body use the same store
+	// and are persisted only by the caller's EnsurePersist.
+	preparedInputs []PrepareResult
 }
 
 func (p SurfacePreparer) DescribeSurface(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (SurfaceSpec, error) {
@@ -267,8 +270,11 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 		}
 	}
 	var renderErr error
+	var preparedInputs []PrepareResult
 	if response.Completion == 0 {
-		response, renderErr = p.Producer.RenderSurface(ctx, spec)
+		renderContext, completedInputs := p.withSurfaceInputs(ctx)
+		response, renderErr = p.Producer.RenderSurface(renderContext, spec)
+		preparedInputs = completedInputs()
 	}
 	if err := ctx.Err(); err != nil {
 		return PrepareResult{}, err
@@ -280,7 +286,7 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	// responses. A producer may reuse its buffers after this call.
 	response.Body = append([]byte{}, response.Body...)
 	response.Headers = append([]fragmentcache.Header(nil), response.Headers...)
-	result := PrepareResult{SurfaceResponse: response}
+	result := PrepareResult{SurfaceResponse: response, preparedInputs: preparedInputs}
 	// Reattach owned presentation provenance on cache hits as well as misses;
 	// response MIME and raw cached bytes never imply publication authority.
 	if inputs, ok := spec.OwnedInputs.(assetMetadataProvider); ok {
@@ -365,6 +371,11 @@ func (p SurfacePreparer) EnsurePersist(ctx context.Context, contextKey fragmentc
 	}
 	if p.ValidateContext != nil {
 		if err := p.ValidateContext(ctx); err != nil {
+			return ready, err
+		}
+	}
+	for _, input := range ready.preparedInputs {
+		if _, err := p.EnsurePersist(ctx, contextKey, input); err != nil {
 			return ready, err
 		}
 	}

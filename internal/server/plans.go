@@ -417,8 +417,12 @@ func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func fillPlanWalkthrough(view *planPageView, stories planStories, ready *planReadiness, slides []planDeckSlide) {
+	fillPlanWalkthroughWithEssays(view, stories, ready, slides, nil)
+}
+
+func fillPlanWalkthroughWithEssays(view *planPageView, stories planStories, ready *planReadiness, slides []planDeckSlide, essays map[string]template.HTML) {
 	view.Slides = slides
-	view.TaskBoard = planTaskBoardFor(view.Plan, stories, ready, nil)
+	view.TaskBoard = planTaskBoardWithEssays(view.Plan, stories, ready, nil, essays)
 	// A slide can name a story no Task reaches; it still opens the board's way.
 	reached := map[string]bool{}
 	for _, node := range view.TaskBoard.Stories {
@@ -719,6 +723,12 @@ func wrapWords(title string, width, lines int) []string {
 // planTaskBoardFor builds the full board. Given a Task, it highlights that
 // Task and its dependencies without hiding the rest of the Plan.
 func planTaskBoardFor(plan *saga.Plan, stories planStories, ready *planReadiness, selected *saga.Task) *planTaskBoard {
+	return planTaskBoardWithEssays(plan, stories, ready, selected, nil)
+}
+
+// Prepared pages supply all essays after their input lookups; live native
+// readers retain the same Markdown path and every drawer through the nil case.
+func planTaskBoardWithEssays(plan *saga.Plan, stories planStories, ready *planReadiness, selected *saga.Task, essays map[string]template.HTML) *planTaskBoard {
 	rows := planTaskRows(plan, stories, ready)
 	view := &planTaskBoard{Href: planHref(plan.ID) + "/tasks"}
 	if selected != nil {
@@ -727,7 +737,7 @@ func planTaskBoardFor(plan *saga.Plan, stories planStories, ready *planReadiness
 	for _, task := range plan.Tasks {
 		row := rows[task.ID]
 		if task.Essay != "" {
-			row.Essay = markdown(task.Essay)
+			row.Essay = planTaskEssayHTML(task, essays)
 		}
 		view.Tasks = append(view.Tasks, row)
 	}
@@ -1175,6 +1185,10 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func makeTaskPageView(plan *saga.Plan, task *saga.Task, stories planStories, ready *planReadiness, sagaName string) taskPageView {
+	return makeTaskPageViewWithEssays(plan, task, stories, ready, sagaName, nil)
+}
+
+func makeTaskPageViewWithEssays(plan *saga.Plan, task *saga.Task, stories planStories, ready *planReadiness, sagaName string, essays map[string]template.HTML) taskPageView {
 	view := taskPageView{Plan: plan, Task: task, Status: statusOf(task, ready), Delivered: plan.Delivered(),
 		DoneCmd: "change-saga task done --task " + task.Target + " " + sagaName}
 	for _, phase := range plan.Phases {
@@ -1183,7 +1197,7 @@ func makeTaskPageView(plan *saga.Plan, task *saga.Task, stories planStories, rea
 		}
 	}
 	if task.Essay != "" {
-		view.Essay = markdown(task.Essay)
+		view.Essay = planTaskEssayHTML(task, essays)
 	}
 	chain := taskStoryChain(plan, task)
 	if last := chain[len(chain)-1]; last.Story != "" {
@@ -1213,7 +1227,7 @@ func makeTaskPageView(plan *saga.Plan, task *saga.Task, stories planStories, rea
 	default:
 		view.Sizing, view.Unsized, view.Reason = "Judged larger than 2 days", true, task.Sizing.Reason
 	}
-	view.TaskBoard = planTaskBoardFor(plan, stories, ready, task)
+	view.TaskBoard = planTaskBoardWithEssays(plan, stories, ready, task, essays)
 	return view
 }
 

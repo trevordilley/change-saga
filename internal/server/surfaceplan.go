@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"strings"
 
@@ -195,6 +196,10 @@ func (d *PlanDataset) PageProducerFor(capture func(context.Context, CapturedView
 }
 
 func (c PlanPageContent) pageContent(ctx context.Context, capability PageCapability) (*pageData, error) {
+	return c.pageContentWithEssays(ctx, capability, nil)
+}
+
+func (c PlanPageContent) pageContentWithEssays(ctx context.Context, capability PageCapability, wrapEssay func(SurfaceProducer) SurfaceProducer) (*pageData, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -213,9 +218,17 @@ func (c PlanPageContent) pageContent(ctx context.Context, capability PageCapabil
 	} else {
 		plan := raw.Plan
 		ready := planReady(plan)
+		var essays map[string]template.HTML
+		if c.args.Task != "" || c.args.Section == "tasks" || c.args.Section == "walkthrough" {
+			var err error
+			essays, err = preparePlanTaskEssays(ctx, plan, wrapEssay)
+			if err != nil {
+				return nil, err
+			}
+		}
 		if c.args.Task != "" {
 			name = "task-page"
-			view = makeTaskPageView(plan, plan.FindTask(c.args.Task), raw.Stories, ready, raw.SagaName)
+			view = makeTaskPageViewWithEssays(plan, plan.FindTask(c.args.Task), raw.Stories, ready, raw.SagaName, essays)
 		} else {
 			page := makePlanPageView(document, plan, raw.Stories, ready, PlanPageRequest(c.args).LogicalPath)
 			view = page
@@ -238,13 +251,13 @@ func (c PlanPageContent) pageContent(ctx context.Context, capability PageCapabil
 				}
 			case "walkthrough":
 				name = "plan-page"
-				fillPlanWalkthrough(page, raw.Stories, ready, planSlidesWith(plan, raw.Stories, ready, raw.slideVisual))
+				fillPlanWalkthroughWithEssays(page, raw.Stories, ready, planSlidesWith(plan, raw.Stories, ready, raw.slideVisual), essays)
 				if raw.Comparison != nil {
 					page.Reviews = raw.Comparison.Reviews
 				}
 			case "tasks":
 				name = "plan-tasks"
-				page.TaskBoard = planTaskBoardFor(plan, raw.Stories, ready, nil)
+				page.TaskBoard = planTaskBoardWithEssays(plan, raw.Stories, ready, nil, essays)
 				if raw.Comparison != nil {
 					page.Reviews, page.Comparison, page.Unplanned = raw.Comparison.Reviews, raw.Comparison.Rows, raw.Comparison.Unplanned
 				}
