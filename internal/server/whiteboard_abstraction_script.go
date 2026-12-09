@@ -5,6 +5,25 @@ import "github.com/twentyideas/changesaga/internal/diagram"
 // Domain math and the adapter stay in the application/page lifetime. Saved
 // documents and exact pins are never changed by camera or projection updates.
 var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
+  function prepareAbstractionGauge(board,data,signal) {
+    const levels=data?.abstraction?.levels||[], gauge=q('[data-abstraction-gauge]',board);
+    if (!gauge||!levels.length) return;
+    const name=q('[data-abstraction-level-name]',gauge), meter=q('[data-abstraction-meter]',gauge);
+    const select=q('[data-abstraction-level-request]',board);
+    meter?.setAttribute('aria-valuemax',String(levels.length-1));
+    const request=()=>board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:select.value}}));
+    select.addEventListener('change',request,{signal});
+    q('[data-abstraction-level-go]',board).addEventListener('click',request,{signal});
+    board.addEventListener('whiteboard:depth',event=>{
+      const {depth,level}=event.detail;if (!level) return;
+      if (name.textContent!==level.name) name.textContent=level.name;
+      select.value=level.id;
+      if (meter) {
+        gauge.style.setProperty('--abstraction-position',String(depth/(levels.length-1)*100)+'%');
+        meter.setAttribute('aria-valuenow',String(depth));meter.setAttribute('aria-valuetext',level.name);
+      }
+    },{signal});
+  }
   function prepareAbstractionScene(board, svg, data) {
     if (!data?.scene) return null;
     const A = ChangeSagaAbstraction, scene = data.scene, levels = data.abstraction?.levels || [];

@@ -183,3 +183,38 @@ test('abstraction membership reaches plain, repeated, mapped and endpoint-limite
     expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
   }finally{await stopSagaServer(server)}
 });
+
+test('abstraction gauge is read-only and separate named navigation follows the camera in light, dark and narrow views',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
+  test.setTimeout(120_000);const fixture=authorAbstractionFixture(saga);
+  fixture.boards.many.abstraction.levels[2].name='Services & delivery interfaces';
+  const renamed=join(saga.sourceRepo,'renamed-board.json');writeFileSync(renamed,JSON.stringify(fixture.boards.many));
+  fixture.run('whiteboard','publish','--id',abstractionBoardIDs.many,'--name','Renamed level fixture','--from',renamed,'--repo',saga.sourceRepo,saga.sagaRoot);
+  const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
+  try{
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.ordinary);await waitForSettledSaga(page);await expect(page.locator('[data-abstraction-gauge]')).toHaveCount(0);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    const board=page.locator('[data-whiteboard-view]'),gauge=board.locator('[data-abstraction-gauge]'),meter=gauge.getByRole('meter'),nav=board.locator('[data-abstraction-level-request]');
+    await expect(meter).toHaveAttribute('aria-valuenow','1');await expect(meter).toHaveAttribute('aria-valuemax','3');await expect(gauge).toContainText('abstract');await expect(gauge).toContainText('concrete');
+    await expect(gauge.locator('button,select,input,[tabindex],a,[role="slider"]')).toHaveCount(0);
+    await expect(gauge.locator('[data-abstraction-level-name]')).toHaveText('Systems');await expect(nav).toHaveValue('systems');
+    await board.locator('[data-whiteboard-focus]').selectOption('frozen');const focused=await cameraView(page);
+    await nav.selectOption('services');await expect(meter).toHaveAttribute('aria-valuenow','2');await expect(meter).toHaveAttribute('aria-valuetext','Services & delivery interfaces');
+    await expect(board.locator('[data-whiteboard-focus]')).toHaveValue('frozen');const jumped=await cameraView(page);
+    expect(jumped.width).toBe(1100);expect(jumped.x+jumped.width/2).toBeCloseTo(focused.x+focused.width/2,2);expect(jumped.y+jumped.height/2).toBeCloseTo(focused.y+focused.height/2,2);
+    const rect=(await gauge.boundingBox())!;await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.keyboard.down('Control');await page.mouse.wheel(0,-80);await page.keyboard.up('Control');
+    await expect.poll(async()=>Number(await meter.getAttribute('aria-valuenow'))).toBeGreaterThan(2);await expect(nav).toHaveValue('services');
+    await board.locator('[data-whiteboard-home]').click();await expect(meter).toHaveAttribute('aria-valuenow','1');await board.locator('[data-whiteboard-fit]').click();await expect.poll(async()=>Number(await meter.getAttribute('aria-valuenow'))).toBeLessThan(1);await expect(meter).toHaveAttribute('aria-valuetext','Landscape');
+    await nav.selectOption('services');await page.screenshot({path:testInfo.outputPath('gauge-light.png')});
+    await page.setViewportSize({width:480,height:800});await page.emulateMedia({colorScheme:'dark'});
+    await expect(gauge.locator('[data-abstraction-level-name]')).toHaveText('Services & delivery interfaces');
+    await expect.poll(async()=>{const b=(await gauge.boundingBox())!;return b.x>=0&&b.x+b.width<=480&&b.y+b.height<=800}).toBe(true);
+    const source=(await board.locator('.whiteboard-sources').boundingBox())!, toolbar=(await board.locator('[data-whiteboard-toolbar]').boundingBox())!;
+    expect(source.y+source.height).toBeLessThanOrEqual(toolbar.y);
+    await page.screenshot({path:testInfo.outputPath('gauge-narrow-dark.png')});
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);
+    const sole=page.locator('[data-abstraction-gauge]');await expect(sole).toContainText('One level');await expect(sole.locator('[data-abstraction-marker],[role="meter"]')).toHaveCount(0);
+    await page.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1120);
+    await page.locator('[data-abstraction-level-go]').click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});

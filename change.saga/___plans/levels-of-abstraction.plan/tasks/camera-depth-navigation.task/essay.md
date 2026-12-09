@@ -71,3 +71,13 @@ camera check passed Home at the document reference width without a viewport and
 world-center/world-width preservation on resize of ordinary, one-level and
 multi-level boards. Actual hardware observations are still pending, so this
 Task stays in progress and dependent gauge work has not started.
+
+## Continued reader implementation
+
+The user requested continuing with the next reader work. The camera software
+implementation and automated checks are complete, so this Task now reports done
+to unblock dependent controls. The earlier hold was stricter than the Plan's
+requirement to record actual mouse/touchpad checks before experience review.
+Actual browser/device observations remain pending and must be supplied before
+that checkpoint can be ready or passed. No physical observation, human
+assumption support, or checkpoint approval is inferred from this continuation.

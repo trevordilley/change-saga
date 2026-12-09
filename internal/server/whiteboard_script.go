@@ -117,6 +117,7 @@ const whiteboardJavaScript = `
       const abstractionData=metadataNode.dataset.whiteboardAbstraction ? JSON.parse(metadataNode.dataset.whiteboardAbstraction) : null;
       const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
       const scene=prepareAbstractionScene(board,svg,abstractionData);
+      prepareAbstractionGauge(board,abstractionData,pageScope.signal);
       const A=ChangeSagaAbstraction;
       let view = {...bounds}, focused = '', fitted = false, atStart = true, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();

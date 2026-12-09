@@ -323,6 +323,12 @@ const whiteboardTemplates = `
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
 </div></details></header>
+{{if .Levels}}<aside class="whiteboard-abstraction-gauge whiteboard-overlay" data-abstraction-gauge aria-label="Levels of abstraction">
+<strong>Levels of abstraction</strong>
+{{if gt (len .Levels) 1}}<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track"><i data-abstraction-marker></i></div><span>concrete</span></div>
+<div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{len .Levels}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
+{{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}
+</aside>{{end}}
 <div class="whiteboard-toolbar whiteboard-overlay" role="toolbar" aria-label="Whiteboard navigation" hidden data-whiteboard-toolbar>
 <button type="button" data-whiteboard-zoom="-1" aria-label="Zoom out whiteboard" title="Zoom out (-)">−</button>
 <output data-whiteboard-level aria-live="polite"></output>
@@ -332,6 +338,7 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
+{{if .Levels}}<label>Go to level <select data-abstraction-level-request>{{range .Levels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label><button type="button" data-abstraction-level-go title="Go to the shown level at the current camera center">Go</button>{{end}}
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
@@ -350,6 +357,14 @@ const whiteboardTemplates = `
 `
 
 const whiteboardStyles = `
+.whiteboard-abstraction-gauge{top:80px;right:20px;width:124px;padding:10px;pointer-events:none;font-size:11px;line-height:1.4}
+.whiteboard-abstraction-gauge strong{display:block;font-size:12px}
+.whiteboard-abstraction-gauge [data-abstraction-level-name]{display:block;margin:7px 0 0;overflow-wrap:anywhere;font-weight:600}
+.whiteboard-abstraction-gauge>span,.abstraction-axis>span{color:var(--muted)}
+.abstraction-axis{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
+.abstraction-track{position:relative;height:72px;width:2px;margin:4px;background:var(--line)}
+.abstraction-track i{position:absolute;left:-5px;top:var(--abstraction-position,0%);width:12px;height:3px;transform:translateY(-50%);background:var(--accent)}
+@media(max-width:760px){.whiteboard-abstraction-gauge{top:96px;right:12px;width:116px;padding:8px}.whiteboard:has([data-abstraction-gauge]) .whiteboard-sources{top:96px;bottom:auto;left:12px;right:auto;max-width:calc(100% - 152px)}}
 .diagram-level-membership{max-width:min(300px,calc(100vw - 32px));font-size:12px;line-height:1.45;padding:4px 6px;color:var(--ink)}
 .diagram-level-membership p{margin:3px 0 0}
 .diagram-affordance:has(.diagram-level-membership){flex-wrap:wrap;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 4px 18px #0002}

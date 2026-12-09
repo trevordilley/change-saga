@@ -47,3 +47,25 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence
+
+The production reader renders a small display-only Levels of abstraction gauge.
+Its multi-level meter shows continuous camera depth and the nearest authored
+name, with abstract above concrete. A sole level shows its name and no travel
+track. The gauge contains no controls or tab stops and allows wheel input through
+to the canvas. Separate Go to level navigation delegates to the distinct camera
+request, retains camera center and geometric focus, and reflects zoom/Home/Fit.
+A Go button also makes a one-level anchor reachable after ordinary physical zoom.
+
+Pinned focused server/abstraction/JavaScript tests passed. The Chromium gauge
+check passed on ordinary, one-level and multi-level boards, including renamed
+names, pointer input over the gauge, frame-focus independence, light/dark and
+narrow bounds. Screenshots were inspected; a narrow provenance/toolbar overlap
+was fixed only on abstraction boards, and that follow-up check passed. The first
+Fit test incorrectly expected depth zero; it now checks camera-derived depth
+and the nearest name, since fitting the board can land between anchors.
+
+These automated observations do not establish physical pinch, human assumptions
+or pass the experience checkpoint. Actual hardware observations remain required
+before that review; the user authorized continued implementation.
