@@ -6,7 +6,6 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/diagram"
-	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/prototypes"
 )
 
@@ -15,7 +14,7 @@ func (s *technicalCaptureSources) capturePrototypes(ctx context.Context, inputs 
 	if err != nil {
 		return nil, err
 	}
-	reader := &app{root: s.selected.SagaRoot, sourceDir: s.selected.SourceRoot, rng: gitdiff.Range{Head: s.selected.View.SourceCommit}}
+	reader := &app{root: s.selected.SagaRoot, sourceDir: s.selected.SourceRoot}
 	assetSelections := map[string][]technicalPrototypeAssetSelection{}
 	var assetError error
 	captured, err := captureWhiteboardPrototypes(ctx, s.document.Manifest.ID, composition,
@@ -23,7 +22,7 @@ func (s *technicalCaptureSources) capturePrototypes(ctx context.Context, inputs 
 		func(document *prototypes.Document, target, revision string) (*prototypes.Prototype, *prototypes.Revision, error) {
 			return document.ResolvePinAt(target, revision, s.selected.View.SagaGitSource)
 		}, func(ctx context.Context, document prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision) prototypePageView {
-			source := reader.prototypeSourceView(ctx, document, prototype, revision)
+			source := projectPrototypeSource(prototype, revision, reader.capturePrototypeSourceAt(ctx, document, prototype, revision, s.selected.View.SourceCommit))
 			if source.Unavailable != "" {
 				return source
 			}

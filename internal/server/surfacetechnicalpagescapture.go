@@ -152,22 +152,10 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 		if err != nil {
 			return nil, err
 		}
-		use := ReadSurfaceUtility
-		var captured technicalPageRaw
-		if err := json.Unmarshal(content.raw, &captured); err != nil {
-			return nil, err
-		}
-		if captured.Board != nil && captured.Board.Unresolved {
-			use = ReadSurfaceDiagnostic
-		}
-		if args.Kind == DirectoryTechnicalRecord && args.ContentDigest != "" {
-			inventory := captured.Inventory.Inventory()
-			target, _ := requirements.TechnicalURN(captured.SagaID, args.RecordKind, args.ID)
-			if inventory.Pinned(saga.DocumentationLink{Target: target, Revision: requirements.ContentPin(target, args.ContentDigest)}) == nil {
-				use = ReadSurfaceDiagnostic
-			}
-		}
-		page := technicalCapturedPage{Request: request, Content: content, Use: use}
+		// Authored saved-pin reading selections are required closure, including
+		// unresolved pins. Native projection must fail rather than demoting
+		// missing content to optional runtime/theme diagnostic inventory.
+		page := technicalCapturedPage{Request: request, Content: content, Use: ReadSurfaceUtility}
 		dataset.pages = append(dataset.pages, page)
 		if args.Kind == DirectoryWhiteboardDetail && args.ContentDigest == "" {
 			dataset.inlineBoards = append(dataset.inlineBoards, page)
