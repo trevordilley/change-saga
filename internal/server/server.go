@@ -1868,6 +1868,14 @@ func (scope viewScope) shell() viewScope {
 }
 
 func makeSectionView(section *saga.Section, scope viewScope) *sectionView {
+	view, _ := makeSectionViewWithFragments(section, scope, nil)
+	return view
+}
+
+// makeSectionViewWithFragments retains native traversal and scoping. Detached
+// callers supply an owned fragment projector only after lookup; the callback is
+// execution plumbing, never a member of captured inputs. Nil uses the live reader.
+func makeSectionViewWithFragments(section *saga.Section, scope viewScope, project func(*saga.Fragment, viewScope) (*fragmentView, error)) (*sectionView, error) {
 	changeCount, attached := scopedAttachedCode(scope, section.Title, section.Target, section.Code)
 	changeCount = lazyChangeCount(section.HasCode, changeCount)
 	view := &sectionView{
@@ -1876,20 +1884,36 @@ func makeSectionView(section *saga.Section, scope viewScope) *sectionView {
 	}
 	if scope.summary {
 		view.Deferred = true
-		return view
+		return view, nil
 	}
 	var sections deckSections
 	for _, fragment := range section.Fragments {
-		fragmentView := makeFragmentView(fragment, scope)
-		fragmentView.SectionTitle = sections.next(fragment.SlideMeta)
+		var fragmentView *fragmentView
+		if project == nil {
+			fragmentView = makeFragmentView(fragment, scope)
+		} else {
+			var err error
+			fragmentView, err = project(fragment, scope)
+			if err != nil {
+				return nil, err
+			}
+			if fragmentView == nil || fragmentView.Fragment == nil || fragmentView.Target != fragment.Target {
+				return nil, fmt.Errorf("section fragment projection returned a different selection")
+			}
+		}
+		fragmentView.SectionTitle = sections.next(fragmentView.SlideMeta)
 		view.FragmentViews = append(view.FragmentViews, fragmentView)
 	}
 	for _, child := range section.Children {
 		childScope := scope
 		childScope.summary, childScope.summarizeChapters = scope.summarizeChapters && child.Kind == "chapter", false
-		view.ChildViews = append(view.ChildViews, makeSectionView(child, childScope))
+		childView, err := makeSectionViewWithFragments(child, childScope, project)
+		if err != nil {
+			return nil, err
+		}
+		view.ChildViews = append(view.ChildViews, childView)
 	}
-	return view
+	return view, nil
 }
 
 func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {

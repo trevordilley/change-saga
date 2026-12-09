@@ -143,32 +143,22 @@ func (p FragmentWrapperSurfaceProducer) DescribeSurface(ctx context.Context, vie
 	if p.Dataset == nil {
 		return SurfaceSpec{}, fmt.Errorf("fragment wrapper requires captured dataset")
 	}
-	for _, entry := range p.Dataset.entries {
-		if entry.Fragment.Target != a.Target {
-			continue
-		}
-		raw, e := json.Marshal(entry)
-		if e != nil {
-			return SurfaceSpec{}, e
-		}
-		var owned fragmentWrapperInputs
-		if e = json.Unmarshal(raw, &owned); e != nil {
-			return SurfaceSpec{}, e
-		}
-		reads, e := owned.reads()
-		if e != nil {
-			return SurfaceSpec{}, e
-		}
-		if p.CaptureReads != nil {
-			peers, e := p.CaptureReads(ctx, view, a)
-			if e != nil {
-				return SurfaceSpec{}, e
-			}
-			reads = append(reads, peers...)
-		}
-		return NewSurfaceSpec(r, owned, fragmentWrapperRenderer(), reads)
+	owned, e := p.Dataset.FragmentInputs(a.Target)
+	if e != nil {
+		return SurfaceSpec{}, e
 	}
-	return SurfaceSpec{}, &selectionError{status: 404, message: "unknown fragment"}
+	reads, e := owned.reads()
+	if e != nil {
+		return SurfaceSpec{}, e
+	}
+	if p.CaptureReads != nil {
+		peers, e := p.CaptureReads(ctx, view, a)
+		if e != nil {
+			return SurfaceSpec{}, e
+		}
+		reads = append(reads, peers...)
+	}
+	return NewSurfaceSpec(r, owned, fragmentWrapperRenderer(), reads)
 }
 func (p FragmentWrapperSurfaceProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
 	if e := ctx.Err(); e != nil {
@@ -224,8 +214,17 @@ func fragmentWrapperMetadata(i fragmentWrapperInputs) *saga.Fragment {
 	return &f
 }
 func projectFragmentWrapper(i fragmentWrapperInputs) (*fragmentView, error) {
+	return projectFragmentWrapperWithScope(i, viewScope{})
+}
+
+// Scope is supplied by the owning native page after lookup, never captured as
+// a callback or a rendering dependency. Background deck frames stay native.
+func projectFragmentWrapperWithScope(i fragmentWrapperInputs, scope viewScope) (*fragmentView, error) {
 	f := fragmentWrapperMetadata(i)
-	view := makeFragmentViewBase(f, viewScope{})
+	view := makeFragmentViewBase(f, scope)
+	if view.Deferred {
+		return view, nil
+	}
 	var source *diagram.Document
 	if len(i.Notes) > 0 {
 		if decoded, e := diagram.Decode(i.Notes); e == nil {
@@ -283,4 +282,31 @@ func (d *FragmentWrapperDataset) RequestsForNeeds(needs []ProductFragmentWrapper
 		}
 	}
 	return reads, nil
+}
+
+// FragmentInputs exposes a detached raw native input DTO for composition by
+// another owning page. A deck owner must key its additional native Front,
+// Takeaway, Section, overview and Item-detail inputs before scoped projection.
+func (d *FragmentWrapperDataset) FragmentInputs(target string) (fragmentWrapperInputs, error) {
+	if d == nil {
+		return fragmentWrapperInputs{}, fmt.Errorf("fragment inputs require captured dataset")
+	}
+	if _, e := (FragmentWrapperArgs{Target: target}).canonicalSurfaceArgs(); e != nil {
+		return fragmentWrapperInputs{}, e
+	}
+	for _, entry := range d.entries {
+		if entry.Fragment.Target != target {
+			continue
+		}
+		raw, e := json.Marshal(entry)
+		if e != nil {
+			return fragmentWrapperInputs{}, e
+		}
+		var owned fragmentWrapperInputs
+		if e = json.Unmarshal(raw, &owned); e != nil {
+			return fragmentWrapperInputs{}, e
+		}
+		return owned, nil
+	}
+	return fragmentWrapperInputs{}, &selectionError{status: 404, message: "unknown fragment"}
 }
