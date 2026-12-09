@@ -30,6 +30,7 @@
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Added pure Go and embedded JavaScript camera/depth/scene helpers with shared vectors. Verified exact R-based Home/jumps, pointer anchoring, resize center/width preservation, explicit Fit limits, one-level physical zoom, smoothstep/reduced-motion projection and midpoint interaction ownership. TestAbstractionProjection -v passed, including Node parity; these checks do not prove physical browser input or zoom feel.",
   "created_at": "2026-12-08T20:49:38.338036Z"
 }

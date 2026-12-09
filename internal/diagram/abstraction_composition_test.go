@@ -211,3 +211,14 @@ func TestAbstractionCompositionWorldRegionTolerance(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAbstractionCompositionRejectsEndpointCycles(t *testing.T) {
+	d := abstractionDoc()
+	a := compositionNode("node", 0, 0)
+	x := Element{ID: "x", Kind: "connection", Style: "normal", From: "y", To: "node", Width: 20, Height: 20}
+	y := Element{ID: "y", Kind: "connection", Style: "normal", From: "x", To: "node", Width: 20, Height: 20}
+	d.Elements = []Element{a, x, y}
+	if _, err := ResolveComposition(d, nil); err == nil || !strings.Contains(err.Error(), "cyclic abstraction endpoint/source gate") {
+		t.Fatal(err)
+	}
+}
