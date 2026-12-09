@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -18,6 +19,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
+	"github.com/twentyideas/changesaga/internal/reviewstore"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 func TestHistoryDoesNotConsumeUnrelatedInventoryWithoutWhiteboardItems(t *testing.T) {
@@ -213,5 +216,76 @@ func TestReviewNativeMissingResolverPreservesDiagnosticsAndLineState(t *testing.
 	}
 	if !strings.Contains(feedback.Menu, `name="token" value="native-token"`) {
 		t.Fatal("live defaults lost native controls")
+	}
+}
+
+func TestSavedAnnotationsDoNotRequireSourceContext(t *testing.T) {
+	f := newServerReviewFixture(t)
+	anchor := &saga.ReviewAnchor{Type: "region", Coordinate: "normalized", Shapes: []saga.ReviewShape{{Type: "rect", X: .1, Y: .1, Width: .2, Height: .2}}}
+	comment, err := reviewstore.Comment(f.root, reviewstore.Remark{Review: "pr-7", Target: "queue", Body: "Saved source-independent annotation.", Anchor: anchor, AnnotationAction: "create", Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: f.head})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = reviewstore.Comment(f.root, reviewstore.Remark{Review: "pr-7", ReplyTo: comment.ID, Body: "Saved annotation reply.", Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: f.head}); err != nil {
+		t.Fatal(err)
+	}
+	head := commitServerDocumentation(t, f.root)
+	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: head, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}}
+	var owned SurfaceSpec
+	var expected PrepareResult
+	if err = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
+		document := mustSelectedDocument(t, s.SagaRoot)
+		with := NewSelectedFeedbackSurfaceProducer(s, document)
+		request := ReviewAnnotationsSurfaceRequest("pr-7")
+		original, err := with.DescribeSurface(ctx, s.View, request)
+		if err != nil {
+			return err
+		}
+		expected, err = (SurfacePreparer{Producer: with}).PrepareSurface(ctx, original)
+		if err != nil {
+			return err
+		}
+		without := s
+		without.SourceRoot = filepath.Join(t.TempDir(), "absent-source")
+		without.View.CodeResolver = nil
+		without.View.OriginalSourceRepository = without.SourceRoot
+		without.View.SourceCommit = ""
+		without.View.AttributesIdentity = ""
+		without.View.ReviewRanges = nil
+		producer := NewSelectedFeedbackSurfaceProducer(without, document)
+		owned, err = producer.DescribeSurface(ctx, without.View, request)
+		if err != nil {
+			return fmt.Errorf("annotations required unused source context: %w", err)
+		}
+		ready, err := (SurfacePreparer{Producer: producer}).PrepareSurface(ctx, owned)
+		if err != nil {
+			return err
+		}
+		if owned.InputFingerprint != original.InputFingerprint || !bytes.Equal(ready.Body, expected.Body) || ready.MediaType != expected.MediaType || ready.Status != expected.Status || !reflect.DeepEqual(ready.Headers, expected.Headers) {
+			return fmt.Errorf("unused source context changed annotation key/body/metadata")
+		}
+		if !bytes.Contains(ready.Body, []byte("Saved source-independent annotation.")) || !bytes.Contains(ready.Body, []byte("Saved annotation reply.")) || !bytes.Contains(ready.Body, []byte("Dev")) {
+			return fmt.Errorf("source-free annotation lost saved facts/authors")
+		}
+		var seeds int
+		if err := producer.EnumerateReadSurfaces(ctx, without.View, func(CatalogSurface) error { seeds++; return nil }); err != nil {
+			return fmt.Errorf("source-independent catalog seeds required source: %w", err)
+		}
+		if seeds == 0 {
+			return fmt.Errorf("catalog omitted saved annotation seed")
+		}
+		if _, err := producer.DescribeSurface(ctx, without.View, ReviewFeedbackSurfaceRequest("pr-7", document.FindReview("pr-7").Deck.Slides[0].Target)); err == nil {
+			return fmt.Errorf("source-consuming feedback silently accepted missing source")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.RemoveAll(f.repo); err != nil {
+		t.Fatal(err)
+	}
+	ready, err := (SurfacePreparer{Producer: &FeedbackSurfaceProducer{}}).PrepareSurface(context.Background(), owned)
+	if err != nil || !bytes.Equal(ready.Body, expected.Body) {
+		t.Fatalf("owned annotation changed after cleanup: %v", err)
 	}
 }

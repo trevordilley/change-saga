@@ -268,9 +268,6 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 	if !reflect.DeepEqual(view, p.Selected.View) || view.SagaGitSource.Commit == "" {
 		return SurfaceSpec{}, fmt.Errorf("feedback requires paired selected context")
 	}
-	if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
-		return SurfaceSpec{}, err
-	}
 	id, part, err := feedbackRoute(request.LogicalPath)
 	if err != nil {
 		return SurfaceSpec{}, err
@@ -280,11 +277,6 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 		return SurfaceSpec{}, fmt.Errorf("review is unavailable")
 	}
 	input := FeedbackSurfaceInputs{Feedback: savedReviewFeedbackInputs{Review: captureFeedbackReview(review), Target: args.Target}}
-	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
-	if err != nil {
-		return SurfaceSpec{}, err
-	}
-	defer close()
 	switch part {
 	case "annotations":
 		if args != (FeedbackArgs{}) {
@@ -292,6 +284,9 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 		}
 		input.Feedback.Authors, err = captureReviewAuthors(ctx, p.Selected, review)
 	case "feedback", "line-threads":
+		if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
+			return SurfaceSpec{}, err
+		}
 		var report reviewstate.Report
 		report, input.Feedback.Authors, err = captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
 		if err != nil {
@@ -314,6 +309,11 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 			input.Feedback.Target = slide.Target
 			input.Feedback.Report = captureFeedbackReport(report)
 		} else {
+			resolver, _, close, resolveErr := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
+			if resolveErr != nil {
+				return SurfaceSpec{}, resolveErr
+			}
+			defer close()
 			if args.Base != input.Range.BaseOID || args.Head != input.Range.HeadOID {
 				return SurfaceSpec{}, fmt.Errorf("saved line thread range differs from exact review range")
 			}
@@ -353,7 +353,12 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 	if err != nil {
 		return SurfaceSpec{}, err
 	}
-	if err = p.Selected.ValidateSourceInputs(ctx); err != nil {
+	if part != "annotations" {
+		if err = p.Selected.ValidateSourceInputs(ctx); err != nil {
+			return SurfaceSpec{}, err
+		}
+	}
+	if err = ctx.Err(); err != nil {
 		return SurfaceSpec{}, err
 	}
 	// No visitor identity, token, projected menu or thread HTML enters this key.
@@ -417,14 +422,13 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 	if !reflect.DeepEqual(view, p.Selected.View) {
 		return fmt.Errorf("feedback requires paired selected context")
 	}
-	if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
-		return err
-	}
-	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
-	if err != nil {
-		return err
-	}
-	defer close()
+	var resolver codeCaptureResolver
+	var closeSource func()
+	defer func() {
+		if closeSource != nil {
+			closeSource()
+		}
+	}()
 	seen := map[string]bool{}
 	emit := func(r SurfaceRequest) error {
 		key, err := r.canonical()
@@ -453,11 +457,32 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 				}
 			}
 		}
+		threads := reviewstate.Threads(review.Comments)
+		hasCodeLine := false
+		for _, thread := range threads {
+			if thread.Root.CodeLine != nil {
+				hasCodeLine = true
+				break
+			}
+		}
+		if !hasCodeLine {
+			continue
+		}
+		if resolver == nil {
+			if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
+				return err
+			}
+			var resolveErr error
+			resolver, _, closeSource, resolveErr = (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
+			if resolveErr != nil {
+				return resolveErr
+			}
+		}
 		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
 		if err != nil {
 			return err
 		}
-		for _, thread := range reviewstate.Threads(review.Comments) {
+		for _, thread := range threads {
 			if thread.Root.CodeLine == nil {
 				continue
 			}
@@ -481,7 +506,10 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 			}
 		}
 	}
-	return p.Selected.ValidateSourceInputs(ctx)
+	if resolver != nil {
+		return p.Selected.ValidateSourceInputs(ctx)
+	}
+	return ctx.Err()
 }
 func reviewItemTargets(slide *saga.Slide) []string {
 	var targets []string
