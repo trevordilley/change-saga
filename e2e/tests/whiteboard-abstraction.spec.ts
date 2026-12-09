@@ -121,14 +121,15 @@ test('abstraction projection reverses replacements, clamps maps and keeps persis
       await expect(node('identity')).toHaveAttribute('opacity','1');await expect(node('identity')).toHaveAttribute('data-retained','yes');
       await expect(node('frozen/rich-detail')).toHaveAttribute('opacity','1');
     }
-    // Cross the midpoint through real wheel delivery (deltaY is float32 in Chromium).
-    // Pure domain vectors separately cover the exact tie.
+    // Delivered wheel deltas can be quantized by the browser. Cross slightly
+    // beyond the boundary; shared Go/JS vectors separately cover the exact tie.
     await jumpLevel(page,'systems');await expect(board).toHaveAttribute('data-abstraction-level','systems');
     const rect=(await board.locator('[data-whiteboard-viewport]').boundingBox())!;
-    await page.mouse.move(rect.x+rect.width*.3,rect.y+rect.height*.2);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*.50001/.002);await page.keyboard.up('Control');
-    await expect.poll(async()=>Number(await node('mapped/child-summary').getAttribute('opacity'))).toBeCloseTo(.5,3);
-    await expect.poll(async()=>Number(await node('mapped/rich-detail').getAttribute('opacity'))).toBeCloseTo(.5,3);
-    await expect.poll(async()=>Number(await node('detail-policy').getAttribute('opacity'))).toBeCloseTo(.5,3);
+    await page.mouse.move(rect.x+rect.width*.3,rect.y+rect.height*.2);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*.505/.002);await page.keyboard.up('Control');
+    await expect.poll(async()=>Number(await node('mapped/rich-detail').getAttribute('opacity'))).toBeGreaterThan(.5);
+    const outgoing=Number(await node('mapped/child-summary').getAttribute('opacity')),incoming=Number(await node('mapped/rich-detail').getAttribute('opacity'));
+    expect(outgoing).toBeGreaterThan(.45);expect(incoming).toBeLessThan(.55);expect(outgoing+incoming).toBeCloseTo(1,4);
+    expect(Number(await node('detail-policy').getAttribute('opacity'))).toBeCloseTo(incoming,4);
     await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('data-abstraction-interactive','false');
     await page.emulateMedia({reducedMotion:'reduce'});await expect(node('mapped/child-summary')).toHaveAttribute('opacity','0');await expect(node('mapped/rich-detail')).toHaveAttribute('opacity','1');
     await expect(svg.locator('[data-frame-overview],[data-connection-overview]')).toHaveCount(0);
@@ -229,7 +230,7 @@ test('abstraction interaction transfers focus at the midpoint, announces each le
     await node('mapped/child-summary').focus();await expect(page.locator('[data-abstraction-membership-info]')).toContainText('Child overview');
     await status.evaluate(n=>{(window as any).levelAnnouncements=[];new MutationObserver(()=>{(window as any).levelAnnouncements.push(n.textContent)}).observe(n,{childList:true,subtree:true,characterData:true})});
     const wheelToDepth=async(delta:number)=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width*.45,r.y+r.height*.3);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*delta/.002);await page.keyboard.up('Control')};
-    await wheelToDepth(.50001);await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('inert','');await expect(viewport).toBeFocused();
+    await wheelToDepth(.505);await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('inert','');await expect(viewport).toBeFocused();
     await expect(node('mapped/child-summary')).toHaveAttribute('tabindex','-1');await expect(node('mapped/rich-detail')).toHaveAttribute('tabindex','0');await expect(status).toHaveText('Level: Services');
     await node('mapped/child-summary').dispatchEvent('click');await expect(page.locator('[data-abstraction-membership-info]')).toHaveCount(0);
     await wheelToDepth(.03);await expect.poll(async()=>Number(await board.getAttribute('data-abstraction-depth'))).toBeGreaterThan(1.52);
@@ -273,4 +274,39 @@ test('abstraction prototype source gates preserve positive-opacity sessions and 
     await counter.getByRole('button').focus();await jumpLevel(page,'landscape');await expect(mapped).toBeHidden();await expect(mapped.locator('iframe')).toHaveCount(0);await expect(viewport).toBeFocused();expect(await original!.evaluate(n=>n.isConnected)).toBe(false);
     expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
   }finally{await stopSagaServer(server)}
+});
+
+test('abstraction scene preserves world regions and static exports agree with reader anchors without resurrecting inactive paint',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
+ test.setTimeout(120_000);const fixture=authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
+ try{
+  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+  const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
+  const worldBox=async(path:string)=>svg.locator('[data-instance-path="'+path+'"]').evaluate((node:SVGGraphicsElement)=>{
+   const root=node.closest('[data-whiteboard-viewport]')!.querySelector(':scope > svg') as SVGSVGElement;
+   const b=node.getBBox(),m=root.getScreenCTM()!.inverse().multiply(node.getScreenCTM()!);const p=new DOMPoint(b.x,b.y).matrixTransform(m),q=new DOMPoint(b.x+b.width,b.y+b.height).matrixTransform(m);
+   return {x:p.x,y:p.y,width:q.x-p.x,height:q.y-p.y};
+  });
+  const summary=await worldBox('checkout-summary'),identity=await worldBox('identity');
+  const original=await svg.locator('[data-instance-path="identity"]').elementHandle();
+  for(const level of ['landscape','systems','services','internals','services','systems','landscape']){
+   await jumpLevel(page,level);await expect(board).toHaveAttribute('data-abstraction-level',level);
+   const frame=await worldBox('mapped');for(const key of ['x','y','width','height'] as const)expect(frame[key]).toBeCloseTo(summary[key],2);
+   const persisted=await worldBox('identity');for(const key of ['x','y','width','height'] as const)expect(persisted[key]).toBeCloseTo(identity[key],2);
+   expect(await original!.evaluate(n=>n.isConnected)).toBe(true);
+   if(['services','internals'].includes(level)){
+    const child=await worldBox('mapped/rich-detail');expect(child.x).toBeGreaterThanOrEqual(summary.x-.01);expect(child.y).toBeGreaterThanOrEqual(summary.y-.01);expect(child.x+child.width).toBeLessThanOrEqual(summary.x+summary.width+.01);expect(child.y+child.height).toBeLessThanOrEqual(summary.y+summary.height+.01);
+   }
+   const file=join(saga.root,'anchor-'+level+'.svg');fixture.run('whiteboard','export','--id',abstractionBoardIDs.many,'--level',level,'--output',file,saga.sagaRoot);
+   const staticRows=await page.evaluate(source=>Array.from(new DOMParser().parseFromString(source,'image/svg+xml').querySelectorAll('[data-abstraction-representation]')).map(n=>({path:n.getAttribute('data-abstraction-representation'),from:n.getAttribute('data-from'),to:n.getAttribute('data-to')})).sort((a,b)=>a.path!.localeCompare(b.path!)),readFileSync(file,'utf8'));
+   const liveRows=await svg.locator('[data-abstraction-representation]').evaluateAll(nodes=>nodes.filter(n=>Number(n.getAttribute('opacity'))>0).map(n=>({path:n.getAttribute('data-abstraction-representation'),from:n.getAttribute('data-from'),to:n.getAttribute('data-to')})).sort((a,b)=>a.path!.localeCompare(b.path!)));
+   expect(staticRows).toEqual(liveRows);
+   if(level==='services'){
+    await board.locator('[data-whiteboard-fields]').click();await expect(svg.locator('[data-instance-path="checkout-summary"]')).toHaveAttribute('opacity','0');await expect(svg.locator('[data-instance-path="overview-policy"]')).toHaveAttribute('opacity','0');
+    await expect(svg.locator('[data-instance-path="identity"] [data-field="id"]')).toBeVisible();
+   }
+  }
+  await page.emulateMedia({colorScheme:'dark'});await page.screenshot({path:testInfo.outputPath('scene-dark.png')});
+  const stored=JSON.parse(readFileSync(join(saga.sagaRoot,'___whiteboards',abstractionBoardIDs.many,'current.json'),'utf8'));expect(stored.content.document.abstraction.initial_level).toBe('systems');
+  expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+ }finally{await stopSagaServer(server)}
 });
