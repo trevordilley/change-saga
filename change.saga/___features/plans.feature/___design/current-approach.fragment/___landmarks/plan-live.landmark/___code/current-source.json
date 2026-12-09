@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "path": "internal/server/planlive.go",
+      "start": 12,
+      "end": 83,
+      "digest": "sha256:cf1c49038ba4254bd9336a12bd4b13d7cbf64a6ae9fc47cbbfdb697c64eacdf6",
+      "note": "Native freshness and renderer identity validate canonical Plan/Task fragments before loading or rendering unchanged state; reads never author Saga state."
+    },
+    {
+      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "path": "internal/server/planlive.go",
+      "start": 87,
+      "end": 247,
+      "digest": "sha256:d91d4c5cf5fc41c800221c56014b60438f08ac1f4075990c6595e451087ee3eb",
+      "note": "Explicit Live toggling, sequential bounded reads, cancellation, disconnected indication, and restoration of selection, drawer, details, focus and scroll."
+    },
+    {
+      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 574,
+      "end": 584,
+      "digest": "sha256:f82593d4aff302b2250c3b7a77a8c3696d2d34744708197a87b3faba89af3539",
+      "note": "Updated Plan drawing bounds retain the existing camera and make subsequent Fit operate on the new board."
+    },
+    {
+      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "path": "internal/cli/plan_open.go",
+      "start": 12,
+      "end": 41,
+      "digest": "sha256:1974f6a8a42e53f5db96af49924891262a29a5db39947131a51c791bfcd7cb69",
+      "note": "Plan ID/URN selects Overview or Tasks, optionally Live; pinned openings and delivered Plans cannot request Live."
+    },
+    {
+      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "path": "internal/cli/server_runtime.go",
+      "start": 70,
+      "end": 86,
+      "digest": "sha256:a22501bc567ad71baf611c239350ed56c89541ec1ffdb7288549e6aa1abe2c76",
+      "note": "Managed reuse follows the selected source checkout and adds the Plan destination only to browser navigation, preserving runtime identity."
+    }
+  ]
+}
