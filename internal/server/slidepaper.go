@@ -50,9 +50,17 @@ func visualPaper(mediaType, directory, entrypoint string) bool {
 	if err != nil {
 		return true
 	}
-	paper := !bytes.Contains(data, []byte("prefers-color-scheme")) && !usesToken(data)
+	paper := visualPaperBytes(mediaType, data)
 	paperCache.Store(path, paperEntry{modified: info.ModTime(), size: info.Size(), paper: paper})
 	return paper
+}
+
+// visualPaperBytes is shared with owned page inputs after their cache miss.
+func visualPaperBytes(mediaType string, data []byte) bool {
+	if mediaType != "image/svg+xml" && mediaType != "text/html" {
+		return strings.HasPrefix(mediaType, "image/")
+	}
+	return !bytes.Contains(data, []byte("prefers-color-scheme")) && !usesToken(data)
 }
 
 var tokenUse = regexp.MustCompile(`var\(\s*--([a-z][a-z0-9-]*)`)

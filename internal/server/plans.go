@@ -84,6 +84,11 @@ func loadPlanStories(root string, document *saga.Saga) planStories {
 	if err != nil {
 		return stories
 	}
+	return planStoriesFrom(document, records)
+}
+
+func planStoriesFrom(document *saga.Saga, records requirements.Document) planStories {
+	stories := planStories{}
 	titles := map[string]string{}
 	for _, feature := range document.Features {
 		titles[feature.ID] = feature.Title
@@ -326,8 +331,12 @@ func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView
 	}
 	stories := loadPlanStories(a.root, document)
 	ready := planReady(plan)
+	return makePlanPageView(document, plan, stories, ready, r.URL.Path), stories, ready
+}
+
+func makePlanPageView(document *saga.Saga, plan *saga.Plan, stories planStories, ready *planReadiness, path string) *planPageView {
 	view := &planPageView{Plan: plan, Saga: document, All: len(plan.Tasks), Touches: stories.touches(plan), Overview: planOverview(plan)}
-	section := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, planHref(plan.ID)), "/")
+	section := strings.TrimPrefix(strings.TrimPrefix(path, planHref(plan.ID)), "/")
 	if section == "" {
 		section = "overview"
 	}
@@ -344,7 +353,7 @@ func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView
 			view.Unsized = append(view.Unsized, taskLink(plan, task, ready))
 		}
 	}
-	return view, stories, ready
+	return view
 }
 
 // planPage opens the essay; the walkthrough has its own sidebar destination.
@@ -353,6 +362,13 @@ func (a *app) planPage(w http.ResponseWriter, r *http.Request) {
 	if view == nil {
 		return
 	}
+	fillPlanOverview(view)
+	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
+
+	a.inShell(w, r, "plan-overview", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title})
+}
+
+func fillPlanOverview(view *planPageView) {
 	anchors := []string{}
 	for _, slide := range view.Plan.Deck.Slides {
 		anchors = append(anchors, domID(slide.Target))
@@ -361,13 +377,11 @@ func (a *app) planPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	view.LegacyAnchors = strings.Join(anchors, " ")
-	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
 	for _, prototype := range view.Plan.Prototypes {
 		id := prototype[strings.LastIndex(prototype, ":")+1:]
 		view.Prototypes = append(view.Prototypes, planLink{Title: id, Href: "/prototypes/" + url.PathEscape(id)})
 	}
 	planEssayLinks(view.Overview, view.Plan.ID)
-	a.inShell(w, r, "plan-overview", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title})
 }
 
 func (a *app) planDataModelPage(w http.ResponseWriter, r *http.Request) {
@@ -396,7 +410,14 @@ func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 	if view == nil {
 		return
 	}
-	view.Slides = planSlides(view.Plan, stories, ready)
+	fillPlanWalkthrough(view, stories, ready, planSlides(view.Plan, stories, ready))
+	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
+
+	a.inShell(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Walkthrough", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0})
+}
+
+func fillPlanWalkthrough(view *planPageView, stories planStories, ready *planReadiness, slides []planDeckSlide) {
+	view.Slides = slides
 	view.TaskBoard = planTaskBoardFor(view.Plan, stories, ready, nil)
 	// A slide can name a story no Task reaches; it still opens the board's way.
 	reached := map[string]bool{}
@@ -415,8 +436,6 @@ func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 		id := prototype[strings.LastIndex(prototype, ":")+1:]
 		view.Prototypes = append(view.Prototypes, planLink{Title: id, Href: "/prototypes/" + url.PathEscape(id)})
 	}
-	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
-	a.inShell(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Walkthrough", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0})
 }
 
 // planTasksPage is the whiteboard of a Plan's Tasks ending at its stories.
@@ -437,25 +456,34 @@ func planOverview(plan *saga.Plan) *deckOverviewView {
 }
 
 func planSlides(plan *saga.Plan, stories planStories, ready *planReadiness) []planDeckSlide {
+	return planSlidesWith(plan, stories, ready, func(slide *saga.Slide) (bool, string, slideNotes) {
+		aspect := ""
+		if slide.MediaType == "image/svg+xml" {
+			if data, err := os.ReadFile(filepath.Join(slide.Directory, filepath.FromSlash(slide.Entrypoint))); err == nil {
+				aspect = svgAspectRatio(string(data))
+			}
+		}
+		return visualPaper(slide.MediaType, slide.Directory, slide.Entrypoint), aspect, loadSlideNotes(slide.Directory, slide.Diagram, domID(slide.Target))
+	})
+}
+
+func planSlidesWith(plan *saga.Plan, stories planStories, ready *planReadiness, visual func(*saga.Slide) (bool, string, slideNotes)) []planDeckSlide {
 	var sections deckSections
 	rows := planTaskRows(plan, stories, ready)
 	slides := make([]planDeckSlide, 0, len(plan.Deck.Slides))
 	for _, slide := range plan.Deck.Slides {
+		paper, aspect, notes := visual(slide)
 		row := planDeckSlide{
 			Section: sections.next(&slide.SlideManifest), Slide: slide, DOMID: domID(slide.Target),
 			Front:       overviewSlideView{Title: slide.Title, Bullets: slide.FrontBullets()},
 			VisualURL:   planHref(plan.ID) + "/visual/" + url.PathEscape(slide.ID),
 			Interactive: slide.MediaType == "text/html" || slide.MediaType == "image/svg+xml",
-			Paper:       visualPaper(slide.MediaType, slide.Directory, slide.Entrypoint),
+			Paper:       paper,
 		}
-		if slide.MediaType == "image/svg+xml" {
-			if data, err := os.ReadFile(filepath.Join(slide.Directory, filepath.FromSlash(slide.Entrypoint))); err == nil {
-				if aspect := svgAspectRatio(string(data)); aspect != "" {
-					row.VisualURL += "?saga_aspect=" + aspect
-				}
-			}
+		if aspect != "" {
+			row.VisualURL += "?saga_aspect=" + aspect
 		}
-		notes := loadSlideNotes(slide.Directory, slide.Diagram, row.DOMID)
+
 		bound := map[string]bool{}
 		seenTasks := map[string]bool{}
 		for _, item := range slide.Items {
@@ -587,6 +615,10 @@ func planPhases(plan *saga.Plan, rows map[string]planTaskRow) []planPhaseTasks {
 }
 
 func (a *app) planComparison(r *http.Request, document *saga.Saga, plan *saga.Plan, ready *planReadiness) ([]planReviewLink, []planComparisonRow, []planReviewSlide) {
+	return planComparisonFor(document, plan, ready, a.mergedReviews(r.Context(), document, a.sagaFiles(r.Context()).fingerprint))
+}
+
+func planComparisonFor(document *saga.Saga, plan *saga.Plan, ready *planReadiness, merged map[string]bool) ([]planReviewLink, []planComparisonRow, []planReviewSlide) {
 	reviews := []planReviewLink{}
 	rows := make([]planComparisonRow, 0, len(plan.Tasks))
 	byTask := map[string]*planComparisonRow{}
@@ -597,7 +629,6 @@ func (a *app) planComparison(r *http.Request, document *saga.Saga, plan *saga.Pl
 		byTask[plan.FindTask(rows[index].Task.ID).Target] = &rows[index]
 	}
 	unplanned := []planReviewSlide{}
-	merged := a.mergedReviews(r.Context(), document, a.sagaFiles(r.Context()).fingerprint)
 	for _, id := range plan.Reviews {
 		review := document.FindReview(id)
 		if review == nil {
@@ -1138,8 +1169,14 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 	}
 	stories := loadPlanStories(a.root, document)
 	ready := planReady(plan)
+	view := makeTaskPageView(plan, task, stories, ready, filepath.Base(a.root))
+
+	a.inShell(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title})
+}
+
+func makeTaskPageView(plan *saga.Plan, task *saga.Task, stories planStories, ready *planReadiness, sagaName string) taskPageView {
 	view := taskPageView{Plan: plan, Task: task, Status: statusOf(task, ready), Delivered: plan.Delivered(),
-		DoneCmd: "change-saga task done --task " + task.Target + " " + filepath.Base(a.root)}
+		DoneCmd: "change-saga task done --task " + task.Target + " " + sagaName}
 	for _, phase := range plan.Phases {
 		if phase.ID == task.Phase {
 			view.Phase = phase.Title
@@ -1177,7 +1214,7 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 		view.Sizing, view.Unsized, view.Reason = "Judged larger than 2 days", true, task.Sizing.Reason
 	}
 	view.TaskBoard = planTaskBoardFor(plan, stories, ready, task)
-	a.inShell(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title})
+	return view
 }
 
 func (a *app) planVisual(w http.ResponseWriter, r *http.Request) {

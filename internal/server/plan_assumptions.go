@@ -38,6 +38,12 @@ func (a *app) planAssumptionsPage(w http.ResponseWriter, r *http.Request) {
 	if view == nil {
 		return
 	}
+	fillPlanAssumptions(view, ready)
+
+	a.inShell(w, r, "plan-assumptions", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " assumptions and expectations"})
+}
+
+func fillPlanAssumptions(view *planPageView, ready *planReadiness) {
 	for _, record := range view.Plan.AssumptionRecords() {
 		value := planAssumptionView{PlanAssumptionRecord: record, DOMID: domID(record.Target), PlanWide: len(record.Tasks) == 0}
 		for _, task := range view.Plan.Tasks {
@@ -57,7 +63,6 @@ func (a *app) planAssumptionsPage(w http.ResponseWriter, r *http.Request) {
 			view.OutcomeAssumptions = append(view.OutcomeAssumptions, value)
 		}
 	}
-	a.inShell(w, r, "plan-assumptions", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " assumptions and expectations"})
 }
 
 const planAssumptionTemplates = `

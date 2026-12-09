@@ -23,23 +23,31 @@ func (a *app) planModelSources(r *http.Request, plan *saga.Plan, sagaID string) 
 		return nil
 	}
 	inventory, inventoryErr := a.sagaFiles(r.Context()).inventory(sagaID)
+	return planModelSourceResolver(a.root, sagaID, inventory, inventoryErr, requirements.LoadOptions{})
+}
+
+// planModelSourceResolver captures exact native baseline/navigation metadata.
+// The composition loader does not render; original GitSource bounds saved pins.
+func planModelSourceResolver(root, sagaID string, inventory requirements.Inventory, inventoryErr error, options requirements.LoadOptions) func(diagram.SourceReference) planModelSourceView {
 	destinations := map[diagram.SourceReference][]planLink{}
 	boardNote := "No overall ERD is assigned. The assessed definition remains independently addressable."
-	if metadata, err := requirements.LoadWhiteboardMetadata(a.root, sagaID); err == nil && metadata.Roles["erd"] != "" {
+	if metadata, err := requirements.LoadWhiteboardMetadata(root, sagaID); err == nil && metadata.Roles["erd"] != "" {
 		id := metadata.Roles["erd"]
 		boardNote = "The overall ERD could not be opened. The assessed baseline has not changed."
-		if board, err := requirements.LoadResolvedWhiteboard(a.root, sagaID, id, ""); err == nil && board != nil {
-			if description, err := board.Composition.Describe(""); err == nil {
-				boardNote = "This exact baseline is not depicted in the current overall ERD. No different content was substituted."
-				base := whiteboardMetadataHref(metadata, id, whiteboardContentDigest(board.Revision))
-				seenPaths := map[string]bool{}
-				for _, instance := range append(description.Elements, description.Connections...) {
-					if seenPaths[instance.Path] {
-						continue
-					}
-					seenPaths[instance.Path] = true
-					if instance.Source != nil && (instance.Element.Kind == "node" || instance.Element.Kind == "edge" || instance.Element.Kind == "connection" || (instance.Element.Kind == "binding" && instance.Bounds != nil)) {
-						destinations[*instance.Source] = append(destinations[*instance.Source], planLink{Title: instance.Path, Href: whiteboardFocusHref(base, instance.Path)})
+		if revision, inputs, err := requirements.LoadWhiteboardCompositionWithOptions(root, sagaID, id, "", options); err == nil && revision != nil {
+			if composition, err := inputs.Resolve(); err == nil {
+				if description, err := composition.Describe(""); err == nil {
+					boardNote = "This exact baseline is not depicted in the current overall ERD. No different content was substituted."
+					base := whiteboardMetadataHref(metadata, id, whiteboardContentDigest(*revision))
+					seenPaths := map[string]bool{}
+					for _, instance := range append(description.Elements, description.Connections...) {
+						if seenPaths[instance.Path] {
+							continue
+						}
+						seenPaths[instance.Path] = true
+						if instance.Source != nil && (instance.Element.Kind == "node" || instance.Element.Kind == "edge" || instance.Element.Kind == "connection" || (instance.Element.Kind == "binding" && instance.Bounds != nil)) {
+							destinations[*instance.Source] = append(destinations[*instance.Source], planLink{Title: instance.Path, Href: whiteboardFocusHref(base, instance.Path)})
+						}
 					}
 				}
 			}

@@ -715,8 +715,8 @@ type reviewSurfaces struct {
 // inShell renders a review surface inside the app shell, so the reviews sit
 // beside the sidebar and the tabs like every other page.
 func (a *app) inShell(w http.ResponseWriter, r *http.Request, name string, view any, surfaces reviewSurfaces) {
-	var body bytes.Buffer
-	if err := reviewTemplates.ExecuteTemplate(&body, name, view); err != nil {
+	body, err := renderNativeReviewBody(name, view)
+	if err != nil {
 		http.Error(w, "The review could not be rendered.", http.StatusInternalServerError)
 		return
 	}
@@ -733,9 +733,19 @@ func (a *app) inShell(w http.ResponseWriter, r *http.Request, name string, view 
 	if surfaces.codeHref != "" || surfaces.coverageHref != "" {
 		data.ReviewCodeHref, data.ReviewCoverageHref = surfaces.codeHref, surfaces.coverageHref
 	}
-	data.Reviews = template.HTML(body.String())
+	data.Reviews = body
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")
 	a.renderPage(w, r, data, "The review could not be rendered.")
+}
+
+// renderNativeReviewBody is shared by live shell composition and prepared page
+// families. It is called only after owned input lookup misses.
+func renderNativeReviewBody(name string, view any) (template.HTML, error) {
+	var body bytes.Buffer
+	if err := reviewTemplates.ExecuteTemplate(&body, name, view); err != nil {
+		return "", err
+	}
+	return template.HTML(body.String()), nil // #nosec G203 -- native templates.
 }
 
 // reviewCoverage renders every uncovered change as the diff row it is: a
