@@ -36,6 +36,11 @@ func MutationIndexFromDocument(document *Saga) MutationIndex {
 		dir := document.Root
 		if section.Path != "" {
 			dir = filepath.Join(document.Root, filepath.FromSlash(section.Path))
+			if section.Kind == "deck" {
+				// A deck section names its flat manifest file; target evidence is
+				// read from that manifest's bundle, like its slides and Items.
+				dir = filepath.Dir(dir)
+			}
 		}
 		index.Targets[section.Target] = dir
 		if section.Kind == "deck" {

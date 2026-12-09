@@ -55,6 +55,18 @@ func TestLoadEmbeddedDeckItemEvidence(t *testing.T) {
 	if !index.FlatTargets[slideTarget] {
 		t.Fatalf("slide is not a flat deck target: %#v", index.FlatTargets)
 	}
+	if index.Targets[deckTarget] != bundle {
+		t.Fatalf("deck target must name its evidence directory, not its manifest: %q", index.Targets[deckTarget])
+	}
+	for _, test := range []struct {
+		target string
+		count  int
+	}{{deckTarget, 0}, {slideTarget, 0}, {validateTarget, 0}, {whyTarget, 1}} {
+		code, validation, err := LoadTargetCode(index, test.target)
+		if err != nil || !validation.Valid || len(code) != test.count {
+			t.Fatalf("bounded native evidence for %s: count=%d err=%v validation=%#v", test.target, len(code), err, validation.Issues)
+		}
+	}
 
 	writeTestFile(t, filepath.Join(bundle, slideName), fmt.Sprintf(`{"version":4,"id":"change","deck":"wrong-deck","title":"Reject early","rank":0,"intent":"explain","layout":"diagram","media_type":"image/svg+xml","entrypoint":%q,"takeaway":"Invalid requests stop before persistence.","reading_order":["validate","why"]}`, assetName))
 	writeTestFile(t, filepath.Join(bundle, validateName), `{"version":4,"id":"validate","slide":"wrong-slide","rank":0,"kind":"node","label":"Validate","description":"The validation boundary.","selector":{"type":"element","element_id":"validate"}}`)
