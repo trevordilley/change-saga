@@ -388,7 +388,7 @@ func resolveSkillCommand(words []string) ([]string, error) {
 			return append(path, next), nil
 		}
 		_, declared := grammar.Lookup(name)
-		if _, used := commandUsage[name]; !used && !declared {
+		if _, used := commandUsage[name]; !used && !declared && !hasSubcommands(name) {
 			return nil, fmt.Errorf("names no subcommand %q", name)
 		}
 		path = append(path, next)

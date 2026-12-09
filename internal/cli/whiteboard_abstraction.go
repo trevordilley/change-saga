@@ -98,5 +98,6 @@ Levels of abstraction:
   Home chooses the exact initial anchor; Fit fits the whole board; resize keeps
   world center/width. Legacy overview-only paint is suppressed in opted-in scopes,
   detailed fields are kept, and inactive legacy policies stay saved with diagnostics.
-  Tested source and operation files: examples/levels-of-abstraction/README.md.
+  install-skill includes a self-contained Levels of abstraction authoring guide.
+  Repository source and operation examples: examples/levels-of-abstraction/README.md.
 `

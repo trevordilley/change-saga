@@ -1,0 +1,173 @@
+# Author Levels of abstraction
+
+Use this guide for named levels, diagram visibility ranges, summary-to-detail
+replacement, frame maps and selected-level SVG export. It is installed with the
+skill; no Change Saga source checkout or repository example directory is needed.
+Use the current executable's help and `spec --json` for the complete contract.
+
+## Publish a complete example
+
+Work in the user's authorized project with an existing `change.saga`. If it has
+none, follow `change-saga init --help` first and use the actual repository identity.
+Choose a board ID that will not replace another authored board accidentally.
+Save the following complete source as `checkout.json` in your working directory:
+
+```json
+{
+  "version": 1,
+  "width": 1000,
+  "height": 700,
+  "abstraction": {
+    "version": 1,
+    "initial_level": "overview",
+    "levels": [
+      {"id":"overview","name":"Overview","zoom":1},
+      {"id":"detail","name":"Detail","zoom":2}
+    ]
+  },
+  "elements": [
+    {"id":"summary","kind":"node","shape":"rect","label":"Checkout","x":100,"y":80,"width":600,"height":320,"style":"normal","abstraction":{"through":"overview"}},
+    {"id":"contents","kind":"node","shape":"entity","label":"Checkout records","x":100,"y":80,"width":600,"height":320,"style":"normal","fields":[{"name":"id","type":"uuid"},{"name":"status","type":"text"}],"abstraction":{"from":"detail","expands":"summary"}},
+    {"id":"identity","kind":"node","shape":"rect","label":"Identity persists","x":100,"y":480,"width":280,"height":100,"style":"normal"},
+    {"id":"detail-link","kind":"edge","from":"identity","to":"contents","x":0,"y":0,"points":[{"x":240,"y":480},{"x":240,"y":400}],"head":"arrow","style":"secondary","abstraction":{"from":"detail"}}
+  ]
+}
+```
+
+Publish and inspect it:
+
+```sh
+change-saga whiteboard publish --id checkout --name Checkout --from checkout.json change.saga
+change-saga whiteboard describe --id checkout --format json change.saga
+change-saga whiteboard check --id checkout --json change.saga
+```
+
+Overview shows Checkout; Detail replaces it with Checkout records in the same
+world region. Identity spans both levels. The detail-only connection also needs
+both visible endpoints. `expands` identifies the replaced summary; geometric
+parenting alone never changes visibility. Author the incoming representation's
+range explicitly. Reads and inspection never author an inferred hierarchy.
+
+## Edit with one shared operation array
+
+Save this as `edit.json`:
+
+```json
+[
+  {"op":"level-add","id":"code","set":{"name":"Code","zoom":8}},
+  {"op":"level-rename","id":"detail","set":{"name":"Service detail"}},
+  {"op":"level-move","id":"detail","before":"code","set":{"zoom":4}},
+  {"op":"range-set","id":"summary","set":{"through":"overview"}},
+  {"op":"range-set","id":"contents","set":{"from":"detail"}},
+  {"op":"expand-set","id":"contents","set":{"expands":"summary"}},
+  {"op":"level-remove","id":"code"}
+]
+```
+
+Obtain a fresh `content_digest` from describe. With `jq` available:
+
+```sh
+change-saga whiteboard describe --id checkout --format json change.saga > checkout-description.json
+observed_digest=$(jq -r .content_digest checkout-description.json)
+change-saga whiteboard abstraction edit --id checkout --expected-content-digest "$observed_digest" --from edit.json --dry-run --json change.saga
+change-saga whiteboard abstraction edit --id checkout --expected-content-digest "$observed_digest" --from edit.json --json change.saga
+change-saga whiteboard describe --id checkout --format json change.saga
+```
+
+Without `jq`, read the digest from describe JSON and pass that exact value.
+Dry run validates the complete final graph without writing. The real edit keeps
+`overview` and `detail` stable, renames Detail to Service detail, changes its
+anchor to 4 and removes the temporary unreferenced Code level. Reusing the old
+digest after the real edit must fail without changes: inspect again before editing.
+
+The same array works through saved-slide editing:
+
+```sh
+change-saga diagram edit --slide SLIDE --expected SNAPSHOT --request-id REQUEST --from edit.json --repo SOURCE_REPO --json change.saga
+```
+
+Substitute an actual saved slide with matching element/level IDs, its observed
+snapshot, a fresh request ID and its source checkout. This command needs an
+existing slide; it does not create one. Complete-source slide/board authoring and
+schema-aware direct edits remain supported.
+
+## Inspect and export
+
+```sh
+change-saga whiteboard export --id checkout --level detail --output checkout-detail.svg change.saga
+change-saga whiteboard export --id checkout --output checkout-initial.svg change.saga
+```
+
+Use an external destination outside the Saga. Detail shows records and their
+connection; the default uses authored initial/first, not the last browser camera.
+Identity remains in both. Export resolves exact source pins and replaces only the
+external file atomically. Unknown levels leave an existing destination unchanged.
+Saved slide/ERD source, Items, evidence and bindings remain complete even when
+some paint is omitted at the selected anchor. Prototypes are static previews in SVG.
+
+## Preserve identity, ranges and source ownership
+
+There are 1–32 levels in an opted-in registry, with stable IDs, nonblank names and
+strictly increasing positive zoom anchors. Anchors use `q = R / W`: `R` is the
+authored viewport width, or document width when no viewport is authored; `W` is
+the camera world width. Doubling an anchor halves the visible world width. Use
+these document-relative anchors rather than a viewport-dependent pixel scale.
+No metadata means zero saved levels;
+reads do not inject it. One named level still permits geometric zoom without
+changing presentation. Add a sole level with:
+
+```json
+[{"op":"level-add","id":"only","set":{"name":"One level","zoom":1}}]
+```
+
+Omitting an element's range spans its owning registry. `from`/`through` are
+inclusive. Connections intersect their own range with both endpoints' effective
+membership. Use `range-set`/`range-clear`, `expand-set`/`expand-clear` and
+`level-map-set`/`level-map-clear` in the same final-valid batch. Clearing one field
+never clears the others. Level removal never cascades: repair all references
+first in the same batch. Removing the last level is refused; explicit opt-out
+and initial-level selection are complete-source edits. Renaming changes display
+text, not IDs/order/geometry/ranges/pins. Preserve human wording and exact evidence.
+
+Each imported frame appearance owns a local registry and canonical instance path.
+Use a real registered source target plus its exact content digest; do not invent
+pins or silently follow current content. A complete ordered frame map names every
+local level, starts at the frame's first active host level and clamps at its last
+child anchor. For a source with local `overview`/`detail` and host
+`landscape`/`systems`/`services`/`internals`:
+
+```json
+[{"op":"level-map-set","id":"source-frame","set":{"level_map":{"overview":"systems","detail":"services"}}}]
+```
+
+This requires that actual pinned source/frame and host registry; it is not part
+of the self-contained example above. The summary ends at Landscape and the
+same-region frame starts at Systems. Child Detail remains through Internals.
+No map, or clearing the map, freezes the child's authored initial/first level.
+Different placements of the same exact source can map independently. A frame
+visibility gate affects its complete appearance, while ordinary geometric
+ancestry does not implicitly gate child paint. Validation checks adjacency,
+ordering, references, endpoint overlap and bounded world regions.
+
+In adopted appearances, detailed authored fields stay visible and overview-only
+paint is suppressed. Legacy visibility/detail/summary policies remain saved and
+are reported as inactive by describe; do not delete them or synthesize evidence.
+Root static anchors between mapped child anchors use the shared discrete
+projection, with incoming winning ties; interactive travel can fade continuously.
+
+## Explain the reader correctly
+
+Physical camera zoom is separate from semantic depth. Home uses the exact
+initial anchor and opening center, Fit fits complete bounds, and resize preserves
+world center and width. Physical zoom continues within supported camera limits
+on ordinary, one-level and multi-level boards, including at semantic endpoints.
+The small abstract-to-concrete gauge is read-only: no slider or draggable stops.
+Go to level is separate from Focus section and preserves camera center/focus.
+Hover/focus/touch inspection shows named membership on plain and nested instances
+without requiring evidence metadata. An active embedded app owns input over its
+surface; Navigate canvas transfers that surface to board navigation.
+
+Validate and render affected levels after authoring or merging. Structural validity
+does not resolve conflicting architectural meaning. Preserve unresolved intent,
+independent-Saga merge scope, real-device gesture/feel limits and human review
+gates rather than declaring them proved by tests or the earlier feel prototype.

@@ -801,8 +801,9 @@ repin a stale or missing source implicitly. See the
 
 ## Explicit levels of abstraction
 
-Read [the tested authoring workflow](../../../examples/levels-of-abstraction/README.md)
-for complete source plus the shared level/range/expansion/map operation array.
+Read [the installed authoring workflow](levels-of-abstraction.md) for complete
+source plus the shared level/range/expansion/map operation array. It is bundled
+with this skill and works without the source checkout.
 Whiteboards use `whiteboard abstraction edit --expected-content-digest`; saved
 slides use `diagram edit --expected`. Preserve observed digests, stable IDs,
 geometry and exact pins. Dry run validates the final graph without writes;
