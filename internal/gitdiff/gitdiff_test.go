@@ -773,3 +773,36 @@ func sameFile(t *testing.T, a, b string) bool {
 	}
 	return os.SameFile(left, right)
 }
+
+func TestExactBoundsRetainDivergentCommittedEndpoints(t *testing.T) {
+	repo := t.TempDir()
+	gitTest(t, repo, "init", "-b", "main")
+	gitTest(t, repo, "config", "user.name", "Exact")
+	gitTest(t, repo, "config", "user.email", "exact@example.test")
+	gitTest(t, repo, "remote", "add", "origin", "https://example.test/exact.git")
+	writeGitTestFile(t, filepath.Join(repo, "code.txt"), "before\n")
+	gitTest(t, repo, "add", ".")
+	gitTest(t, repo, "commit", "-qm", "base")
+	common := strings.TrimSpace(gitTest(t, repo, "rev-parse", "HEAD"))
+	writeGitTestFile(t, filepath.Join(repo, "code.txt"), "after\n")
+	gitTest(t, repo, "commit", "-qam", "head")
+	head := strings.TrimSpace(gitTest(t, repo, "rev-parse", "HEAD"))
+	divergent := strings.TrimSpace(gitTest(t, repo, "commit-tree", common+"^{tree}", "-p", common, "-m", "divergent base"))
+	native, err := Read(context.Background(), repo, "https://example.test/exact.git", divergent, head)
+	if err != nil || native.BaseOID != common {
+		t.Fatalf("default merge-base changed: %v %+v", err, native)
+	}
+	exact, err := ReadWithOptions(context.Background(), repo, "https://example.test/exact.git", divergent, head, ReadOptions{ExactBounds: true})
+	if err != nil || exact.BaseOID != divergent || exact.HeadOID != head || len(exact.Atoms) != 2 {
+		t.Fatalf("exact bounds replaced: %v %+v", err, exact)
+	}
+	catalog, err := ReadCatalogWithOptions(context.Background(), repo, "https://example.test/exact.git", divergent, head, ReadOptions{ExactBounds: true})
+	if err != nil || catalog.BaseOID != divergent || catalog.HeadOID != head || len(catalog.Files) != 1 {
+		t.Fatalf("exact catalog replaced bounds: %v %+v", err, catalog)
+	}
+	for _, atom := range exact.Atoms {
+		if atom.Side == "old" && !strings.HasPrefix(atom.Ref, divergent+":") {
+			t.Fatal("old atom lost exact source OID")
+		}
+	}
+}

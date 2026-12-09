@@ -73,6 +73,9 @@ type DisplayLine struct {
 }
 
 type ReadOptions struct {
+	// ExactBounds preserves already resolved base..head endpoints. Selected
+	// preparation and frozen review ranges must not compute another merge-base.
+	ExactBounds             bool
 	AllowRepositoryMismatch bool
 }
 
@@ -292,9 +295,12 @@ func prepareComparison(ctx context.Context, fromDir, repositoryURI, base, head s
 	if err != nil {
 		return preparedComparison{}, err
 	}
-	mergeBase, err := resolveMergeBase(ctx, repo, baseCommit, headCommit)
-	if err != nil {
-		return preparedComparison{}, err
+	mergeBase := baseCommit
+	if !options.ExactBounds {
+		mergeBase, err = resolveMergeBase(ctx, repo, baseCommit, headCommit)
+		if err != nil {
+			return preparedComparison{}, err
+		}
 	}
 	return preparedComparison{
 		repo: repo, repository: repositoryURI, base: base, head: head,
