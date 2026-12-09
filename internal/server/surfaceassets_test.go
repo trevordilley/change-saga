@@ -41,6 +41,7 @@ func selectedAssetsFixture(t *testing.T) (SnapshotSelection, string, string) {
 	writeServerFile(t, filepath.Join(repo, "demo/nested/style.css"), `p{background:url(image.png)}`)
 	writeServerFile(t, filepath.Join(repo, "demo/nested/image.png"), "pinned image")
 	writeServerFile(t, filepath.Join(repo, "demo/unused.js"), "window.pinned=true")
+	writeServerFile(t, filepath.Join(repo, "demo/nested/café #?%.css"), "p{color:blue}")
 	serverGit(t, repo, "add", ".")
 	serverGit(t, repo, "commit", "-qm", "source")
 	source, err := prototypes.ResolveRepoSource(context.Background(), repo, "demo/index.html", "demo", "HEAD")
@@ -55,6 +56,7 @@ func selectedAssetsFixture(t *testing.T) (SnapshotSelection, string, string) {
 	writeServerFile(t, filepath.Join(html, "nested/style.css"), "h1{color:red}")
 	writeServerFile(t, filepath.Join(html, "nested/unused.png"), "html image")
 	writeServerFile(t, filepath.Join(html, "nested/with space%?#.css"), "h1{color:blue}")
+	writeServerFile(t, filepath.Join(html, "nested/café #?%.css"), "h1{background:blue}")
 	if _, err := prototypes.AddHTML(root, "capture", prototypes.AddHTMLInput{Feature: "core", ID: "local", Title: "Local", State: prototypes.StateReady, SourcePath: html}); err != nil {
 		t.Fatal(err)
 	}
@@ -158,6 +160,9 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 	boardDeps := []SurfaceRequest{}
 	for _, asset := range inventory.Assets {
 		args := asset.Request.CanonicalArgs.(AssetArgs)
+		if asset.ResourceURL != "" && asset.Request.LogicalPath != asset.ResourceURL {
+			t.Fatal("concrete native URL was collapsed in surface identity")
+		}
 		found[asset.Request.LogicalPath+"#"+args.Scheme] = true
 		spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, asset.Request)
 		if err != nil {
@@ -218,14 +223,17 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 		}
 	}
 	repoFiles, htmlFiles := 0, 0
+	utf8Repo, utf8HTML := false, false
 	savedDep := false
 	for _, a := range inventory.Assets {
 		args := a.Request.CanonicalArgs.(AssetArgs)
 		if strings.Contains(args.Package, ":prototype:repo:") {
 			repoFiles++
+			utf8Repo = utf8Repo || args.File == "nested/café #?%.css"
 		}
 		if strings.Contains(args.Package, ":prototype:local:") {
 			htmlFiles++
+			utf8HTML = utf8HTML || args.File == "html/nested/café #?%.css"
 		}
 	}
 	for _, dep := range boardDeps {
@@ -233,7 +241,7 @@ func TestAssetInventorySelectedPinnedPackagesLifetimeAndNativeParity(t *testing.
 			savedDep = true
 		}
 	}
-	if repoFiles != 4 || htmlFiles != 8 || !savedDep {
+	if repoFiles != 5 || htmlFiles != 10 || !savedDep || !utf8Repo || !utf8HTML {
 		t.Fatalf("incomplete packages or lazy source closure: repo=%d html=%d savedDep=%v", repoFiles, htmlFiles, savedDep)
 	}
 	if len(inventory.ExternalLinks) != 1 || inventory.ExternalLinks[0].URL != "https://example.test/demo" {
@@ -579,6 +587,7 @@ func TestAssetInventoryExactURLReservedFilename(t *testing.T) {
 		"assets/name?#%.svg":           "/f/story/assets/name%3F%23%25.svg",
 		"assets/nested/with space.svg": "/f/story/assets/nested/with%20space.svg",
 		"assets/percent%name.svg":      "/f/story/assets/percent%25name.svg",
+		"assets/café.svg":              "/f/story/assets/caf%C3%A9.svg",
 		"assets/literal%2e%2e.svg":     "/f/story/assets/literal%252e%252e.svg",
 	}
 	for file := range files {
@@ -608,6 +617,9 @@ func TestAssetInventoryExactURLReservedFilename(t *testing.T) {
 		got, err := preparer.PrepareSurface(context.Background(), spec)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if got.Asset == nil || got.Asset.Selection.File != args.File {
+			t.Fatal("exact package-relative filename was not retained in typed metadata")
 		}
 		url := a.ResourceURL
 		if args.Scheme != "" {
