@@ -19,7 +19,7 @@ func Whiteboard(ctx context.Context, args []string, out io.Writer) error {
 	ctx, endGit := gitexec.Begin(ctx)
 	defer endGit()
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		return livingFamilyHelp("whiteboard", []string{"publish", "get", "describe", "check", "list", "assign-role", "unassign-role", "rename", "archive", "restore"}, out)
+		return livingFamilyHelp("whiteboard", []string{"abstraction", "publish", "get", "describe", "check", "list", "assign-role", "unassign-role", "rename", "archive", "restore"}, out)
 	}
 	err := whiteboardCommand(ctx, args[0], args[1:], out)
 	if err != nil && jsonFlagRequested(args) {
@@ -29,6 +29,9 @@ func Whiteboard(ctx context.Context, args []string, out io.Writer) error {
 }
 
 func whiteboardCommand(ctx context.Context, op string, args []string, out io.Writer) error {
+	if op == "abstraction" {
+		return whiteboardAbstractionCommand(ctx, args, out)
+	}
 	switch op {
 	case "list", "assign-role", "unassign-role", "rename", "archive", "restore":
 		return whiteboardMetadataCommand(ctx, op, args, out)
@@ -124,6 +127,9 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	}
 	if op == "check" {
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
+		for _, d := range description.AbstractionDiagnostics {
+			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
+		}
 		if *jsonOutput || *format == "json" {
 			return writeJSON(out, map[string]any{"whiteboard": *boardID, "content_digest": digest, "valid": true, "warnings": warnings})
 		}
@@ -141,6 +147,10 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	fmt.Fprintf(out, "Whiteboard %s: %s\n", *boardID, displayName)
 	if description.Focus != "" {
 		fmt.Fprintf(out, "Focus: %s\n", description.Focus)
+	}
+	diagram.WriteAbstractionScopes(out, description.AbstractionScopes)
+	for _, d := range description.AbstractionDiagnostics {
+		fmt.Fprintf(out, "Warning %s.%s: %s\n", d.Element, d.Field, d.Message)
 	}
 	seen := map[string]bool{}
 	for _, element := range description.Elements {
@@ -177,6 +187,8 @@ func writeWhiteboardInstance(out io.Writer, instance diagram.Instance) {
 		fmt.Fprintf(out, " about=%s", instance.About)
 	}
 	fmt.Fprintln(out)
+	diagram.WriteElementAbstraction(out, element.Abstraction)
+	diagram.WriteAbstractionInstance(out, instance.Abstraction)
 	for _, text := range []string{element.Summary, element.Description, element.Detail, element.Note} {
 		if text != "" {
 			fmt.Fprintf(out, "    %s\n", text)

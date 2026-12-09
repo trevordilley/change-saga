@@ -52,8 +52,12 @@ Registered prototypes on whiteboards:
 `
 
 func printWhiteboardPrototypeGuidance(name string, out io.Writer) {
+	if name == "whiteboard abstraction edit" {
+		fmt.Fprint(out, abstractionAuthoringGuidance)
+	}
 	if name == "whiteboard" || name == "whiteboard publish" {
 		fmt.Fprint(out, whiteboardPrototypeGuidance)
+		fmt.Fprint(out, abstractionAuthoringGuidance)
 	}
 }
 
@@ -80,7 +84,7 @@ func init() {
 		"move-deck", "move-slide", "move-chapter", "move-section", "move-fragment",
 		"feature rename", "feature remove", "feature archive", "feature restore", "feature-theme rename", "feature-theme remove",
 		"label remove", "milestone remove",
-		"whiteboard list", "whiteboard rename", "whiteboard assign-role", "whiteboard unassign-role",
+		"whiteboard abstraction edit", "whiteboard list", "whiteboard rename", "whiteboard assign-role", "whiteboard unassign-role",
 		"whiteboard archive", "whiteboard restore",
 		"plan set", "plan checkpoint", "plan expect", "plan pass", "plan widen", "plan create", "plan list", "plan guide", "plan add-phase", "plan remove-phase", "plan add-prototype", "plan link-review", "plan deliver",
 		"task add", "task depend", "task set", "task done", "task remove", "task list",

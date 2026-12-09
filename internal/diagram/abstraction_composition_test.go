@@ -222,3 +222,35 @@ func TestAbstractionCompositionRejectsEndpointCycles(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAbstractionDescribeNamedScopesAndMembership(t *testing.T) {
+	h, c := mappedFixture()
+	before, _ := Encode(h)
+	comp, err := ResolveComposition(h, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &c}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := comp.Describe("mapped/inner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Elements) != 1 || view.Elements[0].Abstraction == nil || len(view.AbstractionScopes) != 3 {
+		t.Fatal("focused abstraction inspection lost bounded selection or scope context")
+	}
+	var text strings.Builder
+	WriteAbstractionScopes(&text, view.AbstractionScopes)
+	WriteAbstractionInstance(&text, view.Elements[0].Abstraction)
+	for _, want := range []string{"mapped; opening=system", "abstract -> system", "clamps", "frozen", "effective root levels: detail, code", "source gates: mapped"} {
+		if !strings.Contains(text.String(), want) {
+			t.Fatalf("missing %q: %s", want, text.String())
+		}
+	}
+	after, _ := Encode(h)
+	if string(before) != string(after) {
+		t.Fatal("describe mutated source")
+	}
+	plain := Describe(h, 0, 1)
+	if plain.Abstraction == nil || len(plain.Elements) != 1 || plain.Elements[0].Abstraction == nil || len(plain.Elements[0].AuthoredLevels) != 1 {
+		t.Fatal("plain bounded description lost authored levels")
+	}
+}

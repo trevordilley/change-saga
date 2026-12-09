@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Added whiteboard abstraction edit with the shared operation array, exact expected-content-digest guard, one-lock final composition validation, dry run and installed help/spec examples. Focused CLI/requirements tests passed for dry-run parity, stale digests, invalid batches/maps, canceled context, neighboring-file hashes and legacy originals/source pins. Only the selected current board is written; legacy originals are retained.",
   "created_at": "2026-12-08T20:49:39.988719Z"
 }

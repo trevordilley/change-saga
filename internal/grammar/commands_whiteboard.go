@@ -2,6 +2,7 @@ package grammar
 
 // Whiteboards use the shared diagram source but own editable current documents.
 var whiteboardCommands = []Command{
+	{Name: "whiteboard abstraction edit", Status: StatusImplemented, Mutates: true, Writes: []string{"whiteboard"}, Usage: "change-saga whiteboard abstraction edit --id ID --expected-content-digest DIGEST --from FILE|- [--dry-run] [--json] <saga>", Summary: "atomically apply shared level/range/expansion/map operations to one digest-pinned whiteboard; dry run resolves without writes", Flags: []Flag{required("id", "ID", "stable whiteboard identity"), required("expected-content-digest", "DIGEST", "observed exact content digest"), required("from", "FILE|-", "shared diagram operation array"), {Name: "dry-run", Description: "validate without writing"}, jsonFlag}, Positionals: sagaOnly},
 	{
 		Name: "whiteboard publish", Status: StatusImplemented, Mutates: true,
 		Writes:  []string{"whiteboard"},

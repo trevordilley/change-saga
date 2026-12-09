@@ -12,6 +12,7 @@ import (
 // ownership, not geometric parentage. HostLevels[i] is the host position of local
 // level i. Nil freezes the local opening level for imported registries.
 type AbstractionScope struct {
+	Mode        string             `json:"mode"`
 	Path        string             `json:"path"`
 	Parent      string             `json:"parent"`
 	Frame       string             `json:"frame,omitempty"`
@@ -70,7 +71,16 @@ func (c *Composition) compileAbstraction() error {
 	scopeIndex := map[string]int{}
 	docs := map[string]Document{"": c.document}
 	addScope := func(path, parent, frame string, doc Document, fixed bool) {
-		s := AbstractionScope{Path: path, Parent: parent, Frame: frame, FixedDetail: fixed || doc.Abstraction != nil}
+		s := AbstractionScope{Path: path, Parent: parent, Frame: frame, FixedDetail: fixed || doc.Abstraction != nil, Mode: "legacy"}
+		if s.FixedDetail {
+			s.Mode = "fixed-detail"
+		}
+		if doc.Abstraction != nil {
+			s.Mode = "root"
+			if frame != "" {
+				s.Mode = "frozen"
+			}
+		}
 		if doc.Abstraction != nil {
 			s.Levels = append([]AbstractionLevel{}, doc.Abstraction.Levels...)
 			s.Initial = doc.Abstraction.openingIndex()
@@ -150,6 +160,7 @@ func (c *Composition) compileAbstraction() error {
 			if h <= previous {
 				return fmt.Errorf("%s.abstraction.level_map[%q]: host positions must be distinct and increasing in child order", inst.Path, l.ID)
 			}
+			child.Mode = "mapped"
 			child.HostLevels = append(child.HostLevels, h)
 			previous = h
 		}

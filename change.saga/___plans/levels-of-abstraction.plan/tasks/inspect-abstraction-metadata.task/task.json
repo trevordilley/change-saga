@@ -38,6 +38,7 @@
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Describe/query/list now expose authored stable level IDs/names, raw ranges/maps/expansions, resolved mapped/frozen scopes, source gates, canonical expansion targets and endpoint-limited root membership. Text/JSON inspection and bounded selections passed; CLI read hash checks confirm no file writes. Original exact pins remain unchanged.",
   "created_at": "2026-12-08T20:49:41.534458Z"
 }
