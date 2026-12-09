@@ -2,9 +2,11 @@ package requirements
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/currentrecord"
@@ -108,5 +110,86 @@ func TestInventoryCaptureRejectsInvalidStructuredSourceClosure(t *testing.T) {
 	}
 	if len(broken.Inventory.Records) != 0 || len(broken.Visuals) != 0 {
 		t.Fatal("invalid capture returned successful-looking partial metadata/checks")
+	}
+}
+
+func TestCaptureInventoryVisualCurrentAndSavedPinsKeepExactBytesAndDiagnostics(t *testing.T) {
+	root, oldPin, entity := whiteboardFixture(t)
+	commitCurrencyFixture(t, root)
+	initial, err := CaptureInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := CaptureInventoryVisual(root, &initial.Inventory, oldPin.Target, oldPin.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := initial.Inventory.Pinned(oldPin).TechnicalDefinition
+	next.Diagram.Elements[0].Label = "New job"
+	updated, err := WriteTechnicalRevision(context.Background(), root, "test", TechnicalWrite{Kind: KindERD, ID: "jobs", Definition: next})
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitCurrencyFixture(t, root)
+	native, err := CaptureInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := CaptureInventoryVisual(root, &native.Inventory, oldPin.Target, updated.ContentDigest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(old.Bytes, current.Bytes) || old.Visual.Digest == current.Visual.Digest {
+		t.Fatal("fixture failed to change current visual bytes")
+	}
+	inputs, err := native.Inventory.CaptureInputs([]DocumentationLink{oldPin, {Target: oldPin.Target, Revision: updated.ContentDigest}, entity})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootless := inputs.Inventory()
+	saved, err := CaptureInventoryVisual(root, &rootless, oldPin.Target, oldPin.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(saved.Bytes, old.Bytes) || saved.Visual != old.Visual || saved.Composition == nil {
+		t.Fatal("saved visual followed current input or dropped deferred native consistency")
+	}
+	if err = saved.ValidateRendered(); err != nil {
+		t.Fatal(err)
+	}
+	if err = current.ValidateRendered(); err != nil {
+		t.Fatal(err)
+	}
+	oldPath := filepath.Join(root, TechnicalPath(KindERD, "jobs"), filepath.FromSlash(old.Visual.Path))
+	if err = os.Remove(oldPath); err != nil {
+		t.Fatal(err)
+	}
+	refused, err := CaptureInventoryVisual(root, &rootless, oldPin.Target, oldPin.Revision)
+	if err == nil || !strings.Contains(err.Error(), "required visual "+oldPin.Target+" "+old.Visual.Path) || len(refused.Bytes) != 0 || refused.Composition != nil {
+		t.Fatal("missing saved visual lost its native diagnostic or substituted current data", err)
+	}
+	if stillCurrent, err := CaptureInventoryVisual(root, &rootless, oldPin.Target, updated.ContentDigest); err != nil || !bytes.Equal(stillCurrent.Bytes, current.Bytes) {
+		t.Fatal("missing historical visual damaged independent current content", err)
+	}
+	if err = os.WriteFile(oldPath, current.Bytes, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = CaptureInventoryVisual(root, &rootless, oldPin.Target, oldPin.Revision); err == nil || !strings.Contains(err.Error(), "digest") {
+		t.Fatal("saved path containing current SVG bytes was accepted", err)
+	}
+	// Source mutation and complete repository removal cannot affect deferred
+	// consistency work that owns the complete original source/visual closure.
+	native.Inventory.Find(oldPin.Target).CurrentRevision.Diagram.Elements[0].Label = "Mutated native metadata"
+	repo := filepath.Dir(root)
+	offline := repo + "-offline"
+	if err = os.Rename(repo, offline); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Rename(offline, repo)
+	if err = saved.ValidateRendered(); err != nil {
+		t.Fatal("saved native check reopened source", err)
+	}
+	if err = current.ValidateRendered(); err != nil {
+		t.Fatal("current native check reopened source", err)
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -871,5 +872,93 @@ func TestPreparedTechnicalERDAliasUsesNativeDirectoryAndExactSavedBoard(t *testi
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestPreparedTechnicalOverlayFallbackKeepsSavedVisualAndMissingDiagnostic(t *testing.T) {
+	root, repo, pins := dataModelFixture(t)
+	baselinePin := pins["erd"]
+	inventory, err := requirements.LoadInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseline := inventory.Pinned(baselinePin)
+	oldVisual := *baseline.Visual
+	if _, err := requirements.WriteTechnicalRevision(context.Background(), root, "test", requirements.TechnicalWrite{Kind: requirements.KindERDOverlay, ID: "baseline-only", Create: true, Definition: requirements.TechnicalDefinition{Name: "Baseline only", Explanation: "Read the exact saved drawing", ERD: &baselinePin, Pins: []saga.DocumentationLink{pins["job-r2"]}}}); err != nil {
+		t.Fatal(err)
+	}
+	commitServerDocumentation(t, root)
+	currentBytes := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><g id="report"><rect width="300" height="100"/><text x="10" y="40">CURRENT ARTWORK</text></g></svg>`)
+	digest := coderef.DigestBytes(currentBytes)
+	next := baseline.TechnicalDefinition
+	next.Name = "Current model"
+	next.Visual = &requirements.Visual{Path: "assets/" + strings.TrimPrefix(digest, "sha256:") + ".svg", MediaType: "image/svg+xml", Digest: digest}
+	if _, err := requirements.WriteTechnicalRevision(context.Background(), root, "test", requirements.TechnicalWrite{Kind: requirements.KindERD, ID: "application", Definition: next, Visual: currentBytes}); err != nil {
+		t.Fatal(err)
+	}
+	commitServerDocumentation(t, root)
+	inventory, err = requirements.LoadInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	overlay := inventory.Find("urn:change-saga:test:erd-overlay:baseline-only")
+	if overlay.CurrentRevision.Visual != nil {
+		t.Fatal("fixture did not use the native baseline fallback")
+	}
+	expected := (&app{root: root, sourceDir: repo}).makeERDView(inventory, overlay, overlay.CurrentRevision)
+	args := TechnicalPageArgs{Kind: DirectoryTechnicalRecord, RecordKind: requirements.KindERDOverlay, ID: "baseline-only"}
+	pages, _, _ := captureTechnicalTest(t, root)
+	captured, err := pages.Content(TechnicalPageRequest(args))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assets, err := pages.AssetInventory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	savedCheck := false
+	for _, asset := range assets.Assets {
+		if check := asset.Inputs.InventoryVisual; check != nil && check.Target == baselinePin.Target && check.Visual == oldVisual {
+			savedCheck = true
+		}
+	}
+	if !savedCheck {
+		t.Fatal("saved baseline lost its deferred native visual check")
+	}
+	oldPath := filepath.Join(root, requirements.TechnicalPath(requirements.KindERD, "application"), filepath.FromSlash(oldVisual.Path))
+	if err = os.Remove(oldPath); err != nil {
+		t.Fatal(err)
+	}
+	commitServerDocumentation(t, root)
+	missingPages, _, _ := captureTechnicalTest(t, root)
+	missing, err := missingPages.Content(TechnicalPageRequest(args))
+	if err != nil {
+		t.Fatal(err)
+	}
+	offline := repo + "-offline"
+	if err = os.Rename(repo, offline); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Rename(offline, repo)
+	view, err := captured.pageContent(context.Background(), PageStaticReadOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.TechnicalEntity.ERD.Visual != expected.Visual || strings.Contains(string(view.TechnicalEntity.ERD.Visual), "CURRENT ARTWORK") {
+		t.Fatal("overlay selected the current drawing instead of its exact saved baseline")
+	}
+	gap, err := missing.pageContent(context.Background(), PageStaticReadOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gap.TechnicalEntity.ERD.Visual != "" || len(gap.TechnicalEntity.ERD.Directory) == 0 {
+		t.Fatal("missing saved baseline selected newer drawing or hid the native directory")
+	}
+	note := gap.TechnicalEntity.ERD.VisualNote
+	if !strings.Contains(note, "The authored diagram is unavailable:") || !strings.Contains(note, oldVisual.Path) || !strings.Contains(note, "The directory below still lists every entity.") {
+		t.Fatalf("native missing-visual diagnostic was discarded: %s", note)
+	}
+	if strings.Contains(note, root) || strings.Contains(note, repo) {
+		t.Fatal("diagnostic retained an absolute source locator")
 	}
 }

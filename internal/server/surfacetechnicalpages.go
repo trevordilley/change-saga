@@ -81,6 +81,7 @@ type technicalPageRaw struct {
 	Metadata                    requirements.WhiteboardMetadata
 	MetadataStored              bool
 	Visuals                     []requirements.InventoryVisualInputs
+	VisualFailures              []technicalVisualFailure
 	Uses                        inventoryview.UsePage
 	UseLabels                   []technicalUsageLabels
 	Code                        CapturedCode
@@ -100,6 +101,15 @@ type technicalBoardInputs struct {
 	Stale                                      []technicalElementStatus
 	Prototypes                                 []technicalPrototypeInputs
 }
+
+// technicalVisualFailure owns a native read/validation diagnostic for one
+// exact saved visual. It retains no error object or filesystem locator.
+type technicalVisualFailure struct {
+	Target string
+	Visual requirements.Visual
+	Note   string
+}
+
 type technicalElementStatus struct {
 	ID    string
 	Stale bool
@@ -186,6 +196,11 @@ func technicalOwnedVisual(raw technicalPageRaw) func(*requirements.TechnicalReco
 		for _, input := range raw.Visuals {
 			if input.Target == record.Target && input.Visual == *visual {
 				return append([]byte{}, input.Bytes...), nil
+			}
+		}
+		for _, failure := range raw.VisualFailures {
+			if failure.Target == record.Target && failure.Visual == *visual {
+				return nil, fmt.Errorf("%s", failure.Note)
 			}
 		}
 		return nil, fmt.Errorf("saved authored diagram is unavailable")

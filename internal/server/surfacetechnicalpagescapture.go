@@ -369,7 +369,7 @@ func (s *technicalCaptureSources) capture(ctx context.Context, args TechnicalPag
 		if err != nil {
 			return TechnicalPageContent{}, err
 		}
-		raw.Visuals, err = s.captureVisuals(raw.Inventory)
+		raw.Visuals, raw.VisualFailures, err = s.captureVisuals(raw.Inventory)
 		if err != nil {
 			return TechnicalPageContent{}, err
 		}
@@ -383,7 +383,8 @@ func (s *technicalCaptureSources) capture(ctx context.Context, args TechnicalPag
 	}
 	return TechnicalPageContent{args: args, raw: bytes, reads: reads}, nil
 }
-func (s *technicalCaptureSources) captureVisuals(inputs requirements.InventoryInputs) ([]requirements.InventoryVisualInputs, error) {
+func (s *technicalCaptureSources) captureVisuals(inputs requirements.InventoryInputs) ([]requirements.InventoryVisualInputs, []technicalVisualFailure, error) {
+	var failures []technicalVisualFailure
 	visuals := append([]requirements.InventoryVisualInputs{}, s.inventory.Visuals...)
 	for _, record := range inputs.Records {
 		for _, saved := range record.Saved {
@@ -404,12 +405,13 @@ func (s *technicalCaptureSources) captureVisuals(inputs requirements.InventoryIn
 			inventory := inputs.Inventory()
 			visual, err := requirements.CaptureInventoryVisual(s.selected.SagaRoot, &inventory, record.Record.Target, saved.Pin)
 			if err != nil {
+				failures = append(failures, technicalVisualFailure{Target: record.Record.Target, Visual: *r.Visual, Note: s.diagnostic(err)})
 				continue
-			} // native detail retains an unavailable drawing
+			} // native detail retains this exact unavailable-drawing diagnostic
 			visuals = append(visuals, visual)
 		}
 	}
-	return visuals, nil
+	return visuals, failures, nil
 }
 func (s *technicalCaptureSources) captureBoard(ctx context.Context, args TechnicalPageArgs) (*technicalBoardInputs, error) {
 	b := &technicalBoardInputs{ID: args.ID, Selector: args.ContentDigest}
