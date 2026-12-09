@@ -32,28 +32,31 @@ import (
 // review generation and are projected onto the structure without rebuilding
 // any of these fields.
 type reviewSnapshot struct {
-	document        *saga.Saga
-	validation      saga.Validation
-	changes         gitdiff.ChangeSet
-	report          coverage.Report
-	diffErr         error
-	provisional     bool
-	coverageVisuals []requirements.InventoryVisualInputs
-	identity        string
-	fileOrder       []string
-	fileAtoms       map[string][]int
-	fileLines       map[string][]int
-	atomByKey       map[string]int
-	atomPathByURI   map[string]string
-	targetAtoms     map[string][]int
-	targetOrder     []string
-	targetFiles     map[string][]string
-	targetFileAtoms map[string]map[string][]int
-	fileOwners      map[string][]string
-	fileSummaries   map[string]FileDiffView
-	fileCoverage    map[string]ManifestFileView
-	locations       map[string]manifestTargetLocation
-	mutationIndex   saga.MutationIndex
+	document         *saga.Saga
+	validation       saga.Validation
+	changes          gitdiff.ChangeSet
+	report           coverage.Report
+	diffErr          error
+	provisional      bool
+	coverageVisuals  []requirements.InventoryVisualInputs
+	coverageDeferred bool
+	coverageOnce     *sync.Once
+	coverageFallback bool
+	identity         string
+	fileOrder        []string
+	fileAtoms        map[string][]int
+	fileLines        map[string][]int
+	atomByKey        map[string]int
+	atomPathByURI    map[string]string
+	targetAtoms      map[string][]int
+	targetOrder      []string
+	targetFiles      map[string][]string
+	targetFileAtoms  map[string]map[string][]int
+	fileOwners       map[string][]string
+	fileSummaries    map[string]FileDiffView
+	fileCoverage     map[string]ManifestFileView
+	locations        map[string]manifestTargetLocation
+	mutationIndex    saga.MutationIndex
 }
 
 // snapshotCache owns the expensive structural/source generation. Reviews
@@ -79,6 +82,43 @@ type snapshotCache struct {
 // same build asynchronously, in which case requests receive nil while the
 // explicit building response is served instead of waiting for a full page.
 func (a *app) snapshot(ctx context.Context) *reviewSnapshot {
+	current := a.captureSnapshot(ctx)
+	if current == nil || !current.coverageDeferred {
+		return current
+	}
+	// The cache has one current generation. Native readers settle its deferred
+	// inventory check before receiving it; Describe readers capture it without
+	// rendering. Replacement leaves in-flight raw captures immutable.
+	var settled *reviewSnapshot
+	current.coverageOnce.Do(func() {
+		var err error
+		settled, err = a.settleCoverageSnapshot(ctx, current)
+		a.cache.mutex.Lock()
+		defer a.cache.mutex.Unlock()
+		if a.cache.current == current {
+			if settled != nil && settled.provisional {
+				a.cache.current = nil
+				a.cache.buildErr = fmt.Errorf("coverage resolution is provisional")
+			} else {
+				a.cache.current, a.cache.buildErr = settled, err
+			}
+		}
+	})
+	if settled != nil {
+		return settled
+	}
+	a.cache.mutex.Lock()
+	defer a.cache.mutex.Unlock()
+	if ready := a.cache.current; ready != nil && !ready.coverageDeferred {
+		return ready
+	}
+	return nil
+}
+
+// captureSnapshot is the same native cache/readiness owner as snapshot, before
+// inventory SVG consistency is rendered. Only Describe/capture callers use it;
+// they must retain the paired checks and reject failed complete preparation.
+func (a *app) captureSnapshot(ctx context.Context) *reviewSnapshot {
 	a.cache.mutex.Lock()
 	if a.cache.building {
 		a.cache.mutex.Unlock()
@@ -98,6 +138,48 @@ func (a *app) snapshot(ctx context.Context) *reviewSnapshot {
 	a.cache.mutex.Unlock()
 
 	return a.finishSnapshotBuild(ctx)
+}
+
+func (a *app) settleCoverageSnapshot(ctx context.Context, current *reviewSnapshot) (*reviewSnapshot, error) {
+	var checkErr error
+	for _, visual := range current.coverageVisuals {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := visual.ValidateRendered(); err != nil {
+			checkErr = err
+			break
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if checkErr == nil {
+		ready := *current
+		ready.coverageDeferred, ready.coverageOnce = false, nil
+		return &ready, nil
+	}
+	// LoadInventory historically ignored the entire inheritance contribution
+	// when the inventory could not be validated. Keep that live report, without
+	// turning it into successful immutable prepared output.
+	resolver, err := coderesolve.New(ctx, a.sourceDir)
+	if err != nil {
+		return nil, err
+	}
+	defer resolver.Close()
+	tracked := &settledResolver{resolver: resolver}
+	bare := coverage.EvaluateInherited(ctx, current.document, nil, current.validation, current.changes, tracked)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ready := &reviewSnapshot{document: current.document, validation: current.validation,
+		changes: current.changes, report: bare, provisional: tracked.provisional.Load(), coverageFallback: true,
+		identity: current.identity, mutationIndex: current.mutationIndex}
+	// indexComparison normalizes display paths in place. A raw capture may
+	// still be reading the original generation concurrently.
+	ready.changes.DisplayLines = append([]gitdiff.DisplayLine(nil), current.changes.DisplayLines...)
+	ready.indexComparison()
+	return ready, nil
 }
 
 // startSnapshotBuild makes cold-start work observable without blocking the
@@ -179,7 +261,7 @@ func (a *app) cachedCoverageTotals() *coverageTotalsView {
 	a.cache.mutex.Lock()
 	defer a.cache.mutex.Unlock()
 	current := a.cache.current
-	if current == nil || current.diffErr != nil {
+	if current == nil || current.diffErr != nil || current.coverageDeferred {
 		return nil
 	}
 	return snapshotCoverageTotals(current)
@@ -260,14 +342,14 @@ func (a *app) buildSnapshot(ctx context.Context) (*reviewSnapshot, error) {
 		if err := a.populateDerivedSnapshot(ctx, built); err != nil {
 			return err
 		}
-		if built.provisional {
+		if built.provisional || built.coverageFallback {
 			return fmt.Errorf("coverage resolution is provisional")
 		}
 		populated = true
 		return writeDerivedSnapshot(filepath.Join(stage, derivedSnapshotName), built)
 	})
 	if buildErr != nil {
-		if built.provisional {
+		if built.provisional || built.coverageFallback {
 			return built, nil
 		}
 		built.diffErr = buildErr
@@ -309,11 +391,15 @@ func (a *app) populateCoverageReport(ctx context.Context, built *reviewSnapshot,
 	var inherited []coverage.InheritedReference
 	if captured, err := requirements.CaptureInventory(a.root, built.document.Manifest.ID, sources...); err == nil {
 		built.coverageVisuals = captured.Visuals
+		built.coverageDeferred = len(captured.Visuals) > 0
+		if built.coverageDeferred {
+			built.coverageOnce = &sync.Once{}
+		}
 		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &captured.Inventory, built.changes.HeadOID, tracked)
 	} else if len(sources) > 0 {
 		return fmt.Errorf("required coverage inventory could not be loaded: %w", err)
 	} else {
-		built.provisional = true
+		built.coverageFallback = true
 	}
 	settled := tracked.settled
 	built.report = coverage.EvaluateInherited(ctx, built.document, inherited, built.validation, built.changes, settled)
@@ -524,6 +610,10 @@ func readDerivedSnapshot(path string, snapshot *reviewSnapshot) error {
 	value.Report.Ownership = value.Ownership
 	snapshot.changes, snapshot.report = value.Changes, value.Report
 	snapshot.coverageVisuals = value.Visuals
+	snapshot.coverageDeferred = len(value.Visuals) > 0
+	if snapshot.coverageDeferred {
+		snapshot.coverageOnce = &sync.Once{}
+	}
 	snapshot.diffErr = nil
 	digest := sha256.Sum256([]byte(snapshot.changes.Repository + "\x00" + snapshot.changes.BaseOID + "\x00" + snapshot.changes.HeadOID))
 	snapshot.identity = hex.EncodeToString(digest[:16])

@@ -29,7 +29,7 @@ type CoverageArgs struct {
 }
 
 func (a CoverageArgs) canonicalSurfaceArgs() ([]byte, error) {
-	for _, v := range []string{a.Mode, a.Scope, a.File, a.Target, a.Review, a.Cursor} {
+	for _, v := range []string{a.Mode, a.Scope, a.Target, a.Review, a.Cursor} {
 		if strings.TrimSpace(v) != v || strings.ContainsAny(v, "\r\n\x00") {
 			return nil, fmt.Errorf("invalid coverage selection")
 		}
@@ -215,7 +215,7 @@ func (p *CoverageSurfaceProducer) describeSurface(ctx context.Context, view Capt
 			}
 		}
 	default:
-		current := a.snapshot(ctx)
+		current := a.captureSnapshot(ctx)
 		if current == nil {
 			a.cache.mutex.Lock()
 			building, done, buildErr := a.cache.building, a.cache.done, a.cache.buildErr
@@ -237,7 +237,7 @@ func (p *CoverageSurfaceProducer) describeSurface(ctx context.Context, view Capt
 			return SurfaceSpec{}, fmt.Errorf("coverage did not preserve selected exact comparison bounds")
 		}
 		input.Comparison = captureCoverageComparison(current)
-		input.Provisional = current.provisional
+		input.Provisional = current.provisional || current.coverageFallback
 		var err error
 		input.AttributesIdentity, err = p.comparisonIdentity(ctx, current.changes.BaseOID, current.changes.HeadOID)
 		if err != nil {
@@ -304,11 +304,11 @@ func validateCoverageRequest(r SurfaceRequest, a CoverageArgs) error {
 			return bad()
 		}
 	case "/api/coverage-file":
-		if a.File == "" || a.Target != "" || a.Mode != "" || a.Scope != "" || a.Review != "" {
+		if a.Target != "" || a.Mode != "" || a.Scope != "" || a.Review != "" {
 			return bad()
 		}
 	case "/api/coverage-target":
-		if a.Target == "" || a.File != "" || a.Mode != "" || a.Scope != "" || a.Review != "" {
+		if a.File != "" || a.Mode != "" || a.Scope != "" || a.Review != "" {
 			return bad()
 		}
 	case "/api/totals":
@@ -316,7 +316,10 @@ func validateCoverageRequest(r SurfaceRequest, a CoverageArgs) error {
 			return bad()
 		}
 	case "/api/file-owners":
-		if a.File == "" || a != (CoverageArgs{File: a.File}) {
+		if a.File == "" {
+			return &selectionError{status: 400, message: "file is required"}
+		}
+		if a != (CoverageArgs{File: a.File}) {
 			return bad()
 		}
 	default:
@@ -485,6 +488,26 @@ func (a *app) writeCoverageSurface(w http.ResponseWriter, r *http.Request, args 
 		result, err = preparer.PrepareSurface(r.Context(), spec)
 	}
 	if err != nil {
+		// A broken inventory's native live view remains the bare coverage
+		// report. The raw required check still failed: never look up or publish
+		// this fallback as immutable successful output.
+		if input := spec.OwnedInputs.(CoverageSurfaceInputs); input.Comparison != nil && len(input.Comparison.Visuals) > 0 && r.Context().Err() == nil {
+			if current := a.snapshot(r.Context()); current != nil && current.coverageFallback {
+				fallback, describeErr := p.DescribeSurface(r.Context(), CapturedViewContext{}, request)
+				if describeErr != nil {
+					status := 500
+					if selected, ok := describeErr.(*selectionError); ok {
+						status = selected.status
+					}
+					http.Error(w, describeErr.Error(), status)
+					return
+				}
+				result = PrepareResult{}
+				result.SurfaceResponse, err = p.RenderSurface(r.Context(), fallback)
+			}
+		}
+	}
+	if err != nil {
 		http.Error(w, "The coverage could not be rendered.", 500)
 		return
 	}
@@ -647,7 +670,7 @@ func (p *CoverageSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 		}
 	}
 	if !p.native.rng.Observe() {
-		s := p.native.snapshot(ctx)
+		s := p.native.captureSnapshot(ctx)
 		if s == nil {
 			return fmt.Errorf("required coverage report is not ready")
 		}
