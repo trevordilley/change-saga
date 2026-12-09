@@ -40,7 +40,7 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 		return whiteboardMetadataCommand(ctx, op, args, out)
 	}
 	if op != "publish" && op != "get" && op != "describe" && op != "check" {
-		return fmt.Errorf("whiteboards support publish, get, describe, check, list, assign-role, unassign-role, rename, archive and restore; usage: %s", commandUsage["whiteboard"])
+		return fmt.Errorf("whiteboards support abstraction, export, publish, get, describe, check, list, assign-role, unassign-role, rename, archive and restore; usage: %s", commandUsage["whiteboard"])
 	}
 	name := "whiteboard " + op
 	flags := commandFlags(name, commandUsage[name], out)
