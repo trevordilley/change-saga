@@ -325,11 +325,13 @@ const (
 )
 
 type StaticManifestObject struct {
-	Use          StaticObjectUse          `json:"use"`
-	Selector     string                   `json:"selector"`
-	Descriptor   fragmentcache.Descriptor `json:"descriptor"`
-	Dependencies []string                 `json:"dependencies"`
-	Asset        *AssetMetadata           `json:"asset,omitempty"`
+	ExpectedInput        fragmentcache.InputKey      `json:"expected_input"`
+	ImplementationInputs []StaticImplementationInput `json:"implementation_inputs,omitempty"`
+	Use                  StaticObjectUse             `json:"use"`
+	Selector             string                      `json:"selector"`
+	Descriptor           fragmentcache.Descriptor    `json:"descriptor"`
+	Dependencies         []string                    `json:"dependencies"`
+	Asset                *AssetMetadata              `json:"asset,omitempty"`
 }
 type StaticManifestRoute struct {
 	Request  StaticRequest `json:"request"`
@@ -409,7 +411,11 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 		}
 		ready[selector] = result
 
-		object := StaticManifestObject{Selector: selector, Descriptor: *result.descriptor, Dependencies: []string{}, Asset: result.Asset}
+		implementationInputs, e := staticImplementationInputs(ctx, spec)
+		if e != nil {
+			return StaticManifest{}, e
+		}
+		object := StaticManifestObject{ExpectedInput: spec.InputFingerprint, ImplementationInputs: implementationInputs, Selector: selector, Descriptor: *result.descriptor, Dependencies: []string{}, Asset: result.Asset}
 		for _, dependency := range result.Dependencies {
 			canonical, e := dependency.canonical()
 			if e != nil {
@@ -500,6 +506,9 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 			return StaticManifest{}, err
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return StaticManifest{}, err
+	}
 	return manifest, nil
 }
 func compactStaticStrings(values []string) []string {
@@ -527,7 +536,6 @@ func (m StaticManifest) Validate() error {
 		}
 	}
 	expected := map[string]bool{}
-	selections := map[string]staticManifestSelection{}
 	for _, object := range m.Objects {
 		if object.Use != StaticInternalInput && object.Use != StaticPublicRead {
 			return fmt.Errorf("native object lacks explicit public/internal use")
@@ -539,11 +547,9 @@ func (m StaticManifest) Validate() error {
 		if err := object.Descriptor.Validate(); err != nil {
 			return err
 		}
-		selection, err := validateStaticManifestObject(object)
-		if err != nil {
+		if _, err := validateStaticManifestObject(object); err != nil {
 			return err
 		}
-		selections[object.Selector] = selection
 	}
 	for _, absence := range m.NativeAbsences {
 		if expected[absence.Selector] || absence.Selector == "" || absence.Validate() != nil {
@@ -581,13 +587,20 @@ func (m StaticManifest) Validate() error {
 		if routes[key] || !expected[route.Selector] {
 			return fmt.Errorf("ambiguous/unowned static route %s", key)
 		}
-		if selection, ok := selections[route.Selector]; ok {
-			if route.Request.Path != selection.LogicalPath || !staticManifestRepresentationMatches(route.Request.Representation, selection) {
-				return fmt.Errorf("static route differs from its owning descriptor: %s", key)
-			}
-		}
 		if route.Request.Path == "/api/locate" && m.AnchorIndex == nil {
 			return fmt.Errorf("native locate route lacks fixed anchor index and suffix rule")
+		}
+		request, err := parseStaticSelector(route.Selector)
+		if err != nil {
+			return err
+		}
+		logical, err := NativeStaticRequest(request)
+		if err != nil {
+			return err
+		}
+		expectedKey, err := logical.Key()
+		if err != nil || key != expectedKey {
+			return fmt.Errorf("route identity differs from owning native selector")
 		}
 		routes[key] = true
 		public[route.Selector] = true

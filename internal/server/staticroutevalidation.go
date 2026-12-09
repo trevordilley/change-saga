@@ -3,8 +3,6 @@ package server
 import (
 	"context"
 	"fmt"
-
-	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
 
 // This closed set names audited native families, including internal composition
@@ -78,24 +76,9 @@ func validateStaticOwnedSpec(spec SurfaceSpec) error {
 	if !inputs || !args {
 		return fmt.Errorf("native family %s requires its audited owning input/argument schema, got %T/%T", spec.Kind, spec.OwnedInputs, spec.CanonicalArgs)
 	}
-	canonical, err := spec.SurfaceRequest.canonical()
+	expectedSurface, expectedRenderer, err := staticNativeSurfaceIdentity(spec.SurfaceRequest)
 	if err != nil {
 		return err
-	}
-	expectedSurface := fragmentcache.Surface{Target: string(canonical), Representation: string(spec.Representation), Version: 1}
-	expectedRenderer := narrativeRenderer()
-	switch spec.Kind {
-	case SurfaceNarrative:
-		request := NarrativeSurfaceRequest(spec.CanonicalArgs.(NarrativeArgs).Target)
-		expectedRequest, err := request.canonical()
-		if err != nil || string(expectedRequest) != string(canonical) {
-			return fmt.Errorf("narrative selection differs from native factory")
-		}
-		expectedSurface = fragmentcache.Surface{Target: spec.CanonicalArgs.(NarrativeArgs).Target, Representation: "narrative-html", Version: 1}
-	case SurfacePinnedCode:
-		expectedRenderer = pinnedCodeRenderer()
-	case SurfaceAsset, SurfaceVisual:
-		expectedRenderer = assetRenderer()
 	}
 	if spec.Surface != expectedSurface || spec.Renderer != expectedRenderer {
 		return fmt.Errorf("native family %s has incompatible surface/renderer identity", spec.Kind)

@@ -17,11 +17,33 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
 
-const StaticEntryAdapter = "static-entry-v1"
+const StaticEntryAdapter = "static-entry-v2"
+const StaticEntryRequestParameter = "__saga_static_request"
+
+// The later transport must resolve this native request receipt before mounting
+// an object. The entry only navigates to a fixed packager destination; it does
+// not choose a representation, fetch a route, rewrite native bytes or render.
+const staticEntryHandoffScript = `(function(){
+  const entry = document.body.dataset;
+  const current = new URL(location.href);
+  const inherited = current.searchParams.get('__saga_static_request');
+  const request = inherited === null ? entry.sagaStaticEntry + current.search + current.hash : inherited;
+  const target = new URL(entry.sagaStaticObject, location.href);
+  target.searchParams.set('__saga_static_request', request);
+  if (!target.hash) target.hash = current.hash;
+  location.replace(target.href);
+})();`
+
+type StaticEntryHandoff struct {
+	Parameter         string `json:"parameter"`
+	LogicalPath       string `json:"logical_path"`
+	RequiresTransport bool   `json:"requires_transport"`
+}
 
 // StaticEntry carries explicit adapter/prefix inputs and output identity. Its
 // bytes are packaging projections, never normal prefix-neutral native objects.
 type StaticEntry struct {
+	Handoff    *StaticEntryHandoff        `json:"handoff,omitempty"`
 	Redirect   *StaticRecordRedirect      `json:"redirect,omitempty"`
 	File       string                     `json:"file"`
 	LogicalURL string                     `json:"logical_url"`
@@ -112,7 +134,7 @@ func staticEntryFile(logical string) (string, error) {
 	return path.Join(strings.TrimPrefix(u.Path, "/"), "index.html"), nil
 }
 
-var staticEntryTemplate = template.Must(template.New("entry").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url={{.Target}}"><title>Open Saga</title></head><body data-saga-static-entry="{{.LogicalURL}}" data-saga-static-prefix="{{.Prefix}}"><a href="{{.Target}}">Open Saga</a></body></html>`))
+var staticEntryTemplate = template.Must(template.New("entry").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url={{.Fallback}}"><title>Open Saga</title></head><body data-saga-static-entry="{{.LogicalURL}}" data-saga-static-prefix="{{.Prefix}}" data-saga-static-object="{{.Target}}"><a href="{{.Fallback}}">Open Saga</a><script>` + staticEntryHandoffScript + `</script></body></html>`))
 
 // StaticEntries emits explicit index.html entry stubs and record redirects.
 // objectURL is the later packager's actual full-page object placement. It must
@@ -156,17 +178,28 @@ func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRec
 		if e != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(u.Path, prefix+"/") || strings.Contains(u.Path, "/../") {
 			return fmt.Errorf("entry target is outside configured prefix: %q", target)
 		}
-		entry := StaticEntry{Redirect: redirect, File: file, LogicalURL: logical, Target: target, Prefix: prefix, Adapter: StaticEntryAdapter}
+		entry := StaticEntry{Handoff: &StaticEntryHandoff{Parameter: StaticEntryRequestParameter, LogicalPath: logical, RequiresTransport: true}, Redirect: redirect, File: file, LogicalURL: logical, Target: target, Prefix: prefix, Adapter: StaticEntryAdapter}
 		inputs, e := json.Marshal(struct {
 			Adapter, Prefix, LogicalURL, Target string
 			Redirect                            *StaticRecordRedirect
-		}{entry.Adapter, prefix, logical, target, redirect})
+			Handoff                             *StaticEntryHandoff
+		}{entry.Adapter, prefix, logical, target, redirect, entry.Handoff})
 		if e != nil {
 			return e
 		}
 		entry.Input = fragmentcache.DigestOutput(inputs)
 		var body bytes.Buffer
-		if e = staticEntryTemplate.Execute(&body, entry); e != nil {
+		fallback, e := url.Parse(target)
+		if e != nil {
+			return e
+		}
+		query := fallback.Query()
+		query.Set(StaticEntryRequestParameter, logical)
+		fallback.RawQuery = query.Encode()
+		if e = staticEntryTemplate.Execute(&body, struct {
+			StaticEntry
+			Fallback string
+		}{entry, fallback.String()}); e != nil {
 			return e
 		}
 		entry.Body = body.Bytes()

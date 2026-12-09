@@ -51,12 +51,8 @@ type staticCapture struct {
 }
 
 func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) error {
-	canonical, e := request.canonical()
-	if e != nil {
+	if _, e := request.canonical(); e != nil {
 		return e
-	}
-	if _, ok := c.registry.specs[string(canonical)]; ok {
-		return nil
 	}
 	var family StaticNativeFamily
 	if request.Kind == SurfacePageShell {
@@ -630,7 +626,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	}
 	manifest.ExternalLinks = assets.ExternalLinks
 	manifest.RecordRedirects = redirects
-	if err := ctx.Err(); err != nil {
+	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return StaticManifest{}, err
 	}
 	return manifest, nil

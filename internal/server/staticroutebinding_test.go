@@ -42,7 +42,7 @@ func TestStaticManifestBindsNativeAndLegacyDescriptorSurfaces(t *testing.T) {
 		change(&bad.Objects[0])
 		// Keep the public route independently valid for the changed selector so
 		// public/internal or query validation cannot mask the descriptor mismatch.
-		var selection staticManifestSelection
+		var selection struct{ Args json.RawMessage }
 		if err = json.Unmarshal([]byte(bad.Objects[0].Selector), &selection); err != nil {
 			t.Fatal(err)
 		}
