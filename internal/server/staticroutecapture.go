@@ -135,7 +135,7 @@ func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) er
 	if input, ok := spec.OwnedInputs.(AssetSurfaceInputs); ok && input.ResourceURL == "" {
 		return nil
 	}
-	if e = c.registry.Bind(logical, request); e != nil {
+	if e = c.registry.BindWithAdapter(logical, request, adapter); e != nil {
 		return e
 	}
 	return nil
@@ -457,7 +457,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			if e != nil {
 				return e
 			}
-			return c.registry.Bind(logical, s.Request)
+			return c.registry.BindWithAdapter(logical, s.Request, adapter)
 		})
 	}
 	var historical []requirements.InventoryVisualInputs

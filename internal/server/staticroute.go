@@ -46,7 +46,7 @@ func (r StaticRequest) Key() (string, error) {
 		return "", fmt.Errorf("unknown static representation %q", r.Representation)
 	}
 	q := url.Values{}
-	for k, v := range r.Query {
+	for k, v := range staticFirstQueryValues(r) {
 		page := r.Representation == RepresentationFull || r.Representation == RepresentationHX || r.Representation == RepresentationHXKeptShell || r.Representation == RepresentationHXReplacementShell || r.Representation == RepresentationCore
 		if page && !strings.HasPrefix(r.Path, "/api/") {
 			switch k {
@@ -188,9 +188,33 @@ func (r *StaticRouteRegistry) Register(spec SurfaceSpec, producer SurfaceProduce
 	return nil
 }
 func (r *StaticRouteRegistry) Bind(request StaticRequest, surface SurfaceRequest) error {
+	return r.BindWithAdapter(request, surface, NativeStaticRequest)
+}
+
+// BindWithAdapter admits only the explicit native family mapping. It cannot
+// attach arbitrary query spellings or unsupported combinations to ready bytes.
+func (r *StaticRouteRegistry) BindWithAdapter(request StaticRequest, surface SurfaceRequest, adapter func(SurfaceRequest) (StaticRequest, error)) error {
+	if adapter == nil {
+		return fmt.Errorf("static binding requires explicit native URL adapter")
+	}
+	expected, err := adapter(surface)
+	if err != nil {
+		return err
+	}
+	if err = validateStaticQueryNames(expected); err != nil {
+		return err
+	}
+	expectedKey, err := expected.Key()
+	if err != nil {
+		return err
+	}
+
 	key, err := request.Key()
 	if err != nil {
 		return err
+	}
+	if key != expectedKey {
+		return fmt.Errorf("unsupported native semantic request: %s (expected %s)", key, expectedKey)
 	}
 	if !staticPreparedGET(request.Path) || request.Path != surface.LogicalPath {
 		return fmt.Errorf("request is not a declared native reading GET: %s", request.Path)
@@ -226,6 +250,15 @@ func (r *StaticRouteRegistry) Resolve(request StaticRequest) (SurfaceRequest, er
 		return SurfaceRequest{}, err
 	}
 	selector, ok := r.routes[key]
+	// Resolve owner--detail anchors from the same normalized first-value request
+	// used for exact lookup, including ignored visitor/cache-buster fields.
+	_, logical, _ := strings.Cut(key, " ")
+	normalized, err := url.Parse(logical)
+	if err != nil {
+		return SurfaceRequest{}, err
+	}
+	request.Path = normalized.EscapedPath()
+	request.Query = normalized.Query()
 	if !ok && request.Path == "/api/locate" && request.Representation == RepresentationJSON && len(request.Query) == 1 && len(request.Query["anchor"]) == 1 {
 		anchor := request.Query.Get("anchor")
 		for cut := strings.LastIndex(anchor, "--"); cut > 0; cut = strings.LastIndex(anchor[:cut], "--") {

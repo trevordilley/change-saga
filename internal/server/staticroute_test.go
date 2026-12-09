@@ -576,3 +576,101 @@ func TestStaticRouteNativePageStateAndTechnicalFocus(t *testing.T) {
 		t.Fatal("actual native focus selector changed", e)
 	}
 }
+
+func TestStaticRouteBindingRequiresExplicitNativeSemantics(t *testing.T) {
+	p, spec, _, _ := surfaceFixture(t)
+	registry := NewStaticRouteRegistry()
+	if err := registry.Register(spec, p.Producer); err != nil {
+		t.Fatal(err)
+	}
+	native, err := NativeStaticRequest(spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := native
+	bad.Query = url.Values{"target": {spec.CanonicalArgs.(NarrativeArgs).Target}, "unknown": {"semantic"}}
+	if err = registry.Bind(bad, spec.SurfaceRequest); err == nil {
+		t.Fatal("unknown query alias admitted")
+	}
+	if err = registry.BindWithAdapter(bad, spec.SurfaceRequest, func(SurfaceRequest) (StaticRequest, error) { return bad, nil }); err == nil {
+		t.Fatal("adapter supplied unknown query admitted")
+	}
+	if err = registry.Bind(native, spec.SurfaceRequest); err != nil {
+		t.Fatal(err)
+	}
+	native.Query["target"] = append(native.Query["target"], "ignored-by-native-Query.Get")
+	if found, err := registry.Resolve(native); err != nil || !reflect.DeepEqual(found, spec.SurfaceRequest) {
+		t.Fatal("native first-value equivalence lost", err)
+	}
+	native.Query["target"] = []string{"ignored-by-native-Query.Get", spec.CanonicalArgs.(NarrativeArgs).Target}
+	if _, err = registry.Resolve(native); err == nil {
+		t.Fatal("duplicate order lost first-value selection")
+	}
+	a, _ := ParseStaticRequest("/api/deprecations?compact=1&target=first&target=second", RepresentationInspector)
+	b, _ := ParseStaticRequest("/api/deprecations?compact=1&target=first&target=third", RepresentationInspector)
+	ka, _ := a.Key()
+	kb, _ := b.Key()
+	if ka == kb {
+		t.Fatal("native summary detail-link query values discarded")
+	}
+}
+
+func TestStaticRouteRegistrationRejectsNativeResponseAndRendererConflicts(t *testing.T) {
+	counts := &shellTestCounts{}
+	content := shellTestContent{Raw: "Native content", Counts: counts}
+	shell := shellTestCapture()
+	shell.Response = &PageShellResponseMetadata{Status: 200, MediaType: "text/html; charset=utf-8", CacheControl: fragmentcache.CacheNoStore}
+	producer := shellTestProducer(&shell, &content)
+	request := PageShellRequest(shellTestPage(), RepresentationFull, PageStaticReadOnly)
+	original, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := NewStaticRouteRegistry()
+	if err = registry.Register(original, producer); err != nil {
+		t.Fatal(err)
+	}
+	for _, metadata := range []PageShellResponseMetadata{{Status: 200, MediaType: "text/html; charset=utf-8", CacheControl: fragmentcache.CacheNoCache}, {Status: 201, MediaType: "text/html; charset=utf-8", CacheControl: fragmentcache.CacheNoStore}} {
+		shell.Response = &metadata
+		changed, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = registry.Register(changed, producer); err == nil {
+			t.Fatal("same selector accepted conflicting native response contract")
+		}
+	}
+	renderer := original.Renderer
+	renderer.ID += "/different"
+	changed, err := NewSurfaceSpec(request, original.OwnedInputs, renderer, original.Dependencies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = registry.Register(changed, producer); err == nil {
+		t.Fatal("same selector accepted incompatible renderer")
+	}
+	if counts.renders != 0 {
+		t.Fatal("conflict checks rendered before lookup")
+	}
+	registered := registry.specs[original.canonicalRequest].spec
+	if registered.InputFingerprint != original.InputFingerprint {
+		t.Fatal("conflict replaced first expectation")
+	}
+}
+
+func TestStaticRouteUnsupportedNativeCombinationNeverRegisters(t *testing.T) {
+	producer, _ := largeCoverageSurfaceFixture(t)
+	registry := NewStaticRouteRegistry()
+	for _, args := range []CoverageArgs{{Mode: "unsupported"}, {Mode: "code", File: "file-000.go"}, {Mode: "saga", Target: "unexpected"}} {
+		spec, err := producer.DescribeSurface(context.Background(), CapturedViewContext{}, CoverageSurfaceRequest("/api/coverage", args))
+		if err == nil || spec.InputFingerprint != "" {
+			t.Fatal("unsupported native combination acquired spec", err)
+		}
+		if err = registry.Register(spec, producer); err == nil {
+			t.Fatal("pre-key error registered")
+		}
+	}
+	if len(registry.specs) != 0 || len(registry.registered) != 0 {
+		t.Fatal("unsupported selection acquired descriptor candidate")
+	}
+}

@@ -184,11 +184,50 @@ func staticQueryNames(path string) []string {
 	if strings.HasPrefix(path, "/plans/") && strings.Contains(path, "/visual/") {
 		return []string{slideSchemeParam}
 	}
-	if strings.HasPrefix(path, "/f/") {
+	if strings.HasPrefix(path, "/f/") || strings.HasPrefix(path, "/p/") {
 		return []string{slideSchemeParam}
 	}
 	if path == "/requirements" || path == "/terms" || path == "/personas" || path == "/flags" || path == "/feature-themes" {
 		return []string{"q", "archived"}
+	}
+	return nil
+}
+
+// Most native selectors use Query.Get. Only deprecation summary links retain
+// all query values in their generated detail URL; their order stays semantic.
+func staticFirstQueryValues(request StaticRequest) url.Values {
+	out := url.Values{}
+	known := map[string]bool{}
+	for _, name := range staticQueryNames(request.Path) {
+		known[name] = true
+	}
+	page := request.Representation == RepresentationFull || request.Representation == RepresentationHX || request.Representation == RepresentationHXKeptShell || request.Representation == RepresentationHXReplacementShell || request.Representation == RepresentationCore
+	if page && !strings.HasPrefix(request.Path, "/api/") {
+		for _, name := range []string{"view", "mode", "file", "ref"} {
+			known[name] = true
+		}
+	}
+	if request.Representation == RepresentationAsset && (strings.HasPrefix(request.Path, "/f/") || strings.Contains(request.Path, "/visual/")) {
+		known["saga_aspect"] = true
+	}
+	for name, values := range request.Query {
+		if request.Path != "/api/deprecations" && known[name] && len(values) > 0 {
+			out[name] = []string{values[0]}
+		} else {
+			out[name] = append([]string{}, values...)
+		}
+	}
+	return out
+}
+func validateStaticQueryNames(request StaticRequest) error {
+	known := map[string]bool{}
+	for _, name := range staticQueryNames(request.Path) {
+		known[name] = true
+	}
+	for name := range request.Query {
+		if !known[name] {
+			return fmt.Errorf("native URL adapter supplied unknown semantic query %q for %s", name, request.Path)
+		}
 	}
 	return nil
 }
