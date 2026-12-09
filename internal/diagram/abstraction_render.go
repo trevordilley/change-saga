@@ -1,8 +1,29 @@
 package diagram
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 func prepareAbstractionRender(d Document, options Options, c *Composition, scope string) (*Composition, Options, bool, error) {
+	if scope == "" && options.Level != "" {
+		if options.Interactive {
+			return nil, options, false, fmt.Errorf("selected level is only supported in static output")
+		}
+		root := d
+		if c != nil {
+			root = c.document
+		}
+		found := false
+		if root.Abstraction != nil {
+			for _, level := range root.Abstraction.Levels {
+				found = found || level.ID == options.Level
+			}
+		}
+		if !found {
+			return nil, options, false, fmt.Errorf("unknown root abstraction level %q", options.Level)
+		}
+	}
 	if c == nil && d.Abstraction != nil {
 		var err error
 		c, err = ResolveComposition(d, nil)
@@ -24,6 +45,13 @@ func prepareAbstractionRender(d Document, options Options, c *Composition, scope
 		depth := 0.0
 		if c.document.Abstraction != nil {
 			depth = float64(c.document.Abstraction.openingIndex())
+			if options.Level != "" {
+				for i, level := range c.document.Abstraction.Levels {
+					if level.ID == options.Level {
+						depth = float64(i)
+					}
+				}
+			}
 		}
 		options.projection = map[string]ProjectedInstance{}
 		for _, p := range c.abstraction.Project(depth, !options.Interactive) {

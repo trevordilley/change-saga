@@ -21,7 +21,10 @@ type Options struct {
 	Title       string
 	Description string
 	Interactive bool
-	projection  map[string]ProjectedInstance
+	// Level selects one root registry anchor for static output. Empty uses the
+	// authored initial/first level. Interactive output retains every paint.
+	Level      string
+	projection map[string]ProjectedInstance
 }
 
 // widthSlack keeps text measured with the pinned font inside its box when a
@@ -167,6 +170,16 @@ func (r *renderer) element(e Element, into *node) error {
 		childrenInto = wrapper
 		if e.Kind == "frame" {
 			wrapper.set("data-abstraction-frame", joinInstance(r.scope, elementPath(r.doc, e)))
+		}
+		if !r.options.Interactive {
+			path := joinInstance(r.scope, elementPath(r.doc, e))
+			if p, ok := r.options.projection[path]; ok && p.Opacity == 0 {
+				wrapper.children = nil
+				if e.Kind == "group" {
+					return r.draw(e.ID, wrapper)
+				}
+				return nil
+			}
 		}
 	}
 	r.revealStep(e, g)
