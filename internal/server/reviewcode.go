@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"net/http"
 
@@ -69,27 +68,7 @@ func (a *app) reviewFileDiffSurface(w http.ResponseWriter, r *http.Request) {
 // reviewCoverageSurface is how completely the review's deck explains its own
 // range, on its own tab rather than crowded beside the slides.
 func (a *app) reviewCoverageSurface(w http.ResponseWriter, r *http.Request) {
-	document := a.loadReviewDocument(w)
-	if document == nil {
-		return
-	}
-	review := document.FindReview(r.PathValue("id"))
-	if review == nil {
-		http.NotFound(w, r)
-		return
-	}
-	report := a.reviewReports(r.Context(), document, []*saga.Review{review})[0]
-	view := reviewCoverageSurfaceView{Report: report}
-	if report.Coverage != nil {
-		view.Coverage = reviewCoverage(report.Coverage)
-	}
-	var body bytes.Buffer
-	if err := reviewTemplates.ExecuteTemplate(&body, "review-coverage-surface", view); err != nil {
-		http.Error(w, "The review's coverage could not be rendered.", http.StatusInternalServerError)
-		return
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	_, _ = w.Write(body.Bytes())
+	a.writeCoverageSurface(w, r, CoverageArgs{Review: r.PathValue("id")})
 }
 
 // reviewCoverageSurfaceView is the coverage tab of one review.

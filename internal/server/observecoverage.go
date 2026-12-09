@@ -184,29 +184,52 @@ func (a *app) observeCoverage(ctx context.Context, mode string) (*observeCoverag
 	if err != nil {
 		return nil, err
 	}
-	view := &observeCoverageView{Mode: mode}
 	resolver, resolveErr := coderesolve.New(ctx, a.sourceDir)
-	headOID := ""
+	head := ""
 	if resolveErr == nil {
 		defer resolver.Close()
-		headOID, _ = resolveCommit(ctx, a.sourceDir, firstNonEmptyString(a.rng.Head, "HEAD"))
+		head, _ = resolveCommit(ctx, a.sourceDir, firstNonEmptyString(a.rng.Head, "HEAD"))
 	}
-	files := map[string]*observeFileView{}
+	var native coverage.Resolver
+	if resolveErr == nil {
+		native = resolver
+	}
+	records := captureObservedCoverage(ctx, graph, documented, native, head)
+	return projectObservedCoverage(records, mode), nil
+}
+
+// The resolved records are captured before any row grouping or template work.
+type capturedObservedRecord struct {
+	Link       traceLink
+	References []observeReferenceView
+}
+
+func captureObservedCoverage(ctx context.Context, graph *appGraph, documented []documentedCode, resolver coverage.Resolver, head string) []capturedObservedRecord {
+	var records []capturedObservedRecord
 	for _, record := range documented {
-		target := &observeTargetView{traceLink: graph.link(record.target), CodeHref: "/api/reference-code?target=" + url.QueryEscape(record.target)}
-		seen := map[string]bool{}
+		captured := capturedObservedRecord{Link: graph.link(record.target)}
 		for _, reference := range record.references {
 			row := observeReferenceView{Path: reference.Path, Location: reference.Location().String()}
-			switch {
-			case resolveErr != nil:
+			if resolver == nil {
 				row.Stale, row.Reason = true, "the code repository is not available to this reviewer"
-			default:
-				if at := resolver.Resolve(ctx, reference, headOID); at.Current() {
-					row.Path, row.Location = at.Location.Path, at.Location.String()
-				} else {
-					row.Stale, row.Reason = true, at.Reason
-				}
+			} else if at := resolver.Resolve(ctx, reference, head); at.Current() {
+				row.Path, row.Location = at.Location.Path, at.Location.String()
+			} else {
+				row.Stale, row.Reason = true, at.Reason
 			}
+			captured.References = append(captured.References, row)
+		}
+		records = append(records, captured)
+	}
+	return records
+}
+func projectObservedCoverage(records []capturedObservedRecord, mode string) *observeCoverageView {
+	view := &observeCoverageView{Mode: mode}
+	files := map[string]*observeFileView{}
+	for _, record := range records {
+		target := &observeTargetView{traceLink: record.Link, CodeHref: "/api/reference-code?target=" + url.QueryEscape(record.Link.Target)}
+		seen := map[string]bool{}
+		for _, row := range record.References {
 			view.References++
 			if row.Stale {
 				view.Stale++
@@ -234,7 +257,7 @@ func (a *app) observeCoverage(ctx context.Context, mode string) (*observeCoverag
 		view.Files = append(view.Files, file)
 	}
 	sort.Slice(view.Files, func(i, j int) bool { return view.Files[i].Path < view.Files[j].Path })
-	return view, nil
+	return view
 }
 
 // observeCoveragePage serves the Coverage tab when observing.
@@ -264,24 +287,5 @@ func (a *app) referenceCodePage(w http.ResponseWriter, r *http.Request) {
 // comparison's totals when comparing, the documented code when observing.
 // While the comparison builds it asks the browser to retry.
 func (a *app) coverageTotalsPage(w http.ResponseWriter, r *http.Request) {
-	if a.rng.Observe() {
-		view, err := a.observeCoverage(r.Context(), "saga")
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		writeIncrementalHeaders(w, "text/html; charset=utf-8")
-		renderHTML(w, a.template, "observe-totals", view, "The coverage totals could not be rendered.")
-		return
-	}
-	current := a.requestSnapshot(w, r)
-	if current == nil {
-		return
-	}
-	if current.diffErr != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "coverage-totals", a.cachedCoverageTotals(), "The coverage totals could not be rendered.")
+	a.writeCoverageSurface(w, r, CoverageArgs{})
 }

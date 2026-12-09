@@ -469,6 +469,10 @@ func makeRelatedSagaViews(locations []narrativeLocation, atoms []*diffAtomView, 
 }
 
 func makeRelatedSagaViewsForTargets(locations []narrativeLocation, ownedURIs map[string][]string) []*RelatedSagaChapterView {
+	return makeRelatedSagaViewsForTargetsWithContent(locations, ownedURIs, fragmentExcerpt, fragmentPaper)
+}
+
+func makeRelatedSagaViewsForTargetsWithContent(locations []narrativeLocation, ownedURIs map[string][]string, excerpt func(*saga.Fragment) string, paper func(*saga.Fragment) bool) []*RelatedSagaChapterView {
 	groups := map[string]*RelatedSagaChapterView{}
 	slides := map[string]*RelatedSagaFragmentView{}
 	var result []*RelatedSagaChapterView
@@ -499,7 +503,7 @@ func makeRelatedSagaViewsForTargets(locations []narrativeLocation, ownedURIs map
 					Slide: &SlideReferenceView{
 						ID: location.slideID, Title: location.slideTitle, Target: location.slideTarget,
 						Anchor: hrefAnchor(location.slideHref), Href: location.slideHref,
-						URL: location.slideURL, MediaType: location.slideMediaType, Paper: fragmentPaper(location.fragment),
+						URL: location.slideURL, MediaType: location.slideMediaType, Paper: paper(location.fragment),
 					},
 				}
 				slides[key] = view
@@ -521,7 +525,7 @@ func makeRelatedSagaViewsForTargets(locations []narrativeLocation, ownedURIs map
 		}
 		group.Fragments = append(group.Fragments, &RelatedSagaFragmentView{
 			ID: location.itemID, Title: title, Target: location.target,
-			Excerpt: fragmentExcerpt(location.fragment), Anchor: hrefAnchor(location.fragmentHref), Href: location.fragmentHref, Refs: uris,
+			Excerpt: excerpt(location.fragment), Anchor: hrefAnchor(location.fragmentHref), Href: location.fragmentHref, Refs: uris,
 		})
 	}
 	return result
@@ -634,7 +638,15 @@ func fragmentExcerpt(fragment *saga.Fragment) string {
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, 64<<10))
-	if err != nil || !utf8.Valid(data) {
+	if err != nil {
+		return fallback
+	}
+	return fragmentExcerptBytes(fragment, data)
+}
+
+func fragmentExcerptBytes(fragment *saga.Fragment, data []byte) string {
+	fallback := firstNonEmptyString(fragment.Title, fragment.ID)
+	if !utf8.Valid(data) {
 		return fallback
 	}
 	text := string(data)

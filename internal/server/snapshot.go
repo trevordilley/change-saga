@@ -17,6 +17,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
+	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/inventoryview"
@@ -36,6 +37,7 @@ type reviewSnapshot struct {
 	changes         gitdiff.ChangeSet
 	report          coverage.Report
 	diffErr         error
+	provisional     bool
 	identity        string
 	fileOrder       []string
 	fileAtoms       map[string][]int
@@ -64,6 +66,7 @@ type snapshotCache struct {
 	current *reviewSnapshot
 
 	building bool
+	done     chan struct{}
 	buildErr error
 
 	// builds counts structural/source work.
@@ -90,6 +93,7 @@ func (a *app) snapshot(ctx context.Context) *reviewSnapshot {
 	a.cache.current = nil
 	a.cache.saga, a.cache.source = "", ""
 	a.cache.building, a.cache.buildErr = true, nil
+	a.cache.done = make(chan struct{})
 	a.cache.mutex.Unlock()
 
 	return a.finishSnapshotBuild(ctx)
@@ -104,6 +108,7 @@ func (a *app) startSnapshotBuild(ctx context.Context, done func(error)) bool {
 		return false
 	}
 	a.cache.building, a.cache.buildErr = true, nil
+	a.cache.done = make(chan struct{})
 	a.cache.mutex.Unlock()
 	go func() {
 		// The request that started the build may finish first.
@@ -136,11 +141,17 @@ func (a *app) finishSnapshotBuild(ctx context.Context) *reviewSnapshot {
 	a.cache.mutex.Lock()
 	defer a.cache.mutex.Unlock()
 	a.cache.building = false
+	if a.cache.done != nil {
+		close(a.cache.done)
+		a.cache.done = nil
+	}
 	a.cache.buildErr = err
 	if err != nil {
 		return nil
 	}
-	a.cache.saga, a.cache.source, a.cache.current = sagaPrint, sourcePrint, built
+	if !built.provisional {
+		a.cache.saga, a.cache.source, a.cache.current = sagaPrint, sourcePrint, built
+	}
 	return built
 }
 
@@ -168,12 +179,7 @@ func (a *app) cachedCoverageTotals() *coverageTotalsView {
 	if current == nil || current.diffErr != nil {
 		return nil
 	}
-	return &coverageTotalsView{
-		Files: len(current.fileOrder), Total: current.report.Summary.Total,
-		Covered: current.report.Summary.Covered, Uncovered: current.report.Summary.Uncovered,
-		Overlapping: current.report.Summary.Overlapping, Orphaned: current.report.Summary.Stale,
-		Complete: current.report.Complete,
-	}
+	return snapshotCoverageTotals(current)
 }
 
 // requestSnapshot is the shared cold-cache boundary for comparison endpoints.
@@ -251,10 +257,16 @@ func (a *app) buildSnapshot(ctx context.Context) (*reviewSnapshot, error) {
 		if err := a.populateDerivedSnapshot(ctx, built); err != nil {
 			return err
 		}
+		if built.provisional {
+			return fmt.Errorf("coverage resolution is provisional")
+		}
 		populated = true
 		return writeDerivedSnapshot(filepath.Join(stage, derivedSnapshotName), built)
 	})
 	if buildErr != nil {
+		if built.provisional {
+			return built, nil
+		}
 		built.diffErr = buildErr
 		return built, nil
 	}
@@ -283,14 +295,23 @@ func (a *app) populateDerivedSnapshot(ctx context.Context, built *reviewSnapshot
 		return err
 	}
 	defer resolver.Close()
+	return a.populateCoverageReport(ctx, built, resolver)
+}
+
+func (a *app) populateCoverageReport(ctx context.Context, built *reviewSnapshot, resolver inventoryview.SelectionResolver, sources ...currentrecord.GitSource) error {
+	tracked := &coverageSelectionResolver{SelectionResolver: resolver, settled: &settledResolver{resolver: resolver}}
 	// Eligible Item selections inherit exactly their selected lines, as the
 	// CLI's reports do. An unreadable inventory inherits nothing; it never
 	// widens coverage.
 	var inherited []coverage.InheritedReference
-	if inventory, err := requirements.LoadInventory(a.root, built.document.Manifest.ID); err == nil {
-		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &inventory, built.changes.HeadOID, resolver)
+	if inventory, err := requirements.LoadInventory(a.root, built.document.Manifest.ID, sources...); err == nil {
+		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &inventory, built.changes.HeadOID, tracked)
+	} else if len(sources) > 0 {
+		return fmt.Errorf("required coverage inventory could not be loaded: %w", err)
 	}
-	built.report = coverage.EvaluateInherited(ctx, built.document, inherited, built.validation, built.changes, resolver)
+	settled := tracked.settled
+	built.report = coverage.EvaluateInherited(ctx, built.document, inherited, built.validation, built.changes, settled)
+	built.provisional = settled.provisional.Load()
 	digest := sha256.Sum256([]byte(built.changes.Repository + "\x00" + built.changes.BaseOID + "\x00" + built.changes.HeadOID))
 	built.identity = hex.EncodeToString(digest[:16])
 	built.indexComparison()
@@ -574,7 +595,15 @@ func (a *app) sourceFingerprint(ctx context.Context, manifest saga.Manifest) (st
 	if err != nil {
 		return "", err
 	}
-	return a.rng.Mode() + "\x00" + manifest.Source.Repository + "\x00" + base + " " + head + "\x00" + remote, nil
+	top, err := gitexec.TopLevel(ctx, a.sourceDir)
+	if err != nil {
+		return "", err
+	}
+	attributes, err := gitdiff.ComparisonIdentity(ctx, top, base, head)
+	if err != nil {
+		return "", err
+	}
+	return a.rng.Mode() + "\x00" + manifest.Source.Repository + "\x00" + base + " " + head + "\x00" + remote + "\x00" + attributes, nil
 }
 
 // resolveCommit is what `git rev-parse --verify <revision>^{commit}` prints.

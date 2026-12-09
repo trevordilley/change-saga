@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
@@ -35,13 +36,28 @@ type reviewCoverageCache struct {
 const reviewCoverageLimit = 128
 
 func (a *app) reviewCoverage(ctx context.Context, review *saga.Review, rng reviewstate.Range, repository string, resolver *coderesolve.Resolver) (*reviewstate.Coverage, error) {
-	attributes, err := checkoutAttributes(ctx, a.sourceDir)
+	return a.reviewCoverageWithResolver(ctx, review, rng, repository, resolver)
+}
+func (a *app) reviewCoverageWithResolver(ctx context.Context, review *saga.Review, rng reviewstate.Range, repository string, resolver coverage.Resolver) (*reviewstate.Coverage, error) {
+	read := func() (*reviewstate.Coverage, error) {
+		changes, err := gitdiff.ReadWithOptions(ctx, a.sourceDir, repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true, ExactBounds: true})
+		if err != nil {
+			return nil, err
+		}
+		return reviewstate.Evaluate(ctx, review, changes, resolver), nil
+	}
+	top, err := gitexec.TopLevel(ctx, a.sourceDir)
 	if err != nil {
-		return reviewstate.ReadCoverage(ctx, review, rng, a.sourceDir, repository, resolver)
+		return read()
+	}
+
+	attributes, err := gitdiff.ComparisonIdentity(ctx, top, rng.BaseOID, rng.HeadOID)
+	if err != nil {
+		return read()
 	}
 	key, err := reviewCoverageKey(review, rng, repository, attributes)
 	if err != nil {
-		return reviewstate.ReadCoverage(ctx, review, rng, a.sourceDir, repository, resolver)
+		return read()
 	}
 	cache := &a.reviewCoverages
 	cache.mutex.Lock()
@@ -50,7 +66,7 @@ func (a *app) reviewCoverage(ctx context.Context, review *saga.Review, rng revie
 	if ok {
 		return covered, nil
 	}
-	changes, err := gitdiff.ReadWithOptions(ctx, a.sourceDir, repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
+	changes, err := gitdiff.ReadWithOptions(ctx, a.sourceDir, repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true, ExactBounds: true})
 	if err != nil {
 		return nil, err
 	}

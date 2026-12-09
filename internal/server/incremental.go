@@ -199,29 +199,12 @@ type fileOwnersView struct {
 }
 
 func (a *app) fileOwners(w http.ResponseWriter, r *http.Request) {
-	document := a.narrativeDocument(r.Context())
-	if document == nil {
-		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	catalog, err := a.sourceCatalog(r.Context(), document.Manifest)
+	args, err := coverageArgsFromHTTP(r)
 	if err != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
+		http.Error(w, err.Error(), 400)
 		return
 	}
-	filePath := r.URL.Query().Get("file")
-	if filePath == "" {
-		http.Error(w, "file is required", http.StatusBadRequest)
-		return
-	}
-	groups, err := a.catalogFileNarrativeOwners(document, catalog, filePath)
-	if err != nil {
-		http.Error(w, "The explanations for this file could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	terms := a.fileTerms(r.Context(), document.Manifest.ID, []string{catalog.BaseOID, catalog.HeadOID}, filePath)
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "file-owners", fileOwnersView{Groups: groups, RelatedEmpty: "Nothing in the story explains this file yet.", Terms: terms}, "The explanations for this file could not be rendered.")
+	a.writeCoverageSurface(w, r, args)
 }
 
 type coveragePageView struct {
@@ -262,39 +245,51 @@ type coverageTargetPageView struct {
 }
 
 func (a *app) coveragePage(w http.ResponseWriter, r *http.Request) {
-	mode := r.URL.Query().Get("mode")
-	if mode == "" {
-		mode = "code"
-	}
-	if mode != "code" && mode != "saga" {
-		http.Error(w, "mode must be code or saga", http.StatusBadRequest)
-		return
-	}
-	// Documentation asks for the documented code: which code each record
-	// explains, resolved at the head. That is the observed view in both
-	// modes, because it is not a comparison. Coverage of a change belongs to
-	// the Review side and keeps the comparison.
-	if a.rng.Observe() || r.URL.Query().Get("scope") == "documented" {
-		a.observeCoveragePage(w, r, mode)
-		return
-	}
-	current := a.requestSnapshot(w, r)
-	if current == nil {
-		return
-	}
-	if current.diffErr != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	total := len(current.fileOrder)
-	if mode == "saga" {
-		total = len(current.targetOrder) + len(current.report.StaleReferences)
-	}
-	window, err := pageRequest(r, "coverage\x00"+current.identity+"\x00"+mode, total, defaultSurfacePageLimit, maxSurfacePageLimit)
+	args, err := coverageArgsFromHTTP(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, err.Error(), 400)
 		return
 	}
+	a.writeCoverageSurface(w, r, args)
+}
+
+func (a *app) coverageFilePage(w http.ResponseWriter, r *http.Request) {
+	args, err := coverageArgsFromHTTP(r)
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	a.writeCoverageSurface(w, r, args)
+}
+
+func (a *app) coverageTargetPage(w http.ResponseWriter, r *http.Request) {
+	args, err := coverageArgsFromHTTP(r)
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	a.writeCoverageSurface(w, r, args)
+}
+
+func atomsForIndexes(current *reviewSnapshot, indexes []int) []gitdiff.Atom {
+	atoms := make([]gitdiff.Atom, 0, len(indexes))
+	for _, index := range indexes {
+		atoms = append(atoms, current.changes.Atoms[index])
+	}
+	return atoms
+}
+
+func boundedSlice(start, end, length int) (int, int) {
+	if start > length {
+		start = length
+	}
+	if end > length {
+		end = length
+	}
+	return start, end
+}
+
+func projectCoveragePage(current *reviewSnapshot, mode string, window pageWindow) coveragePageView {
 	result := coveragePageView{Mode: mode, Summary: coverageTotalsView{
 		Files: len(current.fileOrder), Total: current.report.Summary.Total, Covered: current.report.Summary.Covered,
 		Uncovered: current.report.Summary.Uncovered, Overlapping: current.report.Summary.Overlapping,
@@ -329,52 +324,18 @@ func (a *app) coveragePage(w http.ResponseWriter, r *http.Request) {
 			result.Orphans = append(result.Orphans, &ManifestOrphanView{Owner: manifestOwner(stale.Assignment.Target, locations), URI: stale.Reference.Location().String(), Reason: stale.Reason})
 		}
 	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	renderHTML(w, a.template, "coverage-page", result, "The coverage page could not be rendered.")
+	return result
 }
 
-func (a *app) coverageFilePage(w http.ResponseWriter, r *http.Request) {
-	current := a.requestSnapshot(w, r)
-	if current == nil {
-		return
-	}
-	filePath := r.URL.Query().Get("file")
-	indexes, ok := current.fileAtoms[filePath]
-	if !ok {
-		http.Error(w, "changed file not found", http.StatusNotFound)
-		return
-	}
-	window, err := pageRequest(r, "coverage-file\x00"+current.identity+"\x00"+filePath, len(indexes), maxSurfacePageLimit, maxSurfacePageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
+func projectCoverageFile(current *reviewSnapshot, filePath string, indexes []int, window pageWindow) coverageFilePageView {
 	result := coverageFilePageView{
 		File: filePath, Chunks: makeManifestChunks(atomsForIndexes(current, indexes[window.start:window.end]), current.report.Ownership, current.locations, true),
 		NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start,
 	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	renderHTML(w, a.template, "coverage-file-page", result, "The file coverage could not be rendered.")
+	return result
 }
 
-func (a *app) coverageTargetPage(w http.ResponseWriter, r *http.Request) {
-	current := a.requestSnapshot(w, r)
-	if current == nil {
-		return
-	}
-	target := r.URL.Query().Get("target")
-	paths, ok := current.targetFiles[target]
-	if !ok {
-		http.Error(w, "coverage target not found", http.StatusNotFound)
-		return
-	}
-	window, err := pageRequest(r, "coverage-target\x00"+current.identity+"\x00"+target, len(paths), defaultSurfacePageLimit, maxSurfacePageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
+func projectCoverageTarget(current *reviewSnapshot, target string, paths []string, window pageWindow) coverageTargetPageView {
 	start, end := boundedSlice(window.start, window.end, len(paths))
 	result := coverageTargetPageView{Target: target, NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start}
 	for _, filePath := range paths[start:end] {
@@ -393,25 +354,5 @@ func (a *app) coverageTargetPage(w http.ResponseWriter, r *http.Request) {
 		}
 		result.Files = append(result.Files, file)
 	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	renderHTML(w, a.template, "coverage-target-page", result, "The target coverage could not be rendered.")
-}
-
-func atomsForIndexes(current *reviewSnapshot, indexes []int) []gitdiff.Atom {
-	atoms := make([]gitdiff.Atom, 0, len(indexes))
-	for _, index := range indexes {
-		atoms = append(atoms, current.changes.Atoms[index])
-	}
-	return atoms
-}
-
-func boundedSlice(start, end, length int) (int, int) {
-	if start > length {
-		start = length
-	}
-	if end > length {
-		end = length
-	}
-	return start, end
+	return result
 }

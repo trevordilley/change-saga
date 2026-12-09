@@ -184,6 +184,15 @@ func catalogFilesForEvidence(catalog gitdiff.Catalog, evidence []saga.CodeFile) 
 // explanations that name the selected catalog file. It never reads source
 // bodies or constructs the global coverage graph.
 func (a *app) catalogFileNarrativeOwners(document *saga.Saga, catalog gitdiff.Catalog, filePath string) ([]*RelatedSagaChapterView, error) {
+	locations := indexNarrativeFragments(document)
+	owned, err := a.catalogFileNarrativeOwnerTargets(document, catalog, filePath, locations)
+	if err != nil {
+		return nil, err
+	}
+	return makeRelatedSagaViewsForTargets(locations, owned), nil
+}
+
+func (a *app) catalogFileNarrativeOwnerTargets(document *saga.Saga, catalog gitdiff.Catalog, filePath string, locations []narrativeLocation) (map[string][]string, error) {
 	if filePath == "" {
 		return nil, nil
 	}
@@ -198,7 +207,6 @@ func (a *app) catalogFileNarrativeOwners(document *saga.Saga, catalog gitdiff.Ca
 	if file.NewPath != "" {
 		paths[file.NewPath] = true
 	}
-	locations := indexNarrativeFragments(document)
 	byPath, err := a.evidenceOwnersByPath(document, catalog, locations)
 	if err != nil {
 		return nil, err
@@ -213,7 +221,7 @@ func (a *app) catalogFileNarrativeOwners(document *saga.Saga, catalog gitdiff.Ca
 	for target := range targets {
 		owned[target] = []string{target}
 	}
-	return makeRelatedSagaViewsForTargets(locations, owned), nil
+	return owned, nil
 }
 
 type targetEvidenceResult struct {
@@ -224,6 +232,13 @@ type targetEvidenceResult struct {
 
 func (a *app) evidenceOwnersByPath(document *saga.Saga, catalog gitdiff.Catalog, locations []narrativeLocation) (map[string]map[string]bool, error) {
 	source := sourceCatalogIdentity(catalog)
+	// The same comparison can be explained by newly edited evidence. Keep the
+	// native reverse index tied to the records it actually read as well.
+	records, err := structuralFingerprint(document.Root)
+	if err != nil {
+		return nil, err
+	}
+	source += "\x00" + records
 	a.evidence.mutex.Lock()
 	defer a.evidence.mutex.Unlock()
 	if a.evidence.ready && a.evidence.source == source {
