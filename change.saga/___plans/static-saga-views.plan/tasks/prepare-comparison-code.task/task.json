@@ -111,6 +111,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days for existing general/review file catalog and diff producers with finite file/target paging; coverage/owners/report inspection is a separate Task."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted native comparison SurfaceSpec capture and same-renderer preparation for code catalogs, file/target/manifest windows and independent review ranges. Owned DisplayLines, exact OIDs/repository/cursors/effective comparison identity precede lookup; hits bypass projection and delivery precedes optional persistence. Reviewed finite file/old-new/target enumeration, selected original Git identity and source-free rendering, drift refusal, binary/mode/rename/delete metadata, and preserved native filename selectors. Integrated worker 963fbd7b/9f9da6d6/dd7fa8eb as1225223a/08549936/50ef4abf plus original identity fix f5556271; ExactBounds already92a457e0. Manager managed oneshot race on integrated comparison/native incremental/review/diff/pinned/narrative selection passed server65.694s; gitdiff had no matching tests in that command (its prior full ExactBounds race passed11.688s). Full-server/static closure/browser acceptance remain unclaimed. No human premise assessment/provenance or publication-ready gate changes.",
   "created_at": "2026-12-08T06:58:58.403168Z"
 }
