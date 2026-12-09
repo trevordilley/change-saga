@@ -76,6 +76,36 @@ func TestAbstractionDecodeUnsupportedAndUnknown(t *testing.T) {
 	}
 }
 
+func TestAbstractionMapSchemaClosedKeys(t *testing.T) {
+	schema := compileSchema(t)
+	for _, tc := range []struct {
+		key   string
+		value any
+		valid bool
+	}{
+		{"child", "system", true},
+		{"a" + strings.Repeat("b", 63), "system", true},
+		{"Child", "system", false},
+		{"a" + strings.Repeat("b", 64), "system", false},
+		{"child", "System", false},
+		{"child", nil, false},
+	} {
+		raw, err := os.ReadFile("testdata/abstraction-merge/base.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var value map[string]any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			t.Fatal(err)
+		}
+		frame := value["elements"].([]any)[1].(map[string]any)
+		frame["abstraction"].(map[string]any)["level_map"] = map[string]any{tc.key: tc.value}
+		if err := schema.Validate(value); (err == nil) != tc.valid {
+			t.Errorf("map %q: %#v: %v, valid=%v", tc.key, tc.value, err, tc.valid)
+		}
+	}
+}
+
 func TestAbstractionRegistryValidation(t *testing.T) {
 	tests := []struct {
 		name string
