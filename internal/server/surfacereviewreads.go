@@ -56,12 +56,8 @@ func (d *ReviewDataset) DeprecationReadNeeds(request SurfaceRequest) ([]ReviewDe
 	seen := map[string]bool{}
 	// All finite referenced paths are known without rendering a diff or parsing
 	// HTML. More than one offset may share a compact read; the assembler dedups.
-	for _, entry := range raw.References {
-		path := entry.Reference.Path
-		if entry.Resolution.Current() {
-			path = entry.Resolution.Location.Path
-		}
-		reference := raw.Range.HeadOID + ":" + path
+	for _, entry := range raw.Reads {
+		reference := entry.Head + ":" + entry.Path
 		if !seen[reference] {
 			seen[reference] = true
 			needs = append(needs, ReviewDeprecationRead{Reference: reference})

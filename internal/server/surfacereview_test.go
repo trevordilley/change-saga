@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
@@ -250,8 +251,10 @@ func slicesContainHeader(headers []fragmentcache.Header, name fragmentcache.Head
 func TestPreparedReviewItemOffsetsAndNativeDiffParity(t *testing.T) {
 	t.Run("reference-budget", func(t *testing.T) { testPreparedReviewItemOffsets(t, 58, 58, 1, []int{0, 25, 50}) })
 	t.Run("line-budget-and-cap", func(t *testing.T) { testPreparedReviewItemOffsets(t, 2000, 10, 1500, []int{0, 4, 8}) })
+	t.Run("mixed-source-windows", func(t *testing.T) { testPreparedReviewItemSpans(t, 2000, 30, mixedReviewSpan, []int{0, 10, 22}) })
 }
-func testPreparedReviewItemOffsets(t *testing.T, lines, count, span int, wantOffsets []int) {
+func reviewItemFixture(t *testing.T, lines, count int, span func(int) int) (serverReviewFixture, SnapshotSelection, reviewstate.State) {
+	t.Helper()
 	f := newServerReviewFixture(t)
 	doc := mustReviewDocument(t, f.root)
 	review := doc.FindReview("pr-7")
@@ -271,7 +274,7 @@ func testPreparedReviewItemOffsets(t *testing.T, lines, count, span int, wantOff
 	}
 	var refs []coderef.Reference
 	for i := 0; i < count; i++ {
-		ref, err := resolver.Author(context.Background(), coderef.Location{Commit: sourceCommit, Path: "queue.go", Start: 4 + i, End: 3 + i + span}, "")
+		ref, err := resolver.Author(context.Background(), coderef.Location{Commit: sourceCommit, Path: "queue.go", Start: 4 + i, End: 3 + i + span(i)}, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -287,7 +290,15 @@ func testPreparedReviewItemOffsets(t *testing.T, lines, count, span int, wantOff
 	doc = mustReviewDocument(t, f.root)
 	state := reviewstate.NewLandings(f.repo).Detect(context.Background(), doc.FindReview("pr-7"))
 	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: selectedCommit, SourceRevision: selectedCommit, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: selectedCommit, Exact: true}}}
-	err = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
+
+	return f, selection, state
+}
+func testPreparedReviewItemOffsets(t *testing.T, lines, count, span int, wantOffsets []int) {
+	testPreparedReviewItemSpans(t, lines, count, func(int) int { return span }, wantOffsets)
+}
+func testPreparedReviewItemSpans(t *testing.T, lines, count int, span func(int) int, wantOffsets []int) {
+	f, selection, state := reviewItemFixture(t, lines, count, span)
+	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
 		doc := mustReviewDocument(t, s.SagaRoot)
 		d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": state})})
 		if err != nil {
@@ -590,14 +601,28 @@ func TestPreparedReviewRejectsProvisionalCurrencyEvenWhenNativeLabelsItOutdated(
 }
 
 func TestPreparedReviewOffsetCaptureRequiresOwnedSourcePatch(t *testing.T) {
-	location := coderef.Location{Commit: strings.Repeat("a", 40), Path: "queue.go", Start: 1, End: 1}
-	raw := reviewItemRaw{References: []reviewItemReference{{Reference: coderef.Reference{Commit: location.Commit, Path: location.Path, Start: 1, End: 1}, Resolution: coderesolve.Resolution{State: coderesolve.Current, Location: location}}}}
-	if _, err := raw.offsets(context.Background()); err == nil {
-		t.Fatal("missing raw patch became a finite immutable success")
+	reference := coderef.Reference{Commit: strings.Repeat("a", 40), Path: "queue.go", Start: 1, End: 1}
+	native := newReviewDiffs("", nil, reviewstate.Range{})
+	native.rootResolved = true
+	native.fileDiff = func(context.Context, string, string, string, ...string) (string, error) {
+		return "", fmt.Errorf("source unavailable")
 	}
-	raw.Patches = map[string]string{"queue.go": ""}
+	receipt, err := native.readReference(context.Background(), reference)
+	if err == nil || !receipt.Unreadable {
+		t.Fatal("missing native source patch became a raw success")
+	}
+	raw := reviewItemRaw{Reads: []reviewDiffRead{receipt}}
+	if _, err := raw.offsets(context.Background()); err == nil {
+		t.Fatal("failed raw receipt became an immutable finite success")
+	}
+	native.patches[reference.Path] = ""
+	receipt, err = native.readReference(context.Background(), reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw.Reads = []reviewDiffRead{receipt.bounded()}
 	if offsets, err := raw.offsets(context.Background()); err != nil || !reflect.DeepEqual(offsets, []int{0}) {
-		t.Fatalf("owned empty source patch should remain an ordinary unchanged window: %v %v", offsets, err)
+		t.Fatalf("owned empty source patch should remain ordinary: %v %v", offsets, err)
 	}
 }
 
@@ -769,5 +794,116 @@ func TestPreparedReviewDeclaredFeedbackReadsPrepareThroughNativeOwner(t *testing
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func mixedReviewSpan(i int) int {
+	if i%3 == 0 {
+		return 1500
+	}
+	return 1
+}
+
+type reviewDiffCounts struct{ raw, boundaries, views, pages, templates atomic.Int64 }
+
+func (c *reviewDiffCounts) observe(stage string) {
+	switch stage {
+	case reviewDiffRawRead:
+		c.raw.Add(1)
+	case reviewDiffBoundary:
+		c.boundaries.Add(1)
+	case reviewDiffProjection:
+		c.views.Add(1)
+	case reviewDiffPageProjection:
+		c.pages.Add(1)
+	case reviewDiffTemplateProjection:
+		c.templates.Add(1)
+	}
+}
+func (c *reviewDiffCounts) noProjection() bool {
+	return c.views.Load() == 0 && c.pages.Load() == 0 && c.templates.Load() == 0
+}
+func TestPreparedReviewRecaptureHitDoesNotProjectDiffViewsForBoundaries(t *testing.T) {
+	f, selection, state := reviewItemFixture(t, 2000, 30, mixedReviewSpan)
+	cacheRoot := t.TempDir()
+	var keys []fragmentcache.InputKey
+	var bodies []PrepareResult
+	for pass := 0; pass < 2; pass++ {
+		err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
+			if s.View.Owner.SagaRoot != f.root {
+				return fmt.Errorf("temporary capture replaced the original normal-store owner")
+			}
+			counts := &reviewDiffCounts{}
+			ctx = context.WithValue(ctx, reviewDiffTraceKey{}, counts.observe)
+			doc := mustReviewDocument(t, s.SagaRoot)
+			d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": state})})
+			if err != nil {
+				return err
+			}
+			if counts.raw.Load() != 30 || counts.boundaries.Load() != 3 || !counts.noProjection() {
+				return fmt.Errorf("capture raw=%d boundaries=%d views=%d pages=%d templates=%d", counts.raw.Load(), counts.boundaries.Load(), counts.views.Load(), counts.pages.Load(), counts.templates.Load())
+			}
+			store, err := fragmentcache.Open(cacheRoot, s.View.Owner)
+			if err != nil {
+				return err
+			}
+			contextKey, err := s.View.Snapshot.Key()
+			if err != nil {
+				return err
+			}
+			index := 0
+			err = d.EnumerateReadSurfaces(ctx, s.View, func(entry CatalogSurface) error {
+				args := entry.Request.CanonicalArgs.(ReviewPageArgs)
+				if args.Part != "item-diffs" {
+					return nil
+				}
+				spec, err := d.DescribeSurface(ctx, s.View, entry.Request)
+				if err != nil {
+					return err
+				}
+				if pass == 1 && !counts.noProjection() {
+					return fmt.Errorf("recapture/description projected views before lookup")
+				}
+				calls := 0
+				var producer SurfaceProducer = d
+				if pass == 1 {
+					producer = failSavedRender{SurfaceProducer: d, calls: &calls}
+				}
+				preparer := SurfacePreparer{Producer: producer, Store: store, ValidateContext: s.ValidateSourceInputs}
+				ready, err := preparer.PrepareSurface(ctx, spec)
+				if err != nil {
+					return err
+				}
+				if pass == 0 {
+					keys = append(keys, spec.InputFingerprint)
+					bodies = append(bodies, ready)
+					if _, err = preparer.EnsurePersist(ctx, contextKey, ready); err != nil {
+						return err
+					}
+				} else {
+					if calls != 0 || !counts.noProjection() || keys[index] != spec.InputFingerprint || !bytes.Equal(bodies[index].Body, ready.Body) || !reflect.DeepEqual(bodies[index].Headers, ready.Headers) || !reflect.DeepEqual(bodies[index].Dependencies, ready.Dependencies) {
+						return fmt.Errorf("normal-store hit projected or changed native continuations/bytes/metadata")
+					}
+				}
+				if !bytes.Contains(ready.Body, []byte("⋯")) || !bytes.Contains(ready.Body, []byte("more lines of this diff")) {
+					return fmt.Errorf("native clipping marker or omitted-line count was lost")
+				}
+				index++
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+			if index != 3 || counts.raw.Load() != 30 || counts.boundaries.Load() != 3 {
+				return fmt.Errorf("normal lookup repeated raw parsing/boundary discovery")
+			}
+			if pass == 0 && (counts.views.Load() != 30 || counts.pages.Load() != 3 || counts.templates.Load() != 3) {
+				return fmt.Errorf("cold projection counters views=%d pages=%d templates=%d", counts.views.Load(), counts.pages.Load(), counts.templates.Load())
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }

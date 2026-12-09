@@ -452,6 +452,7 @@ func (a *app) reviewItemDiffs(w http.ResponseWriter, r *http.Request) {
 		view.Unreadable = err.Error()
 	}
 	var body bytes.Buffer
+	traceReviewDiff(ctx, reviewDiffTemplateProjection)
 	if err := reviewTemplates.ExecuteTemplate(&body, "review-item-diffs", view); err != nil {
 		http.Error(w, "The linked code could not be rendered.", http.StatusInternalServerError)
 		return
@@ -460,23 +461,38 @@ func (a *app) reviewItemDiffs(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(body.Bytes())
 }
 
-// Native pagination selects references by count and displayed line budget.
-// Owned raw source and live source use the same projection/continuation rules.
-func makeReviewItemDiffsView(ctx context.Context, id, target string, count, offset int, read func(context.Context, int) (*reviewDiffView, error)) (reviewItemDiffsView, error) {
-	view := reviewItemDiffsView{}
+// The native budget rule serves both raw continuation discovery and projection.
+// Counts describe displayed source rows, including context/clipping markers.
+func reviewItemDiffPageEnd(ctx context.Context, count, offset int, rows func(context.Context, int) (int, error)) (int, error) {
 	next, lines := offset, 0
 	for next < count && (next == offset || (next-offset < reviewItemDiffsPage && lines < reviewItemDiffLinesPage)) {
-		diff, err := read(ctx, next)
+		displayed, err := rows(ctx, next)
 		if err != nil {
-			return view, err
+			return next, err
+		}
+		lines += min(displayed, reviewDiffLineCap)
+		next++
+	}
+	return next, nil
+}
+
+func makeReviewItemDiffsView(ctx context.Context, id, target string, count, offset int, read func(context.Context, int) (*reviewDiffView, error)) (reviewItemDiffsView, error) {
+	traceReviewDiff(ctx, reviewDiffPageProjection)
+	view := reviewItemDiffsView{}
+	next, err := reviewItemDiffPageEnd(ctx, count, offset, func(ctx context.Context, index int) (int, error) {
+		diff, err := read(ctx, index)
+		if err != nil {
+			return 0, err
 		}
 		if len(diff.Lines) > reviewDiffLineCap {
 			diff.Truncated = len(diff.Lines) - reviewDiffLineCap
 			diff.Lines = diff.Lines[:reviewDiffLineCap]
 		}
-		lines += len(diff.Lines)
 		view.Diffs = append(view.Diffs, diff)
-		next++
+		return len(diff.Lines), nil
+	})
+	if err != nil {
+		return view, err
 	}
 	if next < count {
 		query := url.Values{"target": {target}, "offset": {strconv.Itoa(next)}}

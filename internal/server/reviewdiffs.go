@@ -61,8 +61,39 @@ func (diffs *reviewDiffs) patch(ctx context.Context, path string) (string, error
 	return patch, err
 }
 
-func (diffs *reviewDiffs) referenceDiff(ctx context.Context, reference coderef.Reference) *reviewDiffView {
-	view := &reviewDiffView{Path: reference.Path, Location: reference.Location().String(), Base: diffs.rng.BaseOID, Head: diffs.rng.HeadOID}
+// reviewDiffRead is the native source selection, before captions, diagnostics,
+// views or templates. Rows are native patch/context rows, like comparison
+// DisplayLines. Selected immutable readers retain a bounded copy of those rows.
+type reviewDiffRead struct {
+	Reference                    coderef.Location
+	Base, Head, Path             string
+	Start, End                   int
+	ChangedReference, Unreadable bool
+	Rows                         []reviewDiffLine
+	Omitted                      int
+}
+
+// Private context-scoped tracing distinguishes raw work from projection. No
+// observer, context or callback is retained in an owned receipt or fingerprint.
+type reviewDiffTraceKey struct{}
+
+const (
+	reviewDiffRawRead            = "raw-read"
+	reviewDiffBoundary           = "raw-boundary"
+	reviewDiffProjection         = "reference-view"
+	reviewDiffPageProjection     = "item-view"
+	reviewDiffTemplateProjection = "item-template"
+)
+
+func traceReviewDiff(ctx context.Context, stage string) {
+	if observe, ok := ctx.Value(reviewDiffTraceKey{}).(func(string)); ok {
+		observe(stage)
+	}
+}
+
+func (diffs *reviewDiffs) readReference(ctx context.Context, reference coderef.Reference) (reviewDiffRead, error) {
+	traceReviewDiff(ctx, reviewDiffRawRead)
+	read := reviewDiffRead{Reference: reference.Location(), Path: reference.Path, Base: diffs.rng.BaseOID, Head: diffs.rng.HeadOID}
 	start, end := reference.Start, reference.End
 	path := reference.Path
 	// Only lines resolved at the head are numbered on the new side, the side
@@ -73,28 +104,55 @@ func (diffs *reviewDiffs) referenceDiff(ctx context.Context, reference coderef.R
 			path, start, end = resolution.Location.Path, resolution.Location.Start, resolution.Location.End
 			atHead = true
 		} else if !reference.WholeFile() {
-			view.Note = "The referenced lines changed after the reference was written; showing every change to the file."
+			read.ChangedReference = true
 			start, end = 0, 0
 		}
 	}
 	patch, err := diffs.patch(ctx, path)
+	read.Start, read.End = start, end
 	if err != nil {
+		read.Unreadable = true
+		return read, err
+	}
+	read.Path = path
+	read.Rows = diffLinesTouching(patch, start, end)
+	if atHead && start > 0 {
+		read.Rows = trimDiffToRange(read.Rows, start, end, reviewDiffContext)
+	}
+	return read, nil
+}
+
+func (read reviewDiffRead) bounded() reviewDiffRead {
+	if len(read.Rows) > reviewDiffLineCap {
+		read.Omitted += len(read.Rows) - reviewDiffLineCap
+		read.Rows = append([]reviewDiffLine{}, read.Rows[:reviewDiffLineCap]...)
+	}
+	return read
+}
+
+func (read reviewDiffRead) project(ctx context.Context) *reviewDiffView {
+	traceReviewDiff(ctx, reviewDiffProjection)
+	view := &reviewDiffView{Path: read.Path, Location: read.Reference.String(), Base: read.Base, Head: read.Head, Lines: read.Rows, Truncated: read.Omitted}
+	if read.Unreadable {
 		view.Note = "The diff could not be read from this checkout."
 		return view
 	}
-	view.Path = path
-	view.Lines = diffLinesTouching(patch, start, end)
-	if atHead && start > 0 {
-		view.Lines = trimDiffToRange(view.Lines, start, end, reviewDiffContext)
+	if read.ChangedReference {
+		view.Note = "The referenced lines changed after the reference was written; showing every change to the file."
 	}
 	if len(view.Lines) == 0 {
-		if start > 0 {
-			view.Note = fmt.Sprintf("Lines %d-%d are unchanged between the base and the head.", start, end)
+		if read.Start > 0 {
+			view.Note = fmt.Sprintf("Lines %d-%d are unchanged between the base and the head.", read.Start, read.End)
 		} else if view.Note == "" {
 			view.Note = "The file is unchanged between the base and the head."
 		}
 	}
 	return view
+}
+
+func (diffs *reviewDiffs) referenceDiff(ctx context.Context, reference coderef.Reference) *reviewDiffView {
+	read, _ := diffs.readReference(ctx, reference)
+	return read.project(ctx)
 }
 
 // reviewDiffContext is how many lines around a referenced range its diff

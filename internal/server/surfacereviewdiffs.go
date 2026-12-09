@@ -11,22 +11,17 @@ import (
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
-// Original reference plus exact native resolution/patch is raw typed input.
-// No source handles, rendered diff HTML, or absolute process locator is owned.
-type reviewItemReference struct {
-	Reference  coderef.Reference
-	Resolution coderesolve.Resolution
-}
+// Native owned source receipts, not reference display views. The read side owns
+// selected rows/status/counts before keying; only a miss projects captions and
+// diagnostic text through the same native projection as the live endpoint.
 type reviewItemRaw struct {
 	Review, Target     string
-	Range              reviewstate.Range
 	AttributesIdentity string
-	References         []reviewItemReference
-	Patches            map[string]string
+	Reads              []reviewDiffRead
 }
 
 func captureReviewItem(ctx context.Context, s SelectedSnapshot, r *saga.Review, item *saga.Item, rng reviewstate.Range) (reviewItemRaw, error) {
-	raw := reviewItemRaw{Review: r.ID, Target: item.Target, Range: rng, Patches: map[string]string{}}
+	raw := reviewItemRaw{Review: r.ID, Target: item.Target}
 	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: s.SourceRoot}).codeContext(ctx, s.View)
 	if err != nil {
 		return raw, err
@@ -49,27 +44,28 @@ func captureReviewItem(ctx context.Context, s SelectedSnapshot, r *saga.Review, 
 		return raw, fmt.Errorf("item diff range/attributes differ from selected review")
 	}
 	raw.AttributesIdentity = before
+	native := newReviewDiffs(s.SourceRoot, nil, rng)
+	provisional := false
+	native.resolve = func(ctx context.Context, reference coderef.Reference, head string) coderesolve.Resolution {
+		resolution := resolver.Resolve(ctx, reference, head)
+		provisional = provisional || resolution.Provisional
+		return resolution
+	}
 	for _, file := range item.Code {
-		for _, ref := range file.References {
-			resolution := resolver.Resolve(ctx, ref, rng.HeadOID)
+		for _, reference := range file.References {
+			receipt, err := native.readReference(ctx, reference)
+			if err != nil {
+				return raw, err
+			}
 			if err := ctx.Err(); err != nil {
 				return raw, err
 			}
-			if resolution.Provisional {
+			if provisional {
 				return raw, fmt.Errorf("item diff resolution provisional")
 			}
-			path := ref.Path
-			if resolution.Current() {
-				path = resolution.Location.Path
-			}
-			if _, ok := raw.Patches[path]; !ok {
-				patch, err := gitdiff.FileDiff(ctx, s.SourceRoot, rng.BaseOID, rng.HeadOID, path)
-				if err != nil {
-					return raw, err
-				}
-				raw.Patches[path] = patch
-			}
-			raw.References = append(raw.References, reviewItemReference{Reference: ref, Resolution: resolution})
+			// Bound owned row memory without changing native unbounded referenceDiff.
+			// Omitted retains the exact native per-reference clipping count.
+			raw.Reads = append(raw.Reads, receipt.bounded())
 		}
 	}
 	after, err := gitdiff.ComparisonIdentity(ctx, s.SourceRoot, rng.BaseOID, rng.HeadOID)
@@ -81,64 +77,34 @@ func captureReviewItem(ctx context.Context, s SelectedSnapshot, r *saga.Review, 
 	}
 	return raw, ctx.Err()
 }
-func (raw reviewItemRaw) diff(ctx context.Context, index int) (*reviewDiffView, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	entry := raw.References[index]
-	native := &reviewDiffs{rng: raw.Range, rootResolved: true, patches: raw.Patches,
-		resolve: func(context.Context, coderef.Reference, string) coderesolve.Resolution { return entry.Resolution },
-		fileDiff: func(context.Context, string, string, string, ...string) (string, error) {
-			return "", fmt.Errorf("required captured patch unavailable")
-		},
-	}
-	return native.referenceDiff(ctx, entry.Reference), nil
-}
-
-// The native view builder runs only after lookup misses. Capture computes
-// continuation boundaries from owned source windows, without constructing a
-// review/page/diff view or executing Markdown/templates.
-func (raw reviewItemRaw) page(ctx context.Context, offset int) (reviewItemDiffsView, error) {
-	return makeReviewItemDiffsView(ctx, raw.Review, raw.Target, len(raw.References), offset, raw.diff)
-}
 func (raw reviewItemRaw) sourceLineCount(ctx context.Context, index int) (int, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
-	entry := raw.References[index]
-	path, start, end := entry.Reference.Path, entry.Reference.Start, entry.Reference.End
-	atHead := entry.Resolution.Current()
-	if atHead {
-		path, start, end = entry.Resolution.Location.Path, entry.Resolution.Location.Start, entry.Resolution.Location.End
-	} else if !entry.Reference.WholeFile() {
-		start, end = 0, 0
+	if raw.Reads[index].Unreadable {
+		return 0, fmt.Errorf("required captured source read is unavailable")
 	}
-	patch, ok := raw.Patches[path]
-	if !ok {
-		return 0, fmt.Errorf("required captured patch unavailable for %s", path)
+	return len(raw.Reads[index].Rows), nil
+}
+func (raw reviewItemRaw) diff(ctx context.Context, index int) (*reviewDiffView, error) {
+	if _, err := raw.sourceLineCount(ctx, index); err != nil {
+		return nil, err
 	}
-	// Reuse the native patch-window and context trimming algorithms. These
-	// source rows are counted only; note/HTML/view projection remains miss-only.
-	lines := diffLinesTouching(patch, start, end)
-	if atHead && start > 0 {
-		lines = trimDiffToRange(lines, start, end, reviewDiffContext)
-	}
-	return min(len(lines), reviewDiffLineCap), ctx.Err()
+	return raw.Reads[index].project(ctx), nil
+}
+func (raw reviewItemRaw) page(ctx context.Context, offset int) (reviewItemDiffsView, error) {
+	return makeReviewItemDiffsView(ctx, raw.Review, raw.Target, len(raw.Reads), offset, raw.diff)
 }
 func (raw reviewItemRaw) offsets(ctx context.Context) ([]int, error) {
 	offsets := []int{0}
-	for at := 0; at < len(raw.References); {
-		next, lines := at, 0
-		for next < len(raw.References) && (next == at || (next-at < reviewItemDiffsPage && lines < reviewItemDiffLinesPage)) {
-			count, err := raw.sourceLineCount(ctx, next)
-			if err != nil {
-				return nil, err
-			}
-			lines += count
-			next++
+	for at := 0; at < len(raw.Reads); {
+		traceReviewDiff(ctx, reviewDiffBoundary)
+		next, err := reviewItemDiffPageEnd(ctx, len(raw.Reads), at, raw.sourceLineCount)
+		if err != nil {
+			return nil, err
 		}
 		at = next
-		if at < len(raw.References) {
+		if at < len(raw.Reads) {
 			offsets = append(offsets, at)
 		}
 	}

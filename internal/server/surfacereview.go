@@ -286,6 +286,7 @@ func (d *ReviewDataset) RenderSurface(ctx context.Context, spec SurfaceSpec) (Su
 		if err != nil {
 			return SurfaceResponse{}, err
 		}
+		traceReviewDiff(ctx, reviewDiffTemplateProjection)
 		if err = reviewTemplates.ExecuteTemplate(&body, "review-item-diffs", v); err != nil {
 			return SurfaceResponse{}, err
 		}
