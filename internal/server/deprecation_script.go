@@ -31,11 +31,11 @@ const deprecationJavaScript = `
     const body = q('.drawer-body'); body.textContent = 'Loading deprecation…';
     showDrawer(opener);
     try {
-      const response = await fetch(button.dataset.deprecationDetail, {credentials:'same-origin', signal:pageScope.signal});
+      const response = await fetchNative(button.dataset.deprecationDetail, {credentials:'same-origin', signal:pageScope.signal});
       const html = await response.text();
       if (request !== deprecationRequest || q('.diff-drawer.open')?.dataset.drawerMode !== 'deprecations') return;
       if (!response.ok) throw new Error('The deprecation could not be loaded.');
-      body.innerHTML = html;
+      installNativeHTML(body, html);
     } catch (error) {
       if (error.name === 'AbortError' || request !== deprecationRequest || q('.diff-drawer.open')?.dataset.drawerMode !== 'deprecations') return;
       body.textContent = 'The deprecation could not be loaded. Close this panel and try again.';

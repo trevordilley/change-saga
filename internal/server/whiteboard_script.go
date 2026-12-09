@@ -48,7 +48,10 @@ const whiteboardJavaScript = `
       const controller = new AbortController(), version = ++state.version;
       state.request = controller;
       try {
-        const response = await fetch(state.panel.dataset.prototypeFrameUrl,{method:'HEAD',signal:controller.signal});
+        const navigation = globalThis.ChangeSagaStaticNavigation;
+        const response = navigation
+          ? await fetchNative(state.panel.dataset.prototypeFrameUrl,{signal:controller.signal},'asset')
+          : await fetch(state.panel.dataset.prototypeFrameUrl,{method:'HEAD',signal:controller.signal});
         if (signal.aborted || version !== state.version || !state.visible || !state.panel.isConnected) return;
         if (!response.ok) {
           failed(state,'The exact saved prototype source is unavailable. Nothing was substituted. Reload the board to inspect its current status.');
@@ -57,7 +60,7 @@ const whiteboardJavaScript = `
         const frame = document.createElement('iframe');
         frame.setAttribute('sandbox','allow-scripts'); frame.title = state.panel.getAttribute('aria-label');
         frame.inert = navigating; frame.tabIndex = navigating ? -1 : 0;
-        frame.src = state.panel.dataset.prototypeFrameUrl;
+        frame.src = navigation ? navigation.resourceURL(state.panel.dataset.prototypeFrameUrl,true) : state.panel.dataset.prototypeFrameUrl;
         frame.addEventListener('load',()=>{if(state.frame === frame) state.panel.dataset.prototypeLoaded = 'true';},{once:true});
         q('[data-prototype-load-error]',state.panel)?.remove();
         state.frame = frame;

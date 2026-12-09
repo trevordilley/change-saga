@@ -155,7 +155,7 @@ const diagramInteractionsJavaScript = `
       const endpoint = element ? '/api/whiteboard-element?' : '/api/diagram-annotation?';
       const key = endpoint+query.toString();
       if (cache.has(key)) return Promise.resolve(cache.get(key));
-      if (!inflight.has(key)) inflight.set(key,fetch(key,{credentials:'same-origin',signal}).then(async response => {
+      if (!inflight.has(key)) inflight.set(key,fetchNative(key,{credentials:'same-origin',signal}).then(async response => {
         const html = await response.text(); if (!response.ok) throw new Error(html.trim()); cache.set(key,html); return html;
       }).finally(() => inflight.delete(key)));
       return inflight.get(key);
@@ -203,6 +203,7 @@ const diagramInteractionsJavaScript = `
         const html = await materialize(node);
         if (request !== pending || signal.aborted) return;
         const content = document.createElement('template'); content.innerHTML = html;
+        globalThis.ChangeSagaStaticNavigation?.mount(content.content);
         bar.prepend(content.content.cloneNode(true));
         // The shared story control carries its inert, ID-addressable panel
         // template; it lives only as long as this active strip.
