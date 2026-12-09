@@ -1,0 +1,494 @@
+{
+  "root": "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c",
+  "binary_sha256": "c5b60354414b545f3f9009b359a1f65ffb4b7b0d7ba9c77803e0f0661a721834",
+  "summary": {
+    "ok": true,
+    "dry_run_unchanged": true,
+    "stale_unchanged": true,
+    "first_digest": "sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124",
+    "final_description": {
+      "content_digest": "sha256:57da6fe40fadbe0bef1423d21f5951adc5f1a3755aedf07a5f3e7f45d4e89a3f",
+      "diagram": {
+        "abstraction_scopes": [
+          {
+            "mode": "root",
+            "path": "",
+            "parent": "",
+            "levels": [
+              {
+                "id": "overview",
+                "name": "Overview",
+                "zoom": 1
+              },
+              {
+                "id": "detail",
+                "name": "Service detail",
+                "zoom": 4
+              }
+            ],
+            "initial": 0,
+            "fixed_detail": true
+          }
+        ],
+        "abstraction_diagnostics": [
+          {
+            "element": "contents",
+            "field": "fields",
+            "message": "automatic field switching is inactive; retain authored detailed fields"
+          }
+        ],
+        "width": 1000,
+        "height": 700,
+        "elements": [
+          {
+            "abstraction_state": {
+              "path": "summary",
+              "scope": "",
+              "range": {
+                "from": 0,
+                "through": 0
+              },
+              "membership": [
+                "overview"
+              ]
+            },
+            "path": "summary",
+            "element": {
+              "id": "summary",
+              "kind": "node",
+              "shape": "rect",
+              "label": "Checkout",
+              "x": 100,
+              "y": 80,
+              "width": 600,
+              "height": 320,
+              "style": "normal",
+              "abstraction": {
+                "through": "overview"
+              }
+            },
+            "bounds": {
+              "x": 100,
+              "y": 80,
+              "width": 600,
+              "height": 320
+            },
+            "transform": {
+              "x": 100,
+              "y": 80,
+              "scale_x": 1,
+              "scale_y": 1
+            }
+          },
+          {
+            "abstraction_state": {
+              "path": "contents",
+              "scope": "",
+              "range": {
+                "from": 1,
+                "through": 1
+              },
+              "expands": "summary",
+              "membership": [
+                "detail"
+              ]
+            },
+            "path": "contents",
+            "element": {
+              "id": "contents",
+              "kind": "node",
+              "shape": "entity",
+              "label": "Checkout records",
+              "x": 100,
+              "y": 80,
+              "width": 600,
+              "height": 320,
+              "style": "normal",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "uuid"
+                },
+                {
+                  "name": "status",
+                  "type": "text"
+                }
+              ],
+              "abstraction": {
+                "from": "detail",
+                "expands": "summary"
+              }
+            },
+            "bounds": {
+              "x": 100,
+              "y": 80,
+              "width": 600,
+              "height": 320
+            },
+            "transform": {
+              "x": 100,
+              "y": 80,
+              "scale_x": 1,
+              "scale_y": 1
+            }
+          },
+          {
+            "abstraction_state": {
+              "path": "identity",
+              "scope": "",
+              "range": {
+                "from": 0,
+                "through": 1
+              },
+              "membership": [
+                "overview",
+                "detail"
+              ]
+            },
+            "path": "identity",
+            "element": {
+              "id": "identity",
+              "kind": "node",
+              "shape": "rect",
+              "label": "Identity persists",
+              "x": 100,
+              "y": 480,
+              "width": 280,
+              "height": 100,
+              "style": "normal"
+            },
+            "bounds": {
+              "x": 100,
+              "y": 480,
+              "width": 280,
+              "height": 100
+            },
+            "transform": {
+              "x": 100,
+              "y": 480,
+              "scale_x": 1,
+              "scale_y": 1
+            }
+          },
+          {
+            "abstraction_state": {
+              "path": "detail-link",
+              "scope": "",
+              "range": {
+                "from": 1,
+                "through": 1
+              },
+              "from": "identity",
+              "to": "contents",
+              "membership": [
+                "detail"
+              ]
+            },
+            "path": "detail-link",
+            "element": {
+              "id": "detail-link",
+              "kind": "edge",
+              "x": 0,
+              "y": 0,
+              "style": "secondary",
+              "from": "identity",
+              "to": "contents",
+              "points": [
+                {
+                  "x": 240,
+                  "y": 480
+                },
+                {
+                  "x": 240,
+                  "y": 400
+                }
+              ],
+              "head": "arrow",
+              "abstraction": {
+                "from": "detail"
+              }
+            },
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scale_x": 1,
+              "scale_y": 1
+            },
+            "from": "identity",
+            "to": "contents"
+          }
+        ],
+        "connections": [
+          {
+            "abstraction_state": {
+              "path": "detail-link",
+              "scope": "",
+              "range": {
+                "from": 1,
+                "through": 1
+              },
+              "from": "identity",
+              "to": "contents",
+              "membership": [
+                "detail"
+              ]
+            },
+            "path": "detail-link",
+            "element": {
+              "id": "detail-link",
+              "kind": "edge",
+              "x": 0,
+              "y": 0,
+              "style": "secondary",
+              "from": "identity",
+              "to": "contents",
+              "points": [
+                {
+                  "x": 240,
+                  "y": 480
+                },
+                {
+                  "x": 240,
+                  "y": 400
+                }
+              ],
+              "head": "arrow",
+              "abstraction": {
+                "from": "detail"
+              }
+            },
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scale_x": 1,
+              "scale_y": 1
+            },
+            "from": "identity",
+            "to": "contents"
+          }
+        ],
+        "context": []
+      },
+      "name": "Checkout",
+      "whiteboard": "checkout"
+    },
+    "detail_svg_bytes": 4399,
+    "initial_svg_bytes": 2313,
+    "svg_projection_checks": {
+      "detail_shows_records": true,
+      "initial_omits_records": true,
+      "identity_persists_both": true
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "init",
+        "-q"
+      ],
+      "exit": 0,
+      "seconds": 0.022,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "add",
+        "examples"
+      ],
+      "exit": 0,
+      "seconds": 0.014,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "-c",
+        "user.name=Authoring observation",
+        "-c",
+        "user.email=observation@example.invalid",
+        "commit",
+        "-qm",
+        "Authoring fixture"
+      ],
+      "exit": 0,
+      "seconds": 0.045,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "init",
+        "--repo",
+        ".",
+        "--allow-local-repository",
+        "--id",
+        "authoring-observation",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.42,
+      "stdout": "Created change.saga\nStart with a review of this branch or pull request. Creating one is the best\nway to learn Change Saga: its slide deck explains the change's architecture, so\na reviewer reads the architecture instead of every line, and coverage links\nevery changed line to the slide Item that explains it. review create works out\nthe id and base from the pull request or branch, and each command prints the next:\n  change-saga review create change.saga\n  change-saga apply-slide --review ID --from SLIDE.json change.saga\n  change-saga cover --target ITEM_URN --path PATH --changed-lines change.saga\n  change-saga review list change.saga\n  change-saga check --covers review --against BASE change.saga\nCommit the Saga with the change; reviewers can collapse change.saga in the pull\nrequest's file tree. Do this when the pull request is created or updated, not\nafter every commit or coding session, and for the big change a person reviews\n(an integration branch's pull request), not for each child branch merging into it;\nthat review then covers, and reconciles for, all of their work at once.\n\nA Saga of reviews alone is complete. If the team ever wants living\ndocumentation of the app (personas, stories, features, design), the same Saga\ngrows into it: change-saga setup-initial-saga guides a first pass.\n\nOr, to document existing code instead (no change needed): observe the app at\nHEAD, start with the overview and the project's terms, and reference the code\neach Item explains at the current commit, a range or a whole file at a time:\n  change-saga status change.saga\n  change-saga overview set-pitch --text TEXT change.saga\n  change-saga cover --target ITEM --path PATH (--lines RANGES | --file) change.saga\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "publish",
+        "--id",
+        "checkout",
+        "--name",
+        "Checkout",
+        "--from",
+        "examples/levels-of-abstraction/checkout.json",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.043,
+      "stdout": "{\n  \"document\": {\n    \"version\": 1,\n    \"width\": 1000,\n    \"height\": 700,\n    \"elements\": [\n      {\n        \"id\": \"summary\",\n        \"kind\": \"node\",\n        \"shape\": \"rect\",\n        \"label\": \"Checkout\",\n        \"x\": 100,\n        \"y\": 80,\n        \"width\": 600,\n        \"height\": 320,\n        \"style\": \"normal\",\n        \"abstraction\": {\n          \"through\": \"overview\"\n        }\n      },\n      {\n        \"id\": \"contents\",\n        \"kind\": \"node\",\n        \"shape\": \"entity\",\n        \"label\": \"Checkout records\",\n        \"x\": 100,\n        \"y\": 80,\n        \"width\": 600,\n        \"height\": 320,\n        \"style\": \"normal\",\n        \"fields\": [\n          {\n            \"name\": \"id\",\n            \"type\": \"uuid\"\n          },\n          {\n            \"name\": \"status\",\n            \"type\": \"text\"\n          }\n        ],\n        \"abstraction\": {\n          \"from\": \"detail\",\n          \"expands\": \"summary\"\n        }\n      },\n      {\n        \"id\": \"identity\",\n        \"kind\": \"node\",\n        \"shape\": \"rect\",\n        \"label\": \"Identity persists\",\n        \"x\": 100,\n        \"y\": 480,\n        \"width\": 280,\n        \"height\": 100,\n        \"style\": \"normal\"\n      },\n      {\n        \"id\": \"detail-link\",\n        \"kind\": \"edge\",\n        \"x\": 0,\n        \"y\": 0,\n        \"style\": \"secondary\",\n        \"from\": \"identity\",\n        \"to\": \"contents\",\n        \"points\": [\n          {\n            \"x\": 240,\n            \"y\": 480\n          },\n          {\n            \"x\": 240,\n            \"y\": 400\n          }\n        ],\n        \"head\": \"arrow\",\n        \"abstraction\": {\n          \"from\": \"detail\"\n        }\n      }\n    ],\n    \"abstraction\": {\n      \"version\": 1,\n      \"levels\": [\n        {\n          \"id\": \"overview\",\n          \"name\": \"Overview\",\n          \"zoom\": 1\n        },\n        {\n          \"id\": \"detail\",\n          \"name\": \"Detail\",\n          \"zoom\": 2\n        }\n      ],\n      \"initial_level\": \"overview\"\n    }\n  },\n  \"name\": \"Checkout\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "describe",
+        "--id",
+        "checkout",
+        "--format",
+        "json",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.013,
+      "stdout": "{\n  \"content_digest\": \"sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124\",\n  \"diagram\": {\n    \"abstraction_scopes\": [\n      {\n        \"mode\": \"root\",\n        \"path\": \"\",\n        \"parent\": \"\",\n        \"levels\": [\n          {\n            \"id\": \"overview\",\n            \"name\": \"Overview\",\n            \"zoom\": 1\n          },\n          {\n            \"id\": \"detail\",\n            \"name\": \"Detail\",\n            \"zoom\": 2\n          }\n        ],\n        \"initial\": 0,\n        \"fixed_detail\": true\n      }\n    ],\n    \"abstraction_diagnostics\": [\n      {\n        \"element\": \"contents\",\n        \"field\": \"fields\",\n        \"message\": \"automatic field switching is inactive; retain authored detailed fields\"\n      }\n    ],\n    \"width\": 1000,\n    \"height\": 700,\n    \"elements\": [\n      {\n        \"abstraction_state\": {\n          \"path\": \"summary\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 0,\n            \"through\": 0\n          },\n          \"membership\": [\n            \"overview\"\n          ]\n        },\n        \"path\": \"summary\",\n        \"element\": {\n          \"id\": \"summary\",\n          \"kind\": \"node\",\n          \"shape\": \"rect\",\n          \"label\": \"Checkout\",\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320,\n          \"style\": \"normal\",\n          \"abstraction\": {\n            \"through\": \"overview\"\n          }\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"contents\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"expands\": \"summary\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"contents\",\n        \"element\": {\n          \"id\": \"contents\",\n          \"kind\": \"node\",\n          \"shape\": \"entity\",\n          \"label\": \"Checkout records\",\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320,\n          \"style\": \"normal\",\n          \"fields\": [\n            {\n              \"name\": \"id\",\n              \"type\": \"uuid\"\n            },\n            {\n              \"name\": \"status\",\n              \"type\": \"text\"\n            }\n          ],\n          \"abstraction\": {\n            \"from\": \"detail\",\n            \"expands\": \"summary\"\n          }\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"identity\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 0,\n            \"through\": 1\n          },\n          \"membership\": [\n            \"overview\",\n            \"detail\"\n          ]\n        },\n        \"path\": \"identity\",\n        \"element\": {\n          \"id\": \"identity\",\n          \"kind\": \"node\",\n          \"shape\": \"rect\",\n          \"label\": \"Identity persists\",\n          \"x\": 100,\n          \"y\": 480,\n          \"width\": 280,\n          \"height\": 100,\n          \"style\": \"normal\"\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 480,\n          \"width\": 280,\n          \"height\": 100\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 480,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"detail-link\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"detail-link\",\n        \"element\": {\n          \"id\": \"detail-link\",\n          \"kind\": \"edge\",\n          \"x\": 0,\n          \"y\": 0,\n          \"style\": \"secondary\",\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"points\": [\n            {\n              \"x\": 240,\n              \"y\": 480\n            },\n            {\n              \"x\": 240,\n              \"y\": 400\n            }\n          ],\n          \"head\": \"arrow\",\n          \"abstraction\": {\n            \"from\": \"detail\"\n          }\n        },\n        \"transform\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        },\n        \"from\": \"identity\",\n        \"to\": \"contents\"\n      }\n    ],\n    \"connections\": [\n      {\n        \"abstraction_state\": {\n          \"path\": \"detail-link\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"detail-link\",\n        \"element\": {\n          \"id\": \"detail-link\",\n          \"kind\": \"edge\",\n          \"x\": 0,\n          \"y\": 0,\n          \"style\": \"secondary\",\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"points\": [\n            {\n              \"x\": 240,\n              \"y\": 480\n            },\n            {\n              \"x\": 240,\n              \"y\": 400\n            }\n          ],\n          \"head\": \"arrow\",\n          \"abstraction\": {\n            \"from\": \"detail\"\n          }\n        },\n        \"transform\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        },\n        \"from\": \"identity\",\n        \"to\": \"contents\"\n      }\n    ],\n    \"context\": []\n  },\n  \"name\": \"Checkout\",\n  \"whiteboard\": \"checkout\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "abstraction",
+        "edit",
+        "--id",
+        "checkout",
+        "--expected-content-digest",
+        "sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124",
+        "--from",
+        "examples/levels-of-abstraction/edit.json",
+        "--dry-run",
+        "--json",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.013,
+      "stdout": "{\n  \"whiteboard\": \"checkout\",\n  \"before_content_digest\": \"sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124\",\n  \"content_digest\": \"sha256:57da6fe40fadbe0bef1423d21f5951adc5f1a3755aedf07a5f3e7f45d4e89a3f\",\n  \"changed_elements\": [\n    \"contents\",\n    \"detail-link\",\n    \"identity\",\n    \"summary\"\n  ],\n  \"dry_run\": true\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "abstraction",
+        "edit",
+        "--id",
+        "checkout",
+        "--expected-content-digest",
+        "sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124",
+        "--from",
+        "examples/levels-of-abstraction/edit.json",
+        "--json",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.024,
+      "stdout": "{\n  \"whiteboard\": \"checkout\",\n  \"before_content_digest\": \"sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124\",\n  \"content_digest\": \"sha256:57da6fe40fadbe0bef1423d21f5951adc5f1a3755aedf07a5f3e7f45d4e89a3f\",\n  \"changed_elements\": [\n    \"contents\",\n    \"detail-link\",\n    \"identity\",\n    \"summary\"\n  ],\n  \"dry_run\": false\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "abstraction",
+        "edit",
+        "--id",
+        "checkout",
+        "--expected-content-digest",
+        "sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124",
+        "--from",
+        "examples/levels-of-abstraction/edit.json",
+        "--json",
+        "change.saga"
+      ],
+      "exit": 1,
+      "seconds": 0.03,
+      "stdout": "{\n  \"ok\": false,\n  \"operation\": \"whiteboard abstraction\",\n  \"created\": [],\n  \"event_ids\": [],\n  \"replayed\": false,\n  \"error\": {\n    \"code\": \"mutation_failed\",\n    \"message\": \"whiteboard checkout content changed: expected sha256:e689952b5f2bfc1a8cd7a6965690774c5219f66fecaecc10940bbd9e82e24124, current sha256:57da6fe40fadbe0bef1423d21f5951adc5f1a3755aedf07a5f3e7f45d4e89a3f; inspect again before editing\"\n  }\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "describe",
+        "--id",
+        "checkout",
+        "--format",
+        "json",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.022,
+      "stdout": "{\n  \"content_digest\": \"sha256:57da6fe40fadbe0bef1423d21f5951adc5f1a3755aedf07a5f3e7f45d4e89a3f\",\n  \"diagram\": {\n    \"abstraction_scopes\": [\n      {\n        \"mode\": \"root\",\n        \"path\": \"\",\n        \"parent\": \"\",\n        \"levels\": [\n          {\n            \"id\": \"overview\",\n            \"name\": \"Overview\",\n            \"zoom\": 1\n          },\n          {\n            \"id\": \"detail\",\n            \"name\": \"Service detail\",\n            \"zoom\": 4\n          }\n        ],\n        \"initial\": 0,\n        \"fixed_detail\": true\n      }\n    ],\n    \"abstraction_diagnostics\": [\n      {\n        \"element\": \"contents\",\n        \"field\": \"fields\",\n        \"message\": \"automatic field switching is inactive; retain authored detailed fields\"\n      }\n    ],\n    \"width\": 1000,\n    \"height\": 700,\n    \"elements\": [\n      {\n        \"abstraction_state\": {\n          \"path\": \"summary\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 0,\n            \"through\": 0\n          },\n          \"membership\": [\n            \"overview\"\n          ]\n        },\n        \"path\": \"summary\",\n        \"element\": {\n          \"id\": \"summary\",\n          \"kind\": \"node\",\n          \"shape\": \"rect\",\n          \"label\": \"Checkout\",\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320,\n          \"style\": \"normal\",\n          \"abstraction\": {\n            \"through\": \"overview\"\n          }\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"contents\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"expands\": \"summary\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"contents\",\n        \"element\": {\n          \"id\": \"contents\",\n          \"kind\": \"node\",\n          \"shape\": \"entity\",\n          \"label\": \"Checkout records\",\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320,\n          \"style\": \"normal\",\n          \"fields\": [\n            {\n              \"name\": \"id\",\n              \"type\": \"uuid\"\n            },\n            {\n              \"name\": \"status\",\n              \"type\": \"text\"\n            }\n          ],\n          \"abstraction\": {\n            \"from\": \"detail\",\n            \"expands\": \"summary\"\n          }\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"width\": 600,\n          \"height\": 320\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 80,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"identity\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 0,\n            \"through\": 1\n          },\n          \"membership\": [\n            \"overview\",\n            \"detail\"\n          ]\n        },\n        \"path\": \"identity\",\n        \"element\": {\n          \"id\": \"identity\",\n          \"kind\": \"node\",\n          \"shape\": \"rect\",\n          \"label\": \"Identity persists\",\n          \"x\": 100,\n          \"y\": 480,\n          \"width\": 280,\n          \"height\": 100,\n          \"style\": \"normal\"\n        },\n        \"bounds\": {\n          \"x\": 100,\n          \"y\": 480,\n          \"width\": 280,\n          \"height\": 100\n        },\n        \"transform\": {\n          \"x\": 100,\n          \"y\": 480,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        }\n      },\n      {\n        \"abstraction_state\": {\n          \"path\": \"detail-link\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"detail-link\",\n        \"element\": {\n          \"id\": \"detail-link\",\n          \"kind\": \"edge\",\n          \"x\": 0,\n          \"y\": 0,\n          \"style\": \"secondary\",\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"points\": [\n            {\n              \"x\": 240,\n              \"y\": 480\n            },\n            {\n              \"x\": 240,\n              \"y\": 400\n            }\n          ],\n          \"head\": \"arrow\",\n          \"abstraction\": {\n            \"from\": \"detail\"\n          }\n        },\n        \"transform\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        },\n        \"from\": \"identity\",\n        \"to\": \"contents\"\n      }\n    ],\n    \"connections\": [\n      {\n        \"abstraction_state\": {\n          \"path\": \"detail-link\",\n          \"scope\": \"\",\n          \"range\": {\n            \"from\": 1,\n            \"through\": 1\n          },\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"membership\": [\n            \"detail\"\n          ]\n        },\n        \"path\": \"detail-link\",\n        \"element\": {\n          \"id\": \"detail-link\",\n          \"kind\": \"edge\",\n          \"x\": 0,\n          \"y\": 0,\n          \"style\": \"secondary\",\n          \"from\": \"identity\",\n          \"to\": \"contents\",\n          \"points\": [\n            {\n              \"x\": 240,\n              \"y\": 480\n            },\n            {\n              \"x\": 240,\n              \"y\": 400\n            }\n          ],\n          \"head\": \"arrow\",\n          \"abstraction\": {\n            \"from\": \"detail\"\n          }\n        },\n        \"transform\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"scale_x\": 1,\n          \"scale_y\": 1\n        },\n        \"from\": \"identity\",\n        \"to\": \"contents\"\n      }\n    ],\n    \"context\": []\n  },\n  \"name\": \"Checkout\",\n  \"whiteboard\": \"checkout\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "export",
+        "--id",
+        "checkout",
+        "--level",
+        "detail",
+        "--output",
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/checkout-detail.svg",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.013,
+      "stdout": "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/checkout-detail.svg\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/change-saga",
+        "whiteboard",
+        "export",
+        "--id",
+        "checkout",
+        "--output",
+        "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/checkout-initial.svg",
+        "change.saga"
+      ],
+      "exit": 0,
+      "seconds": 0.011,
+      "stdout": "/var/folders/hn/hhd5k8yn619cj1tlxsztpk0h0000gp/T/abstraction-parent-authoring-qeiagg6c/checkout-initial.svg\n",
+      "stderr": ""
+    }
+  ],
+  "limitations": [
+    "Parent reviewer has conversation context; not a newly spawned blind agent",
+    "Only whiteboard adapter exercised; saved-slide example requires an existing slide/snapshot/request id",
+    "No browser/hardware feel or rich frame-map result claimed"
+  ],
+  "example_sha256": {
+    "README.md": "580d15e446c8ae43dafa800d8ba1a7e24cca5e8bfb7b66e876984053bda33691",
+    "checkout.json": "1a13d34904c406134fbad53cf970c201cbe09ec5d3dac2503c1688cb11a2f389",
+    "edit.json": "a6e427c2e912cf43cb814b22befac92b6c526774d2a8d8b129240c131d6642c9"
+  }
+}

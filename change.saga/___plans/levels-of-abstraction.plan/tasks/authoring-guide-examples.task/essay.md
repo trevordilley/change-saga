@@ -50,7 +50,7 @@ separate Tasks rather than hidden in this estimate.
 
 ## Verification evidence (2026-12-09)
 
-The committed-style runnable corpus under examples/levels-of-abstraction uses
+The runnable corpus under examples/levels-of-abstraction uses
 one shared operation array through public whiteboard and saved-slide adapters.
 Tests cover add/rename/move/remove, range/expansion edits and clearing/repair,
 expected-digest conflicts and dry run, plus actual registered rich-source map
@@ -60,7 +60,23 @@ legacy detail and limits. The focused CLI suite passed and the broad CLI suite
 passed (176.005s).
 
 These are observations by the implementing agent and executable examples.
-A fresh AI's authoring/discoverability observations have not been collected;
-passing parser tests alone does not establish that required outcome. This Task
-stays in progress for that observation; the original human statement stays
-unverified.
+At the initial handoff, separate authoring observations had not yet been
+collected; parser success was not treated as discoverability evidence.
+
+The parent reviewer subsequently performed an actual first whiteboard-authoring
+attempt through help and the README in a disposable Git/Saga fixture. The exact
+report and its limitations are preserved in parent-authoring-observation.json
+and explained in parent-authoring-observation.md. Publish/describe/dry-run/edit/
+stale rejection/explicit and default export behaved as documented, including
+unchanged authored bytes after rejection/dry run and stable IDs. The review found and
+prompted correction of export missing from top-level usage.
+
+This Task now reports complete implementation plus a separate reviewer
+observation. That reviewer had conversation context and was not a newly spawned
+blind agent; no independent saved-slide, rich-map or hardware observation is
+claimed. Automated adapter/map checks stay distinct. The broader human
+discoverability statement remains unverified and no checkpoint is passed.
+
+After the discovery correction, focused help/spec/export/example CLI checks passed
+(1.445s). Saga validation retained zero errors and exactly the same 269 existing
+warning records. All appended code pins match their exact committed line ranges.

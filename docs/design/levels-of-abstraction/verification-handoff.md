@@ -1,10 +1,11 @@
 # Levels of abstraction verification handoff
 
-The software implementation is available for review. **21/24 Tasks report done**.
-`browser-zoom-acceptance` and `authoring-guide-examples` remain in progress for
-the observations below; `completion-evidence` remains planned because it depends
-on them. This is a concrete interim evidence packet, not an acceptance pass or
-Plan delivery. No merge has been performed.
+The software implementation is available for review. **22/24 Tasks report done**.
+`browser-zoom-acceptance` remains in progress for physical device observations;
+`completion-evidence` remains planned because it depends on that Task. The
+authoring-guide Task now includes an actual separate parent reviewer observation
+with the limitations recorded below. This is a concrete interim evidence packet,
+not an acceptance pass or Plan delivery. No merge has been performed.
 
 The user passed contract-review, reader-readiness and experience-review through
 the recorded conversation approvals. The latest was “okay looks good let's go”.
@@ -33,18 +34,20 @@ sources retain their original identities and baseline pins.
    anchoring, reverse travel, Home, Fit and resize. WebKit automation and
    synthetic Safari gesture deduplication do not establish real Safari pinch.
    The user approved the working experience without supplying these details.
-2. **Fresh AI authoring:** another reader should attempt the published
-   help/examples, record commands/results and confusing points, inspect saved
-   membership, and rename/adjust ranges without changing stable references.
-   The implementing agent's executable examples are not independent fresh-reader
-   observations. The parent workspace has been notified of this ready corpus.
+2. **Authoring observation limits:** the separate parent reviewer actually ran
+   the whiteboard help/examples workflow and reported no blocking confusion.
+   The exact [report and scope](parent-authoring-observation.md) are retained.
+   The reviewer had conversation context; this is not a fully blind study or an
+   independent saved-slide/rich-map/hardware observation. Those broader results
+   are not claimed. The bounded authoring-guide Task reports done based on its
+   implemented/tested corpus and this real separate authoring attempt.
 3. **Merge scope:** branches/copies of one Saga, independently authored Sagas,
    or both remains unconfirmed. Controlled branch fixtures do not settle that
    scope or prove the broad human merge assumption.
 
-These gaps are recorded rather than silently waived. The first two keep their
-verification Tasks open. Final assembly and the human acceptance checkpoint
-follow their completion; none is passed by this report.
+These gaps are recorded rather than silently waived. Physical device
+observations keep the camera verification Task open. Final assembly and the human acceptance checkpoint
+follow its completion; none is passed by this report.
 
 ## Seven stories and 30 criteria
 
@@ -62,7 +65,7 @@ accepted the criterion. Physical gesture/feel portions remain open where noted.
 | **see-and-select-abstraction-level** — `show-current-level`, `select-named-level`, `consistent-navigation`, `gauge-is-read-only` | Gauge tests in light/dark/narrow layouts; no slider/tabstop/selectable stops; sole-level label without meter. Separate Go to level, camera events, keyboard/buttons/Home/Fit, repeated Go and frame-focus independence use one camera. Manual gauge acceptance is still a human judgment. |
 | **see-and-select-abstraction-level** — `inspect-level-membership` | Native hover/focus/touch tests reach plain and repeated/nested source elements and endpoint-limited connections without evidence metadata. Canonical source/effective names and frame gates are asserted; original evidence affordances remain separate. |
 | **reveal-contained-diagrams** — `replace-container`, `preserve-region`, `reverse-transition` | Complementary opacity and endpoint-min projection tests; summary/frame world bounds match, nested detail is contained in that region, reverse travel restores original representation. Reduced motion uses the same discrete ownership boundary. |
-| **name-abstraction-levels** — `set-level-names`, `show-authored-names`, `rename-preserves-structure` | Stable-ID rename/shared operation tests and real examples; describe JSON/text and browser named navigation/gauge/membership display authored names. Fresh AI discoverability observations are pending. |
+| **name-abstraction-levels** — `set-level-names`, `show-authored-names`, `rename-preserves-structure` | Stable-ID rename/shared operation tests and real examples; describe JSON/text and browser named navigation/gauge/membership display authored names. A separate parent whiteboard authoring observation is recorded, with context and coverage limits; broader discoverability remains unverified. |
 | **follow-depth-specific-connections** — `connections-follow-depth`, `connect-visible-diagrams`, `persistent-diagram-connections` | Composition/scene math limits connections by their own range and endpoint overlap. Browser reverse travel changes edges on persistent Identity; static anchor active path/from/to rows match the reduced-motion reader. |
 
 ## Tests actually run
@@ -95,11 +98,14 @@ Whole-Saga validation has zero errors and exactly the same 269 pre-existing
 warnings as the earlier validation report; the issue arrays are identical.
 Every Task code reference was checked against its exact committed line digest.
 Plan guide completed and reports the four Assumptions and gauge Expectation
-as unverified. The reader displays 21/24 Tasks. Light Fit and narrow dark
+as unverified. The reader displays the current Task count (now 22/24). Light Fit and narrow dark
 Services captures were inspected: gauge labels/readout remain legible and the
 separate toolbar wraps; expected camera cropping is not a semantic visibility
 change. The Plan overview was updated to remove its stale no-implementation
 claim. No general sidebar/layout improvements were added.
+After the separate reviewer observation, focused CLI help/spec/export/example
+checks passed (1.445s), and Saga validation again retained zero errors with
+identical 269 warning records. The live Plan displays 22/24 Tasks.
 CPU work is run through DevSwarm's bounded queue; no other workspace processes
 are stopped to acquire a slot.
 
@@ -114,6 +120,8 @@ are stopped to acquire a slot.
 | `6c88863c` | Executable shared authoring examples and installed/reference help. |
 | `87fb56ba` | Controlled merge inputs/results, unresolved meaning and closed-map schema. |
 | `55ff9ce7` | Incremental adoption and actual baseline compatibility report. |
+| `f5c75d4e` | Criterion evidence mapping and preserved observation gaps. |
+| `9f584edf` | Corrected export discovery in top-level usage after separate authoring review. |
 
 Earlier camera, projection, controls, composition and interaction commits are
 linked on their canonical Tasks and in the earlier checkpoint packets. New

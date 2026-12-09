@@ -50,12 +50,28 @@
       "end": 213,
       "digest": "sha256:7896cdae6dbfb3b9eaf7e43976ca08948bdfdf4b85f116779db26984f2110f1e",
       "note": "Real shared adapters, dry-run/stale guards, registered map/freeze and clear/repair examples."
+    },
+    {
+      "commit": "9f584edfc0c231bf8aaeec31bfa3f37153ef3896",
+      "path": "internal/cli/cli.go",
+      "start": 207,
+      "end": 207,
+      "digest": "sha256:1139a12f629c0ebba280739f29a5557cf83ff11f3f2af96afb14fec79667b79d",
+      "note": "Corrected export discovery omission observed by the separate parent authoring reviewer."
+    },
+    {
+      "commit": "9f584edfc0c231bf8aaeec31bfa3f37153ef3896",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 31,
+      "end": 44,
+      "digest": "sha256:4a46c450ac252cf86b3d9388494c86652311e6a88d434f0b695350379c4f4479",
+      "note": "Corrected export discovery omission observed by the separate parent authoring reviewer."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "in_progress",
+  "state": "done",
   "created_at": "2026-12-08T20:51:00.40349Z"
 }
