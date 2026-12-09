@@ -17,7 +17,7 @@ const fixture = JSON.parse(await readFile(process.argv[2], 'utf8'));
 const output = process.argv[3];
 const files = new Map(Object.entries(fixture.files).map(([path, file]) => [decodeURIComponent(path), file]));
 const requests = [], consoleMessages = [], samples = [];
-const evidence = {scope:'Generated static document wrappers on an ephemeral headerless localhost host; Chromium only. No full native app, integrated bundle or universal security certification.', timestamp:new Date().toISOString(), artifacts:Object.entries(fixture.files).filter(([path])=>path.includes('_saga') || path.endsWith('.html')).map(([path,file])=>({path,sha256:createHash('sha256').update(Buffer.from(file.body,'base64')).digest('hex')})), samples, requests, consoleMessages};
+const evidence = {scope:'Generated wrappers on an ephemeral headerless localhost host; Chromium only. One explicitly labeled fixture response adds CSP sandbox solely to simulate an already-opaque top-level context. A separate direct data-scheme probe must fail closed. No full native app, integrated bundle or universal security certification.', timestamp:new Date().toISOString(), artifacts:Object.entries(fixture.files).filter(([path])=>path.includes('_saga') || path.endsWith('.html')).map(([path,file])=>({path,sha256:createHash('sha256').update(Buffer.from(file.body,'base64')).digest('hex')})), samples, requests, consoleMessages};
 const server = createServer((request, response) => {
   requests.push({url:request.url, method:request.method});
   if (request.url === '/host.html') {
@@ -30,7 +30,12 @@ const server = createServer((request, response) => {
   catch { response.writeHead(400); response.end(); return; }
   const file = files.get(key);
   if (!file) { response.writeHead(404); response.end('missing'); return; }
-  // Deliberately no CSP/ACAO or other isolation headers.
+  // This single labeled fixture simulates a host that already made TOP opaque.
+  // It is not the headerless acceptance fixture or a production route/header.
+  if (new URL(request.url,'http://headerless.test').searchParams.get('probe_top_opaque') === '1') {
+    response.setHeader('Content-Security-Policy','sandbox allow-scripts');
+  }
+  // All ordinary fixtures deliberately have no CSP/ACAO/isolation headers.
   response.setHeader('Content-Type', file.media_type);
   response.end(Buffer.from(file.body, 'base64'));
 });
@@ -53,9 +58,9 @@ try {
     await frame.waitForFunction(flag=>globalThis[flag]===true, flag, {timeout:7000});
     return frame;
   };
-  const checkOuter = async page => {
+  const checkOuter = async (page, expectedOrigin=origin) => {
     const outer = await page.evaluate(()=>({origin:self.origin,iframe:document.querySelector('iframe')?.getAttribute('sandbox'),escaped:document.body.dataset.escaped,malicious:window.maliciousRan,namespace:window.namespaceEscape,initializerEscape:window.initializerEscape,src:document.querySelector('iframe')?.src,href:location.href}));
-    assert.equal(outer.origin, origin);
+    assert.equal(outer.origin, expectedOrigin);
     assert.equal(outer.iframe, 'allow-scripts');
     assert.equal(outer.src, outer.href, 'sandbox uses the same real URL with query/hash');
     assert.equal(outer.escaped, undefined);
@@ -94,6 +99,18 @@ try {
     assert.equal(await frame.evaluate(()=>getComputedStyle(document.body).color),'rgb(12, 34, 56)','relative stylesheet and nested CSS import');
     assert.match(await frame.evaluate(()=>getComputedStyle(document.body).backgroundImage),/\/org\/repo\/pkg\/assets\/image.png/);
   }
+  const opaqueTopURL = origin+'/org/repo/pkg/index.html?probe_top_opaque=1#directOpaqueTop';
+  const opaqueTopResponse = await page.goto(opaqueTopURL);
+  assert.equal(opaqueTopResponse.headers()['content-security-policy'],'sandbox allow-scripts');
+  const opaqueTopFrame = await frameFor(page);
+  const opaqueOuter = await checkOuter(page,'null');
+  assert.equal(await page.evaluate(()=>self===top),true);
+  assert.equal(await page.evaluate(()=>window.probeReady),undefined,'opaque top-level must never install authored source');
+  samples.push({case:'already-opaque-top-level-wrapper',...opaqueOuter});
+  await checkProbe(opaqueTopFrame,'/org/repo/pkg/index.html','?probe_top_opaque=1','#directOpaqueTop');
+  // Restore the ordinary headerless case for inherited relative navigation.
+  await page.goto(origin+'/org/repo/pkg/index.html?navigation=1#start');
+  await frameFor(page);
   let frame = page.frames().find(frame=>frame.parentFrame()===page.mainFrame());
   await frame.locator('#next').click();
   await frame.waitForURL('**/pages/two.html?mode=1#part');
@@ -172,6 +189,22 @@ try {
   assert.equal(await page.evaluate(()=>typeof window.__changeSagaStaticDocuments),'object');
   assert.equal(await page.evaluate(()=>window.maliciousRan),undefined);
   assert.equal(await page.evaluate(()=>window.initializerEscape),undefined);
+
+  // Execute the exact emitted initializer/bootstrap bytes in a direct opaque
+  // top-level data URL. Unsupported hosting must visibly fail closed before
+  // payload selection/decoding or document.open/write can run.
+  await page.goto('data:text/html;charset=utf-8,'+encodeURIComponent('<!doctype html><body>Before isolated bootstrap</body>'));
+  assert.equal(await page.evaluate(()=>self.origin),'null');
+  assert.equal(await page.evaluate(()=>self===top),true);
+  await page.addScriptTag({content:Buffer.from(fixture.files[fixture.initializer].body,'base64').toString('utf8')});
+  const bootstrap = Object.entries(fixture.files).find(([path])=>path.endsWith('.bootstrap.js'))[1];
+  await page.addScriptTag({content:Buffer.from(bootstrap.body,'base64').toString('utf8')});
+  const unsupported = await page.evaluate(()=>({case:'unsupported-opaque-top-level-scheme',origin:self.origin,isTop:self===top,scheme:location.protocol,text:document.body.textContent,frames:document.querySelectorAll('iframe').length,authored:window.probeReady,malicious:window.maliciousRan}));
+  assert.equal(unsupported.text,'Isolated viewing requires an HTTP or HTTPS host.');
+  assert.equal(unsupported.frames,0);
+  assert.equal(unsupported.authored,undefined);
+  assert.equal(unsupported.malicious,undefined);
+  samples.push(unsupported);
 
   await page.waitForTimeout(150);
   assert.deepEqual(requests.filter(request=>request.url.startsWith('/denied/')),[],'forms/connect/object/top navigation must make no server request');

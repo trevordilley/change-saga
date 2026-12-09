@@ -100,6 +100,8 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 	}
 	namespace := options.BasePath + staticDocumentNamespace
 	assets := map[AssetArgs]PrepareResult{}
+	resourceOwners := map[string][]AssetArgs{}
+	resourcePaths := []string{}
 	for _, result := range completed {
 		if err := ctx.Err(); err != nil {
 			return StaticDocumentProjection{}, err
@@ -115,6 +117,11 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 			if staticDocumentCollision(options.BasePath+strings.TrimPrefix(metadata.ResourceURL, "/"), namespace) {
 				return StaticDocumentProjection{}, fmt.Errorf("authored/native resource occupies trusted static-document namespace: %s", metadata.ResourceURL)
 			}
+			resource := options.BasePath + strings.TrimPrefix(metadata.ResourceURL, "/")
+			if len(resourceOwners[resource]) == 0 {
+				resourcePaths = append(resourcePaths, resource)
+			}
+			resourceOwners[resource] = append(resourceOwners[resource], metadata.Selection)
 		}
 		// ResourceURL can be absent for generated visuals. Also reserve the package
 		// member namespace, rather than trusting a basename such as payload.js.
@@ -130,6 +137,7 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		result.Asset = &metadata
 		assets[metadata.Selection] = result
 	}
+	sort.Strings(resourcePaths)
 	payload := staticDocumentPayload{Documents: map[string]staticDocumentData{}}
 	routes := []string{}
 	for _, selection := range options.Documents {
@@ -173,10 +181,33 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if media == "text/html" && selection.DocumentPath != resourceURL {
 			return StaticDocumentProjection{}, fmt.Errorf("HTML wrapper must retain selected captured document URL %s", resourceURL)
 		}
+		// Only the matching active HTML source can be replaced at its own URL.
+		// An SVG's separate HTML route must be free of ALL provided resources,
+		// including passive/native files and other active document/scheme inputs.
+		for ancestor := path.Dir(route); ancestor != "/"; ancestor = path.Dir(ancestor) {
+			if len(resourceOwners[ancestor]) != 0 {
+				return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource directory", route)
+			}
+		}
+		descendant := sort.SearchStrings(resourcePaths, route+"/")
+		if descendant < len(resourcePaths) && strings.HasPrefix(resourcePaths[descendant], route+"/") {
+			return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource subtree", route)
+		}
+		if owners := resourceOwners[route]; len(owners) != 0 {
+			if media != "text/html" || result.Asset.Class != AssetActive || len(owners) != 1 || owners[0] != selection.Asset {
+				return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource", route)
+			}
+		}
 		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: result.Body}
 		routes = append(routes, route)
 	}
 	sort.Strings(routes)
+	for _, route := range routes {
+		descendant := sort.SearchStrings(routes, route+"/")
+		if descendant < len(routes) && strings.HasPrefix(routes[descendant], route+"/") {
+			return StaticDocumentProjection{}, fmt.Errorf("document artifact routes cannot occupy each other's resource subtree")
+		}
+	}
 	producer := staticDocumentProducer{}
 	projector := p
 	projector.Producer = producer

@@ -4,8 +4,13 @@
 `SurfacePreparer.PrepareStaticDocuments` API and runs `static-documents-probe.mjs`.
 It does not start the Change Saga application or the usual e2e global setup.
 The Node probe owns an ephemeral loopback HTTP server and browser and closes
-both in `finally`. Only Content-Type headers are supplied; no CSP or CORS
-response headers supply isolation.
+both in `finally`. Ordinary fixtures supply only Content-Type headers; no CSP or
+CORS response headers supply their isolation. One separately labeled fixture
+adds `CSP: sandbox allow-scripts` solely to put its top-level wrapper in an
+already-opaque context and verify that it still creates the intended iframe.
+The exact emitted bootstrap is also executed at a direct opaque `data:` URL to
+verify the explicit unsupported-scheme refusal. Production viewing supports
+HTTP/HTTPS only; unsupported schemes never install authored bytes.
 
 Use an existing Playwright installation (the e2e package when installed, or an
 existing local Playwright package). Set `STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE` to
@@ -37,7 +42,8 @@ objects, same-URL relative and nested HTML navigation, classic initializer
 transport without fetch, exact escaped location and trusted base, relative
 classic JS/CSS/import/image loading, UTF-8/legacy/UTF-16 HTML, active SVG geometry
 at an HTML route, malicious closing-script/Unicode/base64 payload isolation,
-and inert direct initializer opening/execution.
+and inert direct initializer opening/execution. Top-level identity is checked
+before installation, even when the top-level origin is already opaque.
 
 Integration boundaries: the API consumes completed native asset results and
 trusted base/document selections. It returns an inert JSON result plus typed
@@ -62,6 +68,13 @@ Class/provenance is the authoritative owned native producer metadata, checked
 for its typed native/authored classification; cache descriptors do not duplicate
 the native input preimage. Generated visuals lacking a captured resource URL
 cannot yet be selected through this base-binding contract.
+
+Every provided resource URL participates in wrapper-route collision checks.
+An active HTML wrapper may replace only its matching source, with no other
+provided resource at that URL. An SVG HTML route must be free of all provided
+active, passive, and native resources. Conflicting schemes/payloads and reserved
+renderer namespaces fail; ordinary package `payload.js`/`wrapper.js` names remain
+separate from generated content-hashed trusted code.
 
 Evidence is scoped to the tested generated artifacts and local Chromium. It
 does not certify a complete bundle, native application parity, arbitrary SVG

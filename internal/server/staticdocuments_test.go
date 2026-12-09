@@ -559,7 +559,7 @@ func TestStaticDocumentsDeterministicSelectionAndNamespaceAncestors(t *testing.T
 
 func TestStaticDocumentsTrustedPolicyAndClassicTransport(t *testing.T) {
 	code := string(staticDocumentBootstrap)
-	for _, required := range []string{`self.origin !== "null"`, `frame.setAttribute("sandbox", "allow-scripts")`, `frame.src = location.href`, `document.open()`, `document.close()`, `connect-src 'none'`, `form-action 'none'`, `object-src 'none'`, `base-uri 'none'`} {
+	for _, required := range []string{`self === top || self.origin !== "null"`, `location.protocol !== "http:" && location.protocol !== "https:"`, `frame.setAttribute("sandbox", "allow-scripts")`, `frame.src = location.href`, `document.open()`, `document.close()`, `connect-src 'none'`, `form-action 'none'`, `object-src 'none'`, `base-uri 'none'`} {
 		if !strings.Contains(code, required) {
 			t.Errorf("missing boundary %s", required)
 		}
@@ -575,6 +575,66 @@ func TestStaticDocumentsTrustedPolicyAndClassicTransport(t *testing.T) {
 	policy := strings.TrimSuffix(strings.TrimPrefix(authoredContentPolicy, "sandbox allow-scripts; "), "; frame-ancestors 'self'")
 	if !strings.Contains(code, `const policy = "`+policy+`";`) {
 		t.Fatal("static meta resource policy diverges from native bounded capabilities")
+	}
+}
+
+func TestStaticDocumentsProvidedResourceRouteCollisions(t *testing.T) {
+	html, _ := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<p>Matching active source</p>"))
+	svg, _ := staticDocumentAsset(t, "original.svg", "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`))
+	for _, source := range []PrepareResult{html, svg} {
+		for _, kind := range []string{"passive", "passive-ancestor", "passive-descendant", "other-html", "other-svg", "native"} {
+			t.Run(string(source.MediaType)+"/"+kind, func(t *testing.T) {
+				options := staticDocumentOptions(source)
+				if source.MediaType == "image/svg+xml" {
+					options.Documents[0].DocumentPath = "/active/open.html"
+				}
+				route := options.Documents[0].DocumentPath
+				media, body := "text/css", []byte("body{color:red}")
+				if kind == "other-html" {
+					media, body = "text/html; charset=utf-8", []byte("<p>Other document</p>")
+				}
+				if kind == "other-svg" {
+					media, body = "image/svg+xml", []byte("<svg/>")
+				}
+				resource := route
+				if kind == "passive-ancestor" {
+					resource = path.Dir(route)
+				}
+				if kind == "passive-descendant" {
+					resource = route + "/child.css"
+				}
+				other, spec := staticDocumentAssetAt(t, "different-resource", resource, media, body)
+				if kind == "native" {
+					inputs := spec.OwnedInputs.(AssetSurfaceInputs)
+					inputs.Class = AssetNative
+					inputs.Provenance = AssetNativeShell
+					inputs.Headers = nil
+					other, _ = staticDocumentAssetFromInputs(t, spec.SurfaceRequest, inputs)
+				}
+				if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{source, other}, options); err == nil || !strings.Contains(err.Error(), "overwrite a different provided resource") {
+					t.Fatalf("allowed %s wrapper to replace provided %s resource: %v", source.MediaType, kind, err)
+				}
+			})
+		}
+	}
+	// Ordinary authored filenames remain safe and never substitute for generated
+	// code. Matching active HTML may replace only its own captured resource.
+	payload, _ := staticDocumentAsset(t, "payload.js", "text/javascript", []byte("window.authoredPayload=true"))
+	wrapper, _ := staticDocumentAsset(t, "wrapper.js", "text/javascript", []byte("window.authoredWrapper=true"))
+	if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{html, payload, wrapper}, staticDocumentOptions(html)); err != nil {
+		t.Fatalf("refused matching HTML with safe ordinary package names: %v", err)
+	}
+	options := staticDocumentOptions(svg)
+	options.Documents[0].DocumentPath = "/active/free.html"
+	if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{svg, payload, wrapper}, options); err != nil {
+		t.Fatalf("refused free SVG HTML route: %v", err)
+	}
+	options.Documents = append(options.Documents, options.Documents[0])
+	options.Documents[1].DocumentPath = options.Documents[0].DocumentPath + "/nested.html"
+	options.Documents = append(options.Documents, options.Documents[0])
+	options.Documents[2].DocumentPath = options.Documents[0].DocumentPath + "-peer.html"
+	if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{svg}, options); err == nil {
+		t.Fatal("allowed a generated HTML file to replace another generated route's directory")
 	}
 }
 

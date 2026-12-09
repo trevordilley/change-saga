@@ -2,7 +2,15 @@
 // before any authored code. URL/query/hash are never evidence of isolation.
 (() => {
   "use strict";
-  if (self.origin !== "null") {
+  // file/data/other scheme hosting has no supported captured HTTP resource base.
+  // Refuse it explicitly, even when that top-level document has an opaque origin.
+  if (location.protocol !== "http:" && location.protocol !== "https:") {
+    document.body.replaceChildren(document.createTextNode("Isolated viewing requires an HTTP or HTTPS host."));
+    return;
+  }
+  // An opaque TOP-LEVEL document is still an outer wrapper, never the authored
+  // installation target. Comparing WindowProxy identities is safe cross-origin.
+  if (self === top || self.origin !== "null") {
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
     frame.title = "Isolated authored document";
@@ -12,7 +20,7 @@
     return;
   }
 
-  // Only an ACTUAL opaque origin installs authored content. A sandbox inherited
+  // Only a nested ACTUAL opaque origin installs authored content. A sandbox inherited
   // across a relative navigation already has that origin; no nested frame or
   // query flag is needed. Classic initializer scripts work here without CORS.
   const payload = globalThis.__changeSagaStaticDocuments;
