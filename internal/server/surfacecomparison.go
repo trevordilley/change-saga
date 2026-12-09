@@ -76,6 +76,8 @@ type ComparisonSurfaceProducer struct {
 	live       *app
 	// Optional native capture hook is package-local, used to exercise drift.
 	afterCapture func()
+	// Explicit selected-callback raw owner; ordinary/live demand leaves nil.
+	capture *selectedComparisonCapture
 }
 
 var _ SurfaceProducer = ComparisonSurfaceProducer{}
@@ -102,6 +104,9 @@ func comparisonRoute(route string) (review string, file bool, err error) {
 }
 
 func (p ComparisonSurfaceProducer) captureCatalog(ctx context.Context, view CapturedViewContext, review string) (gitdiff.Catalog, string, error) {
+	if p.capture != nil {
+		return p.capture.catalog(ctx, p, view, review)
+	}
 	root, err := gitexec.TopLevel(ctx, p.SourceRoot)
 	if err != nil {
 		return gitdiff.Catalog{}, "", err
@@ -136,13 +141,13 @@ func (p ComparisonSurfaceProducer) captureCatalog(ctx context.Context, view Capt
 		if err = gitdiff.VerifyRepository(ctx, view.OriginalSourceRepository, p.Document.Manifest.Source.Repository); err != nil {
 			return catalog, "", err
 		}
-		catalog, err = gitdiff.ReadCatalogWithOptions(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, base, head, gitdiff.ReadOptions{AllowRepositoryMismatch: true, ExactBounds: true})
+		catalog, err = comparisonReadCatalog(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, base, head, gitdiff.ReadOptions{AllowRepositoryMismatch: true, ExactBounds: true})
 	} else if review != "" {
 		rng, rangeErr := reviewstate.ResolveRange(ctx, p.SourceRoot, p.Document.FindReview(review))
 		if rangeErr != nil {
 			return catalog, "", &selectionError{status: 409, message: "The review's range could not be read: " + rangeErr.Error()}
 		}
-		catalog, err = gitdiff.ReadCatalogWithOptions(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
+		catalog, err = comparisonReadCatalog(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
 	} else if p.live != nil {
 		catalog, err = p.live.sourceCatalog(ctx, p.Document.Manifest)
 	} else {
@@ -151,7 +156,7 @@ func (p ComparisonSurfaceProducer) captureCatalog(ctx context.Context, view Capt
 	if err != nil {
 		return catalog, "", err
 	}
-	identity, err := gitdiff.ComparisonIdentity(ctx, p.SourceRoot, catalog.BaseOID, catalog.HeadOID)
+	identity, err := comparisonReadIdentity(ctx, p.SourceRoot, catalog.BaseOID, catalog.HeadOID)
 	if err != nil {
 		return catalog, "", err
 	}
@@ -160,7 +165,7 @@ func (p ComparisonSurfaceProducer) captureCatalog(ctx context.Context, view Capt
 	}
 	// Read metadata under the captured effective inputs too: the live catalog
 	// cache intentionally tracks revisions, while attributes may change numstat.
-	fresh, err := gitdiff.ReadCatalogWithOptions(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, catalog.BaseOID, catalog.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: review != "" || selected, ExactBounds: true})
+	fresh, err := comparisonReadCatalog(ctx, p.SourceRoot, p.Document.Manifest.Source.Repository, catalog.BaseOID, catalog.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: review != "" || selected, ExactBounds: true})
 	if err != nil {
 		return catalog, "", err
 	}
@@ -179,11 +184,17 @@ func (p ComparisonSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 	if _, err := request.canonical(); err != nil {
 		return SurfaceSpec{}, err
 	}
-	root, err := gitexec.TopLevel(ctx, p.SourceRoot)
-	if err != nil {
-		return SurfaceSpec{}, err
+	if p.capture != nil {
+		if err := p.capture.check(ctx, p, view); err != nil {
+			return SurfaceSpec{}, err
+		}
+	} else {
+		root, err := gitexec.TopLevel(ctx, p.SourceRoot)
+		if err != nil {
+			return SurfaceSpec{}, err
+		}
+		p.SourceRoot = root
 	}
-	p.SourceRoot = root
 	review, fileBody, err := comparisonRoute(request.LogicalPath)
 	if err != nil {
 		return SurfaceSpec{}, err
@@ -196,6 +207,14 @@ func (p ComparisonSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 	}
 	if fileBody && args.File == "" {
 		return SurfaceSpec{}, &selectionError{status: 400, message: "missing changed file"}
+	}
+	if p.capture != nil && p.afterCapture == nil {
+		if spec, found := p.capture.takeDescription(request); found {
+			if err := p.capture.check(ctx, p, view); err != nil {
+				return SurfaceSpec{}, err
+			}
+			return spec, nil
+		}
 	}
 	catalog, identity, err := p.captureCatalog(ctx, view, review)
 	if err != nil {
@@ -216,6 +235,13 @@ func (p ComparisonSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 			return SurfaceSpec{}, err
 		}
 	} else {
+		// Catalog-only selectors consume owned bytes. Patch/target reads still
+		// acquire native inputs and must bracket them with fresh identity checks.
+		if p.capture != nil {
+			if err := p.capture.validateIdentity(ctx, p, view, catalog, identity); err != nil {
+				return SurfaceSpec{}, err
+			}
+		}
 		file, found := catalogFile(catalog, args.File)
 		if !found {
 			return SurfaceSpec{}, &selectionError{status: 404, message: "changed file not found"}
@@ -265,15 +291,26 @@ func (p ComparisonSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 	if p.afterCapture != nil {
 		p.afterCapture()
 	}
-	after, err := gitdiff.ComparisonIdentity(ctx, p.SourceRoot, catalog.BaseOID, catalog.HeadOID)
-	if err != nil {
-		return SurfaceSpec{}, err
-	}
-	if after != identity {
-		if view.SagaGitSource.Commit != "" {
-			return SurfaceSpec{}, errComparisonProvisional
+	if p.capture != nil {
+		if fileBody || p.afterCapture != nil {
+			if err := p.capture.validateIdentity(ctx, p, view, catalog, identity); err != nil {
+				return SurfaceSpec{}, err
+			}
 		}
-		input.Provisional = true
+		if err := p.capture.check(ctx, p, view); err != nil {
+			return SurfaceSpec{}, err
+		}
+	} else {
+		after, err := comparisonReadIdentity(ctx, p.SourceRoot, catalog.BaseOID, catalog.HeadOID)
+		if err != nil {
+			return SurfaceSpec{}, err
+		}
+		if after != identity {
+			if view.SagaGitSource.Commit != "" {
+				return SurfaceSpec{}, errComparisonProvisional
+			}
+			input.Provisional = true
+		}
 	}
 	data, err := json.Marshal(input)
 	if err != nil {
@@ -473,7 +510,13 @@ func (p ComparisonSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vi
 			if err != nil {
 				return err
 			}
-			if err := yield(CatalogSurface{Request: request, Use: ReadSurfaceUtility}); err != nil {
+			visit := func() error { return yield(CatalogSurface{Request: request, Use: ReadSurfaceUtility}) }
+			if p.capture != nil {
+				err = p.capture.withDescription(spec, visit)
+			} else {
+				err = visit()
+			}
+			if err != nil {
 				return err
 			}
 			next := spec.OwnedInputs.(ComparisonSurfaceInputs).Next
