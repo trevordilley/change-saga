@@ -533,6 +533,9 @@ func resolveMergeBase(ctx context.Context, repo, base, head string) (string, err
 // VerifyRepository confirms the checkout identity when its file path or origin
 // provides enough information to do so.
 func VerifyRepository(ctx context.Context, repo, declared string) error {
+	// A selected read tree borrows original settings and repository identity;
+	// its temporary files/index are only the native comparison I/O root.
+	repo = gitexec.SettingsRepository(ctx, repo)
 	declaredURL, _ := url.Parse(declared)
 	if declaredURL.Scheme == "file" {
 		declaredLocal, err := coderef.RepositoryFilePath(declared)
