@@ -46,5 +46,6 @@ shell input before cache lookup; native content and templates remain shared.
 Authored active HTML/SVG are isolated through the existing package adapters;
 their source bytes are not published as executable raw resource files. Native
 read requests retain their original response metadata through the static
-transport. External prototype links remain external links and still require
+transport. Native theme controls use the captured OS-following, light and dark
+renditions. External prototype links remain external links and still require
 their external service when followed.

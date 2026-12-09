@@ -141,7 +141,7 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	if err != nil {
 		return fail(err)
 	}
-	packages, err := p.PrepareStaticPackages(ctx, inventory, assets, StaticPackageOptions{BasePath: base, Fonts: fonts.Resources})
+	packages, err := p.PrepareStaticPackages(ctx, inventory, assets, StaticPackageOptions{BasePath: base, SchemeVariants: []string{"", "light", "dark"}, Fonts: fonts.Resources})
 	if err != nil {
 		return fail(err)
 	}
