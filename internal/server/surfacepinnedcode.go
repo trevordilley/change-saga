@@ -69,6 +69,7 @@ type PinnedCodeSurfaceInputs struct {
 	ReadPanels            []PinnedCodeArgs
 	Comparison            *CapturedAttachedCode
 	Selections            *CapturedItemSelections
+	InventoryVisuals      []requirements.InventoryVisualInputs
 }
 
 type CapturedAttachedCode struct {
@@ -101,7 +102,18 @@ func (i PinnedCodeSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.Input
 		Comparison            *CapturedAttachedCode
 		Selections            *capturedSelectionRenderInputs
 	}{i.Code.nativeRenderInputs(), pinnedInputsProvisional(i), i.Blobs, i.Title, i.Target, i.Commit, i.TaskRow, i.Diagram, i.ReadPanels, i.Comparison, selections})
-	return []fragmentcache.InputValue{{Name: "pinned-code", Value: encoded}}, err
+	if err != nil {
+		return nil, err
+	}
+	values := []fragmentcache.InputValue{{Name: "pinned-code", Value: encoded}}
+	if len(i.InventoryVisuals) > 0 {
+		visuals, err := json.Marshal(i.InventoryVisuals)
+		if err != nil {
+			return nil, err
+		}
+		values = append(values, fragmentcache.InputValue{Name: "pinned-inventory-visuals", Value: visuals})
+	}
+	return values, nil
 }
 
 // PinnedCodeSurfaceProducer uses the native capture/projection and templates.
@@ -109,8 +121,9 @@ func (i PinnedCodeSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.Input
 // selected callers must pass their callback context with it. Object reads use
 // CapturedViewContext.CodeResolver from the original repository instead.
 type PinnedCodeSurfaceProducer struct {
-	// inventory is borrowed only during capture; completed specs retain owned inputs.
-	inventory  *requirements.Inventory
+	// inventory is paired and borrowed only during capture. Completed specs
+	// retain every consumed owned visual check, never the native reader.
+	inventory  *requirements.InventoryCapture
 	Document   *saga.Saga
 	Template   *template.Template
 	SourceRoot string
@@ -257,10 +270,12 @@ func (p PinnedCodeSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 		}
 		pinned, notes = true, true
 	case "/api/documentation":
-		inventory, err := p.codeInventory(view)
+		captured, err := p.codeInventory(view)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
+		inventory := captured.Inventory
+		input.InventoryVisuals = captured.Visuals
 		pin := saga.DocumentationLink{Target: args.Target, Revision: args.ContentDigest}
 		record := inventory.Find(pin.Target)
 		if record == nil {
@@ -351,7 +366,7 @@ func (p PinnedCodeSurfaceProducer) DescribeSurface(ctx context.Context, view Cap
 	if err = json.Unmarshal(encoded, &owned); err != nil {
 		return SurfaceSpec{}, err
 	}
-	return NewSurfaceSpec(request, owned, narrativeRenderer(), nil)
+	return NewSurfaceSpec(request, owned, pinnedCodeRenderer(), nil)
 }
 
 func (p PinnedCodeSurfaceProducer) codeContext(ctx context.Context, view CapturedViewContext) (codeCaptureResolver, string, func(), error) {
@@ -408,6 +423,9 @@ func (p PinnedCodeSurfaceProducer) RenderSurface(ctx context.Context, spec Surfa
 	input, ok := spec.OwnedInputs.(PinnedCodeSurfaceInputs)
 	if !ok || spec.Kind != SurfacePinnedCode {
 		return SurfaceResponse{}, fmt.Errorf("invalid pinned code inputs")
+	}
+	if err := preparePinnedInventoryVisuals(ctx, input.InventoryVisuals); err != nil {
+		return SurfaceResponse{}, err
 	}
 	input.Code.Blobs = input.Blobs
 	code := projectCapturedCode(input.Code)
@@ -487,7 +505,10 @@ func (p PinnedCodeSurfaceProducer) DiscoverReadDependencies(ctx context.Context,
 	if !ok {
 		return nil, fmt.Errorf("invalid pinned code dependencies")
 	}
-	reads := make([]SurfaceRequest, 0, len(input.ReadPanels))
+	reads := make([]SurfaceRequest, 0, len(input.ReadPanels)+len(input.InventoryVisuals))
+	for _, visual := range input.InventoryVisuals {
+		reads = append(reads, InventoryVisualRequest(visual))
+	}
 	for _, args := range input.ReadPanels {
 		reads = append(reads, PinnedCodeSurfaceRequest("/api/documentation", args))
 	}

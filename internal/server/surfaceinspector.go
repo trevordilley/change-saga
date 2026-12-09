@@ -78,6 +78,10 @@ type technicalInspectorInputs struct {
 	UseLabels []technicalUsageLabels
 }
 
+func (i technicalInspectorInputs) preparesSurfaceInputs() bool {
+	return len(i.Code.InventoryVisuals) > 0
+}
+
 func (i technicalInspectorInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
 	code, err := i.Code.canonicalSurfaceInputs()
 	if err != nil {
@@ -132,6 +136,9 @@ func (p TechnicalInspectorSurfaceProducer) RenderSurface(ctx context.Context, sp
 	a, argsOK := spec.CanonicalArgs.(TechnicalInspectorArgs)
 	if !ok || !argsOK || spec.Kind != SurfaceTechnicalInspector {
 		return SurfaceResponse{}, fmt.Errorf("invalid inspector inputs")
+	}
+	if err := preparePinnedInventoryVisuals(ctx, i.Code.InventoryVisuals); err != nil {
+		return SurfaceResponse{}, err
 	}
 	inventory := i.Inventory.Inventory()
 	pin := saga.DocumentationLink{Target: a.Target, Revision: a.ContentDigest}

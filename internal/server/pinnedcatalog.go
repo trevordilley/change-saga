@@ -82,9 +82,19 @@ func (p PinnedCodeSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vi
 			}
 		}
 	}
-	inventory, err := p.codeInventory(view)
+	captured, err := p.codeInventory(view)
 	if err != nil {
 		return err
+	}
+	inventory := captured.Inventory
+	for _, visual := range captured.Visuals {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		asset := pinnedInventoryAsset(visual)
+		if err := yield(CatalogSurface{Request: asset.Request, Use: ReadSurfaceUtility, Asset: asset.Inputs.assetSurfaceMetadata(asset.Request)}); err != nil {
+			return err
+		}
 	}
 	// Traverse the finite authored pin graph, including older component/member
 	// revisions. Missing definitions remain native missing-pin diagnostics on

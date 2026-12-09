@@ -335,7 +335,11 @@ func (d *TechnicalInspectorDataset) describe(request SurfaceRequest) (SurfaceSpe
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
-		return NewSurfaceSpec(request, owned, narrativeRenderer(), entry.reads)
+		renderer := narrativeRenderer()
+		if request.Kind == SurfacePinnedCode {
+			renderer = pinnedCodeRenderer()
+		}
+		return NewSurfaceSpec(request, owned, renderer, entry.reads)
 	}
 	return SurfaceSpec{}, fmt.Errorf("inspector selection is outside the captured finite catalog")
 }

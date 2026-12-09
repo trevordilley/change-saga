@@ -29,10 +29,12 @@ func (p PinnedCodeSurfaceProducer) captureDiagramCode(ctx context.Context, view 
 	if !saga.ValidDocumentationLink(p.Document.Manifest.ID, pin) && !saga.ValidPinOfKinds(p.Document.Manifest.ID, pin, requirements.KindERD) {
 		return fail("invalid pinned diagram definition")
 	}
-	inventory, err := p.codeInventory(view)
+	captured, err := p.codeInventory(view)
 	if err != nil {
 		return nil, "", input, err
 	}
+	inventory := captured.Inventory
+	input.InventoryVisuals = captured.Visuals
 	revision := inventory.Pinned(pin)
 	if revision == nil {
 		return fail("missing pinned diagram definition")
@@ -97,10 +99,12 @@ func (p PinnedCodeSurfaceProducer) captureWhiteboardCode(ctx context.Context, vi
 	input.Target, input.Title = item.Target, item.Label
 	input.Diagram = &CapturedDiagramCode{DOMID: domID(requirements.ContentPin(item.Target, revision.ID)), ReferenceCount: len(element.Evidence) + len(element.Selections)}
 	if len(element.Selections) > 0 && element.Documentation != nil {
-		inventory, err := p.codeInventory(view)
+		captured, err := p.codeInventory(view)
 		if err != nil {
 			return nil, "", input, err
 		}
+		inventory := captured.Inventory
+		input.InventoryVisuals = captured.Visuals
 		input.Selections, err = p.captureSelectionsForItem(ctx, view, inventory, *element.Documentation, item)
 		if err != nil {
 			return nil, "", input, err
@@ -111,12 +115,15 @@ func (p PinnedCodeSurfaceProducer) captureWhiteboardCode(ctx context.Context, vi
 
 // A zero original source is the live path, not an explicit historical bound.
 // Passing an empty variadic GitSource would suppress native saved-pin lookup.
-func (p PinnedCodeSurfaceProducer) codeInventory(view CapturedViewContext) (requirements.Inventory, error) {
+func (p PinnedCodeSurfaceProducer) codeInventory(view CapturedViewContext) (requirements.InventoryCapture, error) {
 	if p.inventory != nil {
+		if err := requirePinnedInventoryVisuals(*p.inventory); err != nil {
+			return requirements.InventoryCapture{}, err
+		}
 		return *p.inventory, nil
 	}
 	if view.SagaGitSource.Repository != "" {
-		return requirements.LoadInventory(p.Document.Root, p.Document.Manifest.ID, view.SagaGitSource)
+		return requirements.CaptureInventory(p.Document.Root, p.Document.Manifest.ID, view.SagaGitSource)
 	}
-	return requirements.LoadInventory(p.Document.Root, p.Document.Manifest.ID)
+	return requirements.CaptureInventory(p.Document.Root, p.Document.Manifest.ID)
 }

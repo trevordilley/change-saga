@@ -665,6 +665,12 @@ func TestPinnedCodeDocumentationDependenciesSurviveCacheHit(t *testing.T) {
 		t.Fatal("definition's exact lazy relationship panel omitted")
 	}
 	for _, dependency := range ready.Dependencies {
+		if dependency.Kind == SurfaceAsset {
+			if _, ok := dependency.CanonicalArgs.(AssetArgs); !ok {
+				t.Fatal("visual check lost typed asset identity")
+			}
+			continue
+		}
 		args, ok := dependency.CanonicalArgs.(PinnedCodeArgs)
 		if !ok || dependency.Kind != SurfacePinnedCode || args.Target != pin.Target || args.ContentDigest != pin.Revision || args.Relationship == "" {
 			t.Fatalf("dependency lost typed saved selection: %+v", dependency)

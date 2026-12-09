@@ -56,7 +56,7 @@ func selectedInspectorSources(ctx context.Context, selected SelectedSnapshot) (*
 		return nil, err
 	}
 	s := &inspectorCaptureSources{selected: selected, document: doc, records: records, inventory: inventory}
-	s.code = PinnedCodeSurfaceProducer{Document: doc, SourceRoot: selected.SourceRoot, inventory: &s.inventory.Inventory}
+	s.code = PinnedCodeSurfaceProducer{Document: doc, SourceRoot: selected.SourceRoot, inventory: &s.inventory}
 	return s, nil
 }
 
