@@ -17,6 +17,7 @@ import (
 	"mime"
 	"net/url"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -37,13 +38,14 @@ const staticDocumentWrapperTemplate = "<!doctype html><html><head><meta charset=
 // StaticDocumentSelection selects an exact completed native asset. Paths are
 // canonical escaped, root-relative logical URLs BEFORE Options.BasePath. Both
 // HTML and SVG require an explicitly selected .html/.htm document route. BaseURL
-// is the trusted original document URL (including its filename), not an authored
-// <base>. Current query/hash are preserved at runtime. SVG can therefore open at
+// is optional: it is derived from the selected captured ResourceURL, or must
+// match that URL exactly if supplied. It never accepts an authored <base>.
+// Current query/hash are preserved at runtime. SVG can therefore open at
 // a separate HTML route while resolving resources relative to its original URL.
 type StaticDocumentSelection struct {
 	Asset        AssetArgs `json:"asset"`
 	DocumentPath string    `json:"document_path"`
-	BaseURL      string    `json:"base_url"`
+	BaseURL      string    `json:"base_url,omitempty"`
 }
 
 type StaticDocumentOptions struct {
@@ -134,16 +136,15 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if err := ctx.Err(); err != nil {
 			return StaticDocumentProjection{}, err
 		}
-		if !staticDocumentPath(selection.DocumentPath) || !staticDocumentPath(selection.BaseURL) {
-			return StaticDocumentProjection{}, fmt.Errorf("document route and trusted base must be canonical escaped paths")
+		if !staticDocumentPath(selection.DocumentPath) {
+			return StaticDocumentProjection{}, fmt.Errorf("document route must be a canonical escaped path")
 		}
 		ext := strings.ToLower(path.Ext(selection.DocumentPath))
 		if ext != ".html" && ext != ".htm" {
 			return StaticDocumentProjection{}, fmt.Errorf("active document requires an HTML route, not %q", selection.DocumentPath)
 		}
 		route := options.BasePath + strings.TrimPrefix(selection.DocumentPath, "/")
-		base := options.BasePath + strings.TrimPrefix(selection.BaseURL, "/")
-		if staticDocumentCollision(route, namespace) || staticDocumentCollision(base, namespace) {
+		if staticDocumentCollision(route, namespace) {
 			return StaticDocumentProjection{}, fmt.Errorf("document occupies trusted static-document namespace")
 		}
 		// Decode ONCE for lookup only. Browser pathname remains unchanged. A
@@ -156,9 +157,21 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if !ok {
 			return StaticDocumentProjection{}, fmt.Errorf("required completed document asset is missing: %+v", selection.Asset)
 		}
+		resourceURL := result.Asset.ResourceURL
+		if resourceURL == "" {
+			return StaticDocumentProjection{}, fmt.Errorf("document %s lacks a captured resource URL for trusted base resolution", route)
+		}
+		if selection.BaseURL != "" && selection.BaseURL != resourceURL {
+			return StaticDocumentProjection{}, fmt.Errorf("document %s base does not match selected captured resource URL %s", route, resourceURL)
+		}
+		base := options.BasePath + strings.TrimPrefix(resourceURL, "/")
 		encoding, err := staticDocumentEncoding(result)
 		if err != nil {
 			return StaticDocumentProjection{}, fmt.Errorf("document %s: %w", route, err)
+		}
+		media, _, _ := mime.ParseMediaType(result.MediaType)
+		if media == "text/html" && selection.DocumentPath != resourceURL {
+			return StaticDocumentProjection{}, fmt.Errorf("HTML wrapper must retain selected captured document URL %s", resourceURL)
 		}
 		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: result.Body}
 		routes = append(routes, route)
@@ -232,10 +245,44 @@ func validateStaticDocumentAsset(result PrepareResult) error {
 		result.OutputDigest != fragmentcache.DigestOutput(result.Body) || result.descriptor.Output != result.OutputDigest || result.descriptor.ContentType != result.MediaType {
 		return fmt.Errorf("static document projection requires completed unmodified native asset results")
 	}
+	if err := result.descriptor.Validate(); err != nil {
+		return fmt.Errorf("invalid completed native descriptor: %w", err)
+	}
+	status := result.descriptor.Status
+	if status == 0 {
+		status = 200
+	}
+	if status != result.Status || !slices.Equal(result.Headers, result.descriptor.Headers) {
+		return fmt.Errorf("completed native response metadata changed after preparation")
+	}
 	if _, err := result.Asset.Selection.canonicalSurfaceArgs(); err != nil {
 		return err
 	}
-	_, err := (AssetSurfaceInputs{Class: result.Asset.Class, Provenance: result.Asset.Provenance}).canonicalSurfaceInputs()
+	// Native descriptors retain the canonical typed request. Match the exact
+	// selected package/file/scheme and concrete resource URL, not a filename or
+	// MIME guess. Owned class/provenance remains the authoritative producer receipt
+	// (the cache descriptor intentionally does not duplicate its input preimage).
+	var request struct {
+		Kind           SurfaceKind
+		Representation Representation
+		LogicalPath    string
+		Args           AssetArgs
+	}
+	if err := json.Unmarshal([]byte(result.descriptor.Surface.Target), &request); err != nil {
+		return fmt.Errorf("native asset descriptor has no typed request: %w", err)
+	}
+	if request.Kind != SurfaceAsset && request.Kind != SurfaceVisual || request.Representation != RepresentationAsset || request.Args != result.Asset.Selection ||
+		result.Asset.ResourceURL != "" && result.Asset.ResourceURL != request.LogicalPath {
+		return fmt.Errorf("completed asset metadata does not match native descriptor selection/resource URL")
+	}
+	canonical, err := (SurfaceRequest{Kind: request.Kind, Representation: request.Representation, LogicalPath: request.LogicalPath, CanonicalArgs: request.Args}).canonical()
+	if err != nil || string(canonical) != result.descriptor.Surface.Target {
+		return fmt.Errorf("native asset descriptor request is not canonical")
+	}
+	if result.Asset.Class != AssetNative && result.Asset.Class != authoredClass(result.MediaType) {
+		return fmt.Errorf("authored asset content classification does not match its captured native media type")
+	}
+	_, err = (AssetSurfaceInputs{Class: result.Asset.Class, Provenance: result.Asset.Provenance}).canonicalSurfaceInputs()
 	return err
 }
 

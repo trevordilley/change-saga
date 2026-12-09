@@ -23,10 +23,20 @@ import (
 func staticDocumentAsset(t *testing.T, file, media string, body []byte) (PrepareResult, SurfaceSpec) {
 	t.Helper()
 	logical := (&url.URL{Path: "/pkg/" + file}).EscapedPath()
+	return staticDocumentAssetAt(t, file, logical, media, body)
+}
+
+func staticDocumentAssetAt(t *testing.T, file, logical, media string, body []byte) (PrepareResult, SurfaceSpec) {
+	t.Helper()
 	request := assetRequest(SurfaceAsset, logical, AssetArgs{Package: "owned-package", File: file})
 	inputs := authoredAssetInputs(media, body, AssetSourceIdentity{Path: "original/" + file, Commit: "captured-pin"}, AssetHTMLPrototype)
 	inputs.ResourceURL = logical
-	producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{{Request: request, Inputs: inputs, ResourceURL: logical}}}}
+	return staticDocumentAssetFromInputs(t, request, inputs)
+}
+
+func staticDocumentAssetFromInputs(t *testing.T, request SurfaceRequest, inputs AssetSurfaceInputs) (PrepareResult, SurfaceSpec) {
+	t.Helper()
+	producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{{Request: request, Inputs: inputs, ResourceURL: inputs.ResourceURL}}}}
 	p := SurfacePreparer{Producer: producer}
 	spec, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
 	if err != nil {
@@ -40,14 +50,16 @@ func staticDocumentAsset(t *testing.T, file, media string, body []byte) (Prepare
 }
 
 func staticDocumentOptions(result PrepareResult) StaticDocumentOptions {
-	u := (&url.URL{Path: "/pkg/" + result.Asset.Selection.File}).EscapedPath()
+	u := result.Asset.ResourceURL
 	return StaticDocumentOptions{BasePath: "/org/repo/", Documents: []StaticDocumentSelection{{Asset: result.Asset.Selection, DocumentPath: u, BaseURL: u}}}
 }
 
 func TestStaticDocumentsOwnedSerializerAndArtifacts(t *testing.T) {
 	malicious := []byte("<!doctype html><script>parent.evil=1</script></script><script>globalThis.escape=true</script>\u2028\u2029é😺\x00")
-	raw, _ := staticDocumentAsset(t, "café #?% literal%2e.html", "text/html; charset=utf-8", malicious)
-	raw.Asset.Source.Path = "</script><script>globalThis.metadataEscape=true</script>\u2028\u2029"
+	raw, spec := staticDocumentAsset(t, "café #?% literal%2e.html", "text/html; charset=utf-8", malicious)
+	inputs := spec.OwnedInputs.(AssetSurfaceInputs)
+	inputs.Source.Path = "</script><script>globalThis.metadataEscape=true</script>\u2028\u2029"
+	raw, _ = staticDocumentAssetFromInputs(t, spec.SurfaceRequest, inputs)
 	before := bytes.Clone(raw.Body)
 	p := SurfacePreparer{}
 	options := staticDocumentOptions(raw)
@@ -155,23 +167,22 @@ func TestStaticDocumentsIdentityNormalCacheAndSourceRemoval(t *testing.T) {
 	}
 	// The native object stays identical under another hosting prefix, while
 	// packaging keys/names reflect actual base/document/metadata/payload inputs.
-	for _, change := range []string{"base", "route", "trusted-base", "bytes", "source"} {
+	for _, change := range []string{"base", "captured-resource", "bytes", "source"} {
 		t.Run(change, func(t *testing.T) {
-			asset, _ := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", body)
+			asset, spec := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", body)
 			opt := staticDocumentOptions(asset)
 			switch change {
 			case "base":
 				opt.BasePath = "/another/"
-			case "route":
-				opt.Documents[0].DocumentPath = "/other.html"
-			case "trusted-base":
-				opt.Documents[0].BaseURL = "/assets/original.html"
+			case "captured-resource":
+				asset, _ = staticDocumentAssetAt(t, "index.html", "/captured/other.html", "text/html; charset=utf-8", body)
+				opt = staticDocumentOptions(asset)
 			case "bytes":
 				asset, _ = staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<h1>Changed</h1>"))
 			case "source":
-				metadata := *asset.Asset
-				metadata.Source.Commit = "another-pin"
-				asset.Asset = &metadata
+				inputs := spec.OwnedInputs.(AssetSurfaceInputs)
+				inputs.Source.Commit = "another-pin"
+				asset, _ = staticDocumentAssetFromInputs(t, spec.SurfaceRequest, inputs)
 			}
 			changed, err := p.PrepareStaticDocuments(ctx, []PrepareResult{asset}, opt)
 			if err != nil || changed.Payload.descriptor.Input == first.Payload.descriptor.Input || changed.Artifacts[0].Path == first.Artifacts[0].Path {
@@ -245,7 +256,11 @@ window.probeReady=true;
 	for _, doc := range documents {
 		asset, _ := staticDocumentAsset(t, doc.file, doc.media, []byte(doc.source))
 		assets = append(assets, asset)
-		options.Documents = append(options.Documents, StaticDocumentSelection{Asset: asset.Asset.Selection, DocumentPath: doc.route, BaseURL: doc.base})
+		base := doc.base
+		if strings.HasPrefix(doc.media, "text/html") {
+			base = ""
+		} // derive from native receipt in the actual browser fixture
+		options.Documents = append(options.Documents, StaticDocumentSelection{Asset: asset.Asset.Selection, DocumentPath: doc.route, BaseURL: base})
 	}
 	utf16Source := utf16.Encode([]rune("<p id=encoded>café 😺</p>" + common))
 	utf16Bytes := []byte{0xff, 0xfe}
@@ -390,9 +405,15 @@ func TestStaticDocumentsEncodingAndSVGHTMLRoute(t *testing.T) {
 		{"image/svg+xml", []byte(`<?xml version="1.0" encoding="iso-8859-1"?><svg/>`), "windows-1252"},
 	} {
 		t.Run(fmt.Sprint(test.media, test.encoding), func(t *testing.T) {
-			raw, _ := staticDocumentAsset(t, "original.svg", test.media, test.bytes)
+			file := "original.svg"
+			if strings.HasPrefix(test.media, "text/html") {
+				file = "original.html"
+			}
+			raw, _ := staticDocumentAsset(t, file, test.media, test.bytes)
 			options := staticDocumentOptions(raw)
-			options.Documents[0].DocumentPath = "/active/vector.html"
+			if strings.HasPrefix(test.media, "image/svg+xml") {
+				options.Documents[0].DocumentPath = "/active/vector.html"
+			}
 			got, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{raw}, options)
 			if err != nil {
 				t.Fatal(err)
@@ -401,8 +422,8 @@ func TestStaticDocumentsEncodingAndSVGHTMLRoute(t *testing.T) {
 			if err := json.Unmarshal(got.Payload.Body, &data); err != nil {
 				t.Fatal(err)
 			}
-			entry := data.Documents["/org/repo/active/vector.html"]
-			if entry.Encoding != test.encoding || entry.BaseURL != "/org/repo/pkg/original.svg" || !bytes.Equal(entry.Bytes, raw.Body) {
+			entry := data.Documents["/org/repo"+options.Documents[0].DocumentPath]
+			if entry.Encoding != test.encoding || entry.BaseURL != "/org/repo/pkg/"+file || !bytes.Equal(entry.Bytes, raw.Body) {
 				t.Fatalf("lost encoding/original SVG base/bytes: %+v", entry)
 			}
 		})
@@ -425,6 +446,80 @@ func TestStaticDocumentsEmptyOwnedDocument(t *testing.T) {
 	}
 }
 
+func TestStaticDocumentsCapturedBaseAndExactNativeReceipt(t *testing.T) {
+	raw, _ := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<p>Captured</p>"))
+	options := staticDocumentOptions(raw)
+	explicit, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{raw}, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options.Documents[0].BaseURL = ""
+	derived, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{raw}, options)
+	if err != nil || !reflect.DeepEqual(explicit, derived) {
+		t.Fatalf("derived captured base differed from exact explicit base: %v", err)
+	}
+	for _, base := range []string{"/another/index.html", "https://foreign.invalid/index.html", "/pkg/index.html?sandbox=1", "/pkg/index.html#opaque", "/pkg/%69ndex.html", "/org/repo/pkg/index.html"} {
+		options.Documents[0].BaseURL = base
+		if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{raw}, options); err == nil {
+			t.Fatalf("accepted base unbound to native resource URL: %s", base)
+		}
+	}
+	for _, change := range []string{"missing-resource", "unmatched-resource", "selection-file", "selection-scheme", "selection-package", "class", "provenance", "headers", "descriptor-status", "descriptor-input", "descriptor-request", "html-route"} {
+		t.Run(change, func(t *testing.T) {
+			asset, _ := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<p>Captured</p>"))
+			options := staticDocumentOptions(asset)
+			switch change {
+			case "missing-resource":
+				asset.Asset.ResourceURL = ""
+			case "unmatched-resource":
+				asset.Asset.ResourceURL = "/forged/index.html"
+				options.Documents[0].BaseURL = asset.Asset.ResourceURL
+			case "selection-file":
+				asset.Asset.Selection.File = "other.html"
+				options.Documents[0].Asset = asset.Asset.Selection
+			case "selection-scheme":
+				asset.Asset.Selection.Scheme = "dark"
+				options.Documents[0].Asset = asset.Asset.Selection
+			case "selection-package":
+				asset.Asset.Selection.Package = "another-package"
+				options.Documents[0].Asset = asset.Asset.Selection
+			case "class":
+				asset.Asset.Class = AssetPassive
+			case "provenance":
+				asset.Asset.Provenance = AssetNativeRenderer
+			case "headers":
+				asset.Headers = append(asset.Headers, fragmentcache.Header{Name: fragmentcache.HeaderContentTypeOptions, Value: "nosniff"})
+			case "descriptor-status":
+				asset.descriptor.Status = 201
+			case "descriptor-input":
+				asset.descriptor.Input = ""
+			case "descriptor-request":
+				asset.descriptor.Surface.Target = `{"Kind":"native-asset","Args":{"Package":"other","File":"index.html"}}`
+			case "html-route":
+				options.Documents[0].DocumentPath = "/arbitrary.html"
+			}
+			if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{asset}, options); err == nil {
+				t.Fatal("accepted unmatched/changed native receipt")
+			}
+		})
+	}
+	// Scheme/payload variants can be distinct valid native selections, but must
+	// never select a last writer at a shared HTML artifact path.
+	_, spec := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<p>Captured</p>"))
+	request := spec.SurfaceRequest
+	args := request.CanonicalArgs.(AssetArgs)
+	args.Scheme = "dark"
+	request.CanonicalArgs = args
+	inputs := spec.OwnedInputs.(AssetSurfaceInputs)
+	inputs.Bytes = []byte("<p>Dark variant</p>")
+	dark, _ := staticDocumentAssetFromInputs(t, request, inputs)
+	options = staticDocumentOptions(raw)
+	options.Documents = append(options.Documents, staticDocumentOptions(dark).Documents[0])
+	if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{raw, dark}, options); err == nil {
+		t.Fatal("accepted incompatible scheme/payload at the same document route")
+	}
+}
+
 func TestStaticDocumentsDeterministicSelectionAndNamespaceAncestors(t *testing.T) {
 	first, _ := staticDocumentAsset(t, "index.html", "text/html; charset=utf-8", []byte("<p>First</p>"))
 	second, _ := staticDocumentAsset(t, "pages/two.html", "text/html; charset=utf-8", []byte("<p>Second</p>"))
@@ -441,11 +536,8 @@ func TestStaticDocumentsDeterministicSelectionAndNamespaceAncestors(t *testing.T
 	}
 	for _, resource := range []string{"/_saga", "/_saga/static-documents", "/_saga/static-documents/child.js"} {
 		t.Run(resource, func(t *testing.T) {
-			asset := first
-			metadata := *first.Asset
-			metadata.ResourceURL = resource
-			asset.Asset = &metadata
-			if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{asset}, staticDocumentOptions(first)); err == nil {
+			asset, _ := staticDocumentAssetAt(t, "payload.js", resource, "text/javascript", []byte("globalThis.escape=true"))
+			if _, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{first, asset}, staticDocumentOptions(first)); err == nil {
 				t.Fatal("allowed a file to replace/obstruct trusted namespace")
 			}
 		})

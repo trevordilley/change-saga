@@ -51,6 +51,18 @@ public representation metadata, route manifests and fragment adaptation remain
 separate owners. XML/XHTML active documents and unsupported TextDecoder labels
 are refused explicitly; their raw bytes are never returned as published HTML.
 
+`BaseURL` is optional and is derived from the selected captured
+`AssetMetadata.ResourceURL`; an explicit value must match it exactly before
+`BasePath` is applied. Missing selected resource URLs fail closed. HTML wrappers
+retain that original logical resource path; SVG selects a distinct HTML route
+while its base remains the original SVG resource path. The native descriptor's
+canonical request must match the exact package/file/scheme selection and any
+resource URL, and response metadata/digest must match the completed descriptor.
+Class/provenance is the authoritative owned native producer metadata, checked
+for its typed native/authored classification; cache descriptors do not duplicate
+the native input preimage. Generated visuals lacking a captured resource URL
+cannot yet be selected through this base-binding contract.
+
 Evidence is scoped to the tested generated artifacts and local Chromium. It
 does not certify a complete bundle, native application parity, arbitrary SVG
 XML semantics, other browsers or universal security, and changes no human
