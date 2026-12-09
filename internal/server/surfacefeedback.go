@@ -424,13 +424,7 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 	if !reflect.DeepEqual(view, p.Selected.View) {
 		return fmt.Errorf("feedback requires paired selected context")
 	}
-	var resolver codeCaptureResolver
-	var closeSource func()
-	defer func() {
-		if closeSource != nil {
-			closeSource()
-		}
-	}()
+	readLines := false
 	seen := map[string]bool{}
 	emit := func(r SurfaceRequest) error {
 		key, err := r.canonical()
@@ -470,49 +464,55 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 		if !hasCodeLine {
 			continue
 		}
-		if resolver == nil {
+		if !readLines {
 			if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
 				return err
-			}
-			var resolveErr error
-			resolver, _, closeSource, resolveErr = (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
-			if resolveErr != nil {
-				return resolveErr
 			}
 		}
 		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review)
 		if err != nil {
 			return err
 		}
-		for _, thread := range threads {
-			if thread.Root.CodeLine == nil {
-				continue
-			}
-			line := reviewstate.ViewCodeLine(ctx, resolver, report.Range, *thread.Root.CodeLine)
-			args := FeedbackArgs{Base: report.Range.BaseOID, Head: report.Range.HeadOID, Target: thread.Root.Target}
-			if err := emit(ReviewLineThreadsSurfaceRequest(review.ID, args)); err != nil {
-				return err
-			}
-			args.Target = ""
-			args.Path = thread.Root.CodeLine.Path
-			if err := emit(ReviewLineThreadsSurfaceRequest(review.ID, args)); err != nil {
-				return err
-			}
-			args.Path = line.Path
-			if err := emit(ReviewLineThreadsSurfaceRequest(review.ID, args)); err != nil {
-				return err
-			}
-			args.Side, args.Line, args.End, args.Thread = thread.Root.CodeLine.Side, line.Start, line.End, thread.Root.ID
-			if err := emit(ReviewLineThreadsSurfaceRequest(review.ID, args)); err != nil {
-				return err
-			}
+		readLines = true
+		if err := enumerateSavedLineReadSurfaces(review.ID, report, emit); err != nil {
+			return err
 		}
 	}
-	if resolver != nil {
+	if readLines {
 		return p.Selected.ValidateSourceInputs(ctx)
 	}
 	return ctx.Err()
 }
+
+// A settled native report already owns each current/original line location.
+// The standalone catalog and review-page capture share its exact selectors
+// without repeating Build or ViewCodeLine, or retaining a report cache.
+func enumerateSavedLineReadSurfaces(id string, report reviewstate.Report, emit func(SurfaceRequest) error) error {
+	if report.Range == nil || !report.ReadEligible || emit == nil {
+		return fmt.Errorf("saved line catalog requires an eligible exact native report")
+	}
+	for _, line := range report.LineThreads {
+		args := FeedbackArgs{Base: report.Range.BaseOID, Head: report.Range.HeadOID, Target: line.Target}
+		if err := emit(ReviewLineThreadsSurfaceRequest(id, args)); err != nil {
+			return err
+		}
+		args.Target = ""
+		args.Path = line.CodeLine.Path
+		if err := emit(ReviewLineThreadsSurfaceRequest(id, args)); err != nil {
+			return err
+		}
+		args.Path = line.Path
+		if err := emit(ReviewLineThreadsSurfaceRequest(id, args)); err != nil {
+			return err
+		}
+		args.Side, args.Line, args.End, args.Thread = line.CodeLine.Side, line.Start, line.End, line.ID
+		if err := emit(ReviewLineThreadsSurfaceRequest(id, args)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func reviewItemTargets(slide *saga.Slide) []string {
 	var targets []string
 	for _, item := range slide.Items {

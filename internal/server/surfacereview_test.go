@@ -568,30 +568,46 @@ func TestPreparedReviewCurrentOutdatedFrozenAndResponseContract(t *testing.T) {
 	assertSavedReadonly(t, string(frozenBody.Body))
 }
 
-type provisionalReviewResolver struct{ reviewstate.Resolver }
-
-func (r provisionalReviewResolver) Resolve(ctx context.Context, ref coderef.Reference, head string) coderesolve.Resolution {
-	out := r.Resolver.Resolve(ctx, ref, head)
-	out.Provisional = true
-	return out
+func TestPreparedReviewUsesOneNativeReportForPagesAndLineSelectors(t *testing.T) {
+	f := savedHistoryFixture(t)
+	err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
+		doc := mustReviewDocument(t, s.SagaRoot)
+		var builds atomic.Int64
+		ctx = eligibilityControl(ctx, "", &builds)
+		d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": {State: reviewstate.StateOpen, Source: reviewstate.StateDetected}})})
+		if err != nil {
+			return err
+		}
+		if builds.Load() != 1 {
+			return fmt.Errorf("full page/line capture repeated native report Build: %d", builds.Load())
+		}
+		lineRead := false
+		for _, requests := range d.reads {
+			for _, request := range requests {
+				if request.Kind == SurfaceFeedback && strings.HasSuffix(request.LogicalPath, "/line-threads") {
+					lineRead = true
+				}
+			}
+		}
+		if !lineRead {
+			return fmt.Errorf("one-report capture lost actual line-reading dependencies")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
+
 func TestPreparedReviewRejectsProvisionalCurrencyEvenWhenNativeLabelsItOutdated(t *testing.T) {
 	f := savedHistoryFixture(t)
 	err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
 		doc := mustReviewDocument(t, s.SagaRoot)
-		review := doc.FindReview("pr-7")
-		validated, authors, err := captureSavedReviewReport(ctx, s, doc, review)
-		if err != nil {
-			return err
-		}
-		resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: s.SourceRoot}).codeContext(ctx, s.View)
-		if err != nil {
-			return err
-		}
-		defer close()
-		_, err = buildReviewPageReport(ctx, s, doc, review, validated, authors, reviewstate.State{State: reviewstate.StateOpen, Source: reviewstate.StateDetected}, provisionalReviewResolver{Resolver: resolver})
-		if err == nil || !strings.Contains(err.Error(), "provisional") {
-			return fmt.Errorf("native provisional currency became immutable success: %v", err)
+		var builds atomic.Int64
+		ctx = eligibilityControl(ctx, "current-provisional", &builds)
+		d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": {State: reviewstate.StateOpen, Source: reviewstate.StateDetected}})})
+		if err == nil || d != nil || builds.Load() != 1 || !strings.Contains(err.Error(), "not eligible") {
+			return fmt.Errorf("native provisional currency became immutable success or repeated Build: %d %v", builds.Load(), err)
 		}
 		return nil
 	})

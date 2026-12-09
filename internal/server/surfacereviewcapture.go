@@ -152,23 +152,6 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 		return nil, fmt.Errorf("review coverage owner must share selected native document/source context")
 	}
 
-	// Preserve the actual settled peer's finite line-reading selections. The
-	// catalog captures native facts only; it does not render feedback/threads.
-	lineReads := map[string][]SurfaceRequest{}
-	feedback := NewSelectedFeedbackSurfaceProducer(selected, document)
-	if err := feedback.EnumerateReadSurfaces(ctx, selected.View, func(entry CatalogSurface) error {
-		id, part, err := feedbackRoute(entry.Request.LogicalPath)
-		if err != nil {
-			return err
-		}
-		if part == "line-threads" {
-			lineReads[id] = append(lineReads[id], entry.Request)
-		}
-		return nil
-	}); err != nil {
-		return nil, err
-	}
-
 	var outlines, details []reviewPageSummary
 	for _, review := range document.Reviews {
 		if review.Deck != nil {
@@ -192,18 +175,18 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 			return nil, err
 		}
 
-		// This family also consumes the full native currency report. Track every
-		// read used by native Build so a provisional currency cannot be persisted
-		// merely because native live rendering has a readable diagnostic.
-		resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot}).codeContext(ctx, selected.View)
-		if err != nil {
+		// Saved capture has already finalized the native report's required-read
+		// receipt. Add only the separately validated actual landing facts; do not
+		// re-run currency/coverage or rediscover refs from the selected tree.
+		report.State, report.StateSource, report.LandedIn = state.State, state.Source, state.LandedIn
+		var lineReads []SurfaceRequest
+		if err := enumerateSavedLineReadSurfaces(review.ID, report, func(request SurfaceRequest) error {
+			lineReads = append(lineReads, request)
+			return nil
+		}); err != nil {
 			return nil, err
 		}
-		report, err = buildReviewPageReport(ctx, selected, document, review, report, authors, state, resolver)
-		close()
-		if err != nil {
-			return nil, err
-		}
+
 		for _, slide := range report.Slides {
 			for _, decision := range slide.Decisions {
 				if decision.Currency == reviewstate.Unknown {
@@ -246,7 +229,7 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 		record := captureReviewPageRecord(review)
 		// Raw authored visual bytes/diagram notes, before SVG/Markdown projection.
 		// Validate pinned diagram bytes here and decode only to validate syntax.
-		reads := append([]SurfaceRequest{}, lineReads[review.ID]...)
+		reads := append([]SurfaceRequest{}, lineReads...)
 		for i, slide := range review.Deck.Slides {
 			visual, err := readAssetFile(selected.SagaRoot, slide.Directory, slide.Entrypoint)
 			if err != nil {
