@@ -375,7 +375,11 @@ func (r staticExportReadiness) AwaitSurface(ctx context.Context) (SurfaceSpec, e
 	if err = ctx.Err(); err != nil {
 		return SurfaceSpec{}, err
 	}
-	if settled.InputFingerprint != r.expected.InputFingerprint || settled.Surface != r.expected.Surface || settled.Renderer != r.expected.Renderer || settled.canonicalRequest != r.expected.canonicalRequest {
+	canonical, err := settled.SurfaceRequest.canonical()
+	if err != nil {
+		return SurfaceSpec{}, fmt.Errorf("invalid native readiness selector: %w", err)
+	}
+	if string(canonical) != r.expected.canonicalRequest || settled.InputFingerprint != r.expected.InputFingerprint || settled.Surface != r.expected.Surface || settled.Renderer != r.expected.Renderer || settled.canonicalRequest != r.expected.canonicalRequest {
 		return SurfaceSpec{}, fmt.Errorf("native readiness changed frozen export expectation")
 	}
 	return settled, nil

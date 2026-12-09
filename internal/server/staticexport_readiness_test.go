@@ -16,6 +16,7 @@ type staticExportPendingNative struct {
 	started        chan struct{}
 	release        chan struct{}
 	fail           bool
+	noReadiness    bool
 	settled        SurfaceSpec
 }
 
@@ -27,7 +28,11 @@ func (p *staticExportPendingNative) RenderSurface(ctx context.Context, spec Surf
 		}
 		return p.AssetSurfaceProducer.RenderSurface(ctx, spec)
 	}
-	return SurfaceResponse{Completion: SurfacePending, Status: 202, MediaType: "text/plain", Body: []byte("native loading"), Readiness: p}, nil
+	response := SurfaceResponse{Completion: SurfacePending, Status: 202, MediaType: "text/plain", Body: []byte("native loading")}
+	if !p.noReadiness {
+		response.Readiness = p
+	}
+	return response, nil
 }
 func (p *staticExportPendingNative) AwaitSurface(ctx context.Context) (SurfaceSpec, error) {
 	p.waits.Add(1)
@@ -46,13 +51,13 @@ func (p *staticExportPendingNative) AwaitSurface(ctx context.Context) (SurfaceSp
 }
 
 func TestStaticExportBatchNativeReadiness(t *testing.T) {
-	for _, mode := range []string{"ready", "cancel", "transient500", "input-drift"} {
+	for _, mode := range []string{"ready", "cancel", "transient500", "input-drift", "selector-drift", "no-readiness"} {
 		t.Run(mode, func(t *testing.T) {
 			captured, preparer := staticExportBatchFixture(t, 1, &staticExportBatchProbe{})
 			selector := captured.Registry.registered[0]
 			registration := captured.Registry.specs[selector]
 			original := registration.spec
-			producer := &staticExportPendingNative{started: make(chan struct{}, 1), release: make(chan struct{}), settled: original, fail: mode == "transient500"}
+			producer := &staticExportPendingNative{started: make(chan struct{}, 1), release: make(chan struct{}), settled: original, fail: mode == "transient500", noReadiness: mode == "no-readiness"}
 			if mode == "input-drift" {
 				inputs := original.OwnedInputs.(AssetSurfaceInputs)
 				inputs.Bytes = []byte("different settled native input")
@@ -61,6 +66,9 @@ func TestStaticExportBatchNativeReadiness(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+			}
+			if mode == "selector-drift" {
+				producer.settled.SurfaceRequest.LogicalPath = "/assets/different.png"
 			}
 			registration.producer = producer
 			registration.discoveries = []staticDependencyProvider{{spec: original, producer: producer}}
@@ -82,21 +90,23 @@ func TestStaticExportBatchNativeReadiness(t *testing.T) {
 				manifest, err := captured.Prepare(ctx, preparer)
 				done <- outcome{ready: ready, manifest: manifest, err: err}
 			}()
-			select {
-			case <-producer.started:
-			case <-time.After(5 * time.Second):
-				t.Fatal("batch did not await native readiness")
-			}
-			select {
-			case result := <-done:
-				t.Fatal("pending native result completed batch", result.err)
-			default:
-			}
-			assertSurfaceUnpublished(t, preparer, original)
-			if mode == "cancel" {
-				cancel()
-			} else {
-				close(producer.release)
+			if mode != "no-readiness" {
+				select {
+				case <-producer.started:
+				case <-time.After(5 * time.Second):
+					t.Fatal("batch did not await native readiness")
+				}
+				select {
+				case result := <-done:
+					t.Fatal("pending native result completed batch", result.err)
+				default:
+				}
+				assertSurfaceUnpublished(t, preparer, original)
+				if mode == "cancel" {
+					cancel()
+				} else {
+					close(producer.release)
+				}
 			}
 			var result outcome
 			select {
@@ -104,7 +114,11 @@ func TestStaticExportBatchNativeReadiness(t *testing.T) {
 			case <-time.After(5 * time.Second):
 				t.Fatal("native readiness workers were not joined")
 			}
-			if producer.waits.Load() != 1 {
+			wantWaits := int32(1)
+			if mode == "no-readiness" {
+				wantWaits = 0
+			}
+			if producer.waits.Load() != wantWaits {
 				t.Fatal("native readiness awaited repeatedly", producer.waits.Load())
 			}
 			if mode != "ready" {
@@ -114,8 +128,11 @@ func TestStaticExportBatchNativeReadiness(t *testing.T) {
 				if mode == "cancel" && !errors.Is(result.err, context.Canceled) {
 					t.Fatal("native cancellation lost", result.err)
 				}
-				if mode == "input-drift" && !strings.Contains(result.err.Error(), "frozen export expectation") {
+				if strings.HasSuffix(mode, "-drift") && !strings.Contains(result.err.Error(), "frozen export expectation") {
 					t.Fatal("frozen native input drift not identified", result.err)
+				}
+				if mode == "no-readiness" && !errors.Is(result.err, ErrSurfaceNotCompleted) {
+					t.Fatal("pending without native readiness did not fail closed", result.err)
 				}
 				assertSurfaceUnpublished(t, preparer, original)
 				if _, hit := preparer.Store.Lookup(producer.settled.InputFingerprint, producer.settled.Surface, producer.settled.Renderer); hit {
