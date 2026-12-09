@@ -210,3 +210,51 @@ func TestWhiteboardAbstractionCompleteSourceRejectsNull(t *testing.T) {
 		}
 	}
 }
+
+func TestWhiteboardAbstractionAndSlideCLIShareOperations(t *testing.T) {
+	root, repo, base, commit, sagaID := newSlideTransactionFixture(t)
+	ctx := context.Background()
+	d := testDiagram()
+	created, err := ApplySlideTransaction(ctx, root, base, repo, diagramSlideRequest(t, repo, base, commit, sagaID, "abstraction-create", "create", "absent", d), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original, err := loadDiagramRevision(root, "", "flow", created.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops := `[{"op":"level-add","id":"overview","set":{"name":"Overview","zoom":1}},{"op":"level-add","id":"detail","set":{"name":"Detail","zoom":2}},{"op":"level-rename","id":"detail","set":{"name":"Service detail"}},{"op":"range-set","id":"worker","set":{"from":"detail"}},{"op":"range-set","id":"write","set":{"from":"detail"}}]`
+	output, err := runDiagram(t, ops, "edit", "--slide", "flow", "--expected", created.Snapshot, "--request-id", "abstraction-edit", "--from", "OPS", "--repo", repo, "--json", root)
+	if err != nil {
+		t.Fatalf("slide adapter: %v\n%s", err, output)
+	}
+	var edited DiagramEditResult
+	if err = json.Unmarshal([]byte(output), &edited); err != nil {
+		t.Fatal(err)
+	}
+	slide, err := loadDiagramRevision(root, "", "flow", edited.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	board, err := requirements.PublishWhiteboard(ctx, root, sagaID, "same-operations", "", "", "Same operations", d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, _ := requirements.WhiteboardContentDigest(*board)
+	input := filepath.Join(t.TempDir(), "same.json")
+	writeFile(t, input, ops)
+	var out bytes.Buffer
+	if err = Whiteboard(ctx, []string{"abstraction", "edit", "--id", "same-operations", "--expected-content-digest", digest, "--from", input, "--json", root}, &out); err != nil {
+		t.Fatal("board adapter", err, out.String())
+	}
+	saved, err := requirements.LoadWhiteboard(root, sagaID, "same-operations", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(saved.Document, slide.source) {
+		t.Fatal("public slide and whiteboard adapters produced different source")
+	}
+	if !reflect.DeepEqual(original.slide.Items[0].Code, slide.slide.Items[0].Code) || !reflect.DeepEqual(original.slide.Items[0].CriterionLinks, slide.slide.Items[0].CriterionLinks) {
+		t.Fatal("abstraction edit changed existing slide evidence/story pins")
+	}
+}
