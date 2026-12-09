@@ -93,9 +93,6 @@ func CaptureProductPage(ctx context.Context, s ProductPageSources, request Surfa
 	if s.Document == nil || s.Document.Section == nil || s.Records.SagaID != s.Document.Manifest.ID || s.Quality.SagaID != s.Document.Manifest.ID {
 		return ProductPageContent{}, fmt.Errorf("product page requires paired native sources")
 	}
-	if (a.Kind == DirectoryStory || a.Kind == DirectoryCriterion || a.Kind == DirectoryFeature) && len(s.Document.Reviews) > 0 && s.RelatedReviews == nil {
-		return ProductPageContent{}, fmt.Errorf("product page requires already captured related-review metadata")
-	}
 	content, e := captureProductContent(ctx, s, a)
 	if errors.Is(e, errRequirementNotFound) || errors.Is(e, errTermNotFound) || errors.Is(e, errAppPageNotFound) {
 		return ProductPageContent{}, &selectionError{status: 404, message: "unknown product record"}
@@ -356,6 +353,17 @@ func captureProductContent(ctx context.Context, s ProductPageSources, a ProductP
 		}
 		if len(root.Children)+len(root.Fragments) > 0 {
 			r.Document.DesignSystem = &root
+		}
+	}
+	// Footnotes belong only to an existing feature, story or criterion. A nil
+	// index cannot establish that reviewed code has no intersections, while a
+	// complete native index with no matching record is a legitimate empty result.
+	if len(reviewTargets) > 0 {
+		if s.RelatedReviews == nil {
+			return c, fmt.Errorf("product detail requires already captured related-review metadata")
+		}
+		if s.RelatedReviews != nil && s.RelatedReviews.incomplete {
+			return c, fmt.Errorf("product detail requires a complete related-review index")
 		}
 	}
 	// Only relations read by this builder are retained. Link metadata is captured

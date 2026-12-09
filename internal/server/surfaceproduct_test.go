@@ -51,7 +51,7 @@ func productFixture(t *testing.T) ProductPageSources {
 	s.Records.Personas[len(s.Records.Personas)-1].CurrentLifecycle.State = requirements.PersonaRetired
 	s.Document.Features[0].Decks[0].Slides = []*saga.Slide{{Target: saga.SlideTarget(appNavSaga, "flow"), Items: []*saga.Item{{Target: saga.ItemTarget(appNavSaga, "flow", "has-code"), HasCode: true}}}}
 	d := mustDirectoryDataset(t, s)
-	return ProductPageSources{Document: s.Document, Records: s.Records, Quality: s.Quality, Details: d, WhiteboardMetadata: s.WhiteboardMetadata, Prototypes: prototypes.Document{SagaID: appNavSaga}}
+	return ProductPageSources{RelatedReviews: &relatedReviewIndex{}, Document: s.Document, Records: s.Records, Quality: s.Quality, Details: d, WhiteboardMetadata: s.WhiteboardMetadata, Prototypes: prototypes.Document{SagaID: appNavSaga}}
 }
 func mustProduct(t *testing.T, s ProductPageSources) *ProductDataset {
 	t.Helper()
@@ -300,7 +300,7 @@ func TestPreparedProductSelectedCleanupAndRealTermCode(t *testing.T) {
 		if e != nil {
 			return e
 		}
-		d, e = CaptureSelectedProductPages(ctx, selected, dirs, nil)
+		d, e = CaptureSelectedProductPages(ctx, selected, dirs, &relatedReviewIndex{})
 		return e
 	})
 	if e != nil {
@@ -390,7 +390,7 @@ func TestPreparedProductRealPrototypeAndQualityCapture(t *testing.T) {
 			if e != nil {
 				return e
 			}
-			d, e = CaptureSelectedProductPages(ctx, selected, dirs, nil)
+			d, e = CaptureSelectedProductPages(ctx, selected, dirs, &relatedReviewIndex{})
 			return e
 		})
 		if e != nil {
@@ -561,7 +561,7 @@ func TestPreparedProductCapturesNativeWhiteboardTraceAndFocus(t *testing.T) {
 		for _, st := range want.Stories {
 			st.Plans = plansTouching(doc, map[string]bool{st.Target: true})
 		}
-		content, e := CaptureProductPage(ctx, ProductPageSources{Document: doc, Records: records, Quality: tests}, ProductPageRequest(ProductPageArgs{Kind: DirectoryStory, ID: "sit"}))
+		content, e := CaptureProductPage(ctx, ProductPageSources{Document: doc, Records: records, Quality: tests, RelatedReviews: &relatedReviewIndex{}}, ProductPageRequest(ProductPageArgs{Kind: DirectoryStory, ID: "sit"}))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -623,7 +623,7 @@ func TestPreparedProductSelectedProseNeverStartsGitDiff(t *testing.T) {
 		t.Setenv("PRODUCT_COMPARISON_TRAP", marker)
 		t.Setenv("PATH", trapDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 		var e error
-		content, e = CaptureSelectedProductPage(ctx, selected, ProductPageRequest(ProductPageArgs{Kind: DirectoryStory, ID: "sit"}), nil)
+		content, e = CaptureSelectedProductPage(ctx, selected, ProductPageRequest(ProductPageArgs{Kind: DirectoryStory, ID: "sit"}), &relatedReviewIndex{})
 		return e
 	})
 	if e != nil {
@@ -634,5 +634,85 @@ func TestPreparedProductSelectedProseNeverStartsGitDiff(t *testing.T) {
 	}
 	if _, e = os.Stat(marker); !os.IsNotExist(e) {
 		t.Fatal("independent prepared prose started Git diff")
+	}
+}
+
+func TestPreparedProductRelatedReviewMetadataCompleteness(t *testing.T) {
+	ctx := context.Background()
+	s := productFixture(t)
+	s.Document.Reviews = []*saga.Review{{}}
+	story := s.Records.Stories[0]
+	storyTarget := "urn:change-saga:" + s.Document.Manifest.ID + ":story:" + story.Identity.ID
+	consumers := []ProductPageArgs{{Kind: DirectoryStory, ID: story.Identity.ID}, {Kind: DirectoryCriterion, ID: story.Identity.ID, CriterionID: "saved"}, {Kind: DirectoryFeature, ID: story.Feature}}
+	independent := []ProductPageArgs{{Kind: DirectoryTerm, ID: "charge"}, {Kind: DirectoryPersona, ID: s.Records.Personas[0].Identity.ID}, {Kind: DirectoryTheme, ID: "reliable"}, {Kind: ProductTest, ID: "saves"}, {Kind: ProductDesignSystem}}
+	for _, index := range []*relatedReviewIndex{nil, {incomplete: true}} {
+		s.RelatedReviews = index
+		for _, args := range consumers {
+			if _, e := CaptureProductPage(ctx, s, ProductPageRequest(args)); e == nil {
+				t.Fatalf("%s accepted missing/incomplete footnotes", args.Kind)
+			}
+		}
+		for _, args := range independent {
+			if _, e := CaptureProductPage(ctx, s, ProductPageRequest(args)); e != nil {
+				t.Fatalf("independent %s required footnotes: %v", args.Kind, e)
+			}
+		}
+		if _, e := CaptureProductDataset(ctx, s); e == nil {
+			t.Fatal("complete capture accepted missing/incomplete footnotes")
+		}
+	}
+	// A complete native index can report no intersections even with reviews.
+	s.RelatedReviews = &relatedReviewIndex{Reviews: 1, byRecord: map[string][]relatedReviewView{}}
+	d := mustProduct(t, s)
+	for _, args := range consumers {
+		data := productData(t, d, args)
+		if data.Feature != nil && len(data.Feature.RelatedReviews) != 0 {
+			t.Fatal("empty native feature index changed")
+		}
+		if data.Requirements != nil && len(data.Requirements.Story.RelatedReviews) != 0 {
+			t.Fatal("empty native story index changed")
+		}
+	}
+	// Preserve each independent native intersection rather than broadening a
+	// story's review set to all criteria or its feature's review set to stories.
+	criterionTarget := storyTarget + ":criterion:saved"
+	featureTarget := "urn:change-saga:" + s.Document.Manifest.ID + ":feature:" + story.Feature
+	footnote := func(id string) []relatedReviewView {
+		return []relatedReviewView{{ID: id, Title: id + " native title", Href: "/reviews/" + id, Number: 42, Merged: true}}
+	}
+	index := &relatedReviewIndex{Reviews: 3, byRecord: map[string][]relatedReviewView{storyTarget: footnote("story-review"), criterionTarget: footnote("criterion-review"), featureTarget: footnote("feature-review")}}
+	s.RelatedReviews = index
+	storyContent, e := CaptureProductPage(ctx, s, ProductPageRequest(consumers[0]))
+	if e != nil {
+		t.Fatal(e)
+	}
+	featureContent, e := CaptureProductPage(ctx, s, ProductPageRequest(consumers[2]))
+	if e != nil {
+		t.Fatal(e)
+	}
+	for target := range index.byRecord {
+		index.byRecord[target][0].Title = "Changed borrowed index"
+	}
+	storyData, e := storyContent.pageContent(ctx, PageStaticReadOnly)
+	if e != nil {
+		t.Fatal(e)
+	}
+	featureData, e := featureContent.pageContent(ctx, PageStaticReadOnly)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !reflect.DeepEqual(storyData.Requirements.Story.RelatedReviews, footnote("story-review")) || !reflect.DeepEqual(storyData.Requirements.Story.Criteria[0].RelatedReviews, footnote("criterion-review")) || !reflect.DeepEqual(featureData.Feature.RelatedReviews, footnote("feature-review")) {
+		t.Fatal("owned native per-record footnotes changed or broadened")
+	}
+	// Explicit complete capture also rejects a flagged index when no reviews
+	// happen to be registered in this document; incompleteness is not emptiness.
+	s.Document.Reviews = nil
+	s.RelatedReviews = nil
+	if _, e := CaptureProductPage(ctx, s, ProductPageRequest(consumers[0])); e == nil {
+		t.Fatal("missing metadata inferred as an empty index")
+	}
+	s.RelatedReviews = &relatedReviewIndex{incomplete: true}
+	if _, e = CaptureProductDataset(ctx, s); e == nil {
+		t.Fatal("incomplete supplied index treated as empty")
 	}
 }

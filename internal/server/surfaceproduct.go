@@ -86,13 +86,15 @@ func ProductPageRequest(args ProductPageArgs) SurfaceRequest {
 // callbacks capture owned byte-affecting observations before Markdown or view
 // projection. The accepted directory catalog supplies shared detail identities.
 type ProductPageSources struct {
-	PrototypeGitSource     *currentrecord.GitSource
-	Document               *saga.Saga
-	Records                requirements.Document
-	Quality                quality.Document
-	Prototypes             prototypes.Document
-	Details                *DirectoryDataset
-	WhiteboardMetadata     requirements.WhiteboardMetadata
+	PrototypeGitSource *currentrecord.GitSource
+	Document           *saga.Saga
+	Records            requirements.Document
+	Quality            quality.Document
+	Prototypes         prototypes.Document
+	Details            *DirectoryDataset
+	WhiteboardMetadata requirements.WhiteboardMetadata
+	// RelatedReviews must be complete and nonnil for native footnote consumers.
+	// A complete index with no matches explicitly represents empty metadata.
 	RelatedReviews         *relatedReviewIndex
 	CaptureCode            func(context.Context, []coderef.Reference, string) (CapturedCode, error)
 	CapturePrototypeSource func(context.Context, prototypes.Prototype, prototypes.Revision) (prototypeSourceInputs, error)
@@ -166,8 +168,8 @@ func CaptureProductDataset(ctx context.Context, s ProductPageSources) (*ProductD
 	if s.Document == nil || s.Document.Section == nil || s.Details == nil || s.Document.Manifest.ID != s.Records.SagaID || s.Document.Manifest.ID != s.Quality.SagaID || s.Details.sagaID != s.Document.Manifest.ID {
 		return nil, fmt.Errorf("product pages require paired native sources and accepted directory details")
 	}
-	if len(s.Document.Reviews) > 0 && s.RelatedReviews == nil {
-		return nil, fmt.Errorf("product pages require already captured related-review metadata")
+	if s.RelatedReviews != nil && s.RelatedReviews.incomplete {
+		return nil, fmt.Errorf("complete product capture requires a complete related-review index")
 	}
 	d := &ProductDataset{pages: map[ProductPageArgs]ProductPageContent{}, sections: map[string]productSectionInputs{}, sagaID: s.Document.Manifest.ID}
 	add := func(a ProductPageArgs) error {
