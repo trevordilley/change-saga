@@ -45,9 +45,9 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
+    "reason": "1.5–2 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
   },
-  "state": "in_progress",
-  "summary": "Reopened after review-page audit confirmed native decision currency can erase provisional resolver reads into ordinary out-of-date/current report values. Prior bounded/native tests passed, but immutable saved feedback/Change must retain read eligibility and reject transient results before lookup/publication; native live diagnostic bytes remain available. Correction is within existing history-feedback Task, with no human premise/gate change.",
+  "state": "done",
+  "summary": "Accepted shared native review read-eligibility receipt and saved history/feedback capture. Failed or provisional Resolve, Author, Blob, commit, digest, range and supplemental coverage reads refuse immutable lookup/publication while native live diagnostics remain readable; failure is retained before review filtering. Historical visual checks, selected source remapping, readonly saved discussion and normal-store reuse remain owned. Go 1.26.6 manager race checks passed: original combined review/history selection 72.923s, full reviewstate 5.058s, unchanged eight-Build concurrency stress count16 26.688s. Earlier Go 1.26.1 timeout was diagnosed from a symbolized pre-exec child as upstream Darwin race-runtime defect; no application/test workaround. Route/asset assembly and static runtime/browser closure remain later Tasks; no human assessment or gate change.",
   "created_at": "2026-12-08T06:58:58.405194Z"
 }

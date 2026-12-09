@@ -40,6 +40,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days for existing review projection and template capability separation; code hunks and feedback payloads are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted native review index/detail/deck, summary and complete finite item-diff windows through owned pre-key inputs and shared native helpers/templates. One eligible native report supplies pages and exact feedback/line selectors; native raw reference reads and shared page budgets precede lookup, with display projection/template work confined to misses and zero projection on reopened hits. Captured landing/checkpoint/shell facts are explicit; readonly metadata and normal-store descriptors preserve native no-store responses. Exact feedback dependencies prepare through their native owner. Manager Go 1.26.6 combined race selection passed 72.923s plus full reviewstate 5.058s; worker parity, pagination and projection-counter proofs inspected. Compact deprecation and nonordinary fragment adapters, historical visual registration, transport/browser/runtime closure remain route-manifest/later Tasks. No full-server, export or human gate claim.",
   "created_at": "2026-12-08T06:58:58.402558Z"
 }
