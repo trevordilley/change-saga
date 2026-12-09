@@ -57,12 +57,12 @@ const reviewLinesJavaScript = `
       if (!range?.reviewDiffHead || !range.reviewDiffBase) return Promise.resolve(null);
       const query = (container.matches('.review-item-panel') ? 'target=' + encodeURIComponent(container.dataset.reviewTarget) : 'path=' + encodeURIComponent(container.dataset.filePath)) + '&head=' + encodeURIComponent(range.reviewDiffHead) + '&base=' + encodeURIComponent(range.reviewDiffBase);
       entry = {threads:new Map(), section:null, composer:null, head:range.reviewDiffHead, base:range.reviewDiffBase};
-      entry.ready = fetch('/reviews/' + encodeURIComponent(reviewID) + '/line-threads?' + query, {headers:{Accept:'text/html'}, credentials:'same-origin', signal})
+      entry.ready = fetchNative('/reviews/' + encodeURIComponent(reviewID) + '/line-threads?' + query, {headers:{Accept:'text/html'}, credentials:'same-origin', signal})
         .then(async response => { if (!response.ok) throw new Error((await response.text()).trim() || 'Line comments could not be loaded. Reload to try again.'); return response.text(); })
         .then(html => {
           if (!container.isConnected) return null;
           const template = document.createElement('template');
-          template.innerHTML = html;
+          template.innerHTML = html; staticNavigation?.mount(template.content);
           const section = template.content.querySelector('[data-review-line-threads]');
           if (!section) return null;
           entry.section = section;
@@ -279,7 +279,7 @@ const reviewLinesJavaScript = `
       say('Saving…');
       let unlock = true;
       try {
-        const response = await fetch(form.action, {method:'POST', body:fields, redirect:'error', credentials:'same-origin', headers:{Accept:'application/json', 'Content-Type':'application/x-www-form-urlencoded'}});
+        const response = await fetchNative(form.action, {method:'POST', body:fields, redirect:'error', credentials:'same-origin', headers:{Accept:'application/json', 'Content-Type':'application/x-www-form-urlencoded'}});
         if (!response.ok) {
           if (response.status >= 500) throw new Error('save outcome unknown');
           say((await response.text()).trim() || 'The comment was refused. Your draft is retained.', true);
@@ -290,7 +290,7 @@ const reviewLinesJavaScript = `
         updateCounts(result.counts);
         if (!result.thread) { say(result.warning || 'Saved. Reload to see it.'); unlock = false; return; }
         const template = document.createElement('template');
-        template.innerHTML = result.thread;
+        template.innerHTML = result.thread; staticNavigation?.mount(template.content);
         const fresh = template.content.firstElementChild;
         const id = fresh.dataset.reviewLineThread;
         const previous = entry?.threads.get(id) || document.getElementById('line-thread-' + id);

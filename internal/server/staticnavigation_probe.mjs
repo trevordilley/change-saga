@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile,writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {join} from 'node:path';
+const require=createRequire(process.env.STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE);
+const {chromium}=require('playwright');
+const fixture=JSON.parse(await readFile(process.argv[2],'utf8')),output=process.argv[3];
+const files=new Map(Object.entries(fixture.files).map(([path,file])=>[path,{body:Buffer.from(file.body,'base64'),media:file.media_type}]));
+const evidence={scope:'Real native cached full pages/assets/appJS/htmx and lazy code/coverage/review reads; concrete path-only files, no API host.',requests:[],samples:[],errors:[],consoleErrors:[]};
+const server=createServer((request,response)=>{
+ let path=new URL(request.url,'http://fixture.test').pathname;
+ evidence.requests.push({url:request.url,method:request.method,hx:request.headers['hx-request'],shell:request.headers['x-saga-shell'],history:request.headers['hx-history-restore-request']});
+ const file=files.get(path)||files.get(path.replace(/\/$/,'')+'/index.html');
+ if(!file){response.writeHead(404);response.end('missing concrete file');return;}
+ response.setHeader('Content-Type',file.media);response.end(file.body);
+});
+let browser,page;
+try{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({headless:true,executablePath:process.env.STATIC_DOCUMENT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+ evidence.browser=browser.version();page=await browser.newPage();page.setDefaultTimeout(8000);
+ page.on('pageerror',error=>evidence.errors.push(error.stack));
+ page.on('console',msg=>{if(msg.type()==='error')evidence.consoleErrors.push(msg.text());});
+ await page.addInitScript(()=>{
+  window.nativeFetchIdentity=fetch;window.nativeXHRIdentity=XMLHttpRequest;window.nativeEvents=[];
+  document.addEventListener('saga:staticRequestError',event=>nativeEvents.push({name:'static-error',logical:event.detail.logicalURL,message:event.detail.error.message}));
+  for(const name of ['beforeRequest','beforeOnLoad','beforeSwap','afterSwap','afterSettle','sendAbort','historyCacheMiss'])document.addEventListener('htmx:'+name,event=>{const m=globalThis.ChangeSagaStaticHTMX?.metadata(event.detail);nativeEvents.push({name,logical:m?.logicalURL,representation:m?.representation,path:event.detail.pathInfo?.requestPath,target:event.detail.target?.id,shell:event.detail.requestConfig?.headers['X-Saga-Shell'],prevented:event.defaultPrevented});});
+ });
+ for(const c of fixture.cases){
+  await page.goto(origin+c.Base+'reviews/pr-7?view=code#direct');
+  await page.waitForFunction(()=>!!document.querySelector('[data-page-root]')||!!document.querySelector('[data-saga-static-error]'));
+  await page.screenshot({path:join(output,c.Base.replaceAll('/','_')+'initial.png'),fullPage:true});
+  evidence.samples.push({base:c.Base,url:page.url(),title:await page.title(),body:(await page.locator('body').innerText()).slice(0,1600),events:await page.evaluate(()=>nativeEvents)});
+  evidence.samples.push({errors:await page.locator('[data-saga-static-error]').allTextContents()});
+  const knownErrors=await page.evaluate(()=>nativeEvents.filter(e=>e.name==='static-error'));
+  assert(knownErrors.every(e=>e.logical.includes('review%3Apr-7%3Adeck%3Apr-7')),JSON.stringify(knownErrors));
+  await page.waitForFunction(()=>document.body.dataset.pageReady==='true'||document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
+  assert(await page.evaluate(()=>fetch===nativeFetchIdentity&&XMLHttpRequest===nativeXHRIdentity));
+  assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');
+  assert.equal(new URL(page.url()).search,'?view=code');assert.equal(new URL(page.url()).hash,'#direct');
+  assert.equal(await page.locator('[data-saga-static-notice]').count(),1);
+  assert(await page.evaluate(base=>{
+    const nav=ChangeSagaStaticNavigation;
+    if(nav.logicalURL('/features')!==base+'features'||nav.logicalURL(base+'features')!==base+'features')return false;
+    for(const value of ['#saved','https://example.test/doc','data:image/png;base64,AA==','blob:https://example.test/id'])if(nav.logicalURL(value)!==value)return false;
+    const node=document.createElement('div');node.innerHTML='<a href="/features">Feature</a><div data-href="/reviews/pr-7" data-lazy-href="/api/fragment?target=missing"></div>';
+    nav.mount(node);nav.mount(node);
+    return node.querySelector('a').getAttribute('href')===base+'features'&&node.querySelector('[data-href]').dataset.href===base+'reviews/pr-7';
+  },c.Base));
+  assert(await page.evaluate(async()=>{try{await ChangeSagaStaticNavigation.fetch('/api/../api/layers',{headers:{Accept:'application/json'}});return false;}catch(error){return /noncanonical/.test(error.message);}}));
+  await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"] [data-file-diff-loaded]'));
+  const fileDiffEntries=c.Config.entries.filter(e=>e.request.path==='/reviews/pr-7/file-diff');
+  const nativeTotal=Number(fileDiffEntries.find(e=>!e.request.query?.cursor)?.response.headers.find(h=>h.name==='X-Change-Saga-Total')?.value);
+  assert(nativeTotal>500);
+  assert.equal(await page.locator('[data-review-surface="code"] [data-file-diff-rows] .diff-row').count(),nativeTotal);
+  assert(new Set(evidence.requests.filter(r=>fileDiffEntries.some(e=>e.object_url===r.url)).map(r=>r.url)).size>4,'real caller follows native response continuation cursor');
+  evidence.samples.push({base:c.Base,case:'native bounded file diff continuation via response headers',rows:nativeTotal});
+  evidence.samples.push({base:c.Base,case:'native direct code query/hash bootstrap',html:await page.locator('[data-review-surface="code"]').innerHTML()});
+  await page.locator('[data-view-tab="manifest"]').click();
+  await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="manifest"]')?.dataset.surfaceLoaded);
+  assert.equal(new URL(page.url()).searchParams.get('view'),'manifest');
+  assert.equal(await page.locator('[data-review-surface="manifest"] [data-surface-state="error"]').count(),0);
+  evidence.samples.push({base:c.Base,case:'actual native coverage tab'});
+  await page.locator('[data-view-tab="saga"]').click();
+  await page.locator('[data-open-diffs]:visible').first().click();
+  await page.waitForFunction(()=>!!document.querySelector('.diff-drawer.open .review-item-panel'));
+  assert.match(await page.locator('.diff-drawer.open').innerText(),/Enqueue|queue.go/);
+  evidence.samples.push({base:c.Base,case:'actual native linked-code drawer and saved line thread'});
+  await page.locator('.diff-drawer.open [data-close-drawer]').click();
+  // Native boosted links exercise the real leave/arrived bookkeeping and OOB.
+  await page.locator('[data-view-tab="code"]').click();
+  await page.locator('#sidebar-tabs a[data-side="review"]').click();
+  await page.waitForURL(url=>url.pathname===c.Base+'reviews');
+  await page.waitForFunction(()=>!!document.querySelector('[data-reviews-page]')||document.body.dataset.shellReady==='true');
+  assert.match(await page.title(),/Reviews/);
+  assert(await page.evaluate(()=>nativeEvents.some(e=>e.target==='page'&&e.representation==='native-hx-kept-shell')));
+  await page.evaluate(()=>document.querySelector('#changed-files-panel').dataset.sagaShell='stale');
+  await page.locator('a[href="'+c.Base+'reviews/pr-7"]').first().click();
+  await page.waitForURL(url=>url.pathname===c.Base+'reviews/pr-7');
+  await page.waitForFunction(()=>document.querySelector('#changed-files-panel')?.dataset.sagaShell!=='stale');
+  assert(await page.evaluate(()=>nativeEvents.some(e=>e.target==='page'&&e.representation==='native-hx-replacement-shell')));
+  evidence.samples.push({base:c.Base,case:'actual native kept/replacement shell,title,OOB/page lifecycle',events:await page.evaluate(()=>nativeEvents)});
+
+ }
+ const c=fixture.cases.at(-1);
+ const start=async(view='code')=>{await page.goto(origin+c.Base+'reviews/pr-7?view='+view);await page.waitForFunction(()=>!!document.querySelector('[data-page-root]'));await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);};
+ const manifest=c.Config.entries.find(e=>e.request.path==='/reviews/pr-7/coverage'&&!e.request.query);
+ assert(manifest);
+ // Delay a real native lazy caller, then navigate away. leavePage aborts its
+ // original controller; the immutable object fetch receives that same signal.
+ await start();let release,seen;const blocked=new Promise(r=>release=r),requested=new Promise(r=>seen=r);
+ await page.route(origin+manifest.object_url,async route=>{seen();await blocked;await route.continue().catch(()=>{});});
+ const aborted=page.waitForEvent('requestfailed',{predicate:r=>r.url()===origin+manifest.object_url});
+ await page.locator('[data-view-tab="manifest"]').click();await requested;
+ await page.locator('#sidebar-tabs a[data-side="review"]').click();
+ await page.waitForURL(url=>url.pathname===c.Base+'reviews');await aborted;release();await page.unrouteAll();
+ assert.equal(await page.locator('#page [data-surface-state="error"]').count(),0);
+ evidence.samples.push({case:'actual native lazy caller signal survives page leave abort'});
+ // A tampered immutable response reaches the existing native surface error
+ // presentation, with no endpoint retry or direct live navigation.
+ await start();
+ await page.route(origin+manifest.object_url,route=>route.fulfill({status:200,contentType:'text/html',body:'<p>tampered</p>'}));
+ await page.locator('[data-view-tab="manifest"]').click();
+ await page.locator('[data-review-surface="manifest"] .surface-placeholder.error').waitFor();
+ assert.match(await page.locator('[data-review-surface="manifest"]').innerText(),/digest mismatch/);
+ assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');await page.unrouteAll();
+ evidence.samples.push({case:'actual native lazy caller digest/error state'});
+ // The trusted launcher fails before mounting a native body when raw digest
+ // verification fails; raw native objects never receive bootstrap bytes.
+ const full=c.Config.entries.find(e=>e.request.path==='/reviews/pr-7'&&e.request.representation==='native-full');
+ await page.route(origin+full.object_url,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>tampered native body</h1>'}));
+ await page.goto(origin+c.Base+'reviews/pr-7?view=code#tampered');await page.locator('[data-saga-static-error]').waitFor();
+ assert.match(await page.locator('[data-saga-static-error]').innerText(),/digest mismatch/);assert.equal(await page.locator('[data-page-root]').count(),0);await page.unrouteAll();
+ evidence.samples.push({case:'trusted launcher verifies native body before mount'});
+ const staticLeaks=evidence.requests.filter(r=>/\/(?:api|assets)\//.test(new URL(r.url,origin).pathname));assert.deepEqual(staticLeaks,[]);
+ assert(evidence.requests.every(r=>r.method==='GET'));
+ // A separate real native app server verifies live mode and native headers.
+ const liveRequests=[];page.on('request',r=>{if(r.url().startsWith(fixture.live_url))liveRequests.push({url:r.url(),headers:r.headers(),method:r.method()});});
+ await page.goto(fixture.live_url+'/reviews/pr-7?view=code');
+ await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
+ assert(await page.evaluate(()=>!globalThis.ChangeSagaStaticNavigation&&fetch===nativeFetchIdentity&&XMLHttpRequest===nativeXHRIdentity));
+ assert.equal(await page.locator('[data-saga-static-notice]').count(),0);
+ assert(liveRequests.some(r=>r.url.includes('/reviews/pr-7/code')&&r.headers['x-change-saga-async']==='true'&&r.headers.accept==='text/html'));
+ await page.locator('[data-view-tab="saga"]').click();
+ assert(await page.locator('form.review-decision-quick button:enabled').count()>0,'native live review controls remain enabled');
+ evidence.samples.push({case:'real native live URL/header/control behavior unchanged',requests:liveRequests});
+ assert.deepEqual(evidence.errors,[]);
+ evidence.passed=true;
+ console.log(JSON.stringify({passed:true,browser:evidence.browser,samples:evidence.samples.length,output}));
+}catch(error){evidence.passed=false;evidence.failure=error.stack; if(page){evidence.finalBody=await page.locator('body').innerText().catch(()=>null);await page.screenshot({path:join(output,'failure.png'),fullPage:true}).catch(()=>{});}throw error;}
+finally{await writeFile(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -24,7 +24,7 @@ const reviewAsyncJavaScript = `
           button.disabled = true;
           const requestedRevision=revision;
           try {
-            const response = await fetch('/reviews/' + encodeURIComponent(deck.dataset.review) + '/feedback?target=' + encodeURIComponent(target), {headers:{Accept:'application/json'},cache:'no-store'});
+            const response = await fetchNative('/reviews/' + encodeURIComponent(deck.dataset.review) + '/feedback?target=' + encodeURIComponent(target), {headers:{Accept:'application/json'},cache:'no-store'});
             if (!response.ok) throw new Error('Feedback could not be checked.');
             const feedback=await response.json();
             if(requestedRevision!==revision || pending) { button.disabled=false; return; }
@@ -42,7 +42,7 @@ const reviewAsyncJavaScript = `
       if (!feedback) return;
       const slide = slideFor(feedback.target);
       if (!slide) return;
-      const fresh = document.createElement('template'); fresh.innerHTML = feedback.menu;
+      const fresh = document.createElement('template'); fresh.innerHTML = feedback.menu; staticNavigation?.mount(fresh.content);
       const list = q('.review-decision-list',slide), next = fresh.content.querySelector('.review-decision-list');
       if (list && next) list.replaceChildren(...next.childNodes);
       // The quick controls show the reviewer's own decision: Approved with an
@@ -69,7 +69,7 @@ const reviewAsyncJavaScript = `
       const roots = [document,...qa('template[id^="review-item-"]').map(t=>t.content)];
       for (const [target,html] of Object.entries(feedback.threads)) {
         for (const root of roots) for (const container of qa('[data-review-threads-for]',root).filter(n=>n.dataset.reviewThreadsFor===target)) {
-          const template = document.createElement('template'); template.innerHTML = html;
+          const template = document.createElement('template'); template.innerHTML = html; staticNavigation?.mount(template.content);
           for (const thread of [...template.content.children]) {
             const existing = [...container.children].find(n=>n.dataset.reviewThread===thread.dataset.reviewThread);
             if (!existing) { container.append(thread); continue; }
@@ -92,6 +92,7 @@ const reviewAsyncJavaScript = `
       }
     }
     async function post(path, fields, target) {
+      if (staticNavigation) return {saved:false, message:staticNavigation.notice};
       if (pending) return {saved:false, message:'A review save is already in progress.'};
       if (uncertain) return {saved:false, ambiguous:true, message:'The earlier save may have completed. Check saved feedback before submitting again.'};
       const slide = slideFor(target);
@@ -99,7 +100,7 @@ const reviewAsyncJavaScript = `
       pending = true; revision++;
       try {
         const body = new URLSearchParams(fields); body.set('token',deck.dataset.reviewToken); body.set('snapshot',slide.dataset.reviewSnapshot || '');
-        const response = await fetch(path,{method:'POST',body,redirect:'error',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'}});
+        const response = await fetchNative(path,{method:'POST',body,redirect:'error',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'}});
         if (!response.ok) {
           if (response.status >= 500) throw new Error('Save outcome unknown');
           const message = (await response.text()).trim() || 'The save was refused. Your draft is retained.';
@@ -122,7 +123,7 @@ const reviewAsyncJavaScript = `
     document.addEventListener('submit', async event => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement) || !form.matches('.review-decision-quick,.review-decision-form,.review-decision-withdraw,.review-comment-form')) return;
-      if (!new URL(form.action).pathname.startsWith('/reviews/')) return;
+      if (!new URL(staticNavigation?.unprefix(form.action) || form.action).pathname.startsWith('/reviews/')) return;
       event.preventDefault();
       if (form.dataset.saving || form.dataset.uncertain) return;
       const fields = new URLSearchParams(new FormData(form));

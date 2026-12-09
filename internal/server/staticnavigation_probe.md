@@ -1,0 +1,96 @@
+# Native static navigation boundary
+
+`SurfacePreparer.PrepareStaticNavigation(ctx, requests, htmx, options)` consumes
+completed `StaticRequestProjection` and `StaticHTMXProjection` values. Optional
+`options.Directory` is the completed `StaticDirectoryProjection` from the same
+base directory. `options.LauncherPath` defaults to
+`<base>_saga/static-navigation/index.html` and must stay in that separate
+packaging namespace. The result has `Config`, `Initializer`, `Bootstrap`, and
+`Launcher` artifacts. Persist their normal completed results with the original
+owner's `EnsurePersist`, just like the prerequisite projections. The adapter's
+key includes its actual code, configuration, launcher template and response
+contract; unrelated page/VCS context is absent.
+
+Before any navigation projection lookup, preparation rebuilds the request,
+htmx and optional directory owned-input receipts and checks their exact body,
+input, surface, renderer, completion, status, media and header contracts.
+Neither native HTML nor native assets are modified or written by this API.
+
+## Full document delivery
+
+Entry-v3's existing `StaticEntries` callback must return `navigation.Launcher.Path`
+for full-page descriptors. The callback target is a trusted packaging page,
+never a native object URL. The launcher loads the exact completed prerequisite
+artifacts in this order: request initializer/bootstrap, optional directory
+controls, navigation initializer/bootstrap, htmx initializer/bootstrap.
+
+On entry the launcher consumes the single `__saga_static_request` handoff,
+resolves native aliases through the accepted resolver, fetches the exact
+completed `native-full` representation, and verifies its raw digest before
+mounting. It holds native scripts while adapting the native DOM's link, lazy
+URL and resource attributes. It restores the original logical URL (including
+query/hash) before loading the exact captured native scripts in original order.
+Script and stylesheet delivery uses the captured asset receipts and browser
+integrity checks. Native cached body bytes/digests stay unchanged.
+
+The required htmx assembly seam is an optional
+`createTransport(config, {requests, fullDocumentURL})` hook. `documentURL` must
+resolve/validate the full native representation first and then call
+`fullDocumentURL(resolved)` to obtain the trusted launcher URL. Auto assembly
+reuses `ChangeSagaStaticNavigation.requests` (which applies the directory mapper
+once) and `ChangeSagaStaticNavigation.fullDocumentURL`. This hook belongs to the
+htmx owner. Without it, the prerequisite adapter's historical raw-object
+fallback does not provide native application bootstrap.
+
+## Native callers and next packaging task
+
+The actual app/review callers use a closure-local `fetchNative` seam; live mode
+passes the original input and init directly to native fetch. Static callers
+select representations from the completed native catalog, then invoke the
+shared `preparedFetch` once with the original AbortSignal. Response status,
+errors, continuation headers and existing native loading controls are preserved.
+Global fetch and XMLHttpRequest are unchanged. Static DOM mapping is idempotent,
+retains external/data/blob/hash-only values, and maps native assets before
+connection. Native frame delivery keeps the original logical source separately
+from its concrete placement. Static mutation methods are refused and the page
+shows a read-only snapshot notice. Completed static responses do not enter the
+native 202 polling paths.
+
+Active authored HTML/SVG package navigation is the next existing Task. Its
+explicit input is the accepted `StaticPackageProjection.Resources` mapping:
+`NativeInput`, `NativeOutput`, `Asset.ResourceURL`/`Asset.Selection`, `Path`,
+`PassivePreviewPath` and `ActiveOpenPath`, backed by completed package artifacts.
+That task must connect these package-owned delivery paths to the native resource
+mapper while preserving raw asset identities and the existing isolated-document
+contract. This worker currently maps native DOM resources to the request
+projection's captured asset object placements. It does not claim package document
+navigation, active source access, final package assembly, or deployment readiness.
+
+## Browser evidence
+
+`TestStaticNavigationNativeHeaderlessBrowser` captures the actual native route
+registry from a saved review fixture, keeps the real page specs/results through
+assembly, and includes a selected 904-line reviewed diff with native continuation
+windows and saved discussion. Its static server only serves concrete files by
+path (with ordinary directory-index lookup); query/header values never select
+responses. It sends no application response headers. A separate real `newMux`
+server is used exclusively to verify unchanged live behavior. Both ephemeral
+servers close before the test exits.
+
+The installed Chrome159 probe exercises `/`, `/repo/` and `/org/repo/`: fresh
+query/hash entry, exact native app/htmx assets, actual code/coverage tabs and
+linked-code drawer, all bounded diff rows, kept/replacement shell and OOB/title
+lifecycle, prefix mapping, native lazy abort on leavePage, native error UI on
+digest mismatch, and launcher digest rejection before mount. It also checks
+native live async headers and enabled review controls. The probe never replaces
+fetch/XHR or rewrites caller functions.
+
+Run focused checks through a managed bounded one-shot, with your own current
+agent context before `--`:
+
+```
+hivecontrol exec oneshot 150s --agent-context <own-context> -- env GOTOOLCHAIN=go1.26.6 GOMEMLIMIT=512MiB STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE=/Users/20idemo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/package.json STATIC_NAVIGATION_BROWSER_OUTPUT=/tmp/staticnavigation-browser-final go test ./internal/server -run '^(TestStaticNavigation|TestAppJavaScript)' -p=1 -parallel=2 -count=1 -timeout=135s -v
+```
+
+Do not substitute the host Go1.26.1 runtime. No broad whole-server test, installed
+CLI replacement, publication, or human checkpoint result is asserted here.

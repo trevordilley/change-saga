@@ -1,6 +1,11 @@
 package server
 
 const appJavaScript = `(() => {
+  // The explicit native caller seam preserves live fetch arguments verbatim.
+  // Static navigation selects only completed catalog representations.
+  const staticNavigation = globalThis.ChangeSagaStaticNavigation;
+  const fetchNative = (input, init, representation) => staticNavigation
+    ? staticNavigation.fetch(input, init, representation) : fetch(input, init);
   const q = (selector, root = document) => root.querySelector(selector);
   const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
   document.addEventListener('click', event => {
@@ -316,7 +321,7 @@ const appJavaScript = `(() => {
   // ----- Slide frames -----
   // Only the active slide and its immediate neighbours load frames. Hidden
   // decks must never consume the connections needed by page navigation.
-  const frameSource = frame => frame.getAttribute('src') || frame.dataset.frameSrc || '';
+  const frameSource = frame => frame.dataset.sagaLogicalSrc || frame.getAttribute('src') || frame.dataset.frameSrc || '';
   const frameQueue = [];
   const maxFramesLoading = 2;
   let framesLoading = 0;
@@ -339,7 +344,8 @@ const appJavaScript = `(() => {
     frame.addEventListener('load', finish, {once: true});
     // A frame that never finishes does not hold the others back.
     setTimeout(finish, 5000);
-    frame.src = source;
+    if (staticNavigation) frame.dataset.sagaLogicalSrc = source;
+    frame.src = staticNavigation ? staticNavigation.resourceURL(source) : source;
   }
 
   function pumpFrames() {
@@ -377,7 +383,11 @@ const appJavaScript = `(() => {
     const url = new URL(base, location.href);
     url.hash = hash;
     if (frame.dataset.frameSrc) { frame.dataset.frameSrc = url.toString(); loadFrame(frame); }
-    else if (frame.src !== url.toString()) frame.src = url.toString();
+    else {
+      const delivery = staticNavigation ? staticNavigation.resourceURL(url.toString()) : url.toString();
+      if (staticNavigation) frame.dataset.sagaLogicalSrc = url.toString();
+      if (frame.src !== delivery) frame.src = delivery;
+    }
   }
 
   // A generated diagram with a reveal fades in while its frame targets a
@@ -451,7 +461,7 @@ const appJavaScript = `(() => {
     if (!svgFrame(frame)) return;
     const sourceURL = new URL(frameSource(frame), location.href);
     sourceURL.hash = '';
-    const response = await fetch(sourceURL, {credentials:'same-origin'});
+    const response = await fetchNative(sourceURL, {credentials:'same-origin'}, 'asset');
     if (!response.ok) return;
     const parsed = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
     if (parsed.querySelector('parsererror') || parsed.documentElement.localName !== 'svg') return;
@@ -1318,7 +1328,7 @@ const appJavaScript = `(() => {
     const request = {key, controller};
     relatedOwnersRequest = request;
     try {
-      const response = await fetch('/api/file-owners?file=' + encodeURIComponent(filePath), {
+      const response = await fetchNative('/api/file-owners?file=' + encodeURIComponent(filePath), {
         headers:{Accept:'text/html','X-Change-Saga-Async':'true'}, credentials:'same-origin', signal:controller.signal
       });
       if (!response.ok) throw new Error('explanations request failed');
@@ -1501,8 +1511,8 @@ const appJavaScript = `(() => {
     const controller = new AbortController();
     const label = surfaceLabels[name] || surfaceLabels.manifest;
     surfaceStatus(surface, 'loading', 'Loading ' + label.title + '…', label.loading);
-    const promise = fetch(url, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin',signal:controller.signal}).then(async response => {
-      if (response.status === 202) {
+    const promise = fetchNative(url, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin',signal:controller.signal}).then(async response => {
+      if (!staticNavigation && response.status === 202) {
         const delay = retryDelay(response);
         surfaceStatus(surface, 'building', 'Building the source comparison…', 'This view will update automatically when it is ready.', true);
         const timer = setTimeout(() => {
@@ -1534,7 +1544,7 @@ const appJavaScript = `(() => {
     button.dataset.pageLoading = 'true';
     button.setAttribute('aria-busy', 'true');
     try {
-      const response = await fetch(reviewSurfaceURL(name, href), {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
+      const response = await fetchNative(reviewSurfaceURL(name, href), {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
       if (!response.ok) throw new Error('page request failed');
       if (!button.isConnected || button.closest('[data-review-surface]') !== surface) return null;
       const wrapper = parseShellHTML(await response.text());
@@ -1725,7 +1735,7 @@ const appJavaScript = `(() => {
     const planBack = planDrawerBack();
     restoreDrawerContent();
     const body = q('.drawer-body');
-    body.innerHTML = source.innerHTML;
+    installNativeHTML(body, source.innerHTML);
     if (planBack) body.prepend(planBack);
     q('.diff-drawer').classList.remove('plan-node-drawer');
     // An implementation Item's note heads its code, so a reader who cannot
@@ -1770,7 +1780,7 @@ const appJavaScript = `(() => {
     slot.dataset.reviewItemDiffsLoading = 'true';
     try {
       if (!reviewItemDiffs.has(href)) {
-        reviewItemDiffs.set(href, fetch(href, {headers:{Accept:'text/html'},credentials:'same-origin'}).then(response => {
+        reviewItemDiffs.set(href, fetchNative(href, {headers:{Accept:'text/html'},credentials:'same-origin'}).then(response => {
           if (!response.ok) throw new Error('request failed');
           return response.text();
         }));
@@ -1778,7 +1788,7 @@ const appJavaScript = `(() => {
       const html = await reviewItemDiffs.get(href);
       if (!slot.isConnected) return;
       const page = document.createElement('div');
-      page.innerHTML = html;
+      installNativeHTML(page, html);
       highlightCode(page);
       slot.replaceWith(...page.childNodes);
     } catch (_) {
@@ -1819,11 +1829,11 @@ const appJavaScript = `(() => {
     if (pin.item) url.searchParams.set('item', pin.item);
     if (pin.relationship) url.searchParams.set('relationship', pin.relationship);
     try {
-      const response = await fetch(url, {credentials:'same-origin'});
+      const response = await fetchNative(url, {credentials:'same-origin'});
       const html = await response.text();
       if (request !== documentationRequest || q('.diff-drawer.open')?.dataset.drawerMode !== 'documentation') return;
       if (!response.ok) throw new Error(html.trim());
-      body.innerHTML = html;
+      installNativeHTML(body, html);
       if (documentationTrail.length > 1) {
         const previous = document.createElement('button');
         previous.type = 'button'; previous.textContent = 'Back to previous explanation';
@@ -1868,7 +1878,7 @@ const appJavaScript = `(() => {
     configureDrawer('reference', 'Linked requirement');
     showDrawer(returnOpener);
     try {
-      const response = await fetch(href, {
+      const response = await fetchNative(href, {
         headers: {'HX-Request':'true', 'HX-Target':'page'},
         credentials: 'same-origin', signal: request.signal
       });
@@ -1888,7 +1898,7 @@ const appJavaScript = `(() => {
     const source = document.getElementById(button.dataset.openStories);
     if (!source) return;
     restoreDrawerContent();
-    q('.drawer-body').innerHTML = source.innerHTML;
+    installNativeHTML(q('.drawer-body'), source.innerHTML);
     configureDrawer('stories', 'Linked stories');
     showDrawer(button);
   }
@@ -1935,8 +1945,8 @@ const appJavaScript = `(() => {
   async function loadLayers() {
     if (q('[data-opening]')?.dataset.opening !== 'compare') return;
     for (let attempt = 0; attempt < 120; attempt++) {
-      const response = await fetch('/api/layers', {headers:{Accept:'application/json'}, credentials:'same-origin'});
-      if (response.status === 202) { await new Promise(resolve => setTimeout(resolve, retryDelay(response))); continue; }
+      const response = await fetchNative('/api/layers', {headers:{Accept:'application/json'}, credentials:'same-origin'});
+      if (!staticNavigation && response.status === 202) { await new Promise(resolve => setTimeout(resolve, retryDelay(response))); continue; }
       if (!response.ok) return;
       const layers = await response.json();
       layerState.changed = new Set(layers.changed || []);
@@ -1965,8 +1975,8 @@ const appJavaScript = `(() => {
     if (cached) return cached;
     const signal = options.signal || new AbortController().signal;
     while (true) {
-      const response = await fetch(href, {headers:{Accept:'text/html'}, signal});
-      if (response.status === 202) {
+      const response = await fetchNative(href, {headers:{Accept:'text/html'}, signal});
+      if (!staticNavigation && response.status === 202) {
         await abortableDelay(retryDelay(response), signal);
         continue;
       }
@@ -1992,8 +2002,8 @@ const appJavaScript = `(() => {
   function fetchShell(href) {
     let request = shellCache.get(href);
     if (!request) {
-      const load = () => fetch(href, {headers:{Accept:'text/html'}}).then(async response => {
-        if (response.status === 202) {
+      const load = () => fetchNative(href, {headers:{Accept:'text/html'}}).then(async response => {
+        if (!staticNavigation && response.status === 202) {
           await new Promise(resolve => setTimeout(resolve, retryDelay(response)));
           return load();
         }
@@ -2009,8 +2019,18 @@ const appJavaScript = `(() => {
 
   function parseShellHTML(html) {
     const wrapper = document.createElement('div');
-    wrapper.innerHTML = html;
+    if (staticNavigation) {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      staticNavigation.mount(template.content);
+      wrapper.append(template.content);
+    } else wrapper.innerHTML = html;
     return wrapper;
+  }
+
+  function installNativeHTML(target, html) {
+    if (staticNavigation) target.replaceChildren(...parseShellHTML(html).childNodes);
+    else target.innerHTML = html;
   }
 
   // Linked-code summaries are small enough to anticipate but expensive enough
@@ -2055,8 +2075,8 @@ const appJavaScript = `(() => {
 
   async function loadTargetCodeJob(job) {
     while (true) {
-      const response = await fetch(job.href, {headers:{Accept:'text/html'}, credentials:'same-origin', signal:job.controller.signal});
-      if (response.status === 202) {
+      const response = await fetchNative(job.href, {headers:{Accept:'text/html'}, credentials:'same-origin', signal:job.controller.signal});
+      if (!staticNavigation && response.status === 202) {
         await abortableDelay(retryDelay(response), job.controller.signal);
         continue;
       }
@@ -2389,7 +2409,7 @@ const appJavaScript = `(() => {
   function locateAnchor(id) {
     let request = anchorPlaces.get(id);
     if (!request) {
-      request = fetch('/api/locate?anchor=' + encodeURIComponent(id), {headers:{Accept:'application/json'}})
+      request = fetchNative('/api/locate?anchor=' + encodeURIComponent(id), {headers:{Accept:'application/json'}})
         .then(response => response.ok ? response.json() : null)
         .catch(() => null);
       anchorPlaces.set(id, request);
@@ -2429,7 +2449,7 @@ const appJavaScript = `(() => {
     try {
       const wrapper = document.createElement('div');
       const result = await fetchFileDiff(href);
-      wrapper.innerHTML = result.html;
+      installNativeHTML(wrapper, result.html);
       rows.replaceChildren(...Array.from(wrapper.childNodes));
 	  installAuxiliaryDiffNext(rows, href, result.next);
       surface.dataset.manifestDiffLoaded = 'true';
@@ -2459,8 +2479,8 @@ const appJavaScript = `(() => {
     let first = true;
     try {
       while (href && details.isConnected) {
-        const response = await fetch(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
-        if (response.status === 202) {
+        const response = await fetchNative(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
+        if (!staticNavigation && response.status === 202) {
           await new Promise(resolve => setTimeout(resolve, retryDelay(response)));
           continue;
         }
@@ -2494,8 +2514,8 @@ const appJavaScript = `(() => {
     let first = true;
     try {
       while (href && details.isConnected) {
-        const response = await fetch(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
-        if (response.status === 202) {
+        const response = await fetchNative(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
+        if (!staticNavigation && response.status === 202) {
           await new Promise(resolve => setTimeout(resolve, retryDelay(response)));
           continue;
         }
@@ -2796,9 +2816,9 @@ const appJavaScript = `(() => {
     if (!body) return;
     details.dataset.lazyLoading = 'true';
     try {
-      const response = await fetch(details.dataset.lazyHref, {headers:{Accept:'text/html'},credentials:'same-origin'});
+      const response = await fetchNative(details.dataset.lazyHref, {headers:{Accept:'text/html'},credentials:'same-origin'});
       if (!response.ok) throw new Error('request failed');
-      body.innerHTML = await response.text();
+      installNativeHTML(body, await response.text());
       details.dataset.lazyLoaded = 'true';
       highlightCode(body);
     } catch (_) {
@@ -2819,9 +2839,9 @@ const appJavaScript = `(() => {
     for (let attempt = 0; attempt < 120 && line.isConnected; attempt++) {
       let response;
       try {
-        response = await fetch(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
+        response = await fetchNative(href, {headers:{Accept:'text/html','X-Change-Saga-Async':'true'},credentials:'same-origin'});
       } catch (_) { break; }
-      if (response.status === 202) {
+      if (!staticNavigation && response.status === 202) {
         await new Promise(resolve => setTimeout(resolve, retryDelay(response)));
         continue;
       }
@@ -2934,7 +2954,7 @@ const appJavaScript = `(() => {
       stage.append(layer);
       layers.set(slide.dataset.slideTarget, layer);
     });
-    const response = await fetch('/reviews/' + encodeURIComponent(reviewID) + '/annotations', {headers:{Accept:'application/json'}});
+    const response = await fetchNative('/reviews/' + encodeURIComponent(reviewID) + '/annotations', {headers:{Accept:'application/json'}});
     if (!response.ok) { announce('Annotations are unavailable. The review deck is still readable.', true); return; }
     const payload = await response.json();
     let selected = null;
@@ -2952,7 +2972,7 @@ const appJavaScript = `(() => {
     let annotationSaving = false;
     const entries = new Map();
     const refreshAnnotations = async () => {
-      const response = await fetch('/reviews/' + encodeURIComponent(reviewID) + '/annotations', {headers:{Accept:'application/json'},cache:'no-store'});
+      const response = await fetchNative('/reviews/' + encodeURIComponent(reviewID) + '/annotations', {headers:{Accept:'application/json'},cache:'no-store'});
       if (!response.ok) throw new Error('Saved annotations could not be checked.');
       const current = await response.json(); payload.Frozen=current.Frozen;
       for (const incoming of current.Annotations || []) {
@@ -3287,7 +3307,7 @@ const appJavaScript = `(() => {
   // ?view= and its companions, and the hash, move within a page.
   const viewParams = ['view', 'mode', 'file', 'ref'];
   function pageKey(href) {
-    const url = new URL(href, location.href);
+    const url = new URL(staticNavigation?.unprefix(href) || href, location.href);
     if (url.pathname === '/technical/erd' || /^\/technical\/whiteboards\/[^/]+$/.test(url.pathname)) {
       url.searchParams.delete('focus');
       if (url.searchParams.get('view') === 'all') url.searchParams.delete('view');
@@ -3319,6 +3339,7 @@ const appJavaScript = `(() => {
   // preparePage readies one page's content and resolves when what it
   // decided to fetch has arrived.
   function preparePage(root) {
+    staticNavigation?.mount(document.body);
     const state = root.dataset.sagaState || '';
     if (!state || state !== sagaState) forgetResponses();
     sagaState = state;
@@ -3538,6 +3559,7 @@ const appJavaScript = `(() => {
     // viewer show, so a page from another state brings them again.
     const keptShell = () => q('#changed-files-panel')?.dataset.sagaShell;
     document.addEventListener('htmx:configRequest', event => {
+      if (staticNavigation) return; // prepared htmx owns exact target shell selection
       const shell = keptShell();
       if (shell !== undefined) event.detail.headers['X-Saga-Shell'] = shell;
     });
@@ -3578,6 +3600,7 @@ const appJavaScript = `(() => {
       q('#page')?.removeAttribute('aria-busy');
     };
     document.addEventListener('htmx:afterRequest', event => { if (boostedPage(event.detail)) stopPageLoading(); });
+    document.addEventListener('saga:staticRequestError', stopPageLoading);
     // From the moment another page is asked for, this one is no longer the
     // settled page.
     document.addEventListener('htmx:beforeRequest', event => {

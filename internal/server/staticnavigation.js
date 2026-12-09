@@ -1,0 +1,164 @@
+/* Native DOM delivery and explicit caller integration; never a global fetch hook. */
+(function () {
+  'use strict';
+  const source = globalThis.__changeSagaStaticNavigation;
+  if (source == null) return;
+  const fail = message => { throw new TypeError('Static navigation: ' + message); };
+  if (source.adapter !== 'static-navigation-v1' || !globalThis.ChangeSagaStaticRequests || source.base_path !== globalThis.__changeSagaStaticRequests?.base_path) fail('invalid completed projection');
+  const config = Object.freeze({...source});
+  const requests = ChangeSagaStaticRequests.createTransport(globalThis.__changeSagaStaticRequests,
+    globalThis.SagaStaticDirectories ? {mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest} : {});
+  const prefix = config.base_path.slice(0,-1);
+  const entries = globalThis.__changeSagaStaticRequests.entries;
+  const placements = new Map(entries.filter(e => e.request.representation === 'asset').map(e => [e.object_url,e]));
+  const notice = 'Read-only snapshot. Feedback, runtime controls and automatic refresh are disabled.';
+  function logicalURL(value) {
+    if (typeof value !== 'string') value = String(value);
+    if (!value || value.startsWith('#') || /^(?:data|blob|mailto|tel|javascript):/i.test(value)) return value;
+    const url = new URL(value, location.href);
+    if (url.origin !== location.origin) return value;
+    // Preserve a native absolute path's raw spelling. URL.pathname would erase
+    // traversal before the shared request resolver has a chance to reject it.
+    let raw = value.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i,'');
+    if (!raw.startsWith('/')) {
+      if (raw.startsWith('?')) raw=location.pathname+raw;
+      else {
+        if (raw.split(/[/?#]/).some(segment=>['.','..'].includes(decodeURIComponent(segment)))) fail('noncanonical relative native URL');
+        raw=location.pathname.slice(0,location.pathname.lastIndexOf('/')+1)+raw;
+      }
+    }
+    const path=raw.split(/[?#]/,1)[0];
+    if (prefix && path !== prefix && !path.startsWith(prefix+'/')) raw=prefix+raw;
+    return raw;
+  }
+  function unprefix(value) {
+    const url = new URL(value,location.href);
+    if (url.origin === location.origin && prefix && (url.pathname === prefix || url.pathname.startsWith(prefix+'/'))) url.pathname = url.pathname.slice(prefix.length) || '/';
+    return url.href;
+  }
+  function resource(value) {
+    const logical = logicalURL(value);
+    if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
+    const url = new URL(logical,location.href), placed = placements.get(url.pathname);
+    if (placed) return {url:logical,entry:placed};
+    const resolved = requests.resolvePreparedRequest({url:logical,representation:'asset'});
+    if (!resolved || resolved.kind !== 'object') fail('missing captured native resource '+value);
+    return {url:resolved.objectURL + url.hash,entry:resolved.entry};
+  }
+  function integrity(entry) {
+    return 'sha256-' + btoa(String.fromCharCode(...entry.descriptor.output.slice(7).match(/../g).map(v=>parseInt(v,16))));
+  }
+  function fullDocumentURL(resolved) {
+    if (resolved?.kind !== 'object' || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
+    const logical = new URL(resolved.logicalURL), launcher = new URL(config.launcher,location.href);
+    launcher.searchParams.set('__saga_static_request',logical.pathname+logical.search+logical.hash);
+    launcher.hash = logical.hash;
+    return launcher.href;
+  }
+  async function fetchNative(input, init, representation) {
+    if ((init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() !== 'GET') fail(notice);
+    let value = input instanceof Request ? input.url : String(input);
+    const placed = placements.get(new URL(value,location.href).pathname);
+    if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
+    if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
+    const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+    let candidates;
+    if (representation) candidates = [representation];
+    else if (headers.get('Accept')?.includes('application/json')) candidates = ['json'];
+    else if (headers.get('HX-Request') === 'true') candidates = ['native-hx-replacement-shell'];
+    else {
+      let path=new URL(value,location.href).pathname;
+      if (prefix && (path===prefix || path.startsWith(prefix+'/'))) path=path.slice(prefix.length)||'/';
+      // Representation selection comes from the completed native catalog, not
+      // a second endpoint taxonomy or another resolver/mapping pass.
+      candidates=[...new Set([...entries,...globalThis.__changeSagaStaticRequests.native_absences]
+        .filter(entry=>entry.request.path===path).map(entry=>entry.request.representation)
+        .filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
+    }
+    if (candidates.length !== 1) fail('missing or ambiguous captured caller response '+value);
+    return requests.preparedFetch({url:logicalURL(value),representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
+  }
+
+  const lazyAttributes = ['data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
+  function mount(root) {
+    const nodes = root.nodeType === 1 ? [root,...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
+    for (const node of nodes) {
+      // Authored documents own their own isolated resource contract. Templates
+      // are inert and get adapted when their native content is instantiated.
+      if (node.matches('script')) continue;
+      for (const attr of lazyAttributes) if (node.hasAttribute(attr)) node.setAttribute(attr,logicalURL(node.getAttribute(attr)));
+      if (node.matches('a[href],area[href]')) node.setAttribute('href',logicalURL(node.getAttribute('href')));
+      if (node.matches('form[action]')) node.setAttribute('action',logicalURL(node.getAttribute('action')));
+      const attr = node.matches('link[href]') ? 'href' : node.matches('img[src],iframe[src],source[src],video[src],audio[src],input[type="image"][src]') ? 'src' : node.matches('object[data]') ? 'data' : null;
+      if (attr) {
+        if (node.matches('iframe[src]') && !placements.has(new URL(node.getAttribute('src'),location.href).pathname)) node.dataset.sagaLogicalSrc=logicalURL(node.getAttribute('src'));
+        const mapped = resource(node.getAttribute(attr)); node.setAttribute(attr,mapped.url);
+        if (mapped.entry && node.matches('link[rel="stylesheet"]')) node.integrity = integrity(mapped.entry);
+      }
+      if (node.matches('form') && ((node.getAttribute('method') || 'get').toLowerCase() !== 'get' || node.matches('.review-annotation-compose,.review-annotation-reply')) || node.matches('[data-runtime-control],[data-review-annotation-toggle],.review-annotation-toolbox button,.review-annotation-toolbox input')) {
+        if (node.matches('form')) node.querySelectorAll('button,input,textarea,select').forEach(control=>{control.disabled=true;control.title=notice;});
+        else { node.disabled=true; node.title=notice; }
+      }
+    }
+    if (root === document.body && !document.querySelector('[data-saga-static-notice]')) {
+      const status = document.createElement('p'); status.dataset.sagaStaticNotice=''; status.setAttribute('role','status'); status.textContent=notice; document.body.prepend(status);
+    }
+  }
+  function showError(error) {
+    const status = document.createElement('p'); status.setAttribute('role','alert'); status.dataset.sagaStaticError=''; status.textContent='This prepared page could not be opened. '+error.message; document.body.append(status);
+  }
+  async function launch() {
+    const current = new URL(location.href);
+    if (current.pathname !== config.launcher) return;
+    try {
+      const handoffs = current.searchParams.getAll('__saga_static_request');
+      if (handoffs.length !== 1 || !handoffs[0].startsWith('/') || handoffs[0].startsWith('//')) fail('one logical entry handoff required');
+      let url = handoffs[0], resolved;
+      for (let count=0; count<16; count++) {
+        resolved = requests.resolvePreparedRequest({url,representation:'native-full'});
+        if (resolved?.kind !== 'native-redirect') break;
+        url = resolved.entry.target + (resolved.entry.target.includes('#') ? '' : new URL(resolved.logicalURL).hash);
+      }
+      if (resolved?.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type)) fail('missing completed native document');
+      const response = await requests.preparedFetch({url:resolved.logicalURL,representation:'native-full'});
+      const parsed = new DOMParser().parseFromString(await response.text(),'text/html');
+      if (!parsed.querySelector('#page') || !parsed.body?.dataset.sagaId) fail('native page shell required');
+      const scripts = [...parsed.querySelectorAll('script')];
+      for (const script of scripts) {
+        if (!script.hasAttribute('src') || script.textContent.trim()) fail('native shell requires captured external scripts');
+        const mapped = resource(script.getAttribute('src'));
+        if (!mapped.entry || JSON.parse(mapped.entry.selector).Args?.package !== 'native-shell') fail('native shell script receipt required');
+        script.setAttribute('src',mapped.url); script.integrity=integrity(mapped.entry); script.remove();
+      }
+      // These are delivery DOM changes after raw native body verification.
+      // Neither the native object nor its descriptor/digest is modified.
+      mount(parsed);
+      history.replaceState({htmx:true},'',resolved.logicalURL);
+      document.documentElement.lang = parsed.documentElement.lang;
+      document.head.replaceChildren(...parsed.head.childNodes);
+      for (const attr of [...document.body.attributes]) document.body.removeAttribute(attr.name);
+      for (const attr of [...parsed.body.attributes]) document.body.setAttribute(attr.name,attr.value);
+      document.body.replaceChildren(...parsed.body.childNodes);
+      mount(document.body);
+      for (const original of scripts) await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        for (const attr of original.attributes) if (!['defer','async'].includes(attr.name)) script.setAttribute(attr.name,attr.value);
+        script.async=false; script.onload=resolve; script.onerror=()=>reject(new Error('Captured native script failed to load.')); document.head.append(script);
+      });
+    } catch (error) { showError(error); }
+  }
+  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:value=>resource(value).url,fullDocumentURL,fetch:fetchNative,mount,notice,launch});
+  document.addEventListener('submit',event=>{
+    if ((event.target.getAttribute?.('method') || 'get').toLowerCase() === 'get') return;
+    event.preventDefault(); event.stopImmediatePropagation();
+  },true);
+  document.addEventListener('htmx:beforeSwap',event=>{
+    if (!globalThis.ChangeSagaStaticHTMX?.metadata(event.detail)) return;
+    const template=document.createElement('template'); template.innerHTML=event.detail.serverResponse;
+    mount(template.content); event.detail.serverResponse=template.innerHTML;
+  });
+  document.addEventListener('htmx:beforeProcessNode',event=>mount(event.detail.elt));
+  const observer = new MutationObserver(records=>{ for (const record of records) for (const node of record.addedNodes) if (node.nodeType===1) { try { mount(node); } catch(error) { showError(error); } } });
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',launch,{once:true}); else void launch();
+})();
