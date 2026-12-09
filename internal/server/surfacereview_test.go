@@ -501,8 +501,9 @@ func TestPreparedReviewCurrentOutdatedFrozenAndResponseContract(t *testing.T) {
 				return err
 			}
 			needs, err := content.DeprecationReadNeeds()
-			if err != nil || len(needs) != 1 || needs[0].Target != doc.FindReview("pr-7").Deck.Slides[0].Target || !needs[0].Children {
-				return fmt.Errorf("native compact slide read seam lost: %+v %v", needs, err)
+			deck := doc.FindReview("pr-7").Deck
+			if err != nil || len(needs) != 2 || needs[0].Target != deck.Target || needs[1].Target != deck.Slides[0].Target || !needs[0].Children || !needs[1].Children {
+				return fmt.Errorf("native compact deck/slide read seam lost: %+v %v", needs, err)
 			}
 			producer := dataset.PageProducer(PageShellData{SagaID: "app", SagaTitle: "App", ShellVersion: "native-shell"})
 			request := PageShellRequest(page, RepresentationFull, PageStaticReadOnly)

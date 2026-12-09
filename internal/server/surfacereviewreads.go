@@ -9,9 +9,8 @@ import (
 )
 
 // ReviewDeprecationRead is an actual native /api/deprecations selection. The
-// compact endpoint has no accepted producer yet. Retain this explicit seam for
-// route-manifest assembly, rather than substituting directory HTML or inventing
-// a future SurfaceKind. These needs do not assert dependency closure.
+// caller resolves it through the native deprecation producer. Both generated
+// and authored deck overviews consume the deck target, in addition to slides.
 type ReviewDeprecationRead struct {
 	Target, Reference string
 	Children          bool
@@ -26,6 +25,7 @@ func (c ReviewPageContent) DeprecationReadNeeds() ([]ReviewDeprecationRead, erro
 	}
 	var needs []ReviewDeprecationRead
 	if raw.Review != nil && raw.Review.Deck != nil {
+		needs = append(needs, ReviewDeprecationRead{Target: raw.Review.Deck.Target, Children: true})
 		for _, s := range raw.Review.Deck.Slides {
 			needs = append(needs, ReviewDeprecationRead{Target: s.Target, Children: true})
 		}

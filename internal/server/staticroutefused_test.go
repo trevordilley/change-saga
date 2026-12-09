@@ -465,6 +465,30 @@ func TestStaticRouteSavedReviewUsesOriginalNativeLandingFactsAfterCleanup(t *tes
 	if len(nativeStates) != len(original.Reviews) {
 		t.Fatal("actual native landing owner was incomplete")
 	}
+	// A generated overview emits a deck-level deprecation loader even when no
+	// authored overview exists. Capture its native response alongside slides,
+	// then require each exact request in the prepared closure after cleanup.
+	var deprecationReads []struct {
+		request StaticRequest
+		native  *httptest.ResponseRecorder
+	}
+	deck := original.FindReview("pr-7").Deck
+	targets := []string{deck.Target}
+	for _, slide := range deck.Slides {
+		targets = append(targets, slide.Target)
+	}
+	for _, target := range targets {
+		request, err := NativeStaticRequest(DeprecationReadRequest(DeprecationReadArgs{Target: target, Children: true, Compact: true}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		native := httptest.NewRecorder()
+		newMux(owner).ServeHTTP(native, httptest.NewRequest(http.MethodGet, request.Path+"?"+request.Query.Encode(), nil))
+		deprecationReads = append(deprecationReads, struct {
+			request StaticRequest
+			native  *httptest.ResponseRecorder
+		}{request, native})
+	}
 	var captured *CapturedStaticRoutes
 	err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, selected SelectedSnapshot) error {
 		facts := staticOriginalNativeFacts(t, owner, selected.View)
@@ -502,6 +526,21 @@ func TestStaticRouteSavedReviewUsesOriginalNativeLandingFactsAfterCleanup(t *tes
 	}
 	if len(manifest.NativeAbsences) != 0 {
 		t.Fatal("comparison-selected saved review acquired observing absence")
+	}
+	for _, read := range deprecationReads {
+		prepared := staticFusedResponse(t, captured, store, read.request)
+		status := prepared.Descriptor.Status
+		if status == 0 {
+			status = http.StatusOK // Native descriptor's backwards-compatible default.
+		}
+		if status != read.native.Code || prepared.ContentType != read.native.Header().Get("Content-Type") || !bytes.Equal(prepared.Body, read.native.Body.Bytes()) {
+			t.Fatalf("native deck/slide deprecation read lost after cleanup: %v; prepared %d %q %q; native %d %q %q", read.request, status, prepared.ContentType, prepared.Body, read.native.Code, read.native.Header().Get("Content-Type"), read.native.Body.Bytes())
+		}
+		for _, header := range prepared.Descriptor.Headers {
+			if read.native.Header().Get(string(header.Name)) != header.Value {
+				t.Fatal("native deprecation response metadata changed", header)
+			}
+		}
 	}
 	if _, err = captured.Prepare(context.Background(), SurfacePreparer{Store: store}); err != nil {
 		t.Fatal(err)
