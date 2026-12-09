@@ -1,0 +1,661 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"reflect"
+
+	"github.com/twentyideas/changesaga/internal/changeview"
+	"github.com/twentyideas/changesaga/internal/coderef"
+	"github.com/twentyideas/changesaga/internal/diagram"
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/requirements"
+	"github.com/twentyideas/changesaga/internal/saga"
+)
+
+// StaticCaptureFacts is supplied by the original native caller, bound to the
+// same exact selection. In particular, landing/checkpoint facts are not inferred
+// from selected OIDs, and related review intersections must be complete.
+// The later command owns obtaining these facts from the normal native owner.
+type StaticCaptureFacts struct {
+	DeckContent     func(context.Context, CapturedViewContext, *saga.Saga) (StaticDeckContent, error)
+	View            CapturedViewContext
+	Landing         ReviewLandingMetadata
+	Checkpoints     map[string]*checkpointReviewView
+	RelatedReviews  *relatedReviewIndex
+	Newness         *technicalNewness
+	PlanComparisons []PlanComparisonMetadata
+	Shell           func(context.Context, CapturedViewContext, SurfaceRequest) (PageShellData, error)
+	// These resolve reportable needs through accepted owning native adapters.
+	FragmentReads    func(context.Context, CapturedViewContext, []ProductFragmentWrapperNeed) ([]SurfaceRequest, error)
+	DeprecationReads func(context.Context, CapturedViewContext, []ReviewDeprecationRead) ([]SurfaceRequest, error)
+	Families         []StaticNativeFamily
+}
+
+// StaticNativeFamily describes an accepted producer, catalog and URL adapter.
+// No speculative SurfaceKind, body-byte provider or HTML crawl is accepted.
+type StaticNativeFamily struct {
+	Producer SurfaceProducer
+	Catalog  ReadSurfaceCatalog
+	Kinds    []SurfaceKind
+	Request  func(SurfaceRequest) (StaticRequest, error)
+}
+
+type staticCapture struct {
+	registry *StaticRouteRegistry
+	selected SelectedSnapshot
+	owners   map[SurfaceKind]StaticNativeFamily
+	pages    map[SurfaceKind]PageShellProducer
+}
+
+func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) error {
+	canonical, e := request.canonical()
+	if e != nil {
+		return e
+	}
+	if _, ok := c.registry.specs[string(canonical)]; ok {
+		return nil
+	}
+	var family StaticNativeFamily
+	if request.Kind == SurfacePageShell {
+		args, ok := request.CanonicalArgs.(PageShellArgs)
+		if !ok {
+			return fmt.Errorf("invalid shell request")
+		}
+		producer, ok := c.pages[args.Page.Kind]
+		if !ok {
+			return fmt.Errorf("missing native page owner %s", args.Page.Kind)
+		}
+		family = StaticNativeFamily{Producer: producer, Request: NativeStaticRequest}
+	} else if shell, ok := c.pages[request.Kind]; ok {
+		family = StaticNativeFamily{Producer: staticCorePageProducer{shell}}
+	} else {
+		var ok bool
+		family, ok = c.owners[request.Kind]
+		if !ok {
+			return fmt.Errorf("missing accepted owning producer for %s", request.Kind)
+		}
+	}
+	if family.Producer == nil {
+		return fmt.Errorf("missing owning native producer")
+	}
+	spec, e := family.Producer.DescribeSurface(ctx, c.selected.View, request)
+	if e != nil {
+		return e
+	}
+	spec, e = settleStaticSpec(ctx, spec)
+	if e != nil {
+		return e
+	}
+	if shell, ok := spec.OwnedInputs.(pageShellInputs); ok {
+		if content, ok := shell.content.(PlanPageContent); ok && content.preparesSurfaceInputs() {
+			var raw planPageInputs
+			if err := json.Unmarshal(content.raw, &raw); err != nil {
+				return err
+			}
+			units, err := describePlanTaskEssays(ctx, raw.Plan)
+			if err != nil {
+				return err
+			}
+			for _, unit := range units {
+				if err = c.registry.Register(unit.Spec, unit.Producer); err != nil {
+					return err
+				}
+				spec.Dependencies = append(spec.Dependencies, unit.Spec.SurfaceRequest)
+			}
+		}
+	}
+	if c.nativeAbsence(spec) {
+		return nil
+	}
+	if e = c.registry.Register(spec, family.Producer); e != nil {
+		return e
+	}
+	if e = c.registerVisuals(ctx, spec); e != nil {
+		return e
+	}
+	if _, internal := c.pages[request.Kind]; internal {
+		return nil
+	}
+	if a, ok := request.CanonicalArgs.(PinnedCodeArgs); ok && request.LogicalPath == "/api/documentation" && a.Interaction == "" {
+		return nil
+	}
+	adapter := family.Request
+	if adapter == nil {
+		adapter = NativeStaticRequest
+	}
+	logical, e := adapter(request)
+	if e != nil {
+		return e
+	}
+	// Deferred checks have logical cache identities but no native live URL.
+	if input, ok := spec.OwnedInputs.(AssetSurfaceInputs); ok && input.ResourceURL == "" {
+		return nil
+	}
+	if e = c.registry.Bind(logical, request); e != nil {
+		return e
+	}
+	return nil
+}
+func settleStaticSpec(ctx context.Context, spec SurfaceSpec) (SurfaceSpec, error) {
+	var readiness SurfaceReadiness
+	switch input := spec.OwnedInputs.(type) {
+	case CoverageSurfaceInputs:
+		if input.Pending {
+			readiness = input.readiness
+		}
+	case HistorySurfaceInputs:
+		if input.Pending {
+			readiness = input.readiness
+		}
+	}
+	if readiness != nil {
+		stable, e := readiness.AwaitSurface(ctx)
+		if e != nil {
+			return SurfaceSpec{}, e
+		}
+		return stable, ctx.Err()
+	}
+	return spec, ctx.Err()
+}
+func (c *staticCapture) registerVisuals(ctx context.Context, spec SurfaceSpec) error {
+	var visuals []requirements.InventoryVisualInputs
+	switch input := spec.OwnedInputs.(type) {
+	case HistorySurfaceInputs:
+		visuals = input.Visuals
+	case PinnedCodeSurfaceInputs:
+		visuals = input.InventoryVisuals
+	case CoverageSurfaceInputs:
+		if input.Comparison != nil {
+			visuals = input.Comparison.Visuals
+		}
+	}
+	return c.addVisuals(ctx, visuals)
+}
+func (c *staticCapture) addVisuals(ctx context.Context, visuals []requirements.InventoryVisualInputs) error {
+	for _, v := range visuals {
+		visual := v
+		regular, _ := diagram.Font()
+		mono, _ := diagram.MonoFont()
+		input := AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: visual.Visual.Digest, Path: visual.Visual.Path}, InventoryVisual: &visual}
+		if visual.Composition != nil {
+			input.FontDigests = []string{coderef.DigestBytes(regular), coderef.DigestBytes(mono)}
+		}
+		asset := CapturedAsset{Request: InventoryVisualRequest(visual), Inputs: input}
+		producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{asset}}}
+		spec, e := producer.DescribeSurface(ctx, c.selected.View, asset.Request)
+		if e != nil {
+			return e
+		}
+		if c.nativeAbsence(spec) {
+			return nil
+		}
+		if e = c.registry.Register(spec, producer); e != nil {
+			return e
+		}
+	}
+	return ctx.Err()
+}
+
+// CaptureAndPrepareStaticRoutes must run in ReadSelectedSnapshot's callback.
+// Every native source read uses its exact ctx+SourceRoot. It completes capture,
+// native dependency closure and normal-owner persistence before cleanup.
+func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts) (StaticManifest, error) {
+	if !reflect.DeepEqual(facts.View, selected.View) || facts.Shell == nil {
+		return StaticManifest{}, fmt.Errorf("static assembly requires original native facts for the exact selected view")
+	}
+	if facts.RelatedReviews == nil || facts.RelatedReviews.incomplete {
+		return StaticManifest{}, fmt.Errorf("static assembly requires complete native relatedReviewIndex")
+	}
+	if err := selected.ValidateSourceInputs(ctx); err != nil {
+		return StaticManifest{}, err
+	}
+	doc, v, e := saga.LoadNarrative(selected.SagaRoot)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	if !v.Valid {
+		return StaticManifest{}, fmt.Errorf("invalid selected static narrative")
+	}
+	if e = facts.Landing.validate(selected, doc); e != nil {
+		return StaticManifest{}, e
+	}
+	rng := gitdiff.Range{Head: selected.View.SourceCommit}
+	if selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison {
+		rng.Against = selected.View.Snapshot.Comparison.Base
+		rng.Head = selected.View.Snapshot.Comparison.Head
+	}
+	tmpl, e := newPageTemplateFor(rng)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	directories, e := CaptureSelectedDirectories(ctx, selected, facts.Newness)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	technical, e := CaptureSelectedTechnicalPages(ctx, selected, facts.Newness)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	product, e := CaptureSelectedProductPages(ctx, selected, directories, facts.RelatedReviews)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	plans, e := CaptureSelectedPlans(ctx, selected, facts.PlanComparisons...)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	coverage := NewSelectedCoverageSurfaceProducer(selected, doc, tmpl)
+	reviews, e := CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: doc, Landing: facts.Landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	inspectors, e := CaptureSelectedTechnicalInspectors(ctx, selected)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	assets, e := captureAssetInventory(ctx, selected, doc)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	c := &staticCapture{registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
+	shells := func(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (PageShellData, error) {
+		return facts.Shell(ctx, view, request)
+	}
+	fragments := func(ctx context.Context, view CapturedViewContext, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+		if len(needs) == 0 {
+			return nil, ctx.Err()
+		}
+		if facts.FragmentReads == nil {
+			return nil, fmt.Errorf("required nonordinary fragment wrappers lack native adapter: %v", needs)
+		}
+		requests, err := facts.FragmentReads(ctx, view, needs)
+		if err != nil {
+			return nil, err
+		}
+		for _, need := range needs {
+			found := false
+			for _, request := range requests {
+				logical, e := c.logical(request)
+				if e != nil {
+					return nil, e
+				}
+				if logical.Path == need.LogicalPath() && logical.Query.Get("target") == need.Target {
+					found = true
+				}
+			}
+			if !found {
+				return nil, fmt.Errorf("native fragment wrapper need was not resolved: %s", need.Target)
+			}
+		}
+		for _, request := range requests {
+			if err = c.register(ctx, request); err != nil {
+				return nil, err
+			}
+		}
+		return requests, ctx.Err()
+	}
+	deprecations := func(ctx context.Context, view CapturedViewContext, needs []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+		if len(needs) == 0 {
+			return nil, ctx.Err()
+		}
+		if facts.DeprecationReads == nil {
+			return nil, fmt.Errorf("required deprecation reading panels lack native adapter: %v", needs)
+		}
+		requests, err := facts.DeprecationReads(ctx, view, needs)
+		if err != nil {
+			return nil, err
+		}
+		for _, need := range needs {
+			found := false
+			for _, request := range requests {
+				logical, e := c.logical(request)
+				if e != nil {
+					return nil, e
+				}
+				if logical.Path == need.LogicalPath() && logical.Query.Get("compact") == "1" && logical.Query.Get("target") == need.Target && logical.Query.Get("ref") == need.Reference && (logical.Query.Get("children") == "1") == need.Children {
+					found = true
+				}
+			}
+			if !found {
+				return nil, fmt.Errorf("native deprecation need was not resolved: %+v", need)
+			}
+		}
+		for _, request := range requests {
+			if err = c.register(ctx, request); err != nil {
+				return nil, err
+			}
+		}
+		return requests, ctx.Err()
+	}
+	c.pages[SurfaceDirectoryPage] = directories.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a DirectoryPageArgs) (PageShellData, error) {
+		return shells(ctx, v, DirectoryPageRequest(a.Path, a.Group))
+	}, func(_ context.Context, _ CapturedViewContext, _ DirectoryPageArgs, s DirectoryTechnicalInlineSelection) (PageShellContent, error) {
+		return technical.InlineContent(s)
+	}, func(_ context.Context, _ CapturedViewContext, args DirectoryPageArgs) ([]SurfaceRequest, error) {
+		reads := []SurfaceRequest{CoverageTotalsSurfaceRequest()}
+		if args.Path != "/technical/erd" {
+			return reads, nil
+		}
+		content, err := directories.Content(DirectoryPageRequest(args.Path, args.Group))
+		if err != nil {
+			return nil, err
+		}
+		selection, err := content.TechnicalInlineSelection()
+		if err != nil {
+			return nil, err
+		}
+		var selections []TechnicalPageArgs
+		if selection.WhiteboardID != "" {
+			selections = append(selections, TechnicalPageArgs{Kind: DirectoryWhiteboardDetail, ID: selection.WhiteboardID})
+		}
+		if selection.SingleTarget != "" {
+			kind, id, ok := technicalTargetParts(selection.SingleTarget)
+			if !ok {
+				return nil, fmt.Errorf("invalid inline technical target")
+			}
+			selections = append(selections, TechnicalPageArgs{Kind: DirectoryTechnicalRecord, RecordKind: kind, ID: id})
+		}
+		for _, selection := range selections {
+			requests, err := inspectors.ReadRequestsForPage(selection)
+			if err != nil {
+				return nil, err
+			}
+			reads = append(reads, requests...)
+		}
+		return reads, nil
+	})
+	c.pages[SurfaceTechnicalPage] = technical.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a TechnicalPageArgs) (PageShellData, error) {
+		return shells(ctx, v, TechnicalPageRequest(a))
+	}, func(_ context.Context, _ CapturedViewContext, a TechnicalPageArgs) ([]SurfaceRequest, error) {
+		return inspectors.ReadRequestsForPage(a)
+	})
+	c.pages[SurfaceProductPage] = product.PageProducerWithFragmentReads(func(ctx context.Context, v CapturedViewContext, a ProductPageArgs) (PageShellData, error) {
+		return shells(ctx, v, ProductPageRequest(a))
+	}, func(ctx context.Context, v CapturedViewContext, _ ProductPageArgs, n []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+		return fragments(ctx, v, n)
+	})
+	c.pages[SurfacePlanPage] = plans.PageProducerFor(func(ctx context.Context, v CapturedViewContext, a PlanPageArgs) (PageShellData, error) {
+		return shells(ctx, v, PlanPageRequest(a))
+	})
+	c.pages[SurfaceReviewPage] = reviews.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a ReviewPageArgs) (PageShellData, error) {
+		return shells(ctx, v, ReviewPageRequest(a))
+	}, func(ctx context.Context, v CapturedViewContext, _ ReviewPageArgs, n []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+		return deprecations(ctx, v, n)
+	})
+
+	sections := ProductSectionProducer{Dataset: product, CaptureReads: func(ctx context.Context, v CapturedViewContext, _ ProductSectionArgs, n []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+		return fragments(ctx, v, n)
+	}}
+	history := NewSelectedHistorySurfaceProducer(selected, doc, tmpl, coverage)
+	families := []StaticNativeFamily{
+		{NarrativeSurfaceProducer{Document: doc, Template: tmpl}, nil, []SurfaceKind{SurfaceNarrative}, nil},
+		{sections, sections, []SurfaceKind{SurfaceProductSection}, nil},
+		{ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, []SurfaceKind{SurfaceComparison}, nil},
+		{PinnedCodeSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, PinnedCodeSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, []SurfaceKind{SurfacePinnedCode}, nil},
+		{coverage, coverage, []SurfaceKind{SurfaceCoverage}, nil}, {history, history, []SurfaceKind{SurfaceHistory}, nil},
+		{NewSelectedFeedbackSurfaceProducer(selected, doc), NewSelectedFeedbackSurfaceProducer(selected, doc), []SurfaceKind{SurfaceFeedback}, nil},
+		{reviews.ReadProducerWithReads(func(ctx context.Context, v CapturedViewContext, _ SurfaceRequest, n []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+			return deprecations(ctx, v, n)
+		}), reviews, []SurfaceKind{SurfaceReviewRead}, nil},
+	}
+	// Inspector catalog includes pinned code panels. Register through its actual
+	// owner directly, then retain the generic pin producer for other dependencies.
+	addCatalog := func(catalog ReadSurfaceCatalog, producer SurfaceProducer, adapter func(SurfaceRequest) (StaticRequest, error)) error {
+		return catalog.EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error {
+			if s.Use != ReadSurfaceUtility {
+				return fmt.Errorf("required catalog contains unavailable read %s", s.Request.LogicalPath)
+			}
+			if s.Request.Kind == SurfaceReviewPage {
+				return nil
+			}
+			if s.Request.Kind == SurfaceAsset {
+				if _, assetOwner := producer.(AssetSurfaceProducer); !assetOwner {
+					key, err := s.Request.canonical()
+					if err != nil {
+						return err
+					}
+					if _, ok := c.registry.specs[string(key)]; !ok {
+						return fmt.Errorf("historical catalog check lacks owned input: %s", key)
+					}
+					return nil
+				}
+			}
+			spec, e := producer.DescribeSurface(ctx, selected.View, s.Request)
+			if e != nil {
+				return e
+			}
+			spec, e = settleStaticSpec(ctx, spec)
+			if e != nil {
+				return e
+			}
+			if c.nativeAbsence(spec) {
+				return nil
+			}
+			if e = c.registry.Register(spec, producer); e != nil {
+				return e
+			}
+			if e = c.registerVisuals(ctx, spec); e != nil {
+				return e
+			}
+			if input, ok := spec.OwnedInputs.(AssetSurfaceInputs); ok && input.ResourceURL == "" {
+				return nil
+			}
+			if a, ok := s.Request.CanonicalArgs.(PinnedCodeArgs); ok && s.Request.LogicalPath == "/api/documentation" && a.Interaction == "" {
+				return nil
+			}
+			if a, ok := s.Request.CanonicalArgs.(FeedbackArgs); ok && (a.Side != "" || a.Thread != "" || a.Line != 0 || a.End != 0) {
+				return nil
+			}
+			if adapter == nil {
+				adapter = NativeStaticRequest
+			}
+			logical, e := adapter(s.Request)
+			if e != nil {
+				return e
+			}
+			return c.registry.Bind(logical, s.Request)
+		})
+	}
+	var historical []requirements.InventoryVisualInputs
+	_, e = changeview.HistoryTargetsWithChecks(ctx, selected.SagaRoot, doc, &historical, selected.View.SagaGitSource)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	if e = c.addVisuals(ctx, historical); e != nil {
+		return StaticManifest{}, e
+	}
+	for _, f := range append(families, facts.Families...) {
+		if f.Producer == nil {
+			return StaticManifest{}, fmt.Errorf("nil native family")
+		}
+		for _, kind := range f.Kinds {
+			if _, ok := c.owners[kind]; ok {
+				return StaticManifest{}, fmt.Errorf("duplicate native owner %s", kind)
+			}
+			c.owners[kind] = f
+		}
+		if f.Catalog != nil {
+			if e = addCatalog(f.Catalog, f.Producer, f.Request); e != nil {
+				return StaticManifest{}, e
+			}
+		}
+	}
+	inspectorProducer := inspectors.Producer()
+	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspectorProducer}
+	if e = addCatalog(inspectors, inspectorProducer, nil); e != nil {
+		return StaticManifest{}, e
+	}
+	for _, inventory := range []interface {
+		AssetInventory() (*AssetInventory, error)
+	}{technical, inspectors} {
+		extra, err := inventory.AssetInventory()
+		if err != nil {
+			return StaticManifest{}, err
+		}
+		assets.Assets = append(assets.Assets, extra.Assets...)
+		assets.ExternalLinks = append(assets.ExternalLinks, extra.ExternalLinks...)
+	}
+	// Register one asset at a time: AssetSurfaceProducer's first match must never
+	// mask incompatible selected/historical expectations under one selector.
+	for _, asset := range assets.Assets {
+		if asset.Inputs.InventoryVisual != nil {
+			expected := InventoryVisualRequest(*asset.Inputs.InventoryVisual)
+			a, err := asset.Request.canonical()
+			if err != nil {
+				return StaticManifest{}, err
+			}
+			b, err := expected.canonical()
+			if err != nil {
+				return StaticManifest{}, err
+			}
+			if string(a) != string(b) {
+				return StaticManifest{}, fmt.Errorf("inventory visual selector differs from owned expectation")
+			}
+			if asset.Inputs.ApplySlideTheme || asset.Inputs.ThemeStylesheet || asset.Inputs.Composition != nil || asset.ResourceURL != "" || asset.Inputs.ResourceURL != "" || len(asset.Inputs.Headers) > 0 || len(asset.Inputs.Bytes) > 0 {
+				return StaticManifest{}, fmt.Errorf("inventory visual requires its native check factory")
+			}
+			if e = c.addVisuals(ctx, []requirements.InventoryVisualInputs{*asset.Inputs.InventoryVisual}); e != nil {
+				return StaticManifest{}, e
+			}
+			// The peer supplies the complete expected check DTO. Assembly supplies the
+			// native factory's bundled-font dependencies rather than a second variant
+			// with those consumed inputs omitted. All expected visual bytes remain keyed.
+			key, _ := expected.canonical()
+			registered := c.registry.specs[string(key)]
+			expectedInput := registered.spec.OwnedInputs.(AssetSurfaceInputs)
+			if asset.Inputs.Source != expectedInput.Source || asset.Inputs.Class != expectedInput.Class || asset.Inputs.Provenance != expectedInput.Provenance || asset.Inputs.MediaType != expectedInput.MediaType || asset.Inputs.Theme != nil || len(asset.Inputs.ThemeSource) > 0 || !reflect.DeepEqual(asset.Inputs.Options, expectedInput.Options) {
+				return StaticManifest{}, fmt.Errorf("incompatible expected native visual metadata %s", key)
+			}
+			if len(asset.Inputs.FontDigests) > 0 && !reflect.DeepEqual(asset.Inputs.FontDigests, registered.spec.OwnedInputs.(AssetSurfaceInputs).FontDigests) {
+				return StaticManifest{}, fmt.Errorf("incompatible expected native visual fonts %s", key)
+			}
+			spec := registered.spec
+			spec.Dependencies = asset.Inputs.Dependencies
+			if e = c.registry.Register(spec, registered.producer); e != nil {
+				return StaticManifest{}, e
+			}
+			continue
+		}
+		producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{asset}}}
+		if e = addCatalog(producer, producer, nil); e != nil {
+			return StaticManifest{}, e
+		}
+	}
+	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: AssetSurfaceProducer{Inventory: assets}}
+	c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+	for _, catalog := range []ReadSurfaceCatalog{directories, technical, product, plans, ReviewPageCatalog{Dataset: reviews}} {
+		if e = (PageShellCatalog{Pages: catalog, Capability: PageStaticReadOnly}).EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error { return c.register(ctx, s.Request) }); e != nil {
+			return StaticManifest{}, e
+		}
+	}
+	var deckContent StaticDeckContent
+	if facts.DeckContent != nil {
+		deckContent, e = facts.DeckContent(ctx, selected.View, doc)
+		if e != nil {
+			return StaticManifest{}, e
+		}
+	}
+	native, e := captureStaticNative(ctx, selected, doc, deckContent)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	for _, spec := range native {
+		if e = c.registry.Register(spec, staticNativeProducer{}); e != nil {
+			return StaticManifest{}, e
+		}
+		logical, err := NativeStaticRequest(spec.SurfaceRequest)
+		if err != nil {
+			return StaticManifest{}, err
+		}
+		if e = c.registry.Bind(logical, spec.SurfaceRequest); e != nil {
+			return StaticManifest{}, e
+		}
+	}
+	// Finish every declared/discovered read while selected source capture lives.
+	c.registry.captureMissing = func(request SurfaceRequest) error { return c.register(ctx, request) }
+	store, e := fragmentcache.Default(selected.View.Owner)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	manifest, e := c.registry.Prepare(ctx, selected.View, SurfacePreparer{Store: store, ValidateContext: selected.ValidateSourceInputs})
+	manifest.ExternalLinks = assets.ExternalLinks
+	c.registry.captureMissing = nil
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	targets, err := changeview.HistoryTargetsWithChecks(ctx, selected.SagaRoot, doc, nil, selected.View.SagaGitSource)
+	if err != nil {
+		return StaticManifest{}, err
+	}
+	reader := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot}
+	for _, target := range targets {
+		if href := reader.recordPage(ctx, doc, target); href != "" {
+			manifest.RecordRedirects = append(manifest.RecordRedirects, StaticRecordRedirect{Path: recordLinkPrefix + url.PathEscape(target), Target: href, Status: 302})
+		}
+	}
+	for _, child := range doc.Section.Children {
+		if child.Kind != "chapter" {
+			continue
+		}
+		destination := "/#" + domID(child.Target)
+		for _, feature := range doc.Features {
+			if feature.Design != nil && containsSection(feature.Design, child) || feature.Report != nil && containsSection(feature.Report, child) {
+				destination = featureHref(feature.ID) + "#" + domID(child.Target)
+			}
+		}
+		manifest.RecordRedirects = append(manifest.RecordRedirects, StaticRecordRedirect{Path: "/chapters/" + url.PathEscape(child.ID), Target: destination, Status: 302, HXStatus: 204, HXRedirect: true})
+	}
+	return manifest, ctx.Err()
+}
+
+// Page selections referenced by other producers remain normal internal core
+// units; public routes use PageShellCatalog's separately keyed representations.
+type staticCorePageProducer struct{ shell PageShellProducer }
+
+func (p staticCorePageProducer) DescribeSurface(ctx context.Context, v CapturedViewContext, r SurfaceRequest) (SurfaceSpec, error) {
+	if r.Representation != RepresentationCore {
+		return SurfaceSpec{}, fmt.Errorf("invalid internal page representation")
+	}
+	spec, e := p.shell.DescribeSurface(ctx, v, PageShellRequest(r, RepresentationCore, PageStaticReadOnly))
+	if e != nil {
+		return SurfaceSpec{}, e
+	}
+	return NewSurfaceSpec(r, spec.OwnedInputs, spec.Renderer, spec.Dependencies)
+}
+func (p staticCorePageProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (SurfaceResponse, error) {
+	s.SurfaceRequest = PageShellRequest(s.SurfaceRequest, RepresentationCore, PageStaticReadOnly)
+	return p.shell.RenderSurface(ctx, s)
+}
+func (p staticCorePageProducer) DiscoverReadDependencies(ctx context.Context, s SurfaceSpec, b []byte) ([]SurfaceRequest, error) {
+	return p.shell.DiscoverReadDependencies(ctx, s, b)
+}
+
+// Observing has no native change page. Preserve its finite 404 explicitly;
+// accepted completion policy must never manufacture a descriptor for it.
+func (c *staticCapture) nativeAbsence(spec SurfaceSpec) bool {
+	input, ok := spec.OwnedInputs.(HistorySurfaceInputs)
+	if !ok || spec.LogicalPath != "/api/change" || !input.Range.Observe() {
+		return false
+	}
+	request, err := NativeStaticRequest(spec.SurfaceRequest)
+	if err != nil {
+		return false
+	}
+	c.registry.absences[spec.canonicalRequest] = StaticNativeAbsence{Selector: spec.canonicalRequest, Request: request, ExpectedInput: spec.InputFingerprint, Status: 404, Reason: "Observing has no change; open the Saga with --against to compare."}
+	return true
+}
+
+func (c *staticCapture) logical(request SurfaceRequest) (StaticRequest, error) {
+	family, ok := c.owners[request.Kind]
+	if !ok {
+		return StaticRequest{}, fmt.Errorf("no registered native owner for caller read %s", request.Kind)
+	}
+	if family.Request != nil {
+		return family.Request(request)
+	}
+	return NativeStaticRequest(request)
+}

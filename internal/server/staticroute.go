@@ -1,0 +1,500 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/url"
+	"path"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+)
+
+// StaticRequest is a logical native GET, never a mutable HTTP capability.
+// Query values are ordered: sorting names must not reorder repeated selectors.
+type StaticRequest struct {
+	Path           string         `json:"path"`
+	Query          url.Values     `json:"query,omitempty"`
+	Representation Representation `json:"representation"`
+}
+
+func (r StaticRequest) Key() (string, error) {
+	u, err := url.Parse(r.Path)
+	if err != nil || !strings.HasPrefix(r.Path, "/") || strings.HasPrefix(r.Path, "//") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", fmt.Errorf("invalid logical static path %q", r.Path)
+	}
+	segments := strings.Split(u.EscapedPath(), "/")
+	for i, s := range segments {
+		decoded, e := url.PathUnescape(s)
+		if e != nil || decoded == "." || decoded == ".." || strings.ContainsAny(decoded, "\\\x00") {
+			return "", fmt.Errorf("invalid static path segment")
+		}
+		segments[i] = strings.ReplaceAll((&url.URL{Path: decoded}).EscapedPath(), "/", "%2F")
+	}
+	canonical := strings.Join(segments, "/")
+	if path.Clean(u.Path) != u.Path {
+		return "", fmt.Errorf("noncanonical static path")
+	}
+	switch r.Representation {
+	case RepresentationFull, RepresentationHX, RepresentationHXKeptShell, RepresentationHXReplacementShell, RepresentationAsync, RepresentationCore, RepresentationInspector, RepresentationJSON, RepresentationAsset:
+	default:
+		return "", fmt.Errorf("unknown static representation %q", r.Representation)
+	}
+	q := url.Values{}
+	for k, v := range r.Query {
+		page := r.Representation == RepresentationFull || r.Representation == RepresentationHX || r.Representation == RepresentationHXKeptShell || r.Representation == RepresentationHXReplacementShell || r.Representation == RepresentationCore
+		if page && !strings.HasPrefix(r.Path, "/api/") {
+			switch k {
+			case "view":
+				if len(v) != 1 || v[0] != "saga" && v[0] != "code" && v[0] != "manifest" && v[0] != "slides" && v[0] != "change" && v[0] != "all" {
+					return "", fmt.Errorf("unknown native page view")
+				}
+				continue
+			case "mode":
+				if len(v) != 1 || v[0] != "code" && v[0] != "saga" {
+					return "", fmt.Errorf("unknown native page mode")
+				}
+				continue
+			case "file", "ref":
+				continue // browser state selects separately prepared lazy code
+			}
+		}
+		// Native frame code reads this presentation hint from the URL; neither
+		// fragmentFile nor plan/review visual handlers vary their response by it.
+		if k == "saga_aspect" && r.Representation == RepresentationAsset && (strings.HasPrefix(r.Path, "/f/") || strings.Contains(r.Path, "/visual/")) {
+			if len(v) != 1 {
+				return "", fmt.Errorf("invalid native aspect hint")
+			}
+			aspect, e := strconv.ParseFloat(v[0], 64)
+			if e != nil || aspect <= 0 || math.IsInf(aspect, 0) || math.IsNaN(aspect) {
+				return "", fmt.Errorf("invalid native aspect hint")
+			}
+			continue
+		}
+		// These native visitor/cache-buster fields never select reading content.
+		switch k {
+		case "_", "visitor", "token":
+			continue
+		}
+		if k == "" || len(v) == 0 {
+			return "", fmt.Errorf("invalid semantic query")
+		}
+		q[k] = append([]string{}, v...)
+	}
+	q = staticSemanticQuery(canonical, q)
+	if encoded := q.Encode(); encoded != "" {
+		canonical += "?" + encoded
+	}
+	return string(r.Representation) + " " + canonical, nil
+}
+
+func ParseStaticRequest(raw string, representation Representation) (StaticRequest, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.IsAbs() || u.Host != "" || u.Fragment != "" {
+		return StaticRequest{}, fmt.Errorf("invalid native URL")
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return StaticRequest{}, err
+	}
+	r := StaticRequest{Path: u.EscapedPath(), Query: q, Representation: representation}
+	_, err = r.Key()
+	return r, err
+}
+
+type staticDependencyProvider struct {
+	spec     SurfaceSpec
+	producer SurfaceProducer
+}
+type staticRegistration struct {
+	spec        SurfaceSpec
+	producer    SurfaceProducer
+	discoveries []staticDependencyProvider
+}
+
+// StaticRouteRegistry retains normal owned specs, with no second renderer/cache.
+// A selector collision with different expected input is a capture error.
+type StaticRouteRegistry struct {
+	registered     []string
+	specs          map[string]staticRegistration
+	routes         map[string]string
+	requests       map[string]StaticRequest
+	absences       map[string]StaticNativeAbsence
+	captureMissing func(SurfaceRequest) error
+}
+
+func NewStaticRouteRegistry() *StaticRouteRegistry {
+	return &StaticRouteRegistry{absences: map[string]StaticNativeAbsence{}, specs: map[string]staticRegistration{}, routes: map[string]string{}, requests: map[string]StaticRequest{}}
+}
+
+func (r *StaticRouteRegistry) Register(spec SurfaceSpec, producer SurfaceProducer) error {
+	canonical, err := spec.SurfaceRequest.canonical()
+	if err != nil {
+		return err
+	}
+	if producer == nil || spec.OwnedInputs == nil || spec.InputFingerprint == "" || spec.canonicalRequest != string(canonical) {
+		return fmt.Errorf("static registration requires a successfully described owned spec")
+	}
+	values, err := spec.OwnedInputs.canonicalSurfaceInputs()
+	if err != nil {
+		return err
+	}
+	expected, err := (fragmentcache.CapturedInputs{Version: fragmentcache.IdentityVersion, Surface: spec.Surface, Renderer: spec.Renderer, Values: values}).Fingerprint()
+	if err != nil || expected != spec.InputFingerprint {
+		return fmt.Errorf("static registration input fingerprint mismatch (capture error: %v)", err)
+	}
+	key := string(canonical)
+	if old, ok := r.specs[key]; ok {
+		// Exact canonical owned inputs include every consumed native check. Raw
+		// DTOs may also retain non-rendered receipts; those are bound to the exact
+		// selected context by capture and are deliberately absent from native keys.
+		previous, e := old.spec.OwnedInputs.canonicalSurfaceInputs()
+		if e != nil {
+			return e
+		}
+		if old.spec.InputFingerprint != spec.InputFingerprint || !reflect.DeepEqual(previous, values) {
+			return fmt.Errorf("incompatible expected inputs for static selector %s: %s (%T) versus %s (%T); differing expected fields: %s", key, old.spec.InputFingerprint, old.spec.OwnedInputs, spec.InputFingerprint, spec.OwnedInputs, staticExpectedDifferences(previous, values))
+		}
+		// Equivalent native owners may declare a read directly or rediscover it
+		// on a hit. Preserve their union, without selecting one expectation last.
+		dependencies := map[string]SurfaceRequest{}
+		for _, dependency := range append(append([]SurfaceRequest{}, old.spec.Dependencies...), spec.Dependencies...) {
+			canonical, e := dependency.canonical()
+			if e != nil {
+				return e
+			}
+			dependencies[string(canonical)] = dependency
+		}
+		keys := make([]string, 0, len(dependencies))
+		for key := range dependencies {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		old.spec.Dependencies = nil
+		for _, key := range keys {
+			old.spec.Dependencies = append(old.spec.Dependencies, dependencies[key])
+		}
+		old.discoveries = append(old.discoveries, staticDependencyProvider{spec, producer})
+		r.specs[key] = old
+		return nil
+	}
+	r.specs[key] = staticRegistration{spec: spec, producer: producer, discoveries: []staticDependencyProvider{{spec, producer}}}
+	r.registered = append(r.registered, key)
+	return nil
+}
+func (r *StaticRouteRegistry) Bind(request StaticRequest, surface SurfaceRequest) error {
+	key, err := request.Key()
+	if err != nil {
+		return err
+	}
+	if !staticPreparedGET(request.Path) || request.Path != surface.LogicalPath {
+		return fmt.Errorf("request is not a declared native reading GET: %s", request.Path)
+	}
+	if request.Representation != surface.Representation && !(request.Representation == RepresentationJSON && (surface.Kind == SurfaceHistory && surface.LogicalPath == "/api/layers" || surface.Kind == SurfaceFeedback && !strings.HasSuffix(surface.LogicalPath, "/line-threads"))) {
+		return fmt.Errorf("request representation differs from native selection")
+	}
+	canonical, err := surface.canonical()
+	if err != nil {
+		return err
+	}
+	if _, ok := r.specs[string(canonical)]; !ok {
+		return fmt.Errorf("route lacks registered owning inputs: %s", key)
+	}
+	if previous, ok := r.routes[key]; ok && previous != string(canonical) {
+		return fmt.Errorf("ambiguous static request %s", key)
+	}
+	r.routes[key] = string(canonical)
+	// Store the same normalized logical request that the key names. Visitor
+	// fields/default spellings must not leak into the portable manifest.
+	_, logical, _ := strings.Cut(key, " ")
+	u, err := url.Parse(logical)
+	if err != nil {
+		return err
+	}
+	owned := StaticRequest{Path: u.EscapedPath(), Query: u.Query(), Representation: request.Representation}
+	r.requests[key] = owned
+	return nil
+}
+func (r *StaticRouteRegistry) Resolve(request StaticRequest) (SurfaceRequest, error) {
+	key, err := request.Key()
+	if err != nil {
+		return SurfaceRequest{}, err
+	}
+	selector, ok := r.routes[key]
+	if !ok && request.Path == "/api/locate" && request.Representation == RepresentationJSON && len(request.Query) == 1 && len(request.Query["anchor"]) == 1 {
+		anchor := request.Query.Get("anchor")
+		for cut := strings.LastIndex(anchor, "--"); cut > 0; cut = strings.LastIndex(anchor[:cut], "--") {
+			candidate := request
+			candidate.Query = url.Values{"anchor": {anchor[:cut]}}
+			k, e := candidate.Key()
+			if e != nil {
+				return SurfaceRequest{}, e
+			}
+			if found, exists := r.routes[k]; exists {
+				selector, ok = found, true
+				break
+			}
+		}
+	}
+	if !ok {
+		return SurfaceRequest{}, fmt.Errorf("unknown semantic static request %s", key)
+	}
+	return r.specs[selector].spec.SurfaceRequest, nil
+}
+func (r *StaticRouteRegistry) DescribeSurface(ctx context.Context, _ CapturedViewContext, request SurfaceRequest) (SurfaceSpec, error) {
+	if err := ctx.Err(); err != nil {
+		return SurfaceSpec{}, err
+	}
+	key, err := request.canonical()
+	if err != nil {
+		return SurfaceSpec{}, err
+	}
+	v, ok := r.specs[string(key)]
+	if !ok {
+		return SurfaceSpec{}, fmt.Errorf("unregistered owning inputs for %s", key)
+	}
+	return v.spec, nil
+}
+func (r *StaticRouteRegistry) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+	v, ok := r.specs[spec.canonicalRequest]
+	if !ok || v.spec.InputFingerprint != spec.InputFingerprint {
+		return SurfaceResponse{}, fmt.Errorf("unregistered static spec")
+	}
+	return v.producer.RenderSurface(ctx, spec)
+}
+func (r *StaticRouteRegistry) DiscoverReadDependencies(ctx context.Context, spec SurfaceSpec, body []byte) ([]SurfaceRequest, error) {
+	v, ok := r.specs[spec.canonicalRequest]
+	if !ok {
+		return nil, fmt.Errorf("unregistered static spec")
+	}
+	var dependencies []SurfaceRequest
+	for _, provider := range v.discoveries {
+		reads, err := provider.producer.DiscoverReadDependencies(ctx, provider.spec, body)
+		if err != nil {
+			return nil, err
+		}
+		dependencies = append(dependencies, reads...)
+	}
+	return dependencies, ctx.Err()
+}
+
+type StaticManifestObject struct {
+	Selector     string                   `json:"selector"`
+	Descriptor   fragmentcache.Descriptor `json:"descriptor"`
+	Dependencies []string                 `json:"dependencies"`
+	Asset        *AssetMetadata           `json:"asset,omitempty"`
+}
+type StaticManifestRoute struct {
+	Request  StaticRequest `json:"request"`
+	Selector string        `json:"selector"`
+}
+type StaticNativeAbsence struct {
+	Selector      string                 `json:"selector"`
+	Request       StaticRequest          `json:"request"`
+	ExpectedInput fragmentcache.InputKey `json:"expected_input"`
+	Status        int                    `json:"status"`
+	Reason        string                 `json:"reason"`
+}
+type StaticManifest struct {
+	ExternalLinks     []ExternalAssetLink      `json:"external_links"`
+	NativeAbsences    []StaticNativeAbsence    `json:"native_absences"`
+	AnchorOwnerSuffix bool                     `json:"anchor_owner_suffix"`
+	RecordRedirects   []StaticRecordRedirect   `json:"record_redirects"`
+	Version           int                      `json:"version"`
+	Context           fragmentcache.ContextKey `json:"context"`
+	Objects           []StaticManifestObject   `json:"objects"`
+	Routes            []StaticManifestRoute    `json:"routes"`
+	Unavailable       []StaticRouteAudit       `json:"unavailable"`
+}
+
+// Prepare requires every expected owning DTO to be registered. It walks only
+// explicit native dependencies (including continuations), never HTML or links.
+// Capture must finish before this registry is used after selected-tree cleanup.
+func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewContext, preparer SurfacePreparer) (StaticManifest, error) {
+	key, err := view.Snapshot.Key()
+	if err != nil {
+		return StaticManifest{}, err
+	}
+	preparer.Producer = r
+	manifest := StaticManifest{AnchorOwnerSuffix: true, Version: 1, Context: key, Objects: []StaticManifestObject{}, Routes: []StaticManifestRoute{}, Unavailable: StaticUnavailableRoutes()}
+	selectors := append([]string{}, r.registered...)
+	captured := len(r.registered)
+	sort.Strings(selectors)
+	for index := 0; index < len(selectors); index++ {
+		selector := selectors[index]
+		spec := r.specs[selector].spec
+		result, e := preparer.PrepareSurface(ctx, spec)
+		if e != nil {
+			return StaticManifest{}, fmt.Errorf("prepare %s: %w", selector, e)
+		}
+		result, e = preparer.EnsurePersist(ctx, key, result)
+		if e != nil {
+			return StaticManifest{}, e
+		}
+		object := StaticManifestObject{Selector: selector, Descriptor: *result.descriptor, Dependencies: []string{}, Asset: result.Asset}
+		for _, dependency := range result.Dependencies {
+			canonical, e := dependency.canonical()
+			if e != nil {
+				return StaticManifest{}, e
+			}
+			if _, ok := r.specs[string(canonical)]; !ok && r.absences[string(canonical)].Status == 0 {
+				if r.captureMissing == nil {
+					return StaticManifest{}, fmt.Errorf("missing registered dependency of %s: %s", selector, canonical)
+				}
+				if e = r.captureMissing(dependency); e != nil {
+					return StaticManifest{}, e
+				}
+				if _, ok := r.specs[string(canonical)]; !ok && r.absences[string(canonical)].Status == 0 {
+					return StaticManifest{}, fmt.Errorf("capture omitted owning dependency %s", canonical)
+				}
+			}
+			object.Dependencies = append(object.Dependencies, string(canonical))
+		}
+		sort.Strings(object.Dependencies)
+		object.Dependencies = compactStaticStrings(object.Dependencies)
+		manifest.Objects = append(manifest.Objects, object)
+		added := append([]string{}, r.registered[captured:]...)
+		captured = len(r.registered)
+		sort.Strings(added)
+		selectors = append(selectors, added...)
+	}
+	for _, absence := range r.absences {
+		manifest.NativeAbsences = append(manifest.NativeAbsences, absence)
+	}
+	sort.Slice(manifest.NativeAbsences, func(i, j int) bool { return manifest.NativeAbsences[i].Selector < manifest.NativeAbsences[j].Selector })
+	sort.Slice(manifest.Objects, func(i, j int) bool { return manifest.Objects[i].Selector < manifest.Objects[j].Selector })
+	keys := make([]string, 0, len(r.routes))
+	for k := range r.routes {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		manifest.Routes = append(manifest.Routes, StaticManifestRoute{r.requests[k], r.routes[k]})
+	}
+	if err := ctx.Err(); err != nil {
+		return StaticManifest{}, err
+	}
+	if err := manifest.Validate(); err != nil {
+		return StaticManifest{}, err
+	}
+	return manifest, nil
+}
+func compactStaticStrings(values []string) []string {
+	out := values[:0]
+	for _, v := range values {
+		if len(out) == 0 || out[len(out)-1] != v {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// Validate verifies the expected finite graph without reading a checkout or
+// treating route enumeration alone as proof that owning inputs were captured.
+func (m StaticManifest) Validate() error {
+	if m.Version != 1 {
+		return fmt.Errorf("unsupported static manifest version")
+	}
+	if err := m.Context.Validate(); err != nil {
+		return err
+	}
+	expected := map[string]bool{}
+	for _, object := range m.Objects {
+		if object.Selector == "" || expected[object.Selector] {
+			return fmt.Errorf("duplicate/empty static object selector")
+		}
+		expected[object.Selector] = true
+		if err := object.Descriptor.Validate(); err != nil {
+			return err
+		}
+	}
+	for _, absence := range m.NativeAbsences {
+		if expected[absence.Selector] || absence.Selector == "" || absence.Status != 404 || absence.Request.Path != "/api/change" || absence.Reason == "" {
+			return fmt.Errorf("invalid native absence")
+		}
+		if err := absence.ExpectedInput.Validate(); err != nil {
+			return err
+		}
+		expected[absence.Selector] = true
+	}
+	for _, object := range m.Objects {
+		for _, dependency := range object.Dependencies {
+			if !expected[dependency] {
+				return fmt.Errorf("missing expected static dependency %s", dependency)
+			}
+		}
+	}
+	routes := map[string]bool{}
+	for _, route := range m.Routes {
+		key, err := route.Request.Key()
+		if err != nil {
+			return err
+		}
+		if routes[key] || !expected[route.Selector] {
+			return fmt.Errorf("ambiguous/unowned static route %s", key)
+		}
+		routes[key] = true
+	}
+	return nil
+}
+
+func staticExpectedDifferences(before, after []fragmentcache.InputValue) string {
+	var differences []string
+	var walk func(string, any, any)
+	walk = func(path string, a, b any) {
+		if len(differences) >= 12 || reflect.DeepEqual(a, b) {
+			return
+		}
+		if ma, ok := a.(map[string]any); ok {
+			if mb, ok := b.(map[string]any); ok {
+				keys := map[string]bool{}
+				for k := range ma {
+					keys[k] = true
+				}
+				for k := range mb {
+					keys[k] = true
+				}
+				var ordered []string
+				for k := range keys {
+					ordered = append(ordered, k)
+				}
+				sort.Strings(ordered)
+				for _, k := range ordered {
+					walk(path+"/"+k, ma[k], mb[k])
+				}
+				return
+			}
+		}
+		if aa, ok := a.([]any); ok {
+			if ab, ok := b.([]any); ok && len(aa) == len(ab) {
+				for i := range aa {
+					walk(fmt.Sprintf("%s/%d", path, i), aa[i], ab[i])
+				}
+				return
+			}
+		}
+		differences = append(differences, path)
+	}
+	previous := map[string][]byte{}
+	for _, v := range before {
+		previous[v.Name] = v.Value
+	}
+	for _, v := range after {
+		old := previous[v.Name]
+		if reflect.DeepEqual(old, v.Value) {
+			continue
+		}
+		var a, b any
+		if json.Unmarshal(old, &a) == nil && json.Unmarshal(v.Value, &b) == nil {
+			walk(v.Name, a, b)
+		} else {
+			differences = append(differences, v.Name)
+		}
+	}
+	return strings.Join(differences, ", ")
+}
