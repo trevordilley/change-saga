@@ -660,3 +660,80 @@ func TestComparisonSurfaceForegroundDeliveryDoesNotWaitForPersistence(t *testing
 		t.Fatal("full queue did not drop optional publication")
 	}
 }
+
+func TestComparisonSurfaceNativeControlCharacterFilenames(t *testing.T) {
+	f, _, p := comparisonFixture(t)
+	files := []string{"line\nbreak.txt", "carriage\rreturn.txt", "combined\r\nname.txt"}
+	for _, file := range files {
+		writeServerFile(t, filepath.Join(f.repo, file), "native filename rows\n")
+	}
+	serverGit(t, f.repo, "add", ".")
+	serverGit(t, f.repo, "commit", "-qm", "native filename selectors")
+	head := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
+	_, handler := reviewApp(t, f, p.Range)
+	for _, file := range files {
+		for _, route := range []string{"/api/code", "/api/file-diff", "/reviews/pr-7/code", "/reviews/pr-7/file-diff"} {
+			args := ComparisonArgs{File: file, Limit: 1}
+			if strings.HasSuffix(route, "/code") {
+				args.Ref = (coderef.Location{Commit: head, Path: file}).String()
+			}
+			for {
+				spec, ready := comparisonPrepared(t, p, route, args)
+				input := spec.OwnedInputs.(ComparisonSurfaceInputs)
+				if input.SelectedPath != file || spec.CanonicalArgs.(ComparisonArgs).File != file {
+					t.Fatal("native filename bytes changed during capture")
+				}
+				w := httptest.NewRecorder()
+				handler.ServeHTTP(w, httptest.NewRequest("GET", comparisonURL(route, args), nil))
+				if w.Code != 200 || !bytes.Equal(w.Body.Bytes(), ready.Body) {
+					t.Fatalf("native filename selection %q on %s: HTTP %d %s", file, route, w.Code, w.Body.String())
+				}
+				if input.Next == "" {
+					break
+				}
+				args.Cursor = input.Next
+			}
+		}
+	}
+}
+
+func TestComparisonSurfaceOpeningLabelsExcludedButNativeOIDContextKeyed(t *testing.T) {
+	_, _, p := comparisonFixture(t)
+	for _, route := range []string{"/api/code", "/api/file-diff", "/reviews/pr-7/code", "/reviews/pr-7/file-diff"} {
+		spec, ready := comparisonPrepared(t, p, route, ComparisonArgs{File: "queue.go"})
+		input := spec.OwnedInputs.(ComparisonSurfaceInputs)
+		input.Catalog.Mode, input.Catalog.Base, input.Catalog.Head = "different mode", "different base label", "different head label"
+		input.Changes.Mode, input.Changes.Base, input.Changes.Head = "other mode", "other base label", "other head label"
+		labels, err := NewSurfaceSpec(spec.SurfaceRequest, input, spec.Renderer, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if labels.InputFingerprint != spec.InputFingerprint {
+			t.Fatal("unused opening labels invalidated native surface")
+		}
+		labelsReady, err := (SurfacePreparer{Producer: p}).PrepareSurface(context.Background(), labels)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(ready.Body, labelsReady.Body) || !reflect.DeepEqual(ready.Headers, labelsReady.Headers) {
+			t.Fatal("excluded opening labels affected native bytes/metadata")
+		}
+		for _, change := range []func(*ComparisonSurfaceInputs){
+			func(i *ComparisonSurfaceInputs) { i.Catalog.BaseOID = strings.Repeat("a", 40) },
+			func(i *ComparisonSurfaceInputs) { i.Catalog.HeadOID = strings.Repeat("b", 40) },
+			func(i *ComparisonSurfaceInputs) { i.Changes.BaseOID = strings.Repeat("c", 40) },
+			func(i *ComparisonSurfaceInputs) { i.Changes.HeadOID = strings.Repeat("d", 40) },
+			func(i *ComparisonSurfaceInputs) { i.Next = "different native continuation" },
+		} {
+			changed := input
+			change(&changed)
+			keyed, err := NewSurfaceSpec(spec.SurfaceRequest, changed, spec.Renderer, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if keyed.InputFingerprint == spec.InputFingerprint {
+				t.Fatal("exact OID/cursor context was excluded from input identity")
+			}
+		}
+	}
+}

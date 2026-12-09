@@ -33,11 +33,8 @@ func (a ComparisonArgs) canonicalSurfaceArgs() ([]byte, error) {
 	if a.Limit < 0 || a.Limit > maxSurfacePageLimit {
 		return nil, fmt.Errorf("invalid comparison page limit")
 	}
-	for _, value := range []string{a.File, a.Ref, a.Target, a.View, a.Cursor} {
-		if strings.ContainsAny(value, "\r\n\x00") {
-			return nil, fmt.Errorf("invalid comparison selection")
-		}
-	}
+	// Native selectors admit Git filenames containing CR/LF. JSON preserves
+	// those bytes in the key; route-specific native parsers validate selections.
 	return json.Marshal(a)
 }
 
@@ -59,6 +56,9 @@ type ComparisonSurfaceInputs struct {
 }
 
 func (i ComparisonSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	// These are opening labels only. Native catalogFileView/makeFileViews use
+	// exact OIDs and owned rows; review metadata also displays exact OIDs.
+	// Keep OIDs, repository, atom refs, cursor/window and selections keyed.
 	i.Catalog.Mode, i.Catalog.Base, i.Catalog.Head = "", "", ""
 	i.Changes.Mode, i.Changes.Base, i.Changes.Head = "", "", ""
 	data, err := json.Marshal(i)
