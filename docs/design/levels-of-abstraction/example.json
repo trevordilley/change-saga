@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "width": 1000,
+  "height": 800,
+  "abstraction": {
+    "initial_level": "landscape",
+    "levels": [
+      {
+        "id": "landscape",
+        "name": "Landscape",
+        "zoom": 1
+      },
+      {
+        "id": "systems",
+        "name": "Systems",
+        "zoom": 2
+      },
+      {
+        "id": "services",
+        "name": "Services",
+        "zoom": 4
+      },
+      {
+        "id": "internals",
+        "name": "Internals",
+        "zoom": 8
+      }
+    ],
+    "version": 1
+  },
+  "elements": [
+    {
+      "id": "checkout-region",
+      "kind": "group",
+      "x": 400,
+      "y": 100,
+      "width": 400,
+      "height": 300,
+      "style": "normal"
+    },
+    {
+      "id": "checkout",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Checkout",
+      "x": 20,
+      "y": 40,
+      "width": 350,
+      "height": 180,
+      "abstraction": {
+        "from": "landscape",
+        "through": "systems"
+      },
+      "style": "normal",
+      "shape": "rect"
+    },
+    {
+      "id": "validate",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Validate order",
+      "x": 30,
+      "y": 40,
+      "width": 160,
+      "height": 100,
+      "abstraction": {
+        "from": "services",
+        "through": "internals",
+        "expands": "checkout"
+      },
+      "style": "normal",
+      "shape": "rect"
+    },
+    {
+      "id": "payments",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Payments",
+      "x": 210,
+      "y": 40,
+      "width": 160,
+      "height": 100,
+      "abstraction": {
+        "from": "services",
+        "through": "internals",
+        "expands": "checkout"
+      },
+      "style": "normal",
+      "shape": "rect"
+    },
+    {
+      "id": "identity",
+      "kind": "node",
+      "label": "Identity & access",
+      "x": 420,
+      "y": 500,
+      "width": 260,
+      "height": 120,
+      "abstraction": {
+        "from": "landscape",
+        "through": "internals"
+      },
+      "style": "normal",
+      "shape": "rect"
+    },
+    {
+      "id": "overview-policy",
+      "kind": "edge",
+      "from": "identity",
+      "to": "checkout",
+      "label": "policy",
+      "abstraction": {
+        "from": "landscape",
+        "through": "systems"
+      },
+      "style": "normal",
+      "x": 0,
+      "y": 0,
+      "points": [
+        {
+          "x": 420,
+          "y": 500
+        },
+        {
+          "x": 440,
+          "y": 200
+        }
+      ],
+      "label_box": {
+        "x": 440,
+        "y": 350,
+        "width": 200,
+        "height": 40
+      }
+    },
+    {
+      "id": "verify-token",
+      "kind": "edge",
+      "from": "identity",
+      "to": "validate",
+      "label": "verify token",
+      "abstraction": {
+        "from": "services",
+        "through": "internals"
+      },
+      "style": "normal",
+      "x": 0,
+      "y": 0,
+      "points": [
+        {
+          "x": 420,
+          "y": 500
+        },
+        {
+          "x": 440,
+          "y": 200
+        }
+      ],
+      "label_box": {
+        "x": 440,
+        "y": 350,
+        "width": 200,
+        "height": 40
+      }
+    },
+    {
+      "id": "authorize",
+      "kind": "edge",
+      "from": "validate",
+      "to": "payments",
+      "label": "authorize",
+      "abstraction": {
+        "from": "services",
+        "through": "internals"
+      },
+      "style": "normal",
+      "x": 0,
+      "y": 0,
+      "points": [
+        {
+          "x": 420,
+          "y": 500
+        },
+        {
+          "x": 440,
+          "y": 200
+        }
+      ],
+      "label_box": {
+        "x": 440,
+        "y": 350,
+        "width": 200,
+        "height": 40
+      }
+    }
+  ]
+}

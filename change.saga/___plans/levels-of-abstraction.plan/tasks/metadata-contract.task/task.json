@@ -43,7 +43,7 @@
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T20:49:32.863073Z",
-  "depends_on": []
+  "state": "done",
+  "summary": "Added optional Go/schema/Contract metadata, SPEC and in-development Format compatibility note, plus a schema-valid example. Focused Test(Abstraction|Schema|Contract|Decode) passed; legacy canonical round trips preserve bytes and unsupported versions fail. Reader/export behavior is intentionally pending later gated Tasks; assumptions remain unverified.",
+  "created_at": "2026-12-08T20:49:32.863073Z"
 }

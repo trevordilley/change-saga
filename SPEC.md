@@ -1013,6 +1013,55 @@ serves at `/_diagram/fonts/go-regular.ttf` and fall back to a system
 sans-serif elsewhere. Code examples use bundled Go Mono at
 `/_diagram/fonts/go-mono.ttf`, with a monospace fallback elsewhere.
 
+### Optional abstraction metadata
+
+Drawing version 1 and Saga version 5 accept an optional document `abstraction`
+object with `version: 1`, `levels` (1–32 entries), and optional `initial_level`.
+Each level has a stable `id` (`^[a-z][a-z0-9-]{0,63}$`), a nonblank `name` (at most
+2000 characters), and a finite positive `zoom`. Array order is abstract to
+concrete; anchors strictly increase. Initial level defaults to the first entry.
+The depth reference R is authored `viewport.width`, otherwise `document.width`;
+every derived camera width R/zoom must be finite and positive. Metadata versions
+other than 1 are unsupported. Null metadata is invalid; omit it instead.
+
+An element's optional `abstraction` has inclusive `from` and `through` level IDs
+(default first/last), optional `expands` (a same-document element ID), and
+frame-only `level_map` (child level ID to host level ID). References use stable
+IDs, never names. Ranges must resolve in order. Expansion is acyclic, starts
+strictly deeper than its target, and starts immediately after the target ends.
+Both representations need known bounds; revealing non-connection representations
+must fit within the target's world region (renderer rounding tolerance only).
+Geometric parentage is independent of semantic replacement and never gates child
+paint. Connections retain exact endpoints and require overlapping permitted
+membership with both endpoints; their opacity is the minimum of their own,
+endpoint and inherited source gates.
+
+A frame range gates its entire imported appearance. No map freezes a child with
+levels at its pinned opening level. An explicit nonempty map includes every child
+level exactly once, in child order, at distinct increasing host levels within the
+frame range; the first mapping equals frame.from. Local depth interpolates between
+mapped positions and clamps at its endpoints; the last child level persists
+through frame.through. A one-level child is constant. Opaque SVG/prototype content
+remains whole; do not infer internal levels or representations.
+
+Inside an opted-in appearance, resolve fixed detailed presentation before range
+projection: suppress legacy overview-only paint; retain detail-only paint,
+authored detailed fields, imported frame detail and exact connection endpoints.
+Legacy `visibility`, `detail_scale`, decoration scale switches, automatic frame
+summaries, field/summary switches and collapsed-ancestor edge promotion are
+inactive. Preserve their saved values and report inactive controls. Pinned legacy
+sources inherit that fixed presentation; a child with its own registry uses its
+mapped or frozen local depth. Ordinary drawings keep legacy presentation.
+
+No metadata means no authored registry: old supported Sagas need no migration,
+and reads never save inferred metadata, compiled indices or camera state. One
+level still permits normal physical zoom, with depth zero; multiple levels use
+log-anchor depth and endpoint clamping. Existing IDs, geometry and exact evidence
+pins survive adoption; pins are not automatically advanced. Older strict readers
+reject opted-in content and need upgrading; unsupported metadata must never be
+silently stripped. Rendering and authoring integration are under development in
+the Levels of abstraction Plan; this contract increment alone is not releasable.
+
 Custom entries in `styles` are complete styles, not overrides of a default.
 Each requires `fill`, `stroke`, `ink`, `font_size` (8–200), and `stroke_width`
 (0–50). Colors accept the documented theme tokens, `none`, or `#rrggbb`.
