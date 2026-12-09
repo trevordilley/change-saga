@@ -89,6 +89,33 @@ try {
   },full);
   assert.equal(escapedPrefix.key,full.key);assert(escapedPrefix.objectURL.startsWith('/caf%C3%A9/repo/objects/'));
 
+  const mapper=await page.evaluate(async entry=>{
+    const original={url:'/org/repo'+entry.request.path+'?local_fixture=first&local_fixture=second#original',representation:entry.request.representation};
+    let defaultRejected=false;try{api.resolvePreparedRequest(original);}catch{defaultRejected=true;}
+    let calls=0,immutable=false,originalContext=false;
+    const transport=api.createTransport(fixture.config,{mapLogicalRequest:(request,context)=>{
+      calls++;immutable=Object.isFrozen(request)&&Object.isFrozen(request.query)&&Object.isFrozen(request.query.local_fixture);
+      originalContext=context.logicalRequest===original;
+      if(request.path!==entry.request.path)throw Error('mapper must receive a prefix-stripped path');
+      if(request.query.local_fixture.join(',')!=='first,second')throw Error('mapper must receive ordered values');
+      const query={...request.query};delete query.local_fixture;return {...request,query};
+    }});
+    const response=await transport.preparedFetch(original);
+    const clone=response.clone();
+    const result={defaultRejected,calls,immutable,originalContext,original:response.logicalRequest===original,cloneOriginal:clone.logicalRequest===original,key:response.preparedRequest.key,mapped:response.preparedRequest.mappedRequest,url:response.url,text:await response.text()};
+    let excludedCalls=0;
+    const excluded=api.createTransport(fixture.config,{mapLogicalRequest:()=>{excludedCalls++;throw Error('excluded URL must bypass mapper');}});
+    result.excluded=excluded.resolvePreparedRequest({url:'https://outside.invalid/path',representation:'native-full'})===null&&excludedCalls===0;
+    const failures=[];
+    for(const mapLogicalRequest of [()=>null,()=>Promise.resolve({}),request=>({...request,path:'/org/repo'+request.path,query:{}}),request=>({...request,path:'/not-prepared',query:{}}),request=>({...request,object_url:entry.object_url})]){
+      try{await api.createTransport(fixture.config,{mapLogicalRequest}).preparedFetch(original);failures.push(false);}catch{failures.push(true);}
+    }
+    result.failures=failures;
+    return result;
+  },full);
+  assert.equal(mapper.defaultRejected,true);assert.equal(mapper.calls,1);assert.equal(mapper.immutable,true);assert.equal(mapper.originalContext,true);assert.equal(mapper.original,true);assert.equal(mapper.cloneOriginal,true);assert.equal(mapper.key,full.key);assert.equal(mapper.mapped.path,full.request.path);assert.deepEqual(mapper.mapped.query,{});assert(mapper.url.endsWith('?local_fixture=first&local_fixture=second#original'));assert.equal(mapper.text,Buffer.from(fixture.files[full.object_url].body,'base64').toString());assert.equal(mapper.excluded,true);assert(mapper.failures.every(Boolean));
+  samples.push({case:'explicit-assembly-mapper-preserves-original-metadata',...mapper});
+
   const unicode=fixture.config.entries.find(e=>e.request.path.includes('caf'));
   const encoded=await page.evaluate(async e=>{const r=await api.preparedFetch({url:e.request.path.replace('caf%C3%A9','café'),representation:'asset'});return {key:r.preparedRequest.key,text:await r.text()};},unicode);
   assert.equal(encoded.key,unicode.key);assert.equal(encoded.text,Buffer.from(fixture.files[unicode.object_url].body,'base64').toString());
@@ -170,7 +197,7 @@ try {
   },full);
   assert(malformed.every(r=>r.rejected),JSON.stringify(malformed));assert.equal(requests.length,malformedStart);samples.push({case:'malformed-receipts-no-network',results:malformed});
 
-  const live=await page.evaluate(async()=>{const request=new Request(location.origin+'/live-probe?value=1'), options={headers:{'X-Live-Probe':'unchanged'}};const response=await api.createTransport(null).preparedFetch(request,options);return {status:response.status,text:await response.text()};});
+  const live=await page.evaluate(async()=>{const request=new Request(location.origin+'/live-probe?value=1'), options={headers:{'X-Live-Probe':'unchanged'}};const response=await api.createTransport(null,{mapLogicalRequest:()=>{throw Error('live fetch must bypass mapper');}}).preparedFetch(request,options);return {status:response.status,text:await response.text()};});
   assert.deepEqual(live,{status:200,text:'unchanged'});assert.equal(errors.length,0,JSON.stringify(errors));
   const objectRequests=requests.filter(r=>!['/host.html','/favicon.ico','/live-probe?value=1'].includes(r.url));
   assert(objectRequests.every(r=>own(fixture.files,r.url)&&r.url.startsWith('/org/repo/objects/')&&r.method==='GET'),JSON.stringify(objectRequests));

@@ -46,7 +46,9 @@
     if (value && typeof value === 'object') { Object.values(value).forEach(deepFreeze); Object.freeze(value); }
     return value;
   };
-  function createTransport(source) {
+  function createTransport(source, options = {}) {
+    if (!options || typeof options !== 'object' || Object.keys(options).some(name => name !== 'mapLogicalRequest') || options.mapLogicalRequest !== undefined && typeof options.mapLogicalRequest !== 'function') fail('invalid transport options');
+    const mapLogicalRequest = options.mapLogicalRequest;
     // A missing config is the only live mode. A supplied invalid config never
     // degrades to live endpoint requests on a headerless host.
     const live = source == null;
@@ -187,7 +189,7 @@
       if (hashAt >= 0) value = value.slice(0, hashAt);
       const queryAt = value.indexOf('?');
       let path = queryAt < 0 ? value : value.slice(0,queryAt);
-      const query = parseQuery(queryAt < 0 ? '' : value.slice(queryAt+1));
+      let query = parseQuery(queryAt < 0 ? '' : value.slice(queryAt+1));
       if (logicalRequest.query !== undefined) {
         if (queryAt >= 0 || !logicalRequest.query || typeof logicalRequest.query !== 'object') fail('ambiguous query source');
         for (const [name, values] of Object.entries(logicalRequest.query)) query[name] = values;
@@ -200,11 +202,28 @@
         const prefixSegments = prefix.split('/').length - 1;
         path = '/' + path.split('/').slice(prefixSegments+1).join('/');
       }
-      const requestKey = key(path,query,logicalRequest.representation);
-      path = canonicalPath(path); // prefix stripped exactly once
       const rawQuery = logicalRequest.query === undefined ? (queryAt < 0 ? '' : value.slice(queryAt+1)) : encodeQuery(query);
-      const logicalURL = location.origin + prefix + path + (rawQuery ? '?' + rawQuery : '') + fragment;
-      const resolved = extra => Object.freeze({key:requestKey,logicalRequest,logicalURL,...extra});
+      const logicalURL = location.origin + prefix + canonicalPath(path) + (rawQuery ? '?' + rawQuery : '') + fragment;
+      const cloneQuery = value => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid mapped semantic query');
+        const copy = Object.create(null);
+        for (const [name,values] of Object.entries(value)) {
+          if (!name || !Array.isArray(values) || !values.length || values.some(v => typeof v !== 'string')) fail('invalid mapped semantic query');
+          copy[name] = values.slice();
+        }
+        return copy;
+      };
+      // Assembly may explicitly separate local controls from a finite native
+      // variant. Its immutable prefix-stripped DTO stays distinct from original
+      // metadata, and cannot bypass entry/input/body validation.
+      const nativeRequest = deepFreeze({path,query:cloneQuery(query),representation:logicalRequest.representation,hxBoosted:!!logicalRequest.hxBoosted});
+      const mapped = mapLogicalRequest ? mapLogicalRequest(nativeRequest, Object.freeze({logicalRequest,logicalURL})) : nativeRequest;
+      if (!mapped || typeof mapped !== 'object' || Object.keys(mapped).some(name => !['path','query','representation','hxBoosted'].includes(name)) || mapped.hxBoosted !== undefined && typeof mapped.hxBoosted !== 'boolean') fail('mapper must synchronously return a native request');
+      const mappedRequest = deepFreeze({path:mapped.path,query:cloneQuery(mapped.query || {}),representation:mapped.representation,hxBoosted:!!mapped.hxBoosted});
+      const requestKey = key(mappedRequest.path,mappedRequest.query,mappedRequest.representation);
+      path = canonicalPath(mappedRequest.path); // mapped paths are logical; no second prefix removal
+      query = mappedRequest.query;
+      const resolved = extra => Object.freeze({key:requestKey,logicalRequest,logicalURL,mappedRequest,...extra});
       const entry = entries.get(requestKey);
       if (entry) return resolved({kind:'object',entry,objectURL:entry.object_url,response:entry.response});
       const absence = absences.get(requestKey);
@@ -212,14 +231,14 @@
       const redirect = redirects.get(path);
       if (redirect) {
         if (encodeQuery(query)) fail('unsupported redirect query');
-        const variant = redirect.responses.find(r => r.representation === logicalRequest.representation && !!r.hx_boosted === !!logicalRequest.hxBoosted);
+        const variant = redirect.responses.find(r => r.representation === mappedRequest.representation && !!r.hx_boosted === mappedRequest.hxBoosted);
         if (!variant) fail('unsupported redirect representation');
         // These are native navigation receipts, not completed body descriptors.
         // The navigation adapter owns following them and consuming entry-v3's
         // __saga_static_request handoff. Do not invent a 302 body or 204 MIME.
         return resolved({kind:'native-redirect',entry:redirect,redirect:variant});
       }
-      if (path === '/api/locate' && logicalRequest.representation === 'json' && config.anchor_index) {
+      if (path === '/api/locate' && mappedRequest.representation === 'json' && config.anchor_index) {
         if (Object.keys(query).some(k => !['anchor','_','visitor','token'].includes(k))) fail('unsupported anchor query');
         const anchor = query.anchor?.[0] || '';
         let owner = anchor;
