@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"html/template"
 	"net/url"
-	"slices"
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/deprecationview"
@@ -18,56 +17,77 @@ import (
 
 const SurfaceDeprecationRead SurfaceKind = "deprecation-read"
 
-// DeprecationQueryValue retains values the native compact template copies to
-// its full-detail URL, including repeated and otherwise unknown parameters.
-// Values are not sorted: url.Values.Get consumes the first occurrence.
-type DeprecationQueryValue struct {
-	Name   string
-	Values []string
+// DeprecationReadQuery is the fixed admitted native query receipt. Repeated
+// values retain their order; Get consumes the first, while compact detail links
+// echo every admitted value except compact and the replaced deprecation ID.
+type DeprecationReadQuery struct {
+	Target, Reference, File, ContentDigest, Deprecation, Children, Compact []string
 }
 type DeprecationReadArgs struct {
 	Target, Reference, File, ContentDigest, Deprecation string
 	Children, Compact                                   bool
-	LinkQuery                                           []DeprecationQueryValue
+	Query                                               *DeprecationReadQuery
+	unsupportedQuery                                    bool
 }
 
-// DeprecationReadArgsFromQuery follows the handler's actual Get semantics.
-// Full panels ignore unknown parameters and later repeated values. Compact
-// summaries copy those values into detail links, so retain them as inputs.
+// DeprecationReadArgsFromQuery preserves the admitted native Get/link semantics.
+// Unknown keys mark the selection unsupported, including full-panel requests;
+// they are never carried into a forward-compatible semantic input bag.
 func DeprecationReadArgsFromQuery(q url.Values) DeprecationReadArgs {
 	a := DeprecationReadArgs{Target: q.Get("target"), Reference: q.Get("ref"), File: q.Get("file"), ContentDigest: q.Get("content_digest"), Deprecation: q.Get("deprecation"), Children: q.Get("children") == "1", Compact: q.Get("compact") == "1"}
-	if a.Compact {
-		keys := make([]string, 0, len(q))
-		for k := range q {
-			if k != "compact" && k != "deprecation" {
-				keys = append(keys, k)
-			}
-		}
-		slices.Sort(keys)
-		for _, k := range keys {
-			a.LinkQuery = append(a.LinkQuery, DeprecationQueryValue{k, append([]string{}, q[k]...)})
+	a.Query = cloneDeprecationReadQuery(&DeprecationReadQuery{q["target"], q["ref"], q["file"], q["content_digest"], q["deprecation"], q["children"], q["compact"]})
+	for key := range q {
+		switch key {
+		case "target", "ref", "file", "content_digest", "deprecation", "children", "compact":
+		default:
+			a.unsupportedQuery = true
 		}
 	}
 	return a
 }
+
+// DeprecationReadRequestFromQuery is the strict static route-mapping boundary.
+// The ordinary native endpoint retains its existing unknown-key behavior.
+func DeprecationReadRequestFromQuery(q url.Values) (SurfaceRequest, error) {
+	request := DeprecationReadRequest(DeprecationReadArgsFromQuery(q))
+	_, err := request.canonical()
+	if err != nil {
+		return SurfaceRequest{}, err
+	}
+	return request, nil
+}
+func cloneDeprecationReadQuery(q *DeprecationReadQuery) *DeprecationReadQuery {
+	if q == nil {
+		return nil
+	}
+	clone := func(v []string) []string {
+		if v == nil {
+			return nil
+		}
+		return append([]string{}, v...)
+	}
+	return &DeprecationReadQuery{clone(q.Target), clone(q.Reference), clone(q.File), clone(q.ContentDigest), clone(q.Deprecation), clone(q.Children), clone(q.Compact)}
+}
 func (a DeprecationReadArgs) query() url.Values {
 	q := url.Values{}
-	if a.LinkQuery != nil {
-		for _, v := range a.LinkQuery {
-			q[v.Name] = append([]string{}, v.Values...)
-		}
-	} else {
-		for _, v := range []struct{ k, v string }{{"target", a.Target}, {"ref", a.Reference}, {"file", a.File}, {"content_digest", a.ContentDigest}} {
-			if v.v != "" {
-				q.Set(v.k, v.v)
+	if r := a.Query; r != nil {
+		for _, entry := range []struct {
+			name   string
+			values []string
+		}{{"target", r.Target}, {"ref", r.Reference}, {"file", r.File}, {"content_digest", r.ContentDigest}, {"deprecation", r.Deprecation}, {"children", r.Children}, {"compact", r.Compact}} {
+			if entry.values != nil {
+				q[entry.name] = append([]string{}, entry.values...)
 			}
 		}
-		if a.Children {
-			q.Set("children", "1")
+		return q
+	}
+	for _, entry := range []struct{ name, value string }{{"target", a.Target}, {"ref", a.Reference}, {"file", a.File}, {"content_digest", a.ContentDigest}, {"deprecation", a.Deprecation}} {
+		if entry.value != "" {
+			q.Set(entry.name, entry.value)
 		}
 	}
-	if a.Deprecation != "" {
-		q.Set("deprecation", a.Deprecation)
+	if a.Children {
+		q.Set("children", "1")
 	}
 	if a.Compact {
 		q.Set("compact", "1")
@@ -75,35 +95,30 @@ func (a DeprecationReadArgs) query() url.Values {
 	return q
 }
 func (a DeprecationReadArgs) canonicalSurfaceArgs() ([]byte, error) {
-	seen := map[string]bool{}
-	for _, v := range a.LinkQuery {
-		if seen[v.Name] || v.Name == "compact" || v.Name == "deprecation" {
-			return nil, fmt.Errorf("duplicate or reserved native deprecation link parameter")
+	if a.unsupportedQuery {
+		return nil, fmt.Errorf("unsupported deprecation query parameter")
+	}
+	normalized := DeprecationReadArgsFromQuery(a.query())
+	if a.Target != normalized.Target || a.Reference != normalized.Reference || a.File != normalized.File || a.ContentDigest != normalized.ContentDigest || a.Deprecation != normalized.Deprecation || a.Children != normalized.Children || a.Compact != normalized.Compact {
+		return nil, fmt.Errorf("inconsistent native deprecation query receipt")
+	}
+	if !normalized.Compact {
+		normalized.Query = nil
+		if normalized.Reference != "" {
+			normalized.File = ""
 		}
-		seen[v.Name] = true
-	}
-	q := a.query()
-	normalized := DeprecationReadArgsFromQuery(q)
-	if a.Target != normalized.Target || a.Reference != normalized.Reference || a.File != normalized.File || a.ContentDigest != normalized.ContentDigest || a.Children != normalized.Children || a.Compact != normalized.Compact {
-		return nil, fmt.Errorf("inconsistent native deprecation link query")
-	}
-	// An exact ref overrides file in full native panels. Compact links still
-	// copy file into their detail URL and retain it.
-	if !normalized.Compact && normalized.Reference != "" {
-		normalized.File = ""
-	}
-	// q.Get's unused ID is ignored beside a content target. Without a
-	// target its presence is still required by the native selector guard.
-	if a.Compact && a.Reference == "" && a.File == "" && a.Target != "" {
-		normalized.Deprecation = ""
+	} else {
+		// Both are removed/replaced before the native compact template emits links.
+		normalized.Query.Compact = nil
+		normalized.Query.Deprecation = nil
+		if normalized.Reference == "" && normalized.File == "" && normalized.Target != "" {
+			normalized.Deprecation = ""
+		}
 	}
 	return json.Marshal(normalized)
 }
 func DeprecationReadRequest(a DeprecationReadArgs) SurfaceRequest {
-	a.LinkQuery = append([]DeprecationQueryValue(nil), a.LinkQuery...)
-	for i := range a.LinkQuery {
-		a.LinkQuery[i].Values = append([]string{}, a.LinkQuery[i].Values...)
-	}
+	a.Query = cloneDeprecationReadQuery(a.Query)
 	return SurfaceRequest{Kind: SurfaceDeprecationRead, Representation: RepresentationAsync, LogicalPath: "/api/deprecations", CanonicalArgs: a}
 }
 

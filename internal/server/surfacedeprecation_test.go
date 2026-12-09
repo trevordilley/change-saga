@@ -75,7 +75,7 @@ func TestPreparedDeprecationReadsNativeParityOwnedClosureAndStoreReopen(t *testi
 		{Reference: head + ":kinds.go", Compact: true}, {Reference: head + ":kinds.go"}, {File: "kinds.go", Compact: true}, {File: "kinds.go"},
 		{Reference: head + ":other.go"}, {Deprecation: "content", ContentDigest: digest}, {Deprecation: "missing"}, {Deprecation: "content", Compact: true}, {Target: "urn:change-saga:test:plan:ignored", Compact: true},
 	}
-	q, _ := url.ParseQuery("compact=1&target=" + url.QueryEscape(target) + "&target=second&children=1&unknown=a+b&unknown=c%2Fd&content_digest=" + url.QueryEscape(digest))
+	q, _ := url.ParseQuery("compact=1&target=" + url.QueryEscape(target) + "&target=second&children=1&file=&file=c%2Fd&content_digest=" + url.QueryEscape(digest))
 	selections = append(selections, DeprecationReadArgsFromQuery(q))
 	native := &app{root: root, sourceDir: repo, rng: gitdiff.Range{Head: head}, template: serverTemplate(t)}
 	expected := map[string]*httptest.ResponseRecorder{}
@@ -113,7 +113,7 @@ func TestPreparedDeprecationReadsNativeParityOwnedClosureAndStoreReopen(t *testi
 	if e := os.RemoveAll(repo); e != nil {
 		t.Fatal(e)
 	}
-	selections[len(selections)-1].LinkQuery[0].Values[0] = "borrowed mutation"
+	selections[len(selections)-1].Query.Target[0] = "borrowed mutation"
 	cacheRoot := t.TempDir()
 	cache, e := fragmentcache.Open(cacheRoot, view.Owner)
 	if e != nil {
@@ -192,10 +192,10 @@ func TestPreparedDeprecationQueryNativeSemantics(t *testing.T) {
 		a, b  string
 		equal bool
 	}{
-		{"compact=1&target=a&unknown=a+b&unknown=c%2Fd", "unknown=a%20b&unknown=c%2fd&target=a&compact=1", true},
-		{"target=a&target=b&unknown=x", "target=a", true},
+		{"compact=1&target=a&file=a+b&file=c%2Fd", "file=a%20b&file=c%2fd&target=a&compact=1", true},
+		{"target=a&target=b", "target=a", true},
 		{"compact=0&target=a", "target=a", true},
-		{"compact=1&target=a&unknown=x", "compact=1&target=a&unknown=y", false},
+		{"compact=1&target=a&file=&file=x", "compact=1&target=a&file=&file=y", false},
 		{"compact=1&target=a&target=b", "compact=1&target=b&target=a", false},
 		{"compact=1&target=a&deprecation=ignored", "compact=1&target=a", true},
 		{"compact=1&ref=exact&deprecation=x", "compact=1&ref=exact&deprecation=y", false},
@@ -203,6 +203,15 @@ func TestPreparedDeprecationQueryNativeSemantics(t *testing.T) {
 		{"ref=exact&file=ignored", "ref=exact", true},
 		{"compact=1&deprecation=x", "compact=1", false},
 		{"compact=1&ref=exact&file=copied", "compact=1&ref=exact", false},
+		{"compact=1&target=a&children=", "compact=1&target=a", false},
+		{"compact=1&target=a&children=0", "compact=1&target=a", false},
+		{"compact=1&target=a&children=1&children=0", "compact=1&target=a&children=1", false},
+		{"compact=1&compact=0&target=a", "compact=1&target=a", true},
+		{"compact=&compact=1&target=a", "target=a", true},
+		{"compact=0&compact=1&target=a", "target=a", true},
+		{"compact=1&ref=x&deprecation=a&deprecation=b", "compact=1&ref=x&deprecation=a", true},
+		{"compact=1&target=a&content_digest=x&content_digest=y", "compact=1&target=a&content_digest=x", false},
+		{"target=a&content_digest=x&content_digest=y", "target=a&content_digest=x", true},
 	}
 	for _, c := range cases {
 		qa, _ := url.ParseQuery(c.a)
