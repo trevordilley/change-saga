@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -16,6 +17,12 @@ import (
 type FragmentWrapperDeckContent struct {
 	metadata  []byte
 	fragments []fragmentWrapperInputs
+	items     []fragmentWrapperDeckItem
+}
+
+type fragmentWrapperDeckItem struct {
+	Target  string
+	HasCode bool
 }
 
 var _ SurfaceInputs = FragmentWrapperDeckContent{}
@@ -39,6 +46,13 @@ func (d *FragmentWrapperDataset) DeckContent(ctx context.Context, document *saga
 		return FragmentWrapperDeckContent{}, e
 	}
 	content := FragmentWrapperDeckContent{metadata: metadata}
+	for _, deck := range document.DocumentationDecks() {
+		for _, slide := range deck.Slides {
+			for _, item := range slide.Items {
+				content.items = append(content.items, fragmentWrapperDeckItem{item.Target, item.HasCode})
+			}
+		}
+	}
 	seen := map[string]bool{}
 	var failure error
 	productWalkSections(&native, func(section *saga.Section) {
@@ -162,9 +176,19 @@ func (c FragmentWrapperDeckContent) canonicalSurfaceInputs() ([]fragmentcache.In
 	if len(seen) != len(c.fragments) || len(seen) != len(models) {
 		return nil, fmt.Errorf("missing or unexpected owned native deck fragments")
 	}
+	if e := c.restoreDeckItems(&document); e != nil {
+		return nil, e
+	}
 	// The metadata owns viewer fronts, deck/Item overview fields and order. Native
 	// wrapper input values own actual bodies/notes/statuses and validate receipts.
-	values := []fragmentcache.InputValue{{Name: "native-owned-deck-metadata-v1", Value: append([]byte{}, c.metadata...)}}
+	metadata, e := json.Marshal(struct {
+		Document json.RawMessage
+		Items    []fragmentWrapperDeckItem
+	}{c.metadata, c.items})
+	if e != nil {
+		return nil, e
+	}
+	values := []fragmentcache.InputValue{{Name: "native-owned-deck-metadata-v2", Value: metadata}}
 	for n, input := range c.fragments {
 		raw, e := input.canonicalSurfaceInputs()
 		if e != nil {
@@ -175,6 +199,81 @@ func (c FragmentWrapperDeckContent) canonicalSurfaceInputs() ([]fragmentcache.In
 		}
 	}
 	return values, nil
+}
+
+// The native narrative loader keeps code presence separate from lazy evidence.
+// The deck model's private bit must survive independently of fragment landmarks.
+func (c FragmentWrapperDeckContent) restoreDeckItems(document *saga.Saga) error {
+	landmarks := map[string]bool{}
+	for _, fragment := range c.fragments {
+		for _, landmark := range fragment.Landmarks {
+			landmarks[landmark.Landmark.Target] = landmark.HasCode
+		}
+	}
+	states := map[string]bool{}
+	for _, item := range c.items {
+		if _, duplicate := states[item.Target]; duplicate {
+			return fmt.Errorf("duplicate native deck Item state")
+		}
+		present, found := landmarks[item.Target]
+		if !found || present != item.HasCode {
+			return fmt.Errorf("native deck Item state differs from owned fragment")
+		}
+		states[item.Target] = item.HasCode
+	}
+	count := 0
+	for _, deck := range document.DocumentationDecks() {
+		for _, slide := range deck.Slides {
+			for _, item := range slide.Items {
+				state, found := states[item.Target]
+				if !found {
+					return fmt.Errorf("missing native deck Item state")
+				}
+				item.HasCode = state
+				count++
+			}
+		}
+	}
+	if count != len(states) {
+		return fmt.Errorf("unexpected native deck Item state")
+	}
+	return nil
+}
+
+func (c FragmentWrapperDeckContent) nativeDeckReads(ctx context.Context) ([]SurfaceRequest, error) {
+	if e := ctx.Err(); e != nil {
+		return nil, e
+	}
+	if _, e := c.canonicalSurfaceInputs(); e != nil {
+		return nil, e
+	}
+	requests := map[string]SurfaceRequest{}
+	for _, fragment := range c.fragments {
+		if e := ctx.Err(); e != nil {
+			return nil, e
+		}
+		reads, e := fragment.reads()
+		if e != nil {
+			return nil, e
+		}
+		for _, read := range reads {
+			key, e := read.canonical()
+			if e != nil {
+				return nil, e
+			}
+			requests[string(key)] = read
+		}
+	}
+	keys := make([]string, 0, len(requests))
+	for key := range requests {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	reads := make([]SurfaceRequest, 0, len(keys))
+	for _, key := range keys {
+		reads = append(reads, requests[key])
+	}
+	return reads, ctx.Err()
 }
 
 // nativeDeckView owns all story/overview decoration; its caller only executes
@@ -195,6 +294,9 @@ func (c FragmentWrapperDeckContent) nativeDeckView(ctx context.Context, document
 	}
 	var owned saga.Saga
 	if e = json.Unmarshal(c.metadata, &owned); e != nil {
+		return nil, e
+	}
+	if e = c.restoreDeckItems(&owned); e != nil {
 		return nil, e
 	}
 	if len(owned.Decks) == 0 {
