@@ -80,6 +80,14 @@ try {
   evidence.samples.push({base:c.base,case:'visible missing variant and validated full fallback'});
  }
  const c=fixture.cases.at(-1);
+ // A static mutation attempt cannot become either a native endpoint POST or
+ // an immutable-object GET. The native htmx config event is canceled first.
+ await start(c);const beforeWrite=evidence.requests.length;
+ await page.evaluate(base=>{const button=document.createElement('button');button.id='write';button.setAttribute('hx-post',base+'plans/work');button.setAttribute('hx-target','#page');document.body.append(button);htmx.process(button);},c.base);
+ await page.locator('#write').click();await page.locator('[data-saga-static-error]').waitFor();
+ assert.equal(evidence.requests.slice(beforeWrite).filter(request=>request.hx).length,0);
+ assert.equal(await page.locator('#go').count(),1);
+ evidence.samples.push({case:'non-GET refused before native XHR'});
  // Corruption stays out of native swaps even though the host returns 200.
  await start(c);const kept=c.config.requests.entries.find(entry=>entry.request.path==='/plans/work'&&entry.request.representation==='native-hx-kept-shell');
  await page.route(origin+kept.object_url,route=>route.fulfill({status:200,contentType:'text/html',body:'<p id="corrupt">Wrong bytes</p>'}));

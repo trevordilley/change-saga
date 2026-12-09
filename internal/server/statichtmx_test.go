@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -97,7 +98,12 @@ func staticHTMXFixture(t *testing.T, base string) (StaticManifest, StaticRequest
 
 func TestStaticHTMXCompletedInputsNormalStoreAndIdentity(t *testing.T) {
 	manifest, requests, shells, _ := staticHTMXFixture(t, "/org/repo/")
-	p, _, _, _ := surfaceFixture(t)
+	cacheRoot, owner := t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()}
+	cache, err := fragmentcache.Open(cacheRoot, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := SurfacePreparer{Store: cache}
 	before, _ := json.Marshal(requests.Config)
 	projection, err := p.PrepareStaticHTMX(context.Background(), requests, shells)
 	if err != nil {
@@ -111,9 +117,13 @@ func TestStaticHTMXCompletedInputsNormalStoreAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	reopened, err := fragmentcache.Open(cacheRoot, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
 	hits := 0
 	p.Cache = narrativeLookupFunc(func(k fragmentcache.InputKey, s fragmentcache.Surface, r fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
-		f, ok := p.Store.Lookup(k, s, r)
+		f, ok := reopened.Lookup(k, s, r)
 		if ok {
 			hits++
 		}
@@ -188,12 +198,34 @@ func TestStaticHTMXRejectsMissingProvisionalCanceledAndWrongShell(t *testing.T) 
 			t.Fatal("changed native " + change.name + " admitted")
 		}
 	}
+	changedSpec, changedResult := spec, result
+	changedSpec.Surface.Target += "-foreign"
+	changedDescriptor := *result.descriptor
+	changedDescriptor.Surface = changedSpec.Surface
+	changedResult.descriptor = &changedDescriptor
+	if _, err := CaptureStaticHTMXShell(changedSpec, changedResult); err == nil {
+		t.Fatal("matching edited spec/descriptor surface bypassed the canonical native request")
+	}
 	wrongInput := requests
 	descriptor := *requests.Initializer.Result.descriptor
 	descriptor.Input = fragmentcache.InputKey("input:v1:" + string(fragmentcache.DigestOutput([]byte("foreign owned input"))))
 	wrongInput.Initializer.Result.descriptor = &descriptor
 	if _, err := p.PrepareStaticHTMX(context.Background(), wrongInput, shells); err == nil {
 		t.Fatal("foreign request input receipt admitted")
+	}
+	changedProjection := requests
+	changedProjection.Config.BasePath = "/changed/"
+	encoded, err := json.Marshal(changedProjection.Config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changedProjection.Initializer.Result.Body = []byte(fmt.Sprintf(staticRequestInitializer, encoded))
+	changedProjection.Initializer.Result.OutputDigest = fragmentcache.DigestOutput(changedProjection.Initializer.Result.Body)
+	changedDescriptor = *requests.Initializer.Result.descriptor
+	changedDescriptor.Output = changedProjection.Initializer.Result.OutputDigest
+	changedProjection.Initializer.Result.descriptor = &changedDescriptor
+	if _, err := p.PrepareStaticHTMX(context.Background(), changedProjection, shells); err == nil {
+		t.Fatal("edited configuration/body/output reused the original input receipt")
 	}
 
 }

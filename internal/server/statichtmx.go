@@ -36,7 +36,7 @@ func CaptureStaticHTMXShell(spec SurfaceSpec, result PrepareResult) (StaticHTMXS
 		return StaticHTMXShell{}, fmt.Errorf("htmx shell requires an owned completed native page")
 	}
 	rebuilt, err := NewSurfaceSpec(spec.SurfaceRequest, inputs, spec.Renderer, spec.Dependencies)
-	if err != nil || rebuilt.InputFingerprint != spec.InputFingerprint || rebuilt.canonicalRequest != spec.canonicalRequest ||
+	if err != nil || rebuilt.InputFingerprint != spec.InputFingerprint || rebuilt.canonicalRequest != spec.canonicalRequest || rebuilt.Surface != spec.Surface ||
 		result.descriptor.Input != spec.InputFingerprint || result.descriptor.Surface != spec.Surface || result.descriptor.Renderer != spec.Renderer ||
 		result.OutputDigest != fragmentcache.DigestOutput(result.Body) || result.descriptor.Output != result.OutputDigest {
 		return StaticHTMXShell{}, fmt.Errorf("htmx shell differs from its native input/body receipt")
