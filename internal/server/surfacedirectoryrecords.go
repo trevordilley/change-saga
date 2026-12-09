@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"sort"
 )
@@ -23,10 +24,29 @@ type directoryDeprecationState struct {
 	Revisions     []requirements.DeprecationRevision
 	RevisionHeads []string
 }
+
+// Authoring serializers remove synthesized sha256-* IDs. Directory-owned
+// state uses plain element DTOs, while retaining native elements for the
+// existing evidence scrubber; no global record codec or live reader changes.
+type directoryTechnicalRevision requirements.TechnicalRevision
+type directoryTechnicalRevisions []requirements.TechnicalRevision
+
+func (revisions directoryTechnicalRevisions) MarshalJSON() ([]byte, error) {
+	if revisions == nil {
+		return []byte("null"), nil
+	}
+	plain := make([]directoryTechnicalRevision, len(revisions))
+	for i, revision := range revisions {
+		plain[i] = directoryTechnicalRevision(revision)
+	}
+	return json.Marshal(plain)
+}
+
 type directoryTechnicalState struct {
-	Target        string
-	Revisions     []requirements.TechnicalRevision
-	RevisionHeads []string
+	Target            string
+	Revisions         directoryTechnicalRevisions
+	CurrentRevisionID string
+	RevisionHeads     []string
 }
 type directoryRelationState struct {
 	ID, Feature string
@@ -54,7 +74,11 @@ func captureDirectoryStates(records requirements.Document, inventory requirement
 		s.Deprecations = append(s.Deprecations, directoryDeprecationState{ID: r.Identity.ID, Revisions: r.Revisions, RevisionHeads: r.RevisionHeads})
 	}
 	for _, r := range inventory.Records {
-		s.Technical = append(s.Technical, directoryTechnicalState{Target: r.Target, Revisions: r.Revisions, RevisionHeads: r.RevisionHeads})
+		state := directoryTechnicalState{Target: r.Target, Revisions: r.Revisions, RevisionHeads: r.RevisionHeads}
+		if r.CurrentRevision != nil {
+			state.CurrentRevisionID = r.CurrentRevision.ID
+		}
+		s.Technical = append(s.Technical, state)
 	}
 	for _, r := range records.Relations {
 		s.Relations = append(s.Relations, directoryRelationState{ID: r.ID, Feature: r.Feature, Stale: r.Stale, Reasons: r.StaleReasons, Repins: r.Repins})
@@ -94,6 +118,9 @@ func (s directoryNativeStates) restore(records *requirements.Document, inventory
 		for _, v := range s.Technical {
 			if v.Target == r.Target {
 				r.Revisions, r.RevisionHeads = v.Revisions, v.RevisionHeads
+				if r.CurrentRevision != nil {
+					r.CurrentRevision.ID = v.CurrentRevisionID
+				}
 				break
 			}
 		}
