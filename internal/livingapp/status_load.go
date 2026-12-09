@@ -40,10 +40,14 @@ const (
 // comparison was evaluated against.
 type StatusOptions struct {
 	InventorySources []currentrecord.GitSource
-	SagaRoot         string
-	Document         *saga.Saga
-	Report           coverage.Report
-	Changes          gitdiff.ChangeSet
+	// CapturedInventory is borrowed raw metadata paired with the same root and
+	// document. Its caller retains the native deferred visual checks. Nil keeps
+	// ordinary live source/visual validation unchanged.
+	CapturedInventory *requirements.Inventory
+	SagaRoot          string
+	Document          *saga.Saga
+	Report            coverage.Report
+	Changes           gitdiff.ChangeSet
 	// Resolver views quality-evidence and term code references in Changes.
 	// Without it every such reference is reported stale. When it can also read
 	// file content (Blobs), a comparison suggests new terminology.
@@ -88,7 +92,15 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 	}
 	inputs.WhiteboardProblems = map[string][]string{}
 	if len(inputs.WhiteboardItems) > 0 {
-		inventory, err := requirements.LoadInventory(root, doc.Manifest.ID, options.InventorySources...)
+		var inventory requirements.Inventory
+		if options.CapturedInventory != nil {
+			if options.CapturedInventory.SagaID != doc.Manifest.ID {
+				return StatusInputs{}, fmt.Errorf("captured inventory belongs to another Saga")
+			}
+			inventory = *options.CapturedInventory
+		} else {
+			inventory, err = requirements.LoadInventory(root, doc.Manifest.ID, options.InventorySources...)
+		}
 		if err != nil {
 			return StatusInputs{}, err
 		}

@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/twentyideas/changesaga/internal/changeview"
+	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -23,7 +24,7 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 		if args.Target == "" {
 			return SurfaceSpec{}, &selectionError{status: 400, message: "target is required"}
 		}
-		history, err := changeview.NodeHistory(ctx, a.root, args.Target)
+		history, err := changeview.NodeHistoryWithOptions(ctx, a.root, args.Target, changeview.HistoryOptions{InventoryChecks: &in.Visuals})
 		if err != nil {
 			return SurfaceSpec{}, &selectionError{status: 404, message: err.Error()}
 		}
@@ -66,7 +67,14 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 				if err != nil {
 					return SurfaceSpec{}, err
 				}
-				in.Layers, err = a.layersFor(ctx, current)
+				resolver, resolveErr := coderesolve.New(ctx, a.sourceDir)
+				if resolveErr != nil {
+					return SurfaceSpec{}, resolveErr
+				}
+				layers, _, captureErr := changeview.Open(ctx, changeview.OpenOptions{SagaRoot: a.root, Document: current.document, Checkout: a.sourceDir, Changes: current.changes, Report: current.report, Resolver: resolver, InventoryChecks: &in.Visuals})
+				resolver.Close()
+				in.Layers = &layers
+				err = captureErr
 				if err != nil {
 					return SurfaceSpec{}, fmt.Errorf("The comparison layers could not be derived: %w", err)
 				}
@@ -76,7 +84,7 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 				}
 				in.AttributesIdentity = before
 				in.Provisional = current.provisional || current.coverageFallback || current.comparisonIdentity != before || before != after
-				in.Visuals = current.coverageVisuals
+				in.Visuals = append(in.Visuals, current.coverageVisuals...)
 			}
 			if request.LogicalPath == "/api/change" {
 				if document, validation, err := saga.Load(a.root); err == nil && validation.Valid {

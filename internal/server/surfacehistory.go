@@ -110,7 +110,9 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 		if args.Target == "" {
 			return SurfaceSpec{}, fmt.Errorf("target is required")
 		}
-		history, err := changeview.NodeHistoryWithOptions(ctx, selected.SagaRoot, args.Target, selected.HistoryOptions(p.Document))
+		options := selected.HistoryOptions(p.Document)
+		options.InventoryChecks = &input.Visuals
+		history, err := changeview.NodeHistoryWithOptions(ctx, selected.SagaRoot, args.Target, options)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
@@ -141,12 +143,14 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 				return SurfaceSpec{}, fmt.Errorf("required comparison is not settled")
 			}
 			current := native.Comparison.snapshot()
-			layers, _, err := changeview.Open(ctx, selected.ComparisonOptions(p.Document, current.changes, current.report))
+			options := selected.ComparisonOptions(p.Document, current.changes, current.report)
+			options.InventoryChecks = &input.Visuals
+			layers, _, err := changeview.Open(ctx, options)
 			if err != nil {
 				return SurfaceSpec{}, err
 			}
 			input.Layers = &layers
-			input.Visuals = native.Comparison.Visuals
+			input.Visuals = append(input.Visuals, native.Comparison.Visuals...)
 			input.AttributesIdentity = native.AttributesIdentity
 			if request.LogicalPath == "/api/change" {
 				for _, review := range p.Document.Reviews {
@@ -257,8 +261,16 @@ func (p *HistorySurfaceProducer) RenderSurface(ctx context.Context, spec Surface
 	}
 	return response, ctx.Err()
 }
-func (p *HistorySurfaceProducer) DiscoverReadDependencies(ctx context.Context, _ SurfaceSpec, _ []byte) ([]SurfaceRequest, error) {
-	return nil, ctx.Err()
+func (p *HistorySurfaceProducer) DiscoverReadDependencies(ctx context.Context, spec SurfaceSpec, _ []byte) ([]SurfaceRequest, error) {
+	in, ok := spec.OwnedInputs.(HistorySurfaceInputs)
+	if !ok {
+		return nil, fmt.Errorf("history requires owned native checks")
+	}
+	var reads []SurfaceRequest
+	for _, visual := range in.Visuals {
+		reads = append(reads, InventoryVisualRequest(visual))
+	}
+	return reads, ctx.Err()
 }
 func (p *HistorySurfaceProducer) EnumerateReadSurfaces(ctx context.Context, view CapturedViewContext, yield func(CatalogSurface) error) error {
 	if p == nil || p.Document == nil || yield == nil {
@@ -275,9 +287,15 @@ func (p *HistorySurfaceProducer) EnumerateReadSurfaces(ctx context.Context, view
 			return err
 		}
 	}
-	targets, err := changeview.HistoryTargets(ctx, p.Selected.SagaRoot, p.Document, view.SagaGitSource)
+	var checks []requirements.InventoryVisualInputs
+	targets, err := changeview.HistoryTargetsWithChecks(ctx, p.Selected.SagaRoot, p.Document, &checks, view.SagaGitSource)
 	if err != nil {
 		return err
+	}
+	for _, visual := range checks {
+		if err := yield(CatalogSurface{Request: InventoryVisualRequest(visual), Use: ReadSurfaceUtility}); err != nil {
+			return err
+		}
 	}
 	for _, target := range targets {
 		if err := ctx.Err(); err != nil {

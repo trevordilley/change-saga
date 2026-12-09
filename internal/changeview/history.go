@@ -80,7 +80,8 @@ type HistoryOptions struct {
 	// OpenRoot is the retained current Saga location for native command hints,
 	// separate from root's borrowed authored files and Location.Path at SagaHead.
 	// Captured reads omit command hints when it is absent. Live reads use root.
-	OpenRoot string
+	OpenRoot        string
+	InventoryChecks *[]requirements.InventoryVisualInputs
 }
 
 type HistoryRange struct{ Base, Head string }
@@ -115,7 +116,7 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 		}
 		document = loaded
 	}
-	current, err := loadSnapshot(ctx, root, document, sources...)
+	current, err := loadSnapshotWithChecks(ctx, root, document, options.InventoryChecks, sources...)
 	if err != nil {
 		return History{}, err
 	}
@@ -210,7 +211,7 @@ func NodeHistoryWithOptions(ctx context.Context, root, urn string, options Histo
 	if len(history.Events) > 0 {
 		introduced := history.Events[len(history.Events)-1]
 		history.Introduced = &introduced
-		replaced, err := replacedAt(ctx, location, commits[0].Commit, node.URN)
+		replaced, err := replacedAt(ctx, location, commits[0].Commit, node.URN, options.InventoryChecks)
 		if err != nil {
 			if captured {
 				return History{}, err
@@ -286,7 +287,7 @@ func codeComparison(ctx context.Context, location Location, against, head string
 
 // replacedAt pairs the Saga just before the introducing commit with the Saga
 // at it and returns what the record replaced there.
-func replacedAt(ctx context.Context, location Location, introduced, urn string) ([]string, error) {
+func replacedAt(ctx context.Context, location Location, introduced, urn string, checks *[]requirements.InventoryVisualInputs) ([]string, error) {
 	replaced := []string{}
 	parent, err := revParse(ctx, location.Repo, introduced+"^1")
 	if err != nil {
@@ -314,7 +315,7 @@ func replacedAt(ctx context.Context, location Location, introduced, urn string) 
 		if err != nil {
 			return nil, err
 		}
-		at, err := loadHistoricalSnapshot(ctx, root, location, commit)
+		at, err := loadHistoricalSnapshotWithChecks(ctx, root, location, commit, checks)
 		if err != nil {
 			return nil, err
 		}

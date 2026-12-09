@@ -14,6 +14,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitattribution"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -179,6 +180,16 @@ type DecisionReport struct {
 	Reasons []string `json:"reasons,omitempty"`
 }
 
+// Resolver is the existing native currency operation set. Selected readers
+// keep object/Author reads in the original repository while Resolve remaps in
+// the paired selected file/index context; ordinary concrete resolvers satisfy it.
+type Resolver interface {
+	coverage.Resolver
+	Author(context.Context, coderef.Location, string) (coderef.Reference, error)
+	CommitExists(context.Context, string) (bool, error)
+	Blob(context.Context, string, string) ([]byte, bool, error)
+}
+
 // Options carries what a report reads besides the review.
 type Options struct {
 	// CapturedRange/State and Authors are already resolved committed facts.
@@ -194,7 +205,7 @@ type Options struct {
 	Checkout string
 	// SagaRoot attributes decision records through Git.
 	SagaRoot string
-	Resolver *coderesolve.Resolver
+	Resolver Resolver
 	// Repository is the Saga's declared source repository.
 	Repository string
 	// Landings detects whether the review has landed; one is shared by every
@@ -205,6 +216,10 @@ type Options struct {
 // Build reports review. It never fails on a range that cannot be read: the
 // decisions are still reported, with unknown currency and a diagnostic.
 func Build(ctx context.Context, review *saga.Review, options Options) Report {
+	// Preserve the live concrete nil resolver contract at this native seam.
+	if native, ok := options.Resolver.(*coderesolve.Resolver); ok && native == nil {
+		options.Resolver = nil
+	}
 	report := newReport(review)
 	landings := options.Landings
 	if landings == nil {
@@ -404,7 +419,7 @@ func Threads(comments []saga.ReviewComment) []*Thread {
 // currency decides whether approval is out of date at the range's head: the
 // slide changed since it was decided, or the code the slide references
 // changed between the decision's commit and the head.
-func currency(ctx context.Context, resolver *coderesolve.Resolver, rng *Range, slide *saga.Slide, approval saga.ReviewApproval, digest string, digestErr error) (string, []string) {
+func currency(ctx context.Context, resolver Resolver, rng *Range, slide *saga.Slide, approval saga.ReviewApproval, digest string, digestErr error) (string, []string) {
 	var reasons []string
 	if digestErr != nil {
 		reasons = append(reasons, "the slide could not be read: "+digestErr.Error())
@@ -452,7 +467,7 @@ func currency(ctx context.Context, resolver *coderesolve.Resolver, rng *Range, s
 // longer match at the decision's commit (it was written later) is read at the
 // head and back instead, and one that matches neither is compared as its
 // whole file.
-func codeChanged(ctx context.Context, resolver *coderesolve.Resolver, reference coderef.Reference, decided, head string) string {
+func codeChanged(ctx context.Context, resolver Resolver, reference coderef.Reference, decided, head string) string {
 	describe := func(location coderef.Location) string {
 		if location.WholeFile() {
 			return location.Path + " changed since this decision"

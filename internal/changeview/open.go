@@ -9,6 +9,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -28,6 +29,8 @@ type OpenOptions struct {
 	// SourceRepository is the original source object database. Checkout remains
 	// the selected file/attribute tree, paired with its callback context.
 	SourceRepository string
+	// InventoryChecks opts into raw capture; nil preserves native validation.
+	InventoryChecks *[]requirements.InventoryVisualInputs
 }
 
 // Open derives the layers of a comparison. It decides which Saga snapshots to
@@ -58,7 +61,7 @@ func Open(ctx context.Context, options OpenOptions) (Layers, *Inventory, error) 
 	}
 	compute := Options{
 		SagaRoot: options.SagaRoot, Document: options.Document, Changes: options.Changes,
-		Report: options.Report, Resolver: options.Resolver, Location: location, Checkout: options.Checkout, SourceRepository: sourceRepo, SagaHead: options.SagaHead,
+		Report: options.Report, Resolver: options.Resolver, Location: location, Checkout: options.Checkout, SourceRepository: sourceRepo, SagaHead: options.SagaHead, InventoryChecks: options.InventoryChecks,
 	}
 	var diagnostics []Diagnostic
 	switch {

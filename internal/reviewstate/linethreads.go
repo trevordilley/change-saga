@@ -7,6 +7,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -96,7 +97,10 @@ type LineThread struct {
 
 // ViewCodeLine places line in rng, the review's current range. rng is nil
 // when the range cannot be read, and resolver when the repository cannot.
-func ViewCodeLine(ctx context.Context, resolver *coderesolve.Resolver, rng *Range, line saga.ReviewCodeLine) LineThread {
+func ViewCodeLine(ctx context.Context, resolver coverage.Resolver, rng *Range, line saga.ReviewCodeLine) LineThread {
+	if native, ok := resolver.(*coderesolve.Resolver); ok && native == nil {
+		resolver = nil
+	}
 	view := LineThread{CodeLine: line, Location: line.Reference().Location().String(), Currency: Unknown, Path: line.Path, Start: line.Start, End: line.End}
 	if rng == nil || resolver == nil {
 		view.Reason = "the review's range cannot be read here"
@@ -125,7 +129,7 @@ func ViewCodeLine(ctx context.Context, resolver *coderesolve.Resolver, rng *Rang
 }
 
 // LineThreads is every code-line thread of review, in time order.
-func LineThreads(ctx context.Context, review *saga.Review, rng *Range, resolver *coderesolve.Resolver) []LineThread {
+func LineThreads(ctx context.Context, review *saga.Review, rng *Range, resolver coverage.Resolver) []LineThread {
 	result := []LineThread{}
 	for _, thread := range Threads(review.Comments) {
 		if thread.Root.CodeLine == nil {

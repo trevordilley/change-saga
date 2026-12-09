@@ -5,7 +5,6 @@ import (
 	"sort"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
-	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -59,7 +58,7 @@ type UncoveredFile struct {
 // ReadCoverage reads the review's range and evaluates its deck's Items over
 // it. repository is the Saga's declared source repository; like the rest of a
 // review report, the range is read from checkout without verifying its origin.
-func ReadCoverage(ctx context.Context, review *saga.Review, rng Range, checkout, repository string, resolver *coderesolve.Resolver) (*Coverage, error) {
+func ReadCoverage(ctx context.Context, review *saga.Review, rng Range, checkout, repository string, resolver coverage.Resolver) (*Coverage, error) {
 	changes, err := gitdiff.ReadWithOptions(ctx, checkout, repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
 	if err != nil {
 		return nil, err

@@ -13,7 +13,13 @@ import (
 // independently loaded technical definitions and whiteboards. It does not
 // derive closure from rendered links, or limit the number of history events.
 func HistoryTargets(ctx context.Context, root string, document *saga.Saga, sources ...currentrecord.GitSource) ([]string, error) {
-	snapshot, err := loadSnapshot(ctx, root, document, sources...)
+	return HistoryTargetsWithChecks(ctx, root, document, nil, sources...)
+}
+
+// HistoryTargetsWithChecks retains every consumed deferred check for a raw
+// catalog. Nil keeps the ordinary reader's validation path.
+func HistoryTargetsWithChecks(ctx context.Context, root string, document *saga.Saga, checks *[]requirements.InventoryVisualInputs, sources ...currentrecord.GitSource) ([]string, error) {
+	snapshot, err := loadSnapshotWithChecks(ctx, root, document, checks, sources...)
 	if err != nil {
 		return nil, err
 	}
@@ -21,11 +27,16 @@ func HistoryTargets(ctx context.Context, root string, document *saga.Saga, sourc
 	for target := range snapshot.inventory.Nodes {
 		targets[target] = true
 	}
-	inventory, err := requirements.CaptureInventory(root, document.Manifest.ID, sources...)
-	if err != nil {
-		return nil, err
+	var inventory requirements.Inventory
+	if snapshot.capturedInventory != nil {
+		inventory = *snapshot.capturedInventory
+	} else {
+		inventory, err = requirements.LoadInventory(root, document.Manifest.ID, sources...)
+		if err != nil {
+			return nil, err
+		}
 	}
-	for _, r := range inventory.Inventory.Records {
+	for _, r := range inventory.Records {
 		targets[r.Target] = true
 	}
 	boards, err := requirements.ListWhiteboardIDs(root)

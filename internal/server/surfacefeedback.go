@@ -117,7 +117,11 @@ func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, do
 	if saved == nil {
 		return reviewstate.Report{}, nil, fmt.Errorf("required exact range for review %s was not captured", review.ID)
 	}
-	resolver := selected.View.CodeResolver
+	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot}).codeContext(ctx, selected.View)
+	if err != nil {
+		return reviewstate.Report{}, nil, err
+	}
+	defer close()
 	if resolver == nil {
 		return reviewstate.Report{}, nil, fmt.Errorf("saved feedback requires original source resolver")
 	}
@@ -275,6 +279,11 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 		return SurfaceSpec{}, fmt.Errorf("review is unavailable")
 	}
 	input := FeedbackSurfaceInputs{Feedback: savedReviewFeedbackInputs{Review: *review, Target: args.Target}}
+	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
+	if err != nil {
+		return SurfaceSpec{}, err
+	}
+	defer close()
 	switch part {
 	case "annotations":
 		if args != (FeedbackArgs{}) {
@@ -318,7 +327,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 				if args.Thread != "" && thread.Root.ID != args.Thread {
 					continue
 				}
-				line := reviewstate.ViewCodeLine(ctx, view.CodeResolver, &input.Range, *anchor)
+				line := reviewstate.ViewCodeLine(ctx, resolver, &input.Range, *anchor)
 				line.ID, line.Target, line.State = thread.Root.ID, thread.Root.Target, thread.State
 				if args.Path != "" && args.Path != anchor.Path && args.Path != line.Path {
 					continue
@@ -326,7 +335,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 				if args.Side != "" && args.Side != anchor.Side || args.Line != 0 && args.Line != line.Start || args.End != 0 && args.End != line.End {
 					continue
 				}
-				source, found, readErr := view.CodeResolver.Blob(ctx, anchor.Commit, anchor.Path)
+				source, found, readErr := resolver.Blob(ctx, anchor.Commit, anchor.Path)
 				if ctx.Err() != nil {
 					return SurfaceSpec{}, ctx.Err()
 				}
@@ -408,6 +417,11 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 	if err := p.Selected.ValidateSourceInputs(ctx); err != nil {
 		return err
 	}
+	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
+	if err != nil {
+		return err
+	}
+	defer close()
 	seen := map[string]bool{}
 	emit := func(r SurfaceRequest) error {
 		key, err := r.canonical()
@@ -444,7 +458,7 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 			if thread.Root.CodeLine == nil {
 				continue
 			}
-			line := reviewstate.ViewCodeLine(ctx, view.CodeResolver, report.Range, *thread.Root.CodeLine)
+			line := reviewstate.ViewCodeLine(ctx, resolver, report.Range, *thread.Root.CodeLine)
 			args := FeedbackArgs{Base: report.Range.BaseOID, Head: report.Range.HeadOID, Target: thread.Root.Target}
 			if err := emit(ReviewLineThreadsSurfaceRequest(review.ID, args)); err != nil {
 				return err

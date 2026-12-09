@@ -15,6 +15,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/impact"
 	"github.com/twentyideas/changesaga/internal/livingapp"
+	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -198,14 +199,16 @@ type Options struct {
 	// SagaHead bounds the opened authored tree's original history. Empty is live.
 	SagaHead         string
 	SourceRepository string
+	InventoryChecks  *[]requirements.InventoryVisualInputs
 }
 
 // Snapshot pairs a loaded Saga snapshot with its inventory.
 type snapshot struct {
-	root      string
-	document  *saga.Saga
-	inputs    livingapp.StatusInputs
-	inventory *Inventory
+	root              string
+	document          *saga.Saga
+	inputs            livingapp.StatusInputs
+	inventory         *Inventory
+	capturedInventory *requirements.Inventory
 }
 
 // Compute opens the comparison and derives its three layers.
@@ -241,7 +244,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 		}
 		inventorySources = []currentrecord.GitSource{{Repository: location.Repo, SagaPath: location.Path, Commit: options.SagaHead}}
 	}
-	head, err := loadSnapshot(ctx, options.SagaRoot, options.Document, inventorySources...)
+	head, err := loadSnapshotWithChecks(ctx, options.SagaRoot, options.Document, options.InventoryChecks, inventorySources...)
 	if err != nil {
 		return Layers{}, nil, fmt.Errorf("load the opened Saga: %w", err)
 	}
@@ -253,7 +256,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	if options.Head != "" && options.Head != options.SagaHead {
 		root, readErr := extract(ctx, options.Location, options.Head, temp+"/head")
 		if readErr == nil {
-			if at, loadErr := loadHistoricalSnapshot(ctx, root, options.Location, options.Head); loadErr == nil {
+			if at, loadErr := loadHistoricalSnapshotWithChecks(ctx, root, options.Location, options.Head, options.InventoryChecks); loadErr == nil {
 				head, layers.Saga.Head = at, SagaSide{Commit: options.Head, Source: SideGit}
 			} else {
 				readErr = loadErr
@@ -272,7 +275,7 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 	if options.Base != "" {
 		root, readErr := extract(ctx, options.Location, options.Base, temp+"/base")
 		if readErr == nil {
-			at, loadErr := loadHistoricalSnapshot(ctx, root, options.Location, options.Base)
+			at, loadErr := loadHistoricalSnapshotWithChecks(ctx, root, options.Location, options.Base, options.InventoryChecks)
 			if loadErr == nil {
 				base, layers.Saga.Base = at, SagaSide{Commit: options.Base, Source: SideGit}
 			} else {
@@ -353,6 +356,12 @@ func Compute(ctx context.Context, options Options) (Layers, *Inventory, error) {
 }
 
 func loadSnapshot(ctx context.Context, root string, document *saga.Saga, sources ...currentrecord.GitSource) (*snapshot, error) {
+	return loadSnapshotWithChecks(ctx, root, document, nil, sources...)
+}
+
+// Non-nil checks opts into the settled raw inventory/deferred native check
+// boundary. Metadata stays callback-scoped; checks own all consumed visuals.
+func loadSnapshotWithChecks(ctx context.Context, root string, document *saga.Saga, checks *[]requirements.InventoryVisualInputs, sources ...currentrecord.GitSource) (*snapshot, error) {
 	if document == nil {
 		loaded, validation, err := saga.Load(root)
 		if err != nil {
@@ -363,11 +372,20 @@ func loadSnapshot(ctx context.Context, root string, document *saga.Saga, sources
 		}
 		document = loaded
 	}
-	inputs, err := livingapp.LoadStatusInputs(ctx, livingapp.StatusOptions{SagaRoot: root, Document: document, InventorySources: sources})
+	var captured *requirements.Inventory
+	if checks != nil {
+		raw, err := requirements.CaptureInventory(root, document.Manifest.ID, sources...)
+		if err != nil {
+			return nil, err
+		}
+		captured = &raw.Inventory
+		*checks = append(*checks, raw.Visuals...)
+	}
+	inputs, err := livingapp.LoadStatusInputs(ctx, livingapp.StatusOptions{SagaRoot: root, Document: document, InventorySources: sources, CapturedInventory: captured})
 	if err != nil {
 		return nil, err
 	}
-	return &snapshot{root: root, document: document, inputs: inputs, inventory: Build(root, document, inputs)}, nil
+	return &snapshot{root: root, document: document, inputs: inputs, inventory: Build(root, document, inputs), capturedInventory: captured}, nil
 }
 
 // diff compares the Saga at the merge-base with the Saga at head.
@@ -661,6 +679,9 @@ func termImpact(ctx context.Context, inventory *Inventory, changes gitdiff.Chang
 }
 
 func loadHistoricalSnapshot(ctx context.Context, root string, location Location, commit string) (*snapshot, error) {
+	return loadHistoricalSnapshotWithChecks(ctx, root, location, commit, nil)
+}
+func loadHistoricalSnapshotWithChecks(ctx context.Context, root string, location Location, commit string, checks *[]requirements.InventoryVisualInputs) (*snapshot, error) {
 	at, exists, err := selectedPathAt(ctx, location, commit)
 	if err != nil {
 		return nil, err
@@ -668,5 +689,5 @@ func loadHistoricalSnapshot(ctx context.Context, root string, location Location,
 	if !exists {
 		return nil, errAbsent
 	}
-	return loadSnapshot(ctx, root, nil, currentrecord.GitSource{Repository: location.Repo, SagaPath: at, Commit: commit})
+	return loadSnapshotWithChecks(ctx, root, nil, checks, currentrecord.GitSource{Repository: location.Repo, SagaPath: at, Commit: commit})
 }
