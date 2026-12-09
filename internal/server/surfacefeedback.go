@@ -93,13 +93,12 @@ func (i FeedbackSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.InputVa
 }
 
 type FeedbackSurfaceProducer struct {
-	Selected     SelectedSnapshot
-	Document     *saga.Saga
-	ReviewStates []CapturedReviewState
+	Selected SelectedSnapshot
+	Document *saga.Saga
 }
 
-func NewSelectedFeedbackSurfaceProducer(selected SelectedSnapshot, document *saga.Saga, states ...CapturedReviewState) *FeedbackSurfaceProducer {
-	return &FeedbackSurfaceProducer{Selected: selected, Document: document, ReviewStates: append([]CapturedReviewState(nil), states...)}
+func NewSelectedFeedbackSurfaceProducer(selected SelectedSnapshot, document *saga.Saga) *FeedbackSurfaceProducer {
+	return &FeedbackSurfaceProducer{Selected: selected, Document: document}
 }
 
 var _ SurfaceProducer = (*FeedbackSurfaceProducer)(nil)
@@ -107,7 +106,7 @@ var _ ReadSurfaceCatalog = (*FeedbackSurfaceProducer)(nil)
 
 // Captured native report inputs replace only moving resolution and local-user
 // attribution. Build remains the sole decision/currency/discussion algorithm.
-func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, review *saga.Review, states ...CapturedReviewState) (reviewstate.Report, map[string]string, error) {
+func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, review *saga.Review) (reviewstate.Report, map[string]string, error) {
 	var saved *CapturedRange
 	for i := range selected.View.ReviewRanges {
 		if selected.View.ReviewRanges[i].ID == review.ID {
@@ -202,10 +201,10 @@ func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, do
 	if !rng.Frozen {
 		rng.Following = firstNonEmptyString(review.Head, "HEAD")
 	}
-	state, err := capturedReviewState(ctx, review, states)
-	if err != nil {
-		return reviewstate.Report{}, nil, err
-	}
+	// Landing is deliberately unprojected in this family. Supply an empty
+	// native state to avoid detecting refs that no response consumes; the
+	// owned report DTO excludes all three overall landing fields.
+	state := reviewstate.State{}
 	report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: selected.SourceRoot, SagaRoot: selected.SagaRoot, Repository: document.Manifest.Source.Repository, Resolver: resolver, SkipCoverage: true, CapturedRange: &rng, CapturedState: &state, Authors: authors})
 	if err := ctx.Err(); err != nil {
 		return reviewstate.Report{}, nil, err
@@ -288,7 +287,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 			return SurfaceSpec{}, err
 		}
 		var report reviewstate.Report
-		report, input.Feedback.Authors, err = captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
+		report, input.Feedback.Authors, err = captureSavedReviewReport(ctx, p.Selected, p.Document, review)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
@@ -478,7 +477,7 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 				return resolveErr
 			}
 		}
-		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
+		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review)
 		if err != nil {
 			return err
 		}

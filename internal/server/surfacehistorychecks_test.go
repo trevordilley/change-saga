@@ -260,7 +260,6 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	serverGit(t, f.repo, "add", ".")
 	serverGit(t, f.repo, "commit", "-qm", "Selected moved line and saved feedback")
 	selectedHead := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
-	states := nativeSavedReviewStates(t, f.root, f.repo)
 	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: selectedHead, SourceRevision: selectedHead, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: selectedHead, Exact: true}}}
 	requests := []SurfaceRequest{
 		ReviewLineThreadsSurfaceRequest("pr-7", FeedbackArgs{Path: filename, Base: base, Head: selectedHead, Side: "new", Line: 4, End: 4, Thread: comment.ID}),
@@ -269,7 +268,7 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	var cleanSpecs []SurfaceSpec
 	var cleanResults []PrepareResult
 	if err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, s SelectedSnapshot) error {
-		p := NewSelectedFeedbackSurfaceProducer(s, mustSelectedDocument(t, s.SagaRoot), states...)
+		p := NewSelectedFeedbackSurfaceProducer(s, mustSelectedDocument(t, s.SagaRoot))
 		for _, request := range requests {
 			spec, err := p.DescribeSurface(ctx, s.View, request)
 			if err != nil {
@@ -314,8 +313,8 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 		if original.Currency == wanted.Currency && original.Start == wanted.Start && original.Path == wanted.Path {
 			return fmt.Errorf("fixture did not distinguish dirty original native attrs")
 		}
-		p := NewSelectedFeedbackSurfaceProducer(s, document, states...)
-		report, _, err := captureSavedReviewReport(ctx, s, document, document.FindReview("pr-7"), states...)
+		p := NewSelectedFeedbackSurfaceProducer(s, document)
+		report, _, err := captureSavedReviewReport(ctx, s, document, document.FindReview("pr-7"))
 		if err != nil {
 			return err
 		}

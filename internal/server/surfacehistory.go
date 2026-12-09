@@ -63,13 +63,12 @@ type HistorySurfaceProducer struct {
 	Document *saga.Saga
 	Template *template.Template
 	// Coverage is the accepted native comparison owner shared with coverage.
-	Coverage     *CoverageSurfaceProducer
-	ReviewStates []CapturedReviewState
-	native       *app // ordinary demand shares the producer/store, without selected roots
+	Coverage *CoverageSurfaceProducer
+	native   *app // ordinary demand shares the producer/store, without selected roots
 }
 
-func NewSelectedHistorySurfaceProducer(selected SelectedSnapshot, document *saga.Saga, tmpl *template.Template, coverage *CoverageSurfaceProducer, states ...CapturedReviewState) *HistorySurfaceProducer {
-	return &HistorySurfaceProducer{Selected: selected, Document: document, Template: tmpl, Coverage: coverage, ReviewStates: append([]CapturedReviewState(nil), states...)}
+func NewSelectedHistorySurfaceProducer(selected SelectedSnapshot, document *saga.Saga, tmpl *template.Template, coverage *CoverageSurfaceProducer) *HistorySurfaceProducer {
+	return &HistorySurfaceProducer{Selected: selected, Document: document, Template: tmpl, Coverage: coverage}
 }
 
 var _ SurfaceProducer = (*HistorySurfaceProducer)(nil)
@@ -152,7 +151,7 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 			input.AttributesIdentity = native.AttributesIdentity
 			if request.LogicalPath == "/api/change" {
 				for _, review := range p.Document.Reviews {
-					report, _, err := captureSavedReviewReport(ctx, selected, p.Document, review, p.ReviewStates...)
+					report, _, err := captureSavedReviewReport(ctx, selected, p.Document, review)
 					if err != nil {
 						return SurfaceSpec{}, err
 					}

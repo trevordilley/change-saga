@@ -1,38 +1,11 @@
 package server
 
 import (
-	"context"
-	"fmt"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
-
-// CapturedReviewState is an already-captured native landing fact. Unrecorded
-// reviews require one from their caller; temporary files do not own ref history.
-// Its LandedIn label is captured data, never a ref to resolve during preparation.
-type CapturedReviewState struct {
-	ID    string
-	State reviewstate.State
-}
-
-func capturedReviewState(ctx context.Context, review *saga.Review, states []CapturedReviewState) (reviewstate.State, error) {
-	if review.Merged != nil {
-		return reviewstate.NewLandings("").Detect(ctx, review), nil
-	}
-	for _, saved := range states {
-		if saved.ID != review.ID {
-			continue
-		}
-		state := saved.State
-		if (state.State != reviewstate.StateOpen && state.State != reviewstate.StateMerged) || (state.Source != reviewstate.StateDetected && state.Source != reviewstate.StateUnknown) || state.Source == reviewstate.StateUnknown && (state.State != reviewstate.StateOpen || state.LandedIn != "") {
-			return reviewstate.State{}, fmt.Errorf("invalid captured native landing state for review %s", review.ID)
-		}
-		return state, nil
-	}
-	return reviewstate.State{}, fmt.Errorf("review %s requires an explicit captured native landing state", review.ID)
-}
 
 // Fixed consumed DTOs avoid authored storage codecs and borrowed Path/Directory
 // locators. Native values are reconstructed only for the existing projections.
@@ -117,19 +90,21 @@ func (v savedFeedbackThread) native() reviewstate.Thread {
 	return t
 }
 
+// Overall landing State/StateSource/LandedIn are not consumed by change-view
+// or readonly feedback/threads. Full review summaries/pages own those facts.
+// Authored Merged and the exact Range remain inputs to the native range menu.
 type savedReviewReportInputs struct {
 	ID, Title, Target, Base, Head string
 	PullRequest                   *saga.PullRequest
 	Range                         *reviewstate.Range
 	Merged                        *saga.ReviewMerge
-	State, StateSource, LandedIn  string
 	Slides                        []reviewstate.SlideReport
 	Diagnostics                   []string
 }
 
 func captureFeedbackReport(r reviewstate.Report) savedReviewReportInputs {
-	return savedReviewReportInputs{ID: r.ID, Title: r.Title, Target: r.Target, Base: r.Base, Head: r.Head, PullRequest: r.PullRequest, Range: r.Range, Merged: r.Merged, State: r.State, StateSource: r.StateSource, LandedIn: r.LandedIn, Slides: r.Slides, Diagnostics: r.Diagnostics}
+	return savedReviewReportInputs{ID: r.ID, Title: r.Title, Target: r.Target, Base: r.Base, Head: r.Head, PullRequest: r.PullRequest, Range: r.Range, Merged: r.Merged, Slides: r.Slides, Diagnostics: r.Diagnostics}
 }
 func (v savedReviewReportInputs) native() reviewstate.Report {
-	return reviewstate.Report{ID: v.ID, Title: v.Title, Target: v.Target, Base: v.Base, Head: v.Head, PullRequest: v.PullRequest, Range: v.Range, Merged: v.Merged, State: v.State, StateSource: v.StateSource, LandedIn: v.LandedIn, Slides: v.Slides, Diagnostics: v.Diagnostics}
+	return reviewstate.Report{ID: v.ID, Title: v.Title, Target: v.Target, Base: v.Base, Head: v.Head, PullRequest: v.PullRequest, Range: v.Range, Merged: v.Merged, Slides: v.Slides, Diagnostics: v.Diagnostics}
 }
