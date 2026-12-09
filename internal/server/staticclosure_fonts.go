@@ -41,15 +41,28 @@ func (v *staticClosureVerifier) nativeResult(selector string) (PrepareResult, bo
 }
 
 func (v *staticClosureVerifier) verifyPackageFonts() {
-	resources := map[string]StaticPackageResource{}
+	// HTML renditions intentionally share one isolated wrapper path. The exact
+	// native input, rather than that physical path alone, selects their source.
+	type deliveryKey struct {
+		Path  string
+		Input fragmentcache.InputKey
+	}
+	resources := map[deliveryKey]StaticPackageResource{}
 	for _, resource := range v.p.PackageResources {
-		if _, duplicate := resources[resource.Path]; duplicate {
+		key := deliveryKey{resource.Path, resource.NativeInput}
+		if _, duplicate := resources[key]; duplicate {
 			v.issue("package-source", "manifest.json", resource.Path, "duplicate sealed package delivery")
 		}
-		resources[resource.Path] = resource
+		resources[key] = resource
 	}
+	seen := map[deliveryKey]bool{}
 	for _, delivery := range v.p.Navigation.Resources {
-		resource, ok := resources[delivery.Path]
+		key := deliveryKey{delivery.Path, delivery.NativeInput}
+		if seen[key] {
+			v.issue("package-source", "navigation resources", delivery.Path, "duplicate exact native delivery")
+		}
+		seen[key] = true
+		resource, ok := resources[key]
 		if !ok || resource.NativeInput != delivery.NativeInput || resource.Asset.ResourceURL != delivery.ResourceURL || resource.ActiveOpenPath != delivery.ActiveOpenPath {
 			v.issue("package-source", "navigation resources", delivery.Path, "delivery lacks its exact sealed package source receipt")
 			continue
