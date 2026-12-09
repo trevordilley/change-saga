@@ -42,8 +42,9 @@ import (
 // changed since. The living documentation is never approvable.
 
 type reviewIndexView struct {
-	Saga    *saga.Saga
-	Reviews []reviewSummaryView
+	ReadOnly bool
+	Saga     *saga.Saga
+	Reviews  []reviewSummaryView
 	// Directory is every review as one filterable table. It is the first
 	// thing the page shows, because a reviewer arriving at Reviews is looking
 	// for one review and not for all of them at once.
@@ -125,6 +126,7 @@ type reviewSlideView struct {
 }
 
 type reviewItemView struct {
+	Selections  int
 	Item        *saga.Item
 	DOMID       string
 	Region      *saga.LandmarkRegion
@@ -443,24 +445,9 @@ func (a *app) reviewItemDiffs(w http.ResponseWriter, r *http.Request) {
 			resolver = nil
 		}
 		diffs := newReviewDiffs(a.sourceDir, resolver, rng)
-		// A page ends once it holds enough to read: an Item of a large pull
-		// request can link thousands of references and tens of megabytes of
-		// diff, which no drawer can hold at once.
-		next, lines := offset, 0
-		for next < len(references) && (next == offset || (next-offset < reviewItemDiffsPage && lines < reviewItemDiffLinesPage)) {
-			diff := diffs.referenceDiff(ctx, references[next])
-			if len(diff.Lines) > reviewDiffLineCap {
-				diff.Truncated = len(diff.Lines) - reviewDiffLineCap
-				diff.Lines = diff.Lines[:reviewDiffLineCap]
-			}
-			lines += len(diff.Lines)
-			view.Diffs = append(view.Diffs, diff)
-			next++
-		}
-		if next < len(references) {
-			query := url.Values{"target": {target}, "offset": {strconv.Itoa(next)}}
-			view.More = &reviewMoreDiffs{Href: reviewHref(review.ID) + "/item-diffs?" + query.Encode(), Remaining: len(references) - next}
-		}
+		view, _ = makeReviewItemDiffsView(ctx, review.ID, target, len(references), offset, func(ctx context.Context, index int) (*reviewDiffView, error) {
+			return diffs.referenceDiff(ctx, references[index]), nil
+		})
 	} else {
 		view.Unreadable = err.Error()
 	}
@@ -471,6 +458,31 @@ func (a *app) reviewItemDiffs(w http.ResponseWriter, r *http.Request) {
 	}
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")
 	_, _ = w.Write(body.Bytes())
+}
+
+// Native pagination selects references by count and displayed line budget.
+// Owned raw source and live source use the same projection/continuation rules.
+func makeReviewItemDiffsView(ctx context.Context, id, target string, count, offset int, read func(context.Context, int) (*reviewDiffView, error)) (reviewItemDiffsView, error) {
+	view := reviewItemDiffsView{}
+	next, lines := offset, 0
+	for next < count && (next == offset || (next-offset < reviewItemDiffsPage && lines < reviewItemDiffLinesPage)) {
+		diff, err := read(ctx, next)
+		if err != nil {
+			return view, err
+		}
+		if len(diff.Lines) > reviewDiffLineCap {
+			diff.Truncated = len(diff.Lines) - reviewDiffLineCap
+			diff.Lines = diff.Lines[:reviewDiffLineCap]
+		}
+		lines += len(diff.Lines)
+		view.Diffs = append(view.Diffs, diff)
+		next++
+	}
+	if next < count {
+		query := url.Values{"target": {target}, "offset": {strconv.Itoa(next)}}
+		view.More = &reviewMoreDiffs{Href: reviewHref(id) + "/item-diffs?" + query.Encode(), Remaining: count - next}
+	}
+	return view, nil
 }
 
 type reviewItemDiffsView struct {
@@ -528,16 +540,21 @@ func (a *app) reviewIndex(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 	}
+	finishReviewIndexView(&view, directoryQuery(r), directoryShowArchived(r))
+
+	a.inShell(w, r, "review-index", view, reviewSurfaces{deckLabel: "Reviews", title: "Reviews"})
+}
+
+func finishReviewIndexView(view *reviewIndexView, query string, showArchived bool) {
 	// Open reviews come first, in the order they always had; merged ones
 	// follow, set aside until a reader searches or asks for them.
 	sort.SliceStable(view.Reviews, func(i, j int) bool {
 		return view.Reviews[i].Report.State != reviewstate.StateMerged && view.Reviews[j].Report.State == reviewstate.StateMerged
 	})
-	view.Directory = reviewsDirectory(view.Reviews, directoryQuery(r), directoryShowArchived(r))
+	view.Directory = reviewsDirectory(view.Reviews, query, showArchived)
 	for index, row := range view.Directory.Rows {
 		view.Reviews[index].Hidden = row.Hidden
 	}
-	a.inShell(w, r, "review-index", view, reviewSurfaces{deckLabel: "Reviews", title: "Reviews"})
 }
 
 // reviewDetailsCache keeps the whole Saga the reviews' details read, while
@@ -620,9 +637,58 @@ func (a *app) reviewPage(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	report := a.reviewReports(ctx, document, []*saga.Review{review})[0]
+	view := makeReviewPageView(document, review, report, reviewPageOptions{
+		comparing: !a.rng.Observe(), token: a.mutationToken, notice: r.URL.Query().Get("notice"), local: reviewstate.LocalAuthor(ctx, document.Root),
+		snapshot:   func(slide *saga.Slide) string { return a.reviewSnapshot(slide, report.Range) },
+		visual:     nativeReviewSlideVisual,
+		references: nativeReviewItemReferences,
+		selections: func(item *saga.Item) int { return len(item.Selections) },
+		checkpoint: func(plan *saga.Plan, phase string) *checkpointReviewView {
+			return a.checkpointReview(ctx, document, plan, phase)
+		},
+	})
+	// Opening a review gives the deck the whole review pane. Code and coverage
+	// remain the same secondary surfaces implementation decks use; exact Items
+	// carry reviewers to the review-range diff and affected Saga records.
+	a.inShell(w, r, "review-page", view, reviewSurfaces{
+		deckLabel: "Deck", reviewDeck: true, title: reviewNavTitle(review),
+		codeHref: reviewHref(review.ID) + "/code", coverageHref: reviewHref(review.ID) + "/coverage",
+	})
+}
+
+// Explicit native read seams let owned snapshots use the same view builder.
+// Live handlers alone attach browser identity and mutation controls.
+type reviewPageOptions struct {
+	comparing            bool
+	token, notice, local string
+	snapshot             func(*saga.Slide) string
+	visual               func(*saga.Slide) (bool, string, slideNotes)
+	references           func(*saga.Item) int
+	selections           func(*saga.Item) int
+	openLines            map[string]int
+	checkpoint           func(*saga.Plan, string) *checkpointReviewView
+}
+
+func nativeReviewItemReferences(item *saga.Item) int {
+	count := 0
+	for _, file := range item.Code {
+		count += len(file.References)
+	}
+	return count
+}
+func nativeReviewSlideVisual(slide *saga.Slide) (bool, string, slideNotes) {
+	aspect := ""
+	if slide.MediaType == "image/svg+xml" {
+		if data, err := os.ReadFile(filepath.Join(slide.Directory, filepath.FromSlash(slide.Entrypoint))); err == nil {
+			aspect = svgAspectRatio(string(data))
+		}
+	}
+	return visualPaper(slide.MediaType, slide.Directory, slide.Entrypoint), aspect, loadSlideNotes(slide.Directory, slide.Diagram, domID(slide.Target))
+}
+func makeReviewPageView(document *saga.Saga, review *saga.Review, report reviewstate.Report, options reviewPageOptions) reviewPageView {
 	view := reviewPageView{
 		Saga: document, Review: review, Report: report, Frozen: review.Merged != nil, Overview: makeDeckOverview(review.Deck, review.ID),
-		Comparing: !a.rng.Observe(), MutationToken: a.mutationToken, Notice: r.URL.Query().Get("notice"),
+		Comparing: options.comparing, MutationToken: options.token, Notice: options.notice,
 	}
 	for _, plan := range document.Plans {
 		if slices.Contains(plan.Reviews, review.ID) {
@@ -630,13 +696,15 @@ func (a *app) reviewPage(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, phase := range plan.Phases {
 			if phase.IsCheckpoint() && phase.Checkpoint.Review == review.ID && view.Checkpoint == nil {
-				view.Checkpoint = a.checkpointReview(ctx, document, plan, phase.ID)
+				view.Checkpoint = options.checkpoint(plan, phase.ID)
 			}
 		}
 	}
 	threads := reviewstate.Threads(review.Comments)
-	lineThreads := openLineThreads(threads)
-	local := reviewstate.LocalAuthor(ctx, document.Root)
+	lineThreads := options.openLines
+	if lineThreads == nil {
+		lineThreads = openLineThreads(threads)
+	}
 	itemLines := map[string]*reviewstate.ItemLines{}
 	if report.Coverage != nil {
 		for index := range report.Coverage.ItemLines {
@@ -652,30 +720,27 @@ func (a *app) reviewPage(w http.ResponseWriter, r *http.Request) {
 		slideView := &reviewSlideView{
 			SectionTitle: sections.next(&slide.SlideManifest),
 			Front:        overviewSlideView{Title: slide.Title, Bullets: slide.FrontBullets()},
-			Snapshot:     a.reviewSnapshot(slide, report.Range), Slide: slide, DOMID: domID(slide.Target), VisualURL: reviewHref(review.ID) + "/visual/" + slide.ID,
+			Snapshot:     options.snapshot(slide), Slide: slide, DOMID: domID(slide.Target), VisualURL: reviewHref(review.ID) + "/visual/" + slide.ID,
 			Interactive: slide.MediaType == "text/html" || slide.MediaType == "image/svg+xml", Position: index + 1, Report: slideReports[slide.ID],
-			Paper: visualPaper(slide.MediaType, slide.Directory, slide.Entrypoint),
 		}
-		if slide.MediaType == "image/svg+xml" {
-			if data, readErr := os.ReadFile(filepath.Join(slide.Directory, filepath.FromSlash(slide.Entrypoint))); readErr == nil {
-				if aspect := svgAspectRatio(string(data)); aspect != "" {
-					slideView.VisualURL += "?saga_aspect=" + aspect
-				}
-			}
+		paper, aspect, notes := options.visual(slide)
+		slideView.Paper = paper
+		if aspect != "" {
+			slideView.VisualURL += "?saga_aspect=" + aspect
 		}
+
 		for _, decision := range slideView.Report.Decisions {
 			slideView.OutOfDate = slideView.OutOfDate || decision.Currency == reviewstate.OutOfDate
 		}
-		slideView.Mine = ownDecision(slideView.Report, local)
-		slideView.Threads = threadViewsFor(threads, slide.Target, review.ID, a.mutationToken, view.Frozen)
-		notes := loadSlideNotes(slide.Directory, slide.Diagram, slideView.DOMID)
+		slideView.Mine = ownDecision(slideView.Report, options.local)
+		slideView.Threads = threadViewsFor(threads, slide.Target, review.ID, options.token, view.Frozen)
 		bound := map[string]bool{}
 		for _, item := range slide.Items {
 			region := item.Hotspot
 			if region == nil && item.Selector.Type == "region" {
 				region = &saga.LandmarkRegion{X: item.Selector.X, Y: item.Selector.Y, Width: item.Selector.Width, Height: item.Selector.Height}
 			}
-			itemView := &reviewItemView{Item: item, DOMID: domID(item.Target), Region: region, Threads: threadViewsFor(threads, item.Target, review.ID, a.mutationToken, view.Frozen), OpenLineThreads: lineThreads[item.Target]}
+			itemView := &reviewItemView{Selections: options.selections(item), Item: item, DOMID: domID(item.Target), Region: region, Threads: threadViewsFor(threads, item.Target, review.ID, options.token, view.Frozen), OpenLineThreads: lineThreads[item.Target]}
 			if item.Selector.Type == "element" {
 				itemView.Note, bound[item.Selector.ElementID] = notes.html[item.Selector.ElementID], true
 			}
@@ -683,9 +748,7 @@ func (a *app) reviewPage(w http.ResponseWriter, r *http.Request) {
 				itemView.RecordHref, itemView.RecordLabel, itemView.RecordKind = recordHref(document, item.Record), recordLabel(item.Record), reviewRecordKind(item.Record)
 			}
 			if report.Range != nil {
-				for _, file := range item.Code {
-					itemView.References += len(file.References)
-				}
+				itemView.References = options.references(item)
 				if itemView.References > 0 {
 					itemView.DiffsHref = reviewHref(review.ID) + "/item-diffs?target=" + url.QueryEscape(item.Target)
 					itemView.Lines = itemLines[item.Target]
@@ -706,13 +769,7 @@ func (a *app) reviewPage(w http.ResponseWriter, r *http.Request) {
 		slideView.ElementNotes = notes.unbound(bound)
 		view.Slides = append(view.Slides, slideView)
 	}
-	// Opening a review gives the deck the whole review pane. Code and coverage
-	// remain the same secondary surfaces implementation decks use; exact Items
-	// carry reviewers to the review-range diff and affected Saga records.
-	a.inShell(w, r, "review-page", view, reviewSurfaces{
-		deckLabel: "Deck", reviewDeck: true, title: reviewNavTitle(review),
-		codeHref: reviewHref(review.ID) + "/code", coverageHref: reviewHref(review.ID) + "/coverage",
-	})
+	return view
 }
 
 // reviewSurfaces is what the Review side offers beside the deck: where its
@@ -1172,19 +1229,20 @@ var reviewTemplates = template.Must(template.New("reviews").Funcs(templateFuncs(
 
 // reviewTemplateSource renders the review index and one review. Plain forms
 // post decisions and comments, so the page works without script.
-const reviewTemplateSource = `{{define "review-summary"}}<article class="review-summary{{if .Matches}} matching{{end}}"{{if .Hidden}} hidden{{end}} data-review-summary="{{.Report.ID}}" data-directory-linked="{{.Report.ID}}"><header><a href="{{.Href}}"><strong>{{.Report.Title}}</strong></a>{{with .Report.PullRequest}}{{if .Number}} <span class="review-pr">#{{.Number}}</span>{{end}}{{end}}{{if eq .Report.State "merged"}} <span class="review-badge merged" data-review-state-badge="merged">Merged</span>{{else}} <span class="review-badge open">open</span>{{end}}</header><div class="review-summary-details" id="{{reviewDetailsID .Report.ID}}">{{if .DetailsHref}}<p class="review-loading" role="status"><span class="surface-spinner" aria-hidden="true"></span>Loading decisions and coverage…</p>{{else}}{{template "review-summary-body" .Report}}{{end}}</div></article>{{end}}
+const reviewTemplateSource = `{{define "review-readonly-notice"}}<p class="review-notice" data-review-readonly>Read-only snapshot; comments and approvals unavailable.</p>{{end}}
+{{define "review-summary"}}<article class="review-summary{{if .Matches}} matching{{end}}"{{if .Hidden}} hidden{{end}} data-review-summary="{{.Report.ID}}" data-directory-linked="{{.Report.ID}}"><header><a href="{{.Href}}"><strong>{{.Report.Title}}</strong></a>{{with .Report.PullRequest}}{{if .Number}} <span class="review-pr">#{{.Number}}</span>{{end}}{{end}}{{if eq .Report.State "merged"}} <span class="review-badge merged" data-review-state-badge="merged">Merged</span>{{else}} <span class="review-badge open">open</span>{{end}}</header><div class="review-summary-details" id="{{reviewDetailsID .Report.ID}}">{{if .DetailsHref}}<p class="review-loading" role="status"><span class="surface-spinner" aria-hidden="true"></span>Loading decisions and coverage…</p>{{else}}{{template "review-summary-body" .Report}}{{end}}</div></article>{{end}}
 {{define "review-summary-body"}}{{template "review-range" .}}{{with .Coverage}}<p class="coverage-totals" data-review-coverage-summary data-uncovered="{{.Summary.Uncovered}}">{{.Summary.Covered}} of {{.Summary.Total}} changed lines explained by the deck{{if .Summary.Uncovered}} · <span class="gap">{{.Summary.Uncovered}} unexplained</span>{{end}}{{if .Summary.Stale}} · <span class="gap">{{.Summary.Stale}} stale</span>{{end}}</p>{{end}}<ol class="review-slide-states">{{range .Slides}}<li data-review-slide-state="{{.ID}}"><span class="review-slide-title">{{.Title}}</span>{{range .Decisions}}<span class="review-decision-chip {{.State}}{{if eq .Currency "out_of_date"}} out-of-date{{end}}" data-decision-state="{{.State}}" data-currency="{{.Currency}}">{{reviewState .State}}{{if eq .Currency "out_of_date"}} · out of date{{end}}</span>{{else}}<span class="review-decision-chip none">no decision</span>{{end}}{{if .OpenThreads}}<span class="review-threads">{{.OpenThreads}} open {{if eq .OpenThreads 1}}thread{{else}}threads{{end}}</span>{{end}}</li>{{end}}</ol>{{end}}
 {{define "review-summary-update"}}<div hx-swap-oob="innerHTML:#{{.DetailsID}}">{{template "review-summary-body" .Report}}</div><div hx-swap-oob="innerHTML:#{{.Range.ID}}">{{template "directory-cell" .Range}}</div><div hx-swap-oob="innerHTML:#{{.Decisions.ID}}">{{template "directory-cell" .Decisions}}</div><div hx-swap-oob="innerHTML:#{{.OutOfDate.ID}}">{{template "directory-cell" .OutOfDate}}</div>{{end}}
 {{define "review-range"}}<p class="review-range">{{with .Range}}{{if .Frozen}}Frozen at <code>{{short .BaseOID}}</code>..<code>{{short .HeadOID}}</code>{{else}}<code>{{short .BaseOID}}</code>..<code>{{short .HeadOID}}</code> · head follows <code>{{.Following}}</code>{{end}}{{end}}{{with .Merged}} · landed as <code>{{short .Landed}}</code>{{end}}{{range .Diagnostics}}<span class="review-diagnostic">{{.}}</span>{{end}}</p>{{end}}
-{{define "review-index"}}<div class="review-surface" data-review-index><header class="review-top"><h1>Reviews</h1><p>Each pull request has one review: a slide deck explaining what the change did and why. Approvals and comments happen only here, per slide. The Saga itself is documentation.</p></header>{{template "directory" .Directory}}<noscript><p class="review-noscript">Decisions and coverage load as each review comes into view. <a href="/reviews?details=all">Show every review's decisions and coverage</a>.</p></noscript>{{if .Reviews}}<h2 class="review-detail-heading">Slide by slide</h2>{{end}}<main class="review-main">{{range .Reviews}}{{template "review-summary" .}}{{end}}</main></div>{{end}}
+{{define "review-index"}}{{if .ReadOnly}}{{template "review-readonly-notice" .}}{{end}}<div class="review-surface" data-review-index><header class="review-top"><h1>Reviews</h1><p>Each pull request has one review: a slide deck explaining what the change did and why. Approvals and comments happen only here, per slide. The Saga itself is documentation.</p></header>{{template "directory" .Directory}}<noscript><p class="review-noscript">Decisions and coverage load as each review comes into view. <a href="/reviews?details=all">Show every review's decisions and coverage</a>.</p></noscript>{{if .Reviews}}<h2 class="review-detail-heading">Slide by slide</h2>{{end}}<main class="review-main">{{range .Reviews}}{{template "review-summary" .}}{{end}}</main></div>{{end}}
 {{define "review-diff"}}<div data-deprecation-load hx-get="/api/deprecations?compact=1&amp;ref={{urlquery .Head}}:{{urlquery .Path}}" hx-trigger="load, saga:deprecations" hx-target="this" hx-swap="innerHTML" aria-live="polite"></div><figure class="review-diff" data-review-diff="{{.Location}}" data-review-diff-path="{{.Path}}" data-review-diff-base="{{.Base}}" data-review-diff-head="{{.Head}}"><figcaption><code>{{.Path}}</code> <span class="review-location">{{.Location}}</span></figcaption>{{if .Note}}<p class="review-note">{{.Note}}</p>{{end}}{{if .Lines}}<table><tbody>{{range .Lines}}<tr class="review-line {{.Kind}}">{{if eq .Kind "hunk"}}<td colspan="3" class="review-hunk">{{.Text}}</td>{{else}}<td class="review-lineno">{{.Old}}</td><td class="review-lineno">{{.New}}</td><td class="review-code"><code>{{if eq .Kind "add"}}+{{else if eq .Kind "del"}}-{{else}} {{end}}{{.Text}}</code></td>{{end}}</tr>{{end}}</tbody></table>{{end}}</figure>{{end}}
 {{define "review-threads"}}{{range .}}<article class="review-thread {{.State}}" id="thread-{{.ID}}" data-review-thread="{{.ID}}" data-review-target="{{.Target}}" data-thread-state="{{.State}}"><header class="review-thread-head"><strong>Discussion</strong><span>{{.State}}</span></header>{{range .Comments}}<div class="review-comment" id="comment-{{.ID}}"><div class="review-comment-meta">{{.Author}} · <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "2006-01-02 15:04 MST"}}</time>{{if .State}} · {{.State}}{{end}}</div><div class="review-comment-body">{{.Body}}</div></div>{{end}}{{if and (not .Frozen) (not .ReadOnly)}}<details class="review-compose review-reply"><summary>Reply</summary><form hx-boost="false" class="review-comment-form" method="post" action="/reviews/{{.ReviewID}}/comment" data-review-reply-form="{{.ID}}"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="reply_to" value="{{.ID}}"><label><span>Reply to discussion</span><textarea name="body" required rows="3"></textarea></label><button type="submit">Reply</button></form></details>{{end}}</article>{{end}}{{end}}
 {{define "review-comment-form"}}{{if and (not .Frozen) (not .ReadOnly)}}<details class="review-compose"><summary>Add comment</summary><form hx-boost="false" class="review-comment-form" method="post" action="/reviews/{{.ReviewID}}/comment" data-review-comment-form="{{.Target}}"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="target" value="{{.Target}}"><label><span>Comment on {{.Label}}</span><textarea name="body" required rows="3"></textarea></label><button type="submit">Comment</button></form></details>{{end}}{{end}}
 {{define "review-item-diffs"}}{{if .Unreadable}}<p class="review-note">This review's range cannot be read here: {{.Unreadable}}</p>{{end}}{{range .Diffs}}{{template "review-diff" .}}{{if .Truncated}}<p class="review-note">{{.Truncated}} more lines of this diff are not shown here; the Code Diff tab shows the whole file.</p>{{end}}{{end}}{{with .More}}<div class="review-item-diffs" data-review-item-diffs-href="{{.Href}}" data-review-more-diffs><button type="button" class="review-more-diffs">Show more linked code ({{.Remaining}} more {{if eq .Remaining 1}}reference{{else}}references{{end}})</button></div>{{end}}{{end}}
 {{define "review-item-panel"}}<section class="review-item-panel" data-review-item-panel="{{.Item.ID}}" data-review-target="{{.Item.Target}}"><header><p class="eyebrow">{{if eq .Item.Kind "callout"}}Surprise{{else if eq .Item.Kind "risk"}}Risk{{else}}Slide element{{end}}</p><h2>{{.Item.Label}}</h2>{{if .Item.Body}}<p class="review-callout-body">{{.Item.Body}}</p>{{end}}{{with .About}}<p class="review-callout-about">About <a href="#{{.DOMID}}">{{.Item.Label}}</a></p>{{end}}<p>{{.Item.Description}}</p></header>{{if .Note}}<div class="element-note-markdown review-item-note">{{.Note}}</div>{{end}}{{if .RecordHref}}<p class="review-record">Affected documentation: <a href="{{.RecordHref}}" data-review-record="{{.Item.Record}}">{{.RecordLabel}}</a></p>{{end}}<p class="review-line-count" data-review-line-count-for="{{.Item.Target}}"{{if not .OpenLineThreads}} hidden{{end}}><svg class="i" aria-hidden="true" focusable="false"><use href="#i-comment"></use></svg><span data-review-line-count>{{.OpenLineThreads}}</span> <span data-review-line-count-label>open line {{if eq .OpenLineThreads 1}}comment{{else}}comments{{end}}</span></p>{{if .DiffsHref}}<div class="review-item-diffs" data-review-item-diffs-href="{{.DiffsHref}}"><p class="diff-placeholder">Loading {{.References}} linked code {{if eq .References 1}}reference{{else}}references{{end}}…</p></div>{{else}}<p class="review-note">This element links no changed code.</p>{{end}}<div data-review-threads-for="{{.Item.Target}}">{{template "review-threads" .Threads}}</div></section>{{end}}
-{{define "review-item-affordance"}}{{template "documentation-control" (documentationControl .Item.Documentation .Item.Target (len .Item.Selections))}}<span class="landmark-affordance review-item-affordance" data-landmark-affordance>{{if and (eq .Item.Kind "callout") .References}}<span class="callout-mark" title="Surprise"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg></span>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Item.Label}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a>{{if .RecordHref}}<button type="button" class="icon-button story-button" data-open-stories="review-record-{{.DOMID}}" aria-label="Open affected documentation for {{.Item.Label}}" title="Affected {{.RecordKind}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-story"></use></svg></button>{{end}}{{if .References}}<button type="button" class="icon-button diff-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="{{with .Lines}}Open linked code with {{.Added}} {{if eq .Added 1}}addition{{else}}additions{{end}} and {{.Deleted}} {{if eq .Deleted 1}}deletion{{else}}deletions{{end}}{{else}}Open {{.References}} code {{if eq .References 1}}reference{{else}}references{{end}}{{end}} for {{.Item.Label}}" title="Linked code"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-diff"></use></svg><span class="review-line-count-badge" data-review-line-count-for="{{.Item.Target}}" title="Open line comments"{{if not .OpenLineThreads}} hidden{{end}}><svg class="i" aria-hidden="true" focusable="false"><use href="#i-comment"></use></svg><span data-review-line-count>{{.OpenLineThreads}}</span></span>{{with .Lines}}<span class="diff-counts"><span class="add">+{{.Added}}</span><span class="del">−{{.Deleted}}</span></span>{{else}}<span>{{.References}}</span>{{end}}</button>{{else}}{{if eq .Item.Kind "callout"}}<button type="button" class="icon-button diff-button callout-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="Open surprise: {{.Item.Label}}" title="Surprise"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg></button>{{else}}<button type="button" class="icon-button diff-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="Open details for {{.Item.Label}}" title="Item details"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-more"></use></svg></button>{{end}}{{end}}</span>{{end}}
+{{define "review-item-affordance"}}{{template "documentation-control" (documentationControl .Item.Documentation .Item.Target .Selections)}}<span class="landmark-affordance review-item-affordance" data-landmark-affordance>{{if and (eq .Item.Kind "callout") .References}}<span class="callout-mark" title="Surprise"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg></span>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Item.Label}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a>{{if .RecordHref}}<button type="button" class="icon-button story-button" data-open-stories="review-record-{{.DOMID}}" aria-label="Open affected documentation for {{.Item.Label}}" title="Affected {{.RecordKind}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-story"></use></svg></button>{{end}}{{if .References}}<button type="button" class="icon-button diff-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="{{with .Lines}}Open linked code with {{.Added}} {{if eq .Added 1}}addition{{else}}additions{{end}} and {{.Deleted}} {{if eq .Deleted 1}}deletion{{else}}deletions{{end}}{{else}}Open {{.References}} code {{if eq .References 1}}reference{{else}}references{{end}}{{end}} for {{.Item.Label}}" title="Linked code"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-diff"></use></svg><span class="review-line-count-badge" data-review-line-count-for="{{.Item.Target}}" title="Open line comments"{{if not .OpenLineThreads}} hidden{{end}}><svg class="i" aria-hidden="true" focusable="false"><use href="#i-comment"></use></svg><span data-review-line-count>{{.OpenLineThreads}}</span></span>{{with .Lines}}<span class="diff-counts"><span class="add">+{{.Added}}</span><span class="del">−{{.Deleted}}</span></span>{{else}}<span>{{.References}}</span>{{end}}</button>{{else}}{{if eq .Item.Kind "callout"}}<button type="button" class="icon-button diff-button callout-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="Open surprise: {{.Item.Label}}" title="Surprise"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg></button>{{else}}<button type="button" class="icon-button diff-button" data-open-diffs="review-item-{{.DOMID}}" aria-label="Open details for {{.Item.Label}}" title="Item details"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-more"></use></svg></button>{{end}}{{end}}</span>{{end}}
 {{define "review-slide-menu"}}{{$mine := .Slide.Mine}}{{if and (not .Page.Frozen) (not .Page.ReadOnly)}}<form hx-boost="false" class="review-decision-quick" method="post" action="/reviews/{{.Page.Review.ID}}/decision" data-review-decision-form="{{.Slide.Slide.ID}}" data-review-mine="{{with $mine}}{{.State}}{{else}}none{{end}}"><input type="hidden" name="token" value="{{.Page.MutationToken}}"><input type="hidden" name="slide" value="{{.Slide.Slide.ID}}"><input type="hidden" name="snapshot" value="{{.Slide.Snapshot}}">{{if and $mine (eq $mine.State "approved") (ne $mine.Currency "out_of_date")}}<button class="review-decision-state approved" type="button" disabled data-review-approve data-review-approved title="You approved this slide at {{short $mine.Commit}}">Approved <span aria-hidden="true">✓</span></button>{{else}}<button class="review-decision approve" type="submit" name="state" value="approved" data-review-approve aria-label="Approve {{.Slide.Slide.Title}}{{if and $mine (eq $mine.State "approved")}} again{{end}}" title="{{if and $mine (eq $mine.State "approved")}}Approve again: your approval is out of date{{else}}Approve{{end}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-approve"></use></svg></button>{{end}}{{with $mine}}<button class="review-decision withdraw" type="submit" name="state" value="none" data-review-unapprove aria-label="{{if eq .State "approved"}}Withdraw approval of{{else}}Withdraw request for changes on{{end}} {{$.Slide.Slide.Title}}" title="{{if eq .State "approved"}}Withdraw approval{{else}}Withdraw request for changes{{end}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg></button>{{end}}</form>{{end}}<details class="review-slide-menu"><summary class="{{if or .Page.Frozen .Page.ReadOnly}}icon-button review-history{{else}}review-decision reject{{end}}" aria-label="{{if or .Page.Frozen .Page.ReadOnly}}Review decisions for{{else}}Request changes on{{end}} {{.Slide.Slide.Title}}" title="{{if or .Page.Frozen .Page.ReadOnly}}Review decisions{{else}}Request changes{{end}}">{{if or .Page.Frozen .Page.ReadOnly}}<svg class="i" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>{{else}}<svg class="i" aria-hidden="true" focusable="false"><use href="#i-reject"></use></svg>{{end}}</summary><div class="review-slide-panel"><header><p class="eyebrow">Review slide</p><h2>{{.Slide.Slide.Title}}</h2><p>{{.Slide.Slide.Takeaway}}</p></header><ul class="review-decision-list">{{range .Slide.Report.Decisions}}<li class="review-decision-row {{.State}}{{if eq .Currency "out_of_date"}} out-of-date{{end}}" data-decision-state="{{.State}}" data-currency="{{.Currency}}"><strong>{{reviewState .State}}</strong> by {{reviewer .}} at <code>{{short .Commit}}</code>{{if eq .Currency "out_of_date"}} <span class="review-out-of-date" data-out-of-date>Out of date</span>{{else if eq .Currency "unknown"}} <span class="review-unknown">currency unknown</span>{{end}}{{if .Reasons}}<ul class="review-reasons">{{range .Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}{{if .Body}}<p class="review-body">{{.Body}}</p>{{end}}{{if and $mine (eq .ID $mine.ID) (not $.Page.Frozen) (not $.Page.ReadOnly)}}<form hx-boost="false" class="review-decision-withdraw" method="post" action="/reviews/{{$.Page.Review.ID}}/decision"><input type="hidden" name="token" value="{{$.Page.MutationToken}}"><input type="hidden" name="slide" value="{{$.Slide.Slide.ID}}"><input type="hidden" name="snapshot" value="{{$.Slide.Snapshot}}"><button type="submit" name="state" value="none" data-review-withdraw>{{if eq .State "approved"}}Withdraw approval{{else}}Withdraw request for changes{{end}}</button></form>{{end}}</li>{{else}}<li class="review-decision-row none">No decision yet</li>{{end}}</ul>{{if and (not .Page.Frozen) (not .Page.ReadOnly)}}<form hx-boost="false" class="review-decision-form" method="post" action="/reviews/{{.Page.Review.ID}}/decision"><input type="hidden" name="token" value="{{.Page.MutationToken}}"><input type="hidden" name="slide" value="{{.Slide.Slide.ID}}"><input type="hidden" name="snapshot" value="{{.Slide.Snapshot}}"><label><span>What needs to change?</span><textarea name="body" rows="3" required></textarea></label><div class="review-decision-buttons"><button type="submit" name="state" value="changes_requested" data-review-request-changes>Request changes</button></div></form>{{end}}<details class="review-source"><summary>Source and currency</summary>{{template "review-range" .Page.Report}}</details></div></details><details class="review-slide-comment"><summary class="icon-button review-comment" aria-label="{{if or .Page.Frozen .Page.ReadOnly}}Discussion on{{else}}Comment on{{end}} {{.Slide.Slide.Title}}" title="{{if or .Page.Frozen .Page.ReadOnly}}Discussion{{else}}Comment{{end}}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-comment"></use></svg><span class="review-line-count-badge" data-review-line-count-for="{{.Slide.Slide.Target}}" title="Open line comments on this slide"{{if not .Slide.Report.OpenLineThreads}} hidden{{end}}><span data-review-line-count>{{.Slide.Report.OpenLineThreads}}</span></span></summary><div class="review-slide-panel"><div data-review-threads-for="{{.Slide.Slide.Target}}">{{template "review-threads" .Slide.Threads}}</div>{{template "review-comment-form" (reviewCommentForm .Page .Slide.Slide.Target .Slide.Slide.Title)}}</div></details>{{end}}
-{{define "review-page"}}{{$page := .}}{{if not .Slides}}<div class="review-surface review-empty" data-review-empty="{{.Review.ID}}"><header class="review-top"><h1>{{.Review.Title}}</h1>{{with .Review.PullRequest}}<p class="review-deck-pr">{{if .URL}}<a href="{{.URL}}">{{if .Number}}Pull request #{{.Number}}{{else}}{{.URL}}{{end}}</a>{{else}}Pull request #{{.Number}}{{end}}</p>{{end}}</header><p class="app-empty">This review has no slides yet. Publish the first with <code>change-saga apply-slide --review {{.Review.ID}} --from SLIDE.json</code>.</p><section class="deck-viewer review-empty-viewer" data-deck-viewer aria-label="{{.Review.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}</div></div><footer class="deck-viewer-header">{{template "deck-face-controls" .}}</footer></section></div>{{else}}<div class="review-deck-page" data-review="{{.Review.ID}}"{{if not .ReadOnly}} data-review-token="{{.MutationToken}}"{{end}} data-review-deck><nav class="review-deck-rail slide-side" aria-label="Review slides"><div class="review-sidebar-header"><a class="sidebar-title" href="/">{{.Saga.Manifest.Title}}</a>{{template "side-links" "review"}}</div><a class="review-deck-title" href="/reviews">{{.Review.Title}}</a>{{range .Plans}}<p class="review-deck-pr" data-review-plan>Implements <a href="{{.Href}}">{{.Title}}</a></p>{{end}}{{with .Checkpoint}}{{template "checkpoint-review-link" .}}{{end}}{{with .Review.PullRequest}}<p class="review-deck-pr">{{if .URL}}<a href="{{.URL}}">{{if .Number}}Pull request #{{.Number}}{{else}}{{.URL}}{{end}}</a>{{else}}Pull request #{{.Number}}{{end}}</p>{{end}}<section class="slide-rail-deck"><h2><a class="review-overview-link" href="#{{.Overview.DOMID}}">Review deck</a></h2><ol class="review-thumbnail-list slide-thumbnail-list">{{range $index,$slide := .Slides}}<li>{{template "slide-section-divider" .SectionTitle}}<div class="slide-thumbnail-card{{if eq $index 0}} active{{end}}" data-slide-thumbnail-card><span class="slide-thumbnail-caption"><span class="slide-thumbnail-title">{{.Slide.Title}}</span><span class="slide-thumbnail-status" role="img" data-review-state="{{range .Report.Decisions}}{{.State}}{{else}}none{{end}}" aria-label="{{range .Report.Decisions}}{{reviewState .State}}{{if eq .Currency "out_of_date"}}; out of date{{end}}{{else}}Not reviewed{{end}}{{if .Report.OpenThreads}}; {{.Report.OpenThreads}} open threads{{end}}" title="{{range .Report.Decisions}}{{reviewState .State}}{{if eq .Currency "out_of_date"}} · out of date{{end}}{{else}}Not reviewed{{end}}{{if .Report.OpenThreads}} · {{.Report.OpenThreads}} open{{end}}"></span></span><button type="button" class="slide-thumbnail-hit" data-slide-thumbnail data-slide-target="{{.Slide.Target}}" aria-current="{{if eq $index 0}}true{{else}}false{{end}}" aria-label="Show slide: {{.Slide.Title}}"></button></div></li>{{end}}</ol></section></nav><section class="deck-viewer review-deck-viewer" data-deck-viewer aria-label="{{.Review.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}{{range $index,$slide := .Slides}}<section class="deck-viewer-slide review-deck-slide{{if eq $index 0}} active{{end}}{{if .OutOfDate}} out-of-date{{end}}" data-deck-slide data-deck-target="{{$page.Review.Deck.Target}}" data-deck-role="review" data-deck-title="{{$page.Review.Title}}" data-slide-title="{{.Slide.Title}}"{{if not $page.ReadOnly}} data-review-snapshot="{{.Snapshot}}"{{end}} data-slide-target="{{.Slide.Target}}"{{if ne $index 0}} hidden{{end}}>{{template "slide-front" .Front}}<article class="fragment review-fragment" id="{{.DOMID}}" data-target="{{.Slide.Target}}" data-fragment-title="{{.Slide.Title}}" tabindex="0">{{template "deprecation-target" .Slide.Target}}<div class="fragment-head"><div class="fragment-actions">{{if .Items}}<div class="landmark-menu"><button type="button" data-landmark-menu-toggle aria-expanded="false" aria-label="Jump to a marked place" title="Marked places"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-list"></use></svg></button><div class="landmark-list" hidden>{{range .Items}}<div><a href="#{{.DOMID}}">{{.Item.Label}}</a>{{template "review-item-affordance" .}}</div>{{end}}</div></div>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Slide.Title}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a>{{if and (not $page.Frozen) (not $page.ReadOnly)}}<button class="icon-button annotation-tools-toggle" type="button" data-review-annotation-toggle="{{.Slide.Target}}" aria-expanded="false" aria-controls="review-annotation-toolbox" aria-label="Show annotation tools for {{.Slide.Title}}" title="Annotate"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-marker"></use></svg></button>{{end}}{{template "review-slide-menu" (reviewSlideMenu $page .)}}</div></div>{{range .Items}}<span id="{{.DOMID}}" class="landmark-target" data-review-item="{{.Item.ID}}" data-item-kind="{{.Item.Kind}}" data-landmark-target data-landmark-anchor="{{.DOMID}}" data-landmark-type="{{.Item.Selector.Type}}" data-element-id="{{.Item.Selector.ElementID}}" data-heading-id="{{.Item.Selector.HeadingID}}" data-exact="{{.Item.Selector.Exact}}" data-prefix="{{.Item.Selector.Prefix}}" data-suffix="{{.Item.Selector.Suffix}}"><template data-landmark-affordance-template>{{template "review-item-affordance" .}}</template>{{if or .Region (eq .Item.Selector.Type "element")}}{{template "element-note-template" .Popover}}{{end}}</span><template id="review-item-{{.DOMID}}">{{template "review-item-panel" .}}{{template "review-comment-form" (reviewCommentForm $page .Item.Target .Item.Label)}}</template>{{if .RecordHref}}<template id="review-record-{{.DOMID}}"><section class="story-links"><h2>Affected documentation</h2><p>This exact slide element links to the living Saga record below.</p><ul><li><strong><a href="{{.RecordHref}}" data-review-record="{{.Item.Record}}">{{.RecordLabel}}</a></strong><p>{{.Item.Description}}</p></li></ul></section></template>{{end}}{{end}}{{template "element-note-targets" .ElementNotes}}<div class="fragment-stage">{{if .Interactive}}<iframe class="fragment-frame" data-fragment-frame sandbox="allow-scripts" src="{{.VisualURL}}" title="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}></iframe>{{else}}<img class="fragment-image" src="{{.VisualURL}}" alt="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}>{{end}}{{range .Items}}{{if .Region}}<div class="landmark-hotspot{{if eq .Item.Kind "callout"}} callout-hotspot{{end}}" data-landmark-visual="{{.DOMID}}" data-x="{{.Region.X}}" data-y="{{.Region.Y}}" data-width="{{.Region.Width}}" data-height="{{.Region.Height}}">{{template "review-item-affordance" .}}</div>{{end}}{{end}}</div></article></section>{{end}}<nav class="deck-viewer-controls" aria-label="Slide navigation"><button type="button" class="slide-step" data-slide-previous aria-label="Previous slide" title="Previous slide">‹</button><button type="button" class="slide-step" data-slide-next aria-label="Next slide" title="Next slide">›</button></nav><button type="button" class="slide-exit-presentation" data-slide-exit-presentation hidden>Exit presentation</button></div></div><footer class="deck-viewer-header" aria-live="polite"><div><strong data-current-slide-title>{{(index .Slides 0).Slide.Title}}</strong></div><span data-slide-position></span>{{template "deck-face-controls" .}}</footer></section></div>{{end}}{{end}}
+{{define "review-page"}}{{if .ReadOnly}}{{template "review-readonly-notice" .}}{{end}}{{$page := .}}{{if not .Slides}}<div class="review-surface review-empty" data-review-empty="{{.Review.ID}}"><header class="review-top"><h1>{{.Review.Title}}</h1>{{with .Review.PullRequest}}<p class="review-deck-pr">{{if .URL}}<a href="{{.URL}}">{{if .Number}}Pull request #{{.Number}}{{else}}{{.URL}}{{end}}</a>{{else}}Pull request #{{.Number}}{{end}}</p>{{end}}</header><p class="app-empty">This review has no slides yet. Publish the first with <code>change-saga apply-slide --review {{.Review.ID}} --from SLIDE.json</code>.</p><section class="deck-viewer review-empty-viewer" data-deck-viewer aria-label="{{.Review.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}</div></div><footer class="deck-viewer-header">{{template "deck-face-controls" .}}</footer></section></div>{{else}}<div class="review-deck-page" data-review="{{.Review.ID}}"{{if not .ReadOnly}} data-review-token="{{.MutationToken}}"{{end}} data-review-deck><nav class="review-deck-rail slide-side" aria-label="Review slides"><div class="review-sidebar-header"><a class="sidebar-title" href="/">{{.Saga.Manifest.Title}}</a>{{template "side-links" "review"}}</div><a class="review-deck-title" href="/reviews">{{.Review.Title}}</a>{{range .Plans}}<p class="review-deck-pr" data-review-plan>Implements <a href="{{.Href}}">{{.Title}}</a></p>{{end}}{{with .Checkpoint}}{{template "checkpoint-review-link" .}}{{end}}{{with .Review.PullRequest}}<p class="review-deck-pr">{{if .URL}}<a href="{{.URL}}">{{if .Number}}Pull request #{{.Number}}{{else}}{{.URL}}{{end}}</a>{{else}}Pull request #{{.Number}}{{end}}</p>{{end}}<section class="slide-rail-deck"><h2><a class="review-overview-link" href="#{{.Overview.DOMID}}">Review deck</a></h2><ol class="review-thumbnail-list slide-thumbnail-list">{{range $index,$slide := .Slides}}<li>{{template "slide-section-divider" .SectionTitle}}<div class="slide-thumbnail-card{{if eq $index 0}} active{{end}}" data-slide-thumbnail-card><span class="slide-thumbnail-caption"><span class="slide-thumbnail-title">{{.Slide.Title}}</span><span class="slide-thumbnail-status" role="img" data-review-state="{{range .Report.Decisions}}{{.State}}{{else}}none{{end}}" aria-label="{{range .Report.Decisions}}{{reviewState .State}}{{if eq .Currency "out_of_date"}}; out of date{{end}}{{else}}Not reviewed{{end}}{{if .Report.OpenThreads}}; {{.Report.OpenThreads}} open threads{{end}}" title="{{range .Report.Decisions}}{{reviewState .State}}{{if eq .Currency "out_of_date"}} · out of date{{end}}{{else}}Not reviewed{{end}}{{if .Report.OpenThreads}} · {{.Report.OpenThreads}} open{{end}}"></span></span><button type="button" class="slide-thumbnail-hit" data-slide-thumbnail data-slide-target="{{.Slide.Target}}" aria-current="{{if eq $index 0}}true{{else}}false{{end}}" aria-label="Show slide: {{.Slide.Title}}"></button></div></li>{{end}}</ol></section></nav><section class="deck-viewer review-deck-viewer" data-deck-viewer aria-label="{{.Review.Title}}"><div class="deck-viewer-canvas"><div class="deck-viewer-stage">{{template "deck-overview" .Overview}}{{range $index,$slide := .Slides}}<section class="deck-viewer-slide review-deck-slide{{if eq $index 0}} active{{end}}{{if .OutOfDate}} out-of-date{{end}}" data-deck-slide data-deck-target="{{$page.Review.Deck.Target}}" data-deck-role="review" data-deck-title="{{$page.Review.Title}}" data-slide-title="{{.Slide.Title}}"{{if not $page.ReadOnly}} data-review-snapshot="{{.Snapshot}}"{{end}} data-slide-target="{{.Slide.Target}}"{{if ne $index 0}} hidden{{end}}>{{template "slide-front" .Front}}<article class="fragment review-fragment" id="{{.DOMID}}" data-target="{{.Slide.Target}}" data-fragment-title="{{.Slide.Title}}" tabindex="0">{{template "deprecation-target" .Slide.Target}}<div class="fragment-head"><div class="fragment-actions">{{if .Items}}<div class="landmark-menu"><button type="button" data-landmark-menu-toggle aria-expanded="false" aria-label="Jump to a marked place" title="Marked places"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-list"></use></svg></button><div class="landmark-list" hidden>{{range .Items}}<div><a href="#{{.DOMID}}">{{.Item.Label}}</a>{{template "review-item-affordance" .}}</div>{{end}}</div></div>{{end}}<a class="permalink" href="#{{.DOMID}}" aria-label="Link to {{.Slide.Title}}" title="Copy link"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-link"></use></svg></a>{{if and (not $page.Frozen) (not $page.ReadOnly)}}<button class="icon-button annotation-tools-toggle" type="button" data-review-annotation-toggle="{{.Slide.Target}}" aria-expanded="false" aria-controls="review-annotation-toolbox" aria-label="Show annotation tools for {{.Slide.Title}}" title="Annotate"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-marker"></use></svg></button>{{end}}{{template "review-slide-menu" (reviewSlideMenu $page .)}}</div></div>{{range .Items}}<span id="{{.DOMID}}" class="landmark-target" data-review-item="{{.Item.ID}}" data-item-kind="{{.Item.Kind}}" data-landmark-target data-landmark-anchor="{{.DOMID}}" data-landmark-type="{{.Item.Selector.Type}}" data-element-id="{{.Item.Selector.ElementID}}" data-heading-id="{{.Item.Selector.HeadingID}}" data-exact="{{.Item.Selector.Exact}}" data-prefix="{{.Item.Selector.Prefix}}" data-suffix="{{.Item.Selector.Suffix}}"><template data-landmark-affordance-template>{{template "review-item-affordance" .}}</template>{{if or .Region (eq .Item.Selector.Type "element")}}{{template "element-note-template" .Popover}}{{end}}</span><template id="review-item-{{.DOMID}}">{{template "review-item-panel" .}}{{template "review-comment-form" (reviewCommentForm $page .Item.Target .Item.Label)}}</template>{{if .RecordHref}}<template id="review-record-{{.DOMID}}"><section class="story-links"><h2>Affected documentation</h2><p>This exact slide element links to the living Saga record below.</p><ul><li><strong><a href="{{.RecordHref}}" data-review-record="{{.Item.Record}}">{{.RecordLabel}}</a></strong><p>{{.Item.Description}}</p></li></ul></section></template>{{end}}{{end}}{{template "element-note-targets" .ElementNotes}}<div class="fragment-stage">{{if .Interactive}}<iframe class="fragment-frame" data-fragment-frame sandbox="allow-scripts" src="{{.VisualURL}}" title="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}></iframe>{{else}}<img class="fragment-image" src="{{.VisualURL}}" alt="{{.Slide.Title}}" data-slide-visual{{if .Paper}} data-slide-paper{{end}}>{{end}}{{range .Items}}{{if .Region}}<div class="landmark-hotspot{{if eq .Item.Kind "callout"}} callout-hotspot{{end}}" data-landmark-visual="{{.DOMID}}" data-x="{{.Region.X}}" data-y="{{.Region.Y}}" data-width="{{.Region.Width}}" data-height="{{.Region.Height}}">{{template "review-item-affordance" .}}</div>{{end}}{{end}}</div></article></section>{{end}}<nav class="deck-viewer-controls" aria-label="Slide navigation"><button type="button" class="slide-step" data-slide-previous aria-label="Previous slide" title="Previous slide">‹</button><button type="button" class="slide-step" data-slide-next aria-label="Next slide" title="Next slide">›</button></nav><button type="button" class="slide-exit-presentation" data-slide-exit-presentation hidden>Exit presentation</button></div></div><footer class="deck-viewer-header" aria-live="polite"><div><strong data-current-slide-title>{{(index .Slides 0).Slide.Title}}</strong></div><span data-slide-position></span>{{template "deck-face-controls" .}}</footer></section></div>{{end}}{{end}}
 {{define "review-coverage-surface"}}<div data-review-surface-response="manifest"><div class="review-surface review-coverage-surface">{{template "review-range" .Report}}{{if .Coverage}}{{template "review-coverage" .Coverage}}{{else}}<p class="review-note">The review's range could not be read, so its coverage is unknown.</p>{{end}}</div></div>{{end}}
 {{define "review-coverage"}}{{if .}}<aside class="review-coverage{{if .Summary.Uncovered}} has-gap{{end}}" aria-label="Coverage of the change" data-review-coverage data-total="{{.Summary.Total}}" data-covered="{{.Summary.Covered}}" data-uncovered="{{.Summary.Uncovered}}" data-stale="{{.Summary.Stale}}" data-overlapping="{{.Summary.Overlapping}}"><h2>Coverage of the change</h2><p class="coverage-totals">{{.Summary.Total}} changed {{if eq .Summary.Total 1}}line{{else}}lines{{end}} · {{.Summary.Covered}} explained by the deck{{if .Summary.Uncovered}} · <span class="gap">{{.Summary.Uncovered}} unexplained</span>{{end}}{{if .Summary.Stale}} · <span class="gap">{{.Summary.Stale}} stale {{if eq .Summary.Stale 1}}reference{{else}}references{{end}}</span>{{end}}{{if .Summary.Overlapping}} · {{.Summary.Overlapping}} explained twice{{end}}</p>{{if .Files}}<p class="review-note">No review Item explains these changes. Cover them from the Item that does: <code>change-saga cover --target &lt;review Item&gt; --path &lt;file&gt; --changed-lines</code></p>{{range .Files}}<figure class="review-diff review-gap" data-review-gap="{{.Path}}"><figcaption><code>{{.Path}}</code>{{range .Locations}} <span class="review-location">{{.}}</span>{{end}}</figcaption>{{range .Events}}<p class="review-note">{{.}}</p>{{end}}{{if .Lines}}<table><tbody>{{range .Lines}}<tr class="review-line {{.Kind}}"><td class="review-lineno">{{.Old}}</td><td class="review-lineno">{{.New}}</td><td class="review-code"><code>{{if eq .Kind "add"}}+{{else}}-{{end}}{{.Text}}</code></td></tr>{{end}}</tbody></table>{{end}}</figure>{{end}}{{else}}<p class="review-note">Every changed line of the review's range is explained by the deck.</p>{{end}}{{if .Stale}}<h3>Stale references</h3><ul class="review-reasons">{{range .Stale}}<li data-review-stale="{{.Assignment.Target}}"><code>{{.Reference.Location}}</code>: {{.Reason}}</li>{{end}}</ul>{{end}}</aside>{{end}}{{end}}`
 
