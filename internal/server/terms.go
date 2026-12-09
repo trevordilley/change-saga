@@ -105,13 +105,18 @@ func (a *app) makeTermsPage(ctx context.Context, document requirements.Document,
 		page.Directory = termsDirectory(document, a.termPlaces(ctx, document), query)
 		return page, nil
 	}
+	return makeTermDetail(document, stories, termID, func(refs []coderef.Reference) []*termCodeView { return a.termCode(ctx, refs) })
+}
+
+func makeTermDetail(document requirements.Document, stories map[string]string, termID string, code func([]coderef.Reference) []*termCodeView) (*termsPageView, error) {
+	page := &termsPageView{Active: true}
 	term := document.FindTerm(termID)
 	if term == nil {
 		return nil, errTermNotFound
 	}
 	page.Term = makeTermView(document, *term, stories)
 	if term.CurrentRevision != nil {
-		page.Term.Code = a.termCode(ctx, term.CurrentRevision.Code)
+		page.Term.Code = code(term.CurrentRevision.Code)
 		for _, code := range page.Term.Code {
 			page.Term.Stale = page.Term.Stale || code.Stale
 		}

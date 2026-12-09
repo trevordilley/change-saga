@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/qualityid"
@@ -62,6 +63,12 @@ func (graph *appGraph) whiteboard(sagaID, id string) *requirements.WhiteboardRev
 }
 
 func newAppGraph(document *saga.Saga, records requirements.Document, tests quality.Document) *appGraph {
+	return newAppGraphWithCurrency(document, records, tests, true)
+}
+
+// Captured callers supply the native evaluated currency observations, so pure
+// graph projection cannot reopen Git history after selected roots disappear.
+func newAppGraphWithCurrency(document *saga.Saga, records requirements.Document, tests quality.Document, evaluate bool) *appGraph {
 	graph := &appGraph{
 		document: document, requirements: records, quality: tests,
 		locations:     indexManifestTargets(document),
@@ -78,9 +85,12 @@ func newAppGraph(document *saga.Saga, records requirements.Document, tests quali
 		heads[test.Identity.ID] = test.RevisionHeads
 	}
 	inputs.SetTestCaseHeads(records.SagaID, heads)
-	evaluator := requirements.NewRelationEvaluator(records)
+	var evaluator *requirements.RelationEvaluator
+	if evaluate {
+		evaluator = requirements.NewRelationEvaluator(records)
+	}
 	for _, relation := range records.Relations {
-		if relation.Type == requirements.RelationVerifies && strings.Contains(relation.From, ":test-case:") {
+		if evaluate && relation.Type == requirements.RelationVerifies && strings.Contains(relation.From, ":test-case:") {
 			currency := evaluator.Evaluate(relation, inputs)
 			relation.Stale = !currency.Current()
 			relation.StaleReasons = nil
@@ -646,6 +656,12 @@ type testEvidenceView struct {
 }
 
 func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*testCasePageView, error) {
+	return makeTestCasePage(graph, id, func(_ string, refs []coderef.Reference) []*termCodeView {
+		return a.referenceCode(ctx, refs, "test case")
+	})
+}
+
+func makeTestCasePage(graph *appGraph, id string, code func(string, []coderef.Reference) []*termCodeView) (*testCasePageView, error) {
 	testCase := graph.findTestCase(id)
 	if testCase == nil {
 		return nil, errAppPageNotFound
@@ -708,7 +724,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 			continue
 		}
 		row := testEvidenceView{ID: evidence.ID, TemplateID: "test-evidence-" + id + "-" + evidence.ID, Role: strings.ReplaceAll(string(evidence.Role), "_", " "),
-			Code: a.referenceCode(ctx, evidence.Code, "test case"), Note: strings.Join(evidence.StaleReasons, "; ")}
+			Code: code(evidence.ID, evidence.Code), Note: strings.Join(evidence.StaleReasons, "; ")}
 		for _, code := range row.Code {
 			if !view.Conflict && (code.Stale || code.Integrity == "unavailable") {
 				view.Definition = "stale evidence"
