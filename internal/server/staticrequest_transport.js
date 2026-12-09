@@ -140,6 +140,11 @@
           if (entries.has(entry.key) || placements.has(entry.object_url) && placements.get(entry.object_url) !== entry.descriptor.output) fail('ambiguous manifest entry');
           entries.set(entry.key,entry); placements.set(entry.object_url,entry.descriptor.output);
         }
+        for (const url of placements.keys()) {
+          for (let cut = url.lastIndexOf('/'); cut > 0; cut = url.lastIndexOf('/',cut-1)) {
+            if (placements.has(url.slice(0,cut))) fail('immutable object placement is also a file ancestor');
+          }
+        }
         for (const absence of config.native_absences) {
           const selector = JSON.parse(absence.selector);
           if (!inputKey(absence.expected_input) || absence.request?.path !== '/api/change' || absence.request?.representation !== 'native-async' || selector.Kind !== 'history-change' || selector.LogicalPath !== '/api/change' || selector.Representation !== 'native-async' || selector.Args?.Target !== '' || absence.mode !== 'none' || absence.status !== 404 || absence.media_type !== 'text/plain; charset=utf-8' || absence.body !== 'Observing has no change; open the Saga with --against to compare.\n' || absence.reason !== absence.body.slice(0,-1) || JSON.stringify(absence.headers) !== JSON.stringify([{name:'X-Content-Type-Options',value:'nosniff'}])) fail('malformed native absence');

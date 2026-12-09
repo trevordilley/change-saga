@@ -21,6 +21,7 @@ var staticRequestTransport []byte
 const StaticRequestAdapter = "static-request-v1"
 const staticRequestNamespace = "_saga/static-requests/"
 const staticRequestInitializer = "globalThis.__changeSagaStaticRequests = %s;\n"
+const staticRequestMediaType = "text/javascript; charset=utf-8"
 
 type StaticRequestOptions struct {
 	// Canonical absolute directory, including trailing slash ("/" at root).
@@ -113,6 +114,20 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 			ExpectedInput: object.ExpectedInput, Descriptor: object.Descriptor, Response: route.Response, ObjectURL: url})
 		config.QueryNames[route.Request.Path] = append([]string{}, staticQueryNames(route.Request.Path)...)
 	}
+	// A headerless host publishes a file tree, so a concrete object cannot also
+	// be another object's directory, even when the bytes/digest are identical.
+	placementPaths := make([]string, 0, len(placements))
+	for url := range placements {
+		placementPaths = append(placementPaths, url)
+	}
+	sort.Strings(placementPaths)
+	for _, url := range placementPaths {
+		for cut := strings.LastIndex(url, "/"); cut > 0; cut = strings.LastIndex(url[:cut], "/") {
+			if _, exists := placements[url[:cut]]; exists {
+				return StaticRequestProjection{}, fmt.Errorf("static object placement %q is a file ancestor of %q", url[:cut], url)
+			}
+		}
+	}
 	for _, absence := range config.NativeAbsences {
 		config.QueryNames[absence.Request.Path] = append([]string{}, staticQueryNames(absence.Request.Path)...)
 	}
@@ -174,8 +189,8 @@ func (i staticRequestInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValu
 	return []fragmentcache.InputValue{{Name: "static-request-projection", Value: data}}, err
 }
 func staticRequestRenderer() fragmentcache.Renderer {
-	code := append(bytes.Clone(staticRequestTransport), []byte("\x00"+StaticRequestAdapter+"\x00"+staticRequestInitializer)...)
-	return fragmentcache.Renderer{ID: "static-requests/" + rendererIdentity + "/" + string(fragmentcache.DigestOutput(code))[7:], FormatVersion: 1}
+	code := append(bytes.Clone(staticRequestTransport), []byte("\x00"+StaticRequestAdapter+"\x00"+staticRequestInitializer+"\x00"+staticRequestMediaType)...)
+	return fragmentcache.Renderer{ID: "static-requests/" + StaticRequestAdapter + "/" + string(fragmentcache.DigestOutput(code))[7:], FormatVersion: 1}
 }
 
 type staticRequestProducer struct{}
@@ -194,5 +209,5 @@ func (staticRequestProducer) RenderSurface(ctx context.Context, spec SurfaceSpec
 	if !ok || inputs.Adapter != StaticRequestAdapter || !staticDocumentBasePath(inputs.BasePath) || (inputs.Kind != "initializer" && inputs.Kind != "bootstrap") {
 		return SurfaceResponse{}, fmt.Errorf("static request transport requires typed projection inputs")
 	}
-	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: "text/javascript; charset=utf-8", Body: bytes.Clone(inputs.Body)}, nil
+	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: staticRequestMediaType, Body: bytes.Clone(inputs.Body)}, nil
 }

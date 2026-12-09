@@ -186,6 +186,11 @@ try {
   const malformedStart=requests.length;
   const malformed=await page.evaluate(async entry=>{
     const changes={input:c=>c.entries[0].expected_input='input:v1:sha256:'+'0'.repeat(64),key:c=>c.entries[0].key='bad',output:c=>c.entries[0].descriptor.output='bad',selector:c=>c.entries[0].selector='{}',outside:c=>c.entries[0].object_url='/elsewhere/object',external:c=>c.entries[0].object_url='https://outside.invalid/object',response:c=>c.entries[0].response.status=409,policy:c=>c.entries[0].response.policy='unknown',header:c=>c.entries[0].response.headers=[{name:'Set-Cookie',value:'token'}],duplicate:c=>c.entries.push(c.entries[0]),version:c=>c.adapter='unknown',absent:c=>delete c.entries,query:c=>c.query_names={'/api/fragment':'target'}};
+    Object.assign(changes,{
+      ancestorFirst:c=>{c.entries[0].object_url='/org/repo/objects/tree';c.entries[1].object_url='/org/repo/objects/tree/child';},
+      descendantFirst:c=>{c.entries[0].object_url='/org/repo/objects/tree/child';c.entries[1].object_url='/org/repo/objects/tree';},
+      ancestorSharedDigest:c=>{c.entries[0].object_url='/org/repo/objects/tree';c.entries[1].object_url='/org/repo/objects/tree/child';c.entries[1].descriptor.output=c.entries[0].descriptor.output;}
+    });
     const results=[];
     for(const [name,change] of Object.entries(changes)){
       const cfg=structuredClone(fixture.config);change(cfg);

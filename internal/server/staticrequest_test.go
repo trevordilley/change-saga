@@ -165,6 +165,22 @@ func TestStaticRequestsProjectionIdentityAndNormalStore(t *testing.T) {
 	}
 }
 
+func TestStaticRequestsRendererOwnsOnlyTransportContract(t *testing.T) {
+	before := staticRequestRenderer()
+	originalPageRenderer := rendererIdentity
+	rendererIdentity = originalPageRenderer + "/unrelated-page-vcs-change"
+	defer func() { rendererIdentity = originalPageRenderer }()
+	if staticRequestRenderer() != before {
+		t.Fatal("unrelated page renderer/VCS changed transport renderer identity")
+	}
+	originalBootstrap := staticRequestTransport
+	staticRequestTransport = append(bytes.Clone(originalBootstrap), '\n')
+	defer func() { staticRequestTransport = originalBootstrap }()
+	if staticRequestRenderer() == before {
+		t.Fatal("exact bootstrap code is absent from transport renderer identity")
+	}
+}
+
 func TestStaticRequestsRootAndEmptyOptionalReceipts(t *testing.T) {
 	manifest, _, _ := staticRequestFixture(t)
 	manifest.NativeAbsences, manifest.RecordRedirects = nil, nil
@@ -180,7 +196,7 @@ func TestStaticRequestsRootAndEmptyOptionalReceipts(t *testing.T) {
 }
 
 func TestStaticRequestsRejectBeforeLookup(t *testing.T) {
-	for _, name := range []string{"missing-placement", "bad-base", "external", "outside-prefix", "query", "fragment", "collision", "reserved", "missing-input", "missing-object", "wrong-envelope", "canceled"} {
+	for _, name := range []string{"missing-placement", "bad-base", "external", "outside-prefix", "query", "fragment", "collision", "ancestor-first", "descendant-first", "ancestor-same-digest", "reserved", "missing-input", "missing-object", "wrong-envelope", "canceled"} {
 		t.Run(name, func(t *testing.T) {
 			m, _, o := staticRequestFixture(t)
 			ctx := context.Background()
@@ -199,6 +215,26 @@ func TestStaticRequestsRejectBeforeLookup(t *testing.T) {
 				o.ObjectURL = func(fragmentcache.Descriptor) (string, error) { return "/org/repo/object#part", nil }
 			case "collision":
 				o.ObjectURL = func(fragmentcache.Descriptor) (string, error) { return "/org/repo/object", nil }
+			case "ancestor-first", "descendant-first", "ancestor-same-digest":
+				if name == "ancestor-same-digest" {
+					m.Objects[1].Descriptor.Output = m.Objects[0].Descriptor.Output
+				}
+				originalPlacement := o.ObjectURL
+				calls := 0
+				o.ObjectURL = func(d fragmentcache.Descriptor) (string, error) {
+					calls++
+					if calls > 2 {
+						return originalPlacement(d)
+					}
+					descendant := calls == 2
+					if name == "descendant-first" {
+						descendant = !descendant
+					}
+					if descendant {
+						return "/org/repo/objects/tree/child", nil
+					}
+					return "/org/repo/objects/tree", nil
+				}
 			case "reserved":
 				o.ObjectURL = func(fragmentcache.Descriptor) (string, error) { return "/org/repo/_saga/static-requests/object", nil }
 			case "missing-input":
@@ -223,6 +259,9 @@ func TestStaticRequestsRejectBeforeLookup(t *testing.T) {
 			}
 			if name == "canceled" && !errors.Is(err, context.Canceled) {
 				t.Fatal(err)
+			}
+			if (strings.HasPrefix(name, "ancestor-") || name == "descendant-first") && !strings.Contains(err.Error(), "file ancestor") {
+				t.Fatal("file tree collision did not fail at placement validation", err)
 			}
 		})
 	}
