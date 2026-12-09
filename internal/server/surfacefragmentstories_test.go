@@ -272,6 +272,12 @@ func TestFragmentWrapperCriterionCarryStaleLegacyAndBorrowedFreeze(t *testing.T)
 	if native.Code != 200 || !strings.Contains(native.Body.String(), "Whole slide") || !strings.Contains(native.Body.String(), "Whole deck") {
 		t.Fatalf("legacy native fixture failed: %d %s", native.Code, native.Body.String())
 	}
+	_, nativeDeckBody, e := (&app{root: root, sourceDir: repo, template: serverTemplate(t)}).decks(context.Background())
+	if e != nil {
+		t.Fatal(e)
+	}
+	var deckContent FragmentWrapperDeckContent
+	var deckDocument saga.Saga
 	var spec SurfaceSpec
 	var producer FragmentWrapperSurfaceProducer
 	e = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
@@ -289,6 +295,17 @@ func TestFragmentWrapperCriterionCarryStaleLegacyAndBorrowedFreeze(t *testing.T)
 		}
 		rawRecords, e := requirements.LoadWithOptions(s.SagaRoot, "visual", requirements.LoadOptions{GitSource: &s.View.SagaGitSource})
 		if e != nil {
+			return e
+		}
+		deckContent, e = dataset.DeckContent(ctx, borrowed)
+		if e != nil {
+			return e
+		}
+		metadata, e := json.Marshal(borrowed)
+		if e != nil {
+			return e
+		}
+		if e = json.Unmarshal(metadata, &deckDocument); e != nil {
 			return e
 		}
 		rawFragment := findFragmentByTarget(borrowed, target)
@@ -340,6 +357,17 @@ func TestFragmentWrapperCriterionCarryStaleLegacyAndBorrowedFreeze(t *testing.T)
 	result, e := (SurfacePreparer{Producer: producer}).PrepareSurface(context.Background(), spec)
 	if e != nil {
 		t.Fatal(e)
+	}
+	deckView, e := deckContent.nativeDeckView(context.Background(), &deckDocument)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var deckRendered bytes.Buffer
+	if e = serverTemplate(t).ExecuteTemplate(&deckRendered, "deck-viewer", deckView); e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(deckRendered.Bytes(), []byte(nativeDeckBody)) {
+		t.Fatal("source-free deck provider lost native carried/stale/legacy currency")
 	}
 	if !bytes.Equal(result.Body, native.Body.Bytes()) || result.Status != native.Code || result.MediaType != native.Header().Get("Content-Type") {
 		t.Fatalf("source-free carried/stale/legacy output mismatch\nnative:%s\nowned:%s", native.Body.String(), result.Body)
