@@ -40,6 +40,7 @@
     "within_two_days": true,
     "reason": "1.5 days for existing Plan projection extraction and explicit route enumeration; no board redesign."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated native Plan/Task dataset, exact model/slide metadata and shared native builders (375de6b7/02499ba3/6d360e4f/e2a6a2db; worker a880ce05/d6c65aa1/df5bb32f/d7f2fc59). Every native Task drawer and essay remains. Independently prepared essays reuse the same original-owner store and native Markdown producer; outer pages key all consumed essays and purely described child renderer/config/schema fingerprints, legitimately recompose when another embedded essay changes, and reject incomplete/canceled children. Optional typed response policy preserves native full/HX/core no-store metadata without aliasing headerless descriptors; EnsurePersist rechecks selected context after child writes before outer publication. Manager exact integrated -race check passed internal/server125.394s across Surface, native/prepared Plan, shell, narrative demand/warming, product/directory/technical and checkpoint regressions (GOMEMLIMIT=512MiB, -p=1 -parallel=2 -count=1). No native drawer UX change, new cache format/namespace, whole-server/browser/export claim or human assumption/checkpoint assessment change. Complete route/dependency assembly and publication remain separately assigned.",
   "created_at": "2026-12-08T06:58:58.40174Z"
 }
