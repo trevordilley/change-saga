@@ -425,7 +425,6 @@ func captureProductContent(ctx context.Context, s ProductPageSources, a ProductP
 	}
 	r.Links = productSelectedLinks(graph, targets)
 	r.Title = productPageTitle(r, a)
-	r.States = captureDirectoryStates(r.Records, requirements.Inventory{})
 	r.Sections, r.Fragments = captureProductSections(r.Document)
 	for _, f := range r.Document.Features {
 		for _, deck := range f.Decks {

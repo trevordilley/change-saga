@@ -407,6 +407,40 @@ func TestPreparedProductRealPrototypeAndQualityCapture(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	for _, test := range tests.TestCases {
+		productCurrentMetadataOmitted(t, "quality revision", test.CurrentRevision.ID, *test.CurrentRevision)
+		productCurrentMetadataOmitted(t, "quality event", test.CurrentLifecycle.ID, *test.CurrentLifecycle)
+		content, e := d.Content(ProductPageRequest(ProductPageArgs{Kind: ProductTest, ID: test.Identity.ID}))
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, e := content.decode()
+		if e != nil {
+			t.Fatal(e)
+		}
+		got := raw.Quality.TestCases[0]
+		if !reflect.DeepEqual(got.CurrentRevision, test.CurrentRevision) || !reflect.DeepEqual(got.CurrentLifecycle, test.CurrentLifecycle) || !reflect.DeepEqual(got.RevisionHeads, test.RevisionHeads) || !reflect.DeepEqual(got.LifecycleHeads, test.LifecycleHeads) {
+			t.Fatal("quality current metadata or heads lost")
+		}
+	}
+	registry, e := prototypes.Load(root, "test")
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, prototype := range registry.Prototypes {
+		productCurrentMetadataOmitted(t, "prototype revision", prototype.CurrentRevision.ID, *prototype.CurrentRevision)
+		content, e := d.Content(ProductPageRequest(ProductPageArgs{Kind: ProductPrototype, ID: prototype.Identity.ID}))
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, e := content.decode()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if !reflect.DeepEqual(raw.Prototype.CurrentRevision, prototype.CurrentRevision) || !reflect.DeepEqual(raw.Prototype.Revisions, prototype.Revisions) || !reflect.DeepEqual(raw.Prototype.RevisionHeads, prototype.RevisionHeads) {
+			t.Fatal("prototype current metadata or heads lost")
+		}
+	}
 	g := newAppGraph(nativeDoc, records, tests)
 	reader := &app{root: root, sourceDir: repo}
 	expected := map[string]*prototypePageView{}

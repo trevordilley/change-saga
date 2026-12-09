@@ -135,7 +135,6 @@ type productRaw struct {
 	Document         *saga.Saga
 	Records          requirements.Document
 	Quality          quality.Document
-	States           directoryNativeStates
 	Links            []directoryCapturedLink
 	Sections         []directorySectionMetadata
 	Fragments        []directoryFragmentMetadata
@@ -317,7 +316,6 @@ func (c ProductPageContent) decode() (productRaw, error) {
 	if e != nil {
 		return r, e
 	}
-	r.States.restore(&r.Records, &requirements.Inventory{})
 	r.Native.restore(&r)
 	r.Metadata.Stored = r.MetadataStored
 	restoreProductSections(r.Document, r.Sections, r.Fragments)

@@ -19,19 +19,22 @@ type productQualityEvent quality.LifecycleEvent
 type productPrototypeRevision prototypes.Revision
 
 type productStoryInputs struct {
-	ID               string
-	CurrentRevision  *productStoryRevision
-	CurrentLifecycle *productStoryEvent
-	Revisions        []productStoryRevision
-	Events           []productStoryEvent
+	ID                            string
+	RevisionHeads, LifecycleHeads []string
+	CurrentRevision               *productStoryRevision
+	CurrentLifecycle              *productStoryEvent
+	Revisions                     []productStoryRevision
+	Events                        []productStoryEvent
 }
 type productTermInputs struct {
+	RevisionHeads   []string
 	ID              string
 	CurrentRevision *productTermRevision
 }
 type productDeprecationInputs struct {
-	ID        string
-	Revisions []productDeprecationRevision
+	RevisionHeads []string
+	ID            string
+	Revisions     []productDeprecationRevision
 }
 type productQualityInputs struct {
 	ID               string
@@ -42,7 +45,14 @@ type productPrototypeInputs struct {
 	CurrentRevision *productPrototypeRevision
 	Revisions       []productPrototypeRevision
 }
+type productRelationInputs struct {
+	ID, Feature string
+	Stale       bool
+	Reasons     []string
+	Repins      []requirements.RelationRepin
+}
 type productRecordInputs struct {
+	Relations    []productRelationInputs
 	Stories      []productStoryInputs
 	Terms        []productTermInputs
 	Deprecations []productDeprecationInputs
@@ -53,7 +63,7 @@ type productRecordInputs struct {
 func captureProductRecords(r productRaw) productRecordInputs {
 	var out productRecordInputs
 	for _, s := range r.Records.Stories {
-		v := productStoryInputs{ID: s.Identity.ID}
+		v := productStoryInputs{ID: s.Identity.ID, RevisionHeads: s.RevisionHeads, LifecycleHeads: s.LifecycleHeads}
 		if s.CurrentRevision != nil {
 			x := productStoryRevision(*s.CurrentRevision)
 			v.CurrentRevision = &x
@@ -71,7 +81,7 @@ func captureProductRecords(r productRaw) productRecordInputs {
 		out.Stories = append(out.Stories, v)
 	}
 	for _, t := range r.Records.Terms {
-		v := productTermInputs{ID: t.Identity.ID}
+		v := productTermInputs{ID: t.Identity.ID, RevisionHeads: t.RevisionHeads}
 		if t.CurrentRevision != nil {
 			x := productTermRevision(*t.CurrentRevision)
 			v.CurrentRevision = &x
@@ -79,7 +89,7 @@ func captureProductRecords(r productRaw) productRecordInputs {
 		out.Terms = append(out.Terms, v)
 	}
 	for _, d := range r.Records.Deprecations {
-		v := productDeprecationInputs{ID: d.Identity.ID}
+		v := productDeprecationInputs{ID: d.Identity.ID, RevisionHeads: d.RevisionHeads}
 		for _, rev := range d.Revisions {
 			v.Revisions = append(v.Revisions, productDeprecationRevision(rev))
 		}
@@ -107,6 +117,9 @@ func captureProductRecords(r productRaw) productRecordInputs {
 			out.Prototype.Revisions = append(out.Prototype.Revisions, productPrototypeRevision(rev))
 		}
 	}
+	for _, relation := range r.Records.Relations {
+		out.Relations = append(out.Relations, productRelationInputs{ID: relation.ID, Feature: relation.Feature, Stale: relation.Stale, Reasons: relation.StaleReasons, Repins: relation.Repins})
+	}
 	return out
 }
 func (in productRecordInputs) restore(r *productRaw) {
@@ -116,6 +129,7 @@ func (in productRecordInputs) restore(r *productRaw) {
 			if v.ID != s.Identity.ID {
 				continue
 			}
+			s.RevisionHeads, s.LifecycleHeads = v.RevisionHeads, v.LifecycleHeads
 			if v.CurrentRevision != nil {
 				x := requirements.Revision(*v.CurrentRevision)
 				s.CurrentRevision = &x
@@ -137,9 +151,12 @@ func (in productRecordInputs) restore(r *productRaw) {
 	for i := range r.Records.Terms {
 		t := &r.Records.Terms[i]
 		for _, v := range in.Terms {
-			if v.ID == t.Identity.ID && v.CurrentRevision != nil {
-				x := requirements.TermRevision(*v.CurrentRevision)
-				t.CurrentRevision = &x
+			if v.ID == t.Identity.ID {
+				t.RevisionHeads = v.RevisionHeads
+				if v.CurrentRevision != nil {
+					x := requirements.TermRevision(*v.CurrentRevision)
+					t.CurrentRevision = &x
+				}
 			}
 		}
 	}
@@ -149,6 +166,7 @@ func (in productRecordInputs) restore(r *productRaw) {
 			if v.ID != d.Identity.ID {
 				continue
 			}
+			d.RevisionHeads = v.RevisionHeads
 			d.Revisions = nil
 			for _, rev := range v.Revisions {
 				d.Revisions = append(d.Revisions, requirements.DeprecationRevision(rev))
@@ -168,6 +186,15 @@ func (in productRecordInputs) restore(r *productRaw) {
 			if v.CurrentLifecycle != nil {
 				x := quality.LifecycleEvent(*v.CurrentLifecycle)
 				t.CurrentLifecycle = &x
+			}
+		}
+	}
+	for i := range r.Records.Relations {
+		relation := &r.Records.Relations[i]
+		for _, value := range in.Relations {
+			if value.ID == relation.ID {
+				relation.Feature, relation.Stale, relation.StaleReasons, relation.Repins = value.Feature, value.Stale, value.Reasons, value.Repins
+				break
 			}
 		}
 	}
