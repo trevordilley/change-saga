@@ -207,7 +207,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 	documents := StaticDocumentOptions{BasePath: options.BasePath}
 	for _, resource := range paths {
 		variants := groups[resource]
-		base := variants[0].Asset.Selection
+		base := *variants[0].Asset
 		var chosen *PrepareResult
 		seenSchemes := map[string]bool{}
 		for i := range variants {
@@ -216,7 +216,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 				return fail(fmt.Errorf("duplicate native scheme owner at %s", resource))
 			}
 			seenSchemes[args.Scheme] = true
-			if args.Package != base.Package || args.File != base.File {
+			if !sameStaticSchemeSource(base, *variants[i].Asset) {
 				return fail(fmt.Errorf("different native resource owners collide at %s", resource))
 			}
 			if args.Scheme == options.Scheme {

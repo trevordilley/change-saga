@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,6 +14,8 @@ import (
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/theme"
 )
 
 func staticSchemeFixture(t *testing.T) *AssetInventory {
@@ -32,6 +33,19 @@ func staticSchemeFixture(t *testing.T) *AssetInventory {
 		inventory.Assets = append(inventory.Assets, CapturedAsset{Request: assetRequest(SurfaceAsset, inputs.ResourceURL, args), Inputs: inputs, ResourceURL: inputs.ResourceURL})
 	}
 	return inventory
+}
+
+// A native renderer input can change a rendition without changing the captured
+// authored source/pin. Only this completed dark rendition consumes the override.
+func staticSchemeChangeDarkTheme(t *testing.T, inventory *AssetInventory) {
+	t.Helper()
+	source := []byte(":root[data-theme=dark] { --ink: #123456; }")
+	parsed, problems := theme.Parse(source)
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	inventory.Assets[2].Inputs.Theme = parsed
+	inventory.Assets[2].Inputs.ThemeSource = source
 }
 
 func TestStaticSchemeSingleSelectionCompatibility(t *testing.T) {
@@ -55,9 +69,16 @@ func TestStaticSchemeSingleSelectionCompatibility(t *testing.T) {
 		t.Logf("reproduced: wrapper contains only OS-following bytes (%d), explicit light=%d dark=%d bytes absent as selections", len(entry.Bytes), len(native[1].Body), len(native[2].Body))
 	}
 	changed := staticSchemeFixture(t)
-	changed.Assets[2].Inputs.Bytes = append(bytes.Clone(changed.Assets[2].Inputs.Bytes), []byte("<!-- dark-only change -->")...)
-	changed.Assets[2].Inputs.Source.Digest = coderef.DigestBytes(changed.Assets[2].Inputs.Bytes)
+	staticSchemeChangeDarkTheme(t, changed)
 	changedNative := prepareStaticPackageNative(t, changed)
+	for i := range native {
+		if *native[i].Asset != *changedNative[i].Asset || !bytes.Equal(inventory.Assets[i].Inputs.Bytes, changed.Assets[i].Inputs.Bytes) {
+			t.Fatal("theme change altered source owner/pin")
+		}
+	}
+	if bytes.Equal(native[2].Body, changedNative[2].Body) {
+		t.Fatal("dark renderer change did not affect native bytes")
+	}
 	again, err := (SurfacePreparer{}).PrepareStaticPackages(t.Context(), changed, changedNative, StaticPackageOptions{BasePath: "/org/repo/"})
 	if err != nil || !reflect.DeepEqual(projection, again) {
 		t.Fatal("unrequested variant invalidated single-selection packaging", err)
@@ -130,9 +151,16 @@ func TestStaticSchemeVariantsExactBodiesReopenAndInvalidation(t *testing.T) {
 		t.Fatal("caller variant order entered keys", err)
 	}
 	changed := staticSchemeFixture(t)
-	changed.Assets[2].Inputs.Bytes = bytes.ReplaceAll(changed.Assets[2].Inputs.Bytes, []byte("var(--ink)"), []byte("var(--bg)"))
-	changed.Assets[2].Inputs.Source.Digest = coderef.DigestBytes(changed.Assets[2].Inputs.Bytes)
+	staticSchemeChangeDarkTheme(t, changed)
 	changedNative := prepareStaticPackageNative(t, changed)
+	for i := range native {
+		if *native[i].Asset != *changedNative[i].Asset || !bytes.Equal(inventory.Assets[i].Inputs.Bytes, changed.Assets[i].Inputs.Bytes) {
+			t.Fatal("theme change altered source owner/pin")
+		}
+	}
+	if bytes.Equal(native[2].Body, changedNative[2].Body) {
+		t.Fatal("dark renderer change did not affect native bytes")
+	}
 	next, err := (SurfacePreparer{Cache: lookup}).PrepareStaticPackages(t.Context(), changed, changedNative, options)
 	if err != nil {
 		t.Fatal(err)
@@ -416,5 +444,60 @@ func TestStaticSchemeHTMLUsesOriginalSharedRoute(t *testing.T) {
 		if resource.Path != route || resource.ActiveOpenPath != route {
 			t.Fatal("HTML scheme invented a replacement browser path")
 		}
+	}
+}
+
+func TestStaticSchemeVariantsRejectDifferentSourceOwnersBeforeLookup(t *testing.T) {
+	for _, name := range []string{"commit", "object", "repository-kind", "repository", "path", "digest", "provenance", "native-class"} {
+		t.Run(name, func(t *testing.T) {
+			inventory := staticSchemeFixture(t)
+			inputs := &inventory.Assets[2].Inputs
+			switch name {
+			case "commit":
+				inputs.Source.Commit = "another-commit"
+			case "object":
+				inputs.Source.Object = "another-object"
+			case "repository-kind":
+				inputs.Source.RepositoryKind = fragmentcache.PortableNamespace
+			case "repository":
+				inputs.Source.Repository = "https://example.test/another/repo.git"
+			case "path":
+				inputs.Source.Path = "another/themed.svg"
+			case "digest":
+				inputs.Bytes = append(bytes.Clone(inputs.Bytes), []byte("<!-- another committed source -->")...)
+				inputs.Source.Digest = coderef.DigestBytes(inputs.Bytes)
+			case "provenance":
+				inputs.Provenance = AssetAuthoredSlide
+			case "native-class":
+				inputs.Class = AssetNative
+				inputs.Provenance = AssetNativeRenderer
+			}
+			// These are independently completed native results, not edited descriptors
+			// or output bodies. Each owner receipt is valid in isolation.
+			native := prepareStaticPackageNative(t, inventory)
+			for _, result := range native {
+				if err := validateStaticDocumentAsset(result); err != nil {
+					t.Fatal("fixture native receipt invalid", err)
+				}
+			}
+			for _, api := range []string{"packages", "documents"} {
+				t.Run(api, func(t *testing.T) {
+					lookups := 0
+					p := SurfacePreparer{Cache: narrativeLookupFunc(func(fragmentcache.InputKey, fragmentcache.Surface, fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
+						lookups++
+						return fragmentcache.Fragment{}, false
+					})}
+					var err error
+					if api == "packages" {
+						_, err = p.PrepareStaticPackages(t.Context(), inventory, native, StaticPackageOptions{BasePath: "/repo/", SchemeVariants: []string{"", "light", "dark"}})
+					} else {
+						_, err = p.PrepareStaticDocuments(t.Context(), native, StaticDocumentOptions{BasePath: "/repo/", Documents: []StaticDocumentSelection{{Asset: native[0].Asset.Selection, DocumentPath: "/active.html", BaseURL: native[0].Asset.ResourceURL, Variants: []AssetArgs{native[1].Asset.Selection, native[2].Asset.Selection}}}})
+					}
+					if err == nil || lookups != 0 {
+						t.Fatalf("different source owner accepted or reached lookup: err=%v lookups=%d", err, lookups)
+					}
+				})
+			}
+		})
 	}
 }

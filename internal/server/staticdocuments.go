@@ -266,6 +266,9 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 					return StaticDocumentProjection{}, fmt.Errorf("missing exact native document scheme rendition")
 				}
 				native := matches[0]
+				if !sameStaticSchemeSource(*result.Asset, *native.Asset) {
+					return StaticDocumentProjection{}, fmt.Errorf("native document scheme source owner differs")
+				}
 				if native.MediaType != result.MediaType {
 					return StaticDocumentProjection{}, fmt.Errorf("native document scheme media differs")
 				}
@@ -549,4 +552,12 @@ func (staticDocumentProducer) RenderSurface(ctx context.Context, spec SurfaceSpe
 		return SurfaceResponse{}, fmt.Errorf("unsupported static document projection %q", inputs.Kind)
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, Body: data, MediaType: media}, nil
+}
+
+// Scheme selection can change native rendition bytes, never the source owner or
+// pin. Compare the full metadata so future owner fields are also bound by default.
+func sameStaticSchemeSource(primary, variant AssetMetadata) bool {
+	primary.Selection.Scheme = ""
+	variant.Selection.Scheme = ""
+	return primary == variant
 }
