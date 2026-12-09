@@ -1,0 +1,390 @@
+package server
+
+// This file is a packaging projection, not a native asset renderer or route
+// dispatcher. Callers supply completed, owned native results and choose the HTML
+// routes. No source reads, package copying, or cache-owner discovery occur here.
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"html"
+	"mime"
+	"net/url"
+	"path"
+	"sort"
+	"strings"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"golang.org/x/net/html/charset"
+)
+
+//go:embed staticdocument_bootstrap.js
+var staticDocumentBootstrap []byte
+
+const staticDocumentField = "__changeSagaStaticDocuments"
+const staticDocumentNamespace = "_saga/static-documents/"
+const staticDocumentInitializerTemplate = "globalThis." + staticDocumentField + " = %s;\n"
+const staticDocumentWrapperTemplate = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Isolated document</title>" +
+	"<script defer src=\"%s\"></script><script defer src=\"%s\"></script></head>" +
+	"<body style=\"margin:0\"><noscript>This document requires JavaScript for isolated viewing.</noscript></body></html>"
+
+// StaticDocumentSelection selects an exact completed native asset. Paths are
+// canonical escaped, root-relative logical URLs BEFORE Options.BasePath. Both
+// HTML and SVG require an explicitly selected .html/.htm document route. BaseURL
+// is the trusted original document URL (including its filename), not an authored
+// <base>. Current query/hash are preserved at runtime. SVG can therefore open at
+// a separate HTML route while resolving resources relative to its original URL.
+type StaticDocumentSelection struct {
+	Asset        AssetArgs `json:"asset"`
+	DocumentPath string    `json:"document_path"`
+	BaseURL      string    `json:"base_url"`
+}
+
+type StaticDocumentOptions struct {
+	BasePath  string                    `json:"base_path"`
+	Documents []StaticDocumentSelection `json:"documents"`
+}
+
+// These are packaging classifications, never replacements for AssetMetadata on
+// raw native results. The inert payload is cached but is not a published route.
+type StaticDocumentArtifactKind string
+
+const (
+	StaticDocumentWrapper     StaticDocumentArtifactKind = "trusted-document-wrapper"
+	StaticDocumentInitializer StaticDocumentArtifactKind = "trusted-document-initializer"
+	StaticDocumentBootstrap   StaticDocumentArtifactKind = "trusted-document-bootstrap"
+)
+
+type StaticDocumentArtifact struct {
+	Path   string
+	Kind   StaticDocumentArtifactKind
+	Result PrepareResult
+}
+
+type StaticDocumentProjection struct {
+	Payload   PrepareResult
+	Artifacts []StaticDocumentArtifact
+}
+
+type staticDocumentData struct {
+	Asset     AssetMetadata `json:"asset"`
+	MediaType string        `json:"media_type"`
+	BaseURL   string        `json:"base_url"`
+	Encoding  string        `json:"encoding"`
+	Bytes     []byte        `json:"bytes"` // JSON serializer emits base64, never script syntax.
+}
+
+type staticDocumentPayload struct {
+	Documents map[string]staticDocumentData `json:"documents"`
+}
+
+// PrepareStaticDocuments uses this preparer's SAME normal cache/store. It does
+// not persist implicitly: callers use EnsurePersist on Payload and each Result,
+// just like other completed surfaces. Native raw entries remain prefix-neutral
+// and untouched. The caller must pass the complete owned package asset set so
+// reserved-namespace collisions can be refused before transport copies it.
+func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed []PrepareResult, options StaticDocumentOptions) (StaticDocumentProjection, error) {
+	if err := ctx.Err(); err != nil {
+		return StaticDocumentProjection{}, err
+	}
+	if !staticDocumentBasePath(options.BasePath) || len(options.Documents) == 0 {
+		return StaticDocumentProjection{}, fmt.Errorf("static documents require a canonical base directory and document selections")
+	}
+	namespace := options.BasePath + staticDocumentNamespace
+	assets := map[AssetArgs]PrepareResult{}
+	for _, result := range completed {
+		if err := ctx.Err(); err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		if err := validateStaticDocumentAsset(result); err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		metadata := *result.Asset
+		if metadata.ResourceURL != "" {
+			if !staticDocumentPath(metadata.ResourceURL) {
+				return StaticDocumentProjection{}, fmt.Errorf("asset has noncanonical resource URL %q", metadata.ResourceURL)
+			}
+			if staticDocumentCollision(options.BasePath+strings.TrimPrefix(metadata.ResourceURL, "/"), namespace) {
+				return StaticDocumentProjection{}, fmt.Errorf("authored/native resource occupies trusted static-document namespace: %s", metadata.ResourceURL)
+			}
+		}
+		// ResourceURL can be absent for generated visuals. Also reserve the package
+		// member namespace, rather than trusting a basename such as payload.js.
+		if staticDocumentCollision("/"+metadata.Selection.File, "/"+staticDocumentNamespace) {
+			return StaticDocumentProjection{}, fmt.Errorf("package member occupies trusted static-document namespace")
+		}
+		if _, exists := assets[metadata.Selection]; exists {
+			return StaticDocumentProjection{}, fmt.Errorf("duplicate completed asset selection %+v", metadata.Selection)
+		}
+		// A valid empty source is base64 "", never JSON null (atob(null) would
+		// decode the string "null" into unrelated bytes).
+		result.Body = append([]byte{}, result.Body...)
+		result.Asset = &metadata
+		assets[metadata.Selection] = result
+	}
+	payload := staticDocumentPayload{Documents: map[string]staticDocumentData{}}
+	routes := []string{}
+	for _, selection := range options.Documents {
+		if err := ctx.Err(); err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		if !staticDocumentPath(selection.DocumentPath) || !staticDocumentPath(selection.BaseURL) {
+			return StaticDocumentProjection{}, fmt.Errorf("document route and trusted base must be canonical escaped paths")
+		}
+		ext := strings.ToLower(path.Ext(selection.DocumentPath))
+		if ext != ".html" && ext != ".htm" {
+			return StaticDocumentProjection{}, fmt.Errorf("active document requires an HTML route, not %q", selection.DocumentPath)
+		}
+		route := options.BasePath + strings.TrimPrefix(selection.DocumentPath, "/")
+		base := options.BasePath + strings.TrimPrefix(selection.BaseURL, "/")
+		if staticDocumentCollision(route, namespace) || staticDocumentCollision(base, namespace) {
+			return StaticDocumentProjection{}, fmt.Errorf("document occupies trusted static-document namespace")
+		}
+		// Decode ONCE for lookup only. Browser pathname remains unchanged. A
+		// literal %2e in a legal filename must never become a traversal segment.
+		u, _ := url.Parse(route)
+		if _, exists := payload.Documents[u.Path]; exists {
+			return StaticDocumentProjection{}, fmt.Errorf("duplicate static document route %s", route)
+		}
+		result, ok := assets[selection.Asset]
+		if !ok {
+			return StaticDocumentProjection{}, fmt.Errorf("required completed document asset is missing: %+v", selection.Asset)
+		}
+		encoding, err := staticDocumentEncoding(result)
+		if err != nil {
+			return StaticDocumentProjection{}, fmt.Errorf("document %s: %w", route, err)
+		}
+		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: result.Body}
+		routes = append(routes, route)
+	}
+	sort.Strings(routes)
+	producer := staticDocumentProducer{}
+	projector := p
+	projector.Producer = producer
+	prepare := func(logical string, inputs staticDocumentInputs) (PrepareResult, error) {
+		request := SurfaceRequest{Kind: "static-document-projection", Representation: RepresentationAsset, LogicalPath: logical, CanonicalArgs: staticDocumentArgs{Kind: inputs.Kind}}
+		if inputs.Kind == "inert-document-data" {
+			request.Representation = RepresentationJSON
+		}
+		spec, err := NewSurfaceSpec(request, inputs, staticDocumentRenderer(), nil)
+		if err != nil {
+			return PrepareResult{}, err
+		}
+		return projector.PrepareSurface(ctx, spec)
+	}
+	// Raw bytes and ownership are captured above, before any projection key.
+	data, err := prepare(namespace+"documents.json", staticDocumentInputs{Kind: "inert-document-data", Payload: &payload})
+	if err != nil {
+		return StaticDocumentProjection{}, err
+	}
+	initializer := staticDocumentInitializer(data.Body)
+	initializerPath := namespace + staticDocumentHash(initializer) + ".initializer.js"
+	bootstrapPath := namespace + staticDocumentHash(staticDocumentBootstrap) + ".bootstrap.js"
+	projection := StaticDocumentProjection{Payload: data}
+	for _, item := range []struct {
+		path   string
+		inputs staticDocumentInputs
+	}{
+		{initializerPath, staticDocumentInputs{Kind: StaticDocumentInitializer, InertData: bytes.Clone(data.Body)}},
+		{bootstrapPath, staticDocumentInputs{Kind: StaticDocumentBootstrap}},
+	} {
+		result, err := prepare(item.path, item.inputs)
+		if err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: item.path, Kind: item.inputs.Kind, Result: result})
+	}
+	for _, route := range routes {
+		result, err := prepare(route, staticDocumentInputs{Kind: StaticDocumentWrapper, InitializerPath: initializerPath, BootstrapPath: bootstrapPath})
+		if err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: route, Kind: StaticDocumentWrapper, Result: result})
+	}
+	return projection, nil
+}
+
+func staticDocumentPath(value string) bool {
+	u, err := url.Parse(value)
+	return err == nil && strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "//") && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" &&
+		(&url.URL{Path: u.Path}).EscapedPath() == value && path.Clean(u.Path) == u.Path && !strings.ContainsAny(u.Path, "\\\x00\r\n")
+}
+
+func staticDocumentBasePath(value string) bool {
+	return value == "/" || strings.HasSuffix(value, "/") && staticDocumentPath(strings.TrimSuffix(value, "/"))
+}
+
+// Include files occupying an ancestor of the reserved directory: publishing a
+// file named _saga must not obstruct or replace the renderer-owned subtree.
+func staticDocumentCollision(value, namespace string) bool {
+	return strings.HasPrefix(value, namespace) || strings.HasPrefix(namespace, strings.TrimSuffix(value, "/")+"/")
+}
+
+func validateStaticDocumentAsset(result PrepareResult) error {
+	if result.Completion != SurfaceCompleted || result.Status != 200 || result.Asset == nil || result.descriptor == nil ||
+		result.descriptor.Renderer != assetRenderer() || result.descriptor.Surface.Representation != string(RepresentationAsset) ||
+		result.OutputDigest != fragmentcache.DigestOutput(result.Body) || result.descriptor.Output != result.OutputDigest || result.descriptor.ContentType != result.MediaType {
+		return fmt.Errorf("static document projection requires completed unmodified native asset results")
+	}
+	if _, err := result.Asset.Selection.canonicalSurfaceArgs(); err != nil {
+		return err
+	}
+	_, err := (AssetSurfaceInputs{Class: result.Asset.Class, Provenance: result.Asset.Provenance}).canonicalSurfaceInputs()
+	return err
+}
+
+func staticDocumentEncoding(result PrepareResult) (string, error) {
+	media, parameters, err := mime.ParseMediaType(result.MediaType)
+	if err != nil {
+		return "", err
+	}
+	if result.Asset.Class != AssetActive && !(result.Asset.Class == AssetNative && result.Asset.Provenance == AssetNativeRenderer) {
+		return "", fmt.Errorf("asset is not classified as an active document or native rendered visual")
+	}
+	switch media {
+	case "text/html":
+		_, name, _ := charset.DetermineEncoding(result.Body, result.MediaType)
+		if name == "replacement" || name == "x-user-defined" {
+			return "", fmt.Errorf("unsupported HTML decoder %q; refusing raw publication", name)
+		}
+		return name, nil
+	case "image/svg+xml":
+		// XML defaults to UTF-8, unlike HTML's windows-1252 fallback. BOMs and
+		// explicit XML/HTTP labels are honored without reserializing the source.
+		if bytes.HasPrefix(result.Body, []byte{0xff, 0xfe, 0, 0}) || bytes.HasPrefix(result.Body, []byte{0, 0, 0xfe, 0xff}) || bytes.HasPrefix(result.Body, []byte{0, 0, 0, '<'}) || bytes.HasPrefix(result.Body, []byte{'<', 0, 0, 0}) {
+			return "", fmt.Errorf("unsupported SVG UTF-32 decoder; refusing raw publication")
+		}
+		if bytes.HasPrefix(result.Body, []byte{0xff, 0xfe}) || bytes.HasPrefix(result.Body, []byte{'<', 0, '?', 0}) {
+			return "utf-16le", nil
+		}
+		if bytes.HasPrefix(result.Body, []byte{0xfe, 0xff}) || bytes.HasPrefix(result.Body, []byte{0, '<', 0, '?'}) {
+			return "utf-16be", nil
+		}
+		label := parameters["charset"]
+		if label == "" {
+			label = "utf-8"
+			declaration := strings.TrimPrefix(string(result.Body), "\ufeff")
+			if strings.HasPrefix(declaration, "<?xml ") {
+				if end := strings.Index(declaration, "?>"); end >= 0 {
+					// Parse only the declaration as attributes using an XML decoder;
+					// do not infer encoding from arbitrary authored body text.
+					label, err = staticDocumentXMLLabel(declaration[:end+2])
+					if err != nil {
+						return "", err
+					}
+				}
+			}
+		}
+		_, name := charset.Lookup(label)
+		if name == "" || name == "replacement" || name == "x-user-defined" {
+			return "", fmt.Errorf("unsupported SVG encoding %q", label)
+		}
+		return name, nil
+	default:
+		return "", fmt.Errorf("unsupported active document type %q; refusing raw publication", media)
+	}
+}
+
+func staticDocumentHash(data []byte) string {
+	digest := sha256.Sum256(data)
+	return hex.EncodeToString(digest[:])
+}
+
+func staticDocumentXMLLabel(declaration string) (string, error) {
+	var attributes struct {
+		Encoding string `xml:"encoding,attr"`
+	}
+	data := "<declaration" + strings.TrimSuffix(strings.TrimPrefix(declaration, "<?xml"), "?>") + "/>"
+	if err := xml.Unmarshal([]byte(data), &attributes); err != nil {
+		return "", fmt.Errorf("unsupported SVG declaration: %w", err)
+	}
+	if attributes.Encoding == "" {
+		return "utf-8", nil
+	}
+	return attributes.Encoding, nil
+}
+
+func staticDocumentInitializer(inertJSON []byte) []byte {
+	return []byte(fmt.Sprintf(staticDocumentInitializerTemplate, inertJSON))
+}
+
+func staticDocumentRenderer() fragmentcache.Renderer {
+	code := append(bytes.Clone(staticDocumentBootstrap), []byte("\x00"+staticDocumentWrapperTemplate+"\x00"+staticDocumentInitializerTemplate)...)
+	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 1}
+}
+
+type staticDocumentArgs struct {
+	Kind StaticDocumentArtifactKind `json:"kind"`
+}
+
+func (a staticDocumentArgs) canonicalSurfaceArgs() ([]byte, error) { return json.Marshal(a) }
+
+type staticDocumentInputs struct {
+	Kind            StaticDocumentArtifactKind `json:"kind"`
+	Payload         *staticDocumentPayload     `json:"payload,omitempty"`
+	InertData       []byte                     `json:"inert_data,omitempty"`
+	InitializerPath string                     `json:"initializer_path,omitempty"`
+	BootstrapPath   string                     `json:"bootstrap_path,omitempty"`
+}
+
+func (i staticDocumentInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	data, err := json.Marshal(i)
+	return []fragmentcache.InputValue{{Name: "static-document-projection", Value: data}}, err
+}
+
+type staticDocumentProducer struct{}
+
+func (staticDocumentProducer) DescribeSurface(context.Context, CapturedViewContext, SurfaceRequest) (SurfaceSpec, error) {
+	return SurfaceSpec{}, fmt.Errorf("static documents require completed owned assets and explicit selections")
+}
+
+func (staticDocumentProducer) DiscoverReadDependencies(ctx context.Context, _ SurfaceSpec, _ []byte) ([]SurfaceRequest, error) {
+	return nil, ctx.Err()
+}
+
+func (staticDocumentProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return SurfaceResponse{}, err
+	}
+	inputs, ok := spec.OwnedInputs.(staticDocumentInputs)
+	if !ok {
+		return SurfaceResponse{}, fmt.Errorf("static document requires typed projection inputs")
+	}
+	var data []byte
+	media := "text/javascript; charset=utf-8"
+	switch inputs.Kind {
+	case "inert-document-data":
+		var err error
+		data, err = json.Marshal(inputs.Payload)
+		if err != nil {
+			return SurfaceResponse{}, err
+		}
+		media = "application/json"
+	case StaticDocumentInitializer:
+		// Re-serialize before generating trusted JavaScript, even for cached JSON.
+		// Never splice an arbitrary caller string into executable script syntax.
+		var payload staticDocumentPayload
+		if err := json.Unmarshal(inputs.InertData, &payload); err != nil {
+			return SurfaceResponse{}, err
+		}
+		inert, err := json.Marshal(payload)
+		if err != nil {
+			return SurfaceResponse{}, err
+		}
+		data = staticDocumentInitializer(inert)
+	case StaticDocumentBootstrap:
+		data = bytes.Clone(staticDocumentBootstrap)
+	case StaticDocumentWrapper:
+		media = "text/html; charset=utf-8"
+		data = []byte(fmt.Sprintf(staticDocumentWrapperTemplate, html.EscapeString(inputs.InitializerPath), html.EscapeString(inputs.BootstrapPath)))
+	default:
+		return SurfaceResponse{}, fmt.Errorf("unsupported static document projection %q", inputs.Kind)
+	}
+	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, Body: data, MediaType: media}, nil
+}
