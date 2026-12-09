@@ -197,6 +197,11 @@ type pageShellInputs struct {
 	content PageShellContent
 }
 
+func (i pageShellInputs) preparesSurfaceInputs() bool {
+	composition, ok := i.content.(surfaceInputComposer)
+	return ok && composition.preparesSurfaceInputs()
+}
+
 func (i pageShellInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
 	values := []fragmentcache.InputValue{{Name: "page-shell", Value: i.shell}}
 	content, err := i.content.canonicalSurfaceInputs()

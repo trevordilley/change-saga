@@ -3,11 +3,14 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"html/template"
 	"reflect"
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 type countedPlanEssayProducer struct {
@@ -82,6 +85,12 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	publications := &planEssayPublication{surfaceStore: store}
 	dataset := mustPlanDataset(t, sources)
 	p := SurfacePreparer{Producer: countedPlanEssayPages(dataset, shell, renders, &compositions, ""), Store: publications}
+	lookups, validations := 0, 0
+	p.Cache = narrativeLookupFunc(func(input fragmentcache.InputKey, surface fragmentcache.Surface, renderer fragmentcache.Renderer) (fragmentcache.Fragment, bool) {
+		lookups++
+		return store.Lookup(input, surface, renderer)
+	})
+	p.ValidateContext = func(context.Context) error { validations++; return nil }
 	contextKey, err := surfaceContext("essay-unit-owner").Key()
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +105,7 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 		return spec
 	}
 	spec := describe(args, RepresentationCore)
-	if len(renders) != 0 || compositions != 0 {
+	if len(renders) != 0 || compositions != 0 || lookups != 0 {
 		t.Fatal("Describe projected essays or page")
 	}
 	ready, err := p.PrepareSurface(context.Background(), spec)
@@ -109,6 +118,10 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	if len(ready.preparedInputs) != 3 || len(publications.inputs) != 0 {
 		t.Fatal("demand did not retain three owned units without writing")
 	}
+	if lookups != 4 || validations != 0 {
+		t.Fatalf("children did not inherit caller Cache or foreground validated: lookups=%d validations=%d", lookups, validations)
+	}
+
 	for _, unit := range ready.preparedInputs {
 		if _, hit := store.Lookup(unit.descriptor.Input, unit.descriptor.Surface, unit.descriptor.Renderer); hit {
 			t.Fatal("essay demand synchronously published")
@@ -125,6 +138,10 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	if len(publications.inputs) != 4 || publications.inputs[3] != spec.InputFingerprint {
 		t.Fatal("normal units were not published before outer page")
 	}
+	if validations != 4 {
+		t.Fatal("children did not retain caller pre-persist validator")
+	}
+
 	for _, key := range publications.contexts {
 		if key != contextKey {
 			t.Fatal("input unit changed owner context")
@@ -147,6 +164,10 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	if len(hit.preparedInputs) != 0 {
 		t.Fatal("outer hit unexpectedly prepared essay inputs")
 	}
+	if lookups != 5 || validations != 4 {
+		t.Fatal("outer hit performed child lookups or context validation")
+	}
+
 	// B changes. Every outer consumer must update, while unchanged A is not
 	// rendered again, including its two placements on A's own selected page.
 	sources.Document.Plans[0].Tasks[0].Essay = "Changed B everywhere embedded."
@@ -260,7 +281,7 @@ func TestPreparedPlanEssayUnitFailuresNeverPublishOuterSuccess(t *testing.T) {
 
 func TestPreparedPlanEssayRawDescriptionKeysAndCancellation(t *testing.T) {
 	args := planTaskEssayArgs{Plan: "work", Task: "first", Target: "urn:change-saga:app:plan:work:task:first"}
-	producer := planTaskEssayProducer{args: args, inputs: planTaskEssayInputs{Body: "# Raw A\n\nSafe **Markdown**."}}
+	producer := planTaskEssayProducer{args: args, inputs: planTaskEssayInputs{Body: "# Raw A\n\nSafe **Markdown**.", Namespace: "heading"}}
 	request := SurfaceRequest{Kind: surfacePlanTaskEssay, Representation: RepresentationCore, LogicalPath: taskHref(args.Plan, args.Task), CanonicalArgs: args}
 	p := SurfacePreparer{Producer: producer}
 	spec, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
@@ -275,7 +296,7 @@ func TestPreparedPlanEssayRawDescriptionKeysAndCancellation(t *testing.T) {
 		t.Fatal("essay unit used another renderer")
 	}
 	changed := spec
-	changed.OwnedInputs = planTaskEssayInputs{Body: "changed after capture"}
+	changed.OwnedInputs = planTaskEssayInputs{Body: "changed after capture", Namespace: "heading"}
 	if result, err := p.PrepareSurface(context.Background(), changed); err == nil || result.descriptor != nil {
 		t.Fatal("changed raw input reused an immutable essay success")
 	}
@@ -329,5 +350,285 @@ func TestPreparedPlanEveryEssayPlacementUsesPreparedUnit(t *testing.T) {
 				t.Fatalf("%+v essay %s prepared placements=%d want=%d", args, task, got, want)
 			}
 		}
+	}
+}
+
+type controlledPlanEssayProducer struct {
+	SurfaceProducer
+	mode     string
+	cancel   context.CancelFunc
+	parent   context.Context
+	attempts *[]string
+}
+
+func (p controlledPlanEssayProducer) DescribeSurface(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (SurfaceSpec, error) {
+	spec, err := p.SurfaceProducer.DescribeSurface(ctx, view, request)
+	if err == nil && p.mode == "config" {
+		renderer := spec.Renderer
+		renderer.FormatVersion++
+		return NewSurfaceSpec(spec.SurfaceRequest, spec.OwnedInputs, renderer, spec.Dependencies)
+	}
+	return spec, err
+}
+func (p controlledPlanEssayProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+	task := spec.CanonicalArgs.(planTaskEssayArgs).Task
+	*p.attempts = append(*p.attempts, task)
+	if ctx != p.parent {
+		return SurfaceResponse{}, errors.New("child lost exact parent render context")
+	}
+	if task == "middle" {
+		if p.mode == "pending" {
+			return SurfaceResponse{Completion: SurfacePending, Status: 202, Body: []byte("not a completed essay")}, nil
+		}
+		if p.mode == "cancel" {
+			p.cancel()
+		}
+	}
+	return p.SurfaceProducer.RenderSurface(ctx, spec)
+}
+
+type controlledPlanEssayContent struct {
+	PlanPageContent
+	mode     string
+	cancel   context.CancelFunc
+	attempts *[]string
+}
+
+func (c controlledPlanEssayContent) pageContent(ctx context.Context, capability PageCapability) (*pageData, error) {
+	return c.pageContentWithEssays(ctx, capability, func(p SurfaceProducer) SurfaceProducer {
+		return controlledPlanEssayProducer{SurfaceProducer: p, mode: c.mode, cancel: c.cancel, parent: ctx, attempts: c.attempts}
+	})
+}
+func TestPreparedPlanChildPendingCancellationAndConfigDriftRefuseParent(t *testing.T) {
+	for _, mode := range []string{"pending", "cancel", "config"} {
+		t.Run(mode, func(t *testing.T) {
+			sources := planSurfaceFixture(t)
+			native := mustPlanDataset(t, sources).PageProducer(PageShellData{SagaID: "app", ShellVersion: "child-control"})
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			var attempts []string
+			producer := PageShellProducer{Capture: func(ctx context.Context, view CapturedViewContext, request SurfaceRequest, capability PageCapability) (PageShellCapture, error) {
+				capture, err := native.Capture(ctx, view, request, capability)
+				if err != nil {
+					return capture, err
+				}
+				capture.Content = controlledPlanEssayContent{PlanPageContent: capture.Content.(PlanPageContent), mode: mode, cancel: cancel, attempts: &attempts}
+				return capture, nil
+			}}
+			store, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			publications := &planEssayPublication{surfaceStore: store}
+			p := SurfacePreparer{Producer: producer, Store: publications}
+			request := PageShellRequest(PlanPageRequest(PlanPageArgs{Plan: "work", Section: "tasks", Task: "middle"}), RepresentationCore, PageStaticReadOnly)
+			spec, err := p.DescribeSurface(ctx, CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(attempts) != 0 {
+				t.Fatal("Describe rendered child input")
+			}
+			ready, err := p.PrepareSurface(ctx, spec)
+			if err == nil || ready.Completion == SurfaceCompleted || ready.descriptor != nil {
+				t.Fatal("failed/pending/canceled child produced completed parent descriptor")
+			}
+			if mode == "cancel" && !errors.Is(err, context.Canceled) {
+				t.Fatalf("parent lost cancellation: %v", err)
+			}
+			want := []string{"first", "middle"}
+			if mode == "config" {
+				want = nil
+			}
+			if !reflect.DeepEqual(attempts, want) {
+				t.Fatalf("unexpected child work before refusal: %v", attempts)
+			}
+			key, _ := surfaceContext("child-control").Key()
+			if _, err := p.EnsurePersist(context.Background(), key, ready); err == nil || len(publications.inputs) != 0 {
+				t.Fatal("failed parent published child or parent entries")
+			}
+			if _, hit := store.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer); hit {
+				t.Fatal("failed parent became a cache success")
+			}
+		})
+	}
+}
+
+type contextExactSurfaceProducer struct {
+	SurfaceProducer
+	expected context.Context
+	renders  *int
+}
+
+func (p contextExactSurfaceProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+	*p.renders++
+	if ctx != p.expected {
+		return SurfaceResponse{}, errors.New("ordinary producer context changed without composition hook")
+	}
+	return p.SurfaceProducer.RenderSurface(ctx, spec)
+}
+func TestSurfaceOrdinaryProducerKeepsExactCallerContext(t *testing.T) {
+	p, spec, _, _ := surfaceFixture(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	renders := 0
+	p.Producer = contextExactSurfaceProducer{SurfaceProducer: p.Producer, expected: ctx, renders: &renders}
+	if _, err := p.PrepareSurface(ctx, spec); err != nil || renders != 1 {
+		t.Fatalf("ordinary producer behavior changed: %v", err)
+	}
+}
+
+type essayDependencyTestContent struct {
+	PlanPageContent
+	values []fragmentcache.InputValue
+}
+
+func (c essayDependencyTestContent) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	return c.values, nil
+}
+
+type essayInputVersionTest struct{ planTaskEssayInputs }
+
+func (i essayInputVersionTest) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	values, err := i.planTaskEssayInputs.canonicalSurfaceInputs()
+	if err == nil {
+		values[0].Name = "native-task-essay-v2"
+	}
+	return values, err
+}
+func TestPreparedPlanOuterIdentityIncludesChildRendererConfigAndInputVersion(t *testing.T) {
+	sources := planSurfaceFixture(t)
+	dataset := mustPlanDataset(t, sources)
+	args := PlanPageArgs{Plan: "work", Section: "tasks", Task: "middle"}
+	producer := dataset.PageProducer(PageShellData{SagaID: "app", ShellVersion: "child-identity"})
+	p := SurfacePreparer{Producer: producer}
+	request := PageShellRequest(PlanPageRequest(args), RepresentationCore, PageStaticReadOnly)
+	outer, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := outer.OwnedInputs.(pageShellInputs)
+	content := inputs.content.(PlanPageContent)
+	values, err := content.canonicalSurfaceInputs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	units, err := describePlanTaskEssays(context.Background(), sources.Document.Plans[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(values) != 2 {
+		t.Fatal("outer inputs omitted expected essay specifications")
+	}
+	for _, unit := range units {
+		if !bytes.Contains(values[1].Value, []byte(unit.Spec.InputFingerprint)) {
+			t.Fatal("outer input omitted child fingerprint")
+		}
+	}
+	for _, change := range []string{"renderer", "config", "input-version"} {
+		t.Run(change, func(t *testing.T) {
+			changed := append([]planTaskEssayUnit{}, units...)
+			unit := changed[0].Spec
+			renderer, raw := unit.Renderer, unit.OwnedInputs
+			switch change {
+			case "renderer":
+				renderer.FormatVersion++
+			case "config":
+				config := raw.(planTaskEssayInputs)
+				config.Namespace = "future-native-heading-config"
+				raw = config
+			case "input-version":
+				raw = essayInputVersionTest{raw.(planTaskEssayInputs)}
+			}
+			unit, err = NewSurfaceSpec(unit.SurfaceRequest, raw, renderer, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			changed[0].Spec = unit
+			dependency, err := planTaskEssayDependencies(changed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Only the expected child specification changes; authored outer bytes stay exact.
+			altered := pageShellInputs{shell: inputs.shell, content: essayDependencyTestContent{PlanPageContent: content, values: []fragmentcache.InputValue{values[0], dependency}}}
+			next, err := NewSurfaceSpec(outer.SurfaceRequest, altered, outer.Renderer, outer.Dependencies)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if next.InputFingerprint == outer.InputFingerprint {
+				t.Fatalf("child %s change left stale outer identity", change)
+			}
+		})
+	}
+}
+
+// Exercise the engine invariant independently of a well-behaved family: even
+// a composer that ignores a child error must not publish completed parent bytes.
+type ignoredChildFailureContent struct {
+	PlanPageContent
+	mode string
+}
+
+func (c ignoredChildFailureContent) pageContent(ctx context.Context, capability PageCapability) (*pageData, error) {
+	var raw planPageInputs
+	if err := json.Unmarshal(c.raw, &raw); err != nil {
+		return nil, err
+	}
+	units, err := describePlanTaskEssays(ctx, raw.Plan)
+	if err != nil {
+		return nil, err
+	}
+	unit := units[1]
+	childContext := ctx
+	if c.mode == "cancel" {
+		var cancel context.CancelFunc
+		childContext, cancel = context.WithCancel(ctx)
+		cancel()
+	}
+	var producer SurfaceProducer = unit.Producer
+	if c.mode == "failed" {
+		producer = countedPlanEssayProducer{SurfaceProducer: producer, renders: map[string]int{}, fail: unit.Task}
+	}
+	if c.mode == "pending" {
+		producer = controlledPlanEssayProducer{SurfaceProducer: producer, mode: "pending", parent: ctx, attempts: &[]string{}}
+	}
+	_, _ = prepareSurfaceInput(childContext, producer, unit.Spec)
+	return &pageData{Saga: &saga.Saga{Manifest: raw.Manifest}, Reviews: template.HTML("<p>Native foreground diagnostic remains available.</p>")}, nil
+}
+func TestSurfaceIgnoredChildFailureCannotCompleteParent(t *testing.T) {
+	for _, mode := range []string{"failed", "pending", "cancel"} {
+		t.Run(mode, func(t *testing.T) {
+			native := mustPlanDataset(t, planSurfaceFixture(t)).PageProducer(PageShellData{SagaID: "app", ShellVersion: "ignored-child"})
+			producer := PageShellProducer{Capture: func(ctx context.Context, view CapturedViewContext, request SurfaceRequest, capability PageCapability) (PageShellCapture, error) {
+				capture, err := native.Capture(ctx, view, request, capability)
+				if err != nil {
+					return capture, err
+				}
+				capture.Content = ignoredChildFailureContent{PlanPageContent: capture.Content.(PlanPageContent), mode: mode}
+				return capture, nil
+			}}
+			store, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			publications := &planEssayPublication{surfaceStore: store}
+			p := SurfacePreparer{Producer: producer, Store: publications}
+			request := PageShellRequest(PlanPageRequest(PlanPageArgs{Plan: "work", Section: "tasks", Task: "middle"}), RepresentationCore, PageStaticReadOnly)
+			spec, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ready, err := p.PrepareSurface(context.Background(), spec)
+			if err == nil || ready.Completion != SurfaceFailed || ready.descriptor != nil {
+				t.Fatal("ignored child error became a completed parent descriptor")
+			}
+			if !bytes.Contains(ready.Body, []byte("Native foreground diagnostic remains available.")) {
+				t.Fatal("child failure discarded native foreground bytes")
+			}
+			key, _ := surfaceContext("ignored-child").Key()
+			if _, err := p.EnsurePersist(context.Background(), key, ready); err == nil || len(publications.inputs) != 0 {
+				t.Fatal("ignored child failure published entries")
+			}
+		})
 	}
 }

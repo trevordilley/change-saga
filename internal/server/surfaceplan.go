@@ -116,8 +116,27 @@ func (d *PlanDataset) Content(request SurfaceRequest) (PlanPageContent, error) {
 	}
 	return PlanPageContent{args: args, raw: append([]byte{}, d.pages[key]...), reads: append([]SurfaceRequest{}, d.reads[key]...)}, nil
 }
+func (c PlanPageContent) preparesSurfaceInputs() bool {
+	return c.args.Task != "" || c.args.Section == "tasks" || c.args.Section == "walkthrough"
+}
 func (c PlanPageContent) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
-	return []fragmentcache.InputValue{{Name: "native-plan-v1", Value: append([]byte{}, c.raw...)}}, nil
+	values := []fragmentcache.InputValue{{Name: "native-plan-v1", Value: append([]byte{}, c.raw...)}}
+	if !c.preparesSurfaceInputs() {
+		return values, nil
+	}
+	var raw planPageInputs
+	if err := json.Unmarshal(c.raw, &raw); err != nil {
+		return nil, err
+	}
+	units, err := describePlanTaskEssays(context.Background(), raw.Plan)
+	if err != nil {
+		return nil, err
+	}
+	dependency, err := planTaskEssayDependencies(units)
+	if err != nil {
+		return nil, err
+	}
+	return append(values, dependency), nil
 }
 func (c PlanPageContent) discoverPageReads(ctx context.Context, _ []byte) ([]SurfaceRequest, error) {
 	return append([]SurfaceRequest{}, c.reads...), ctx.Err()
@@ -219,7 +238,7 @@ func (c PlanPageContent) pageContentWithEssays(ctx context.Context, capability P
 		plan := raw.Plan
 		ready := planReady(plan)
 		var essays map[string]template.HTML
-		if c.args.Task != "" || c.args.Section == "tasks" || c.args.Section == "walkthrough" {
+		if c.preparesSurfaceInputs() {
 			var err error
 			essays, err = preparePlanTaskEssays(ctx, plan, wrapEssay)
 			if err != nil {

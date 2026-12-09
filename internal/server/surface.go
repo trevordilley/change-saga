@@ -272,9 +272,17 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	var renderErr error
 	var preparedInputs []PrepareResult
 	if response.Completion == 0 {
-		renderContext, completedInputs := p.withSurfaceInputs(ctx)
-		response, renderErr = p.Producer.RenderSurface(renderContext, spec)
-		preparedInputs = completedInputs()
+		if composition, ok := spec.OwnedInputs.(surfaceInputComposer); ok && composition.preparesSurfaceInputs() {
+			renderContext, completedInputs := p.withSurfaceInputs(ctx)
+			response, renderErr = p.Producer.RenderSurface(renderContext, spec)
+			var inputErr error
+			preparedInputs, inputErr = completedInputs()
+			if renderErr == nil {
+				renderErr = inputErr
+			}
+		} else {
+			response, renderErr = p.Producer.RenderSurface(ctx, spec)
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return PrepareResult{}, err

@@ -9,31 +9,39 @@ import (
 // original owner. They are embedded in the returned body, not public endpoints
 // or external descriptor dependency objects. Demand performs no writes; caller
 // EnsurePersist publishes units with the same object/descriptor/entry format.
+// Only owned input families declaring composition receive the render scope.
+// Ordinary producers retain the caller's exact context and execution path.
+type surfaceInputComposer interface{ preparesSurfaceInputs() bool }
+
 type surfaceInputPrepare func(context.Context, SurfaceProducer, SurfaceSpec) (PrepareResult, error)
 type surfaceInputContextKey struct{}
 
-func (p SurfacePreparer) withSurfaceInputs(ctx context.Context) (context.Context, func() []PrepareResult) {
+func (p SurfacePreparer) withSurfaceInputs(ctx context.Context) (context.Context, func() ([]PrepareResult, error)) {
 	var mu sync.Mutex
 	var inputs []PrepareResult
+	var failure error
 	prepare := surfaceInputPrepare(func(ctx context.Context, producer SurfaceProducer, spec SurfaceSpec) (PrepareResult, error) {
 		child := p
 		child.Producer = producer
 		ready, err := child.PrepareSurface(ctx, spec)
-		if err != nil {
-			return ready, err
+		if err == nil && (ready.Completion != SurfaceCompleted || ready.descriptor == nil) {
+			err = ErrSurfaceNotCompleted
 		}
-		if ready.Completion != SurfaceCompleted || ready.descriptor == nil {
-			return ready, ErrSurfaceNotCompleted
-		}
-		mu.Lock()
-		inputs = append(inputs, ready)
-		mu.Unlock()
-		return ready, nil
-	})
-	return context.WithValue(ctx, surfaceInputContextKey{}, prepare), func() []PrepareResult {
 		mu.Lock()
 		defer mu.Unlock()
-		return append([]PrepareResult{}, inputs...)
+		if err != nil {
+			if failure == nil {
+				failure = err
+			}
+			return ready, err
+		}
+		inputs = append(inputs, ready)
+		return ready, nil
+	})
+	return context.WithValue(ctx, surfaceInputContextKey{}, prepare), func() ([]PrepareResult, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]PrepareResult{}, inputs...), failure
 	}
 }
 
