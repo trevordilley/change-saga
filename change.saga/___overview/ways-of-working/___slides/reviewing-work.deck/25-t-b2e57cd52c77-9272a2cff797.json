@@ -4,11 +4,11 @@
   "deck": "reviewing-work",
   "slide": "wow-review-update",
   "content": {
-    "asset": "24-a-dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdf.svg",
-    "asset_digest": "sha256:dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdffc9f514ceaab",
+    "asset": "24-a-b498b2c70d63b30e0e85529d95807c09c07e5eb324cb38bd25ee.svg",
+    "asset_digest": "sha256:b498b2c70d63b30e0e85529d95807c09c07e5eb324cb38bd25ee9f2cf7dc3ec8",
     "diagram": {
-      "source": "24-a-ba15064a734ac163415db075a350be341f303cf15e1b0ab389f3.json",
-      "source_digest": "sha256:ba15064a734ac163415db075a350be341f303cf15e1b0ab389f34487a5d30cd3",
+      "source": "24-a-3447d67b8be33123b41b9a97307a0d7506e3a041e863a41e6710.json",
+      "source_digest": "sha256:3447d67b8be33123b41b9a97307a0d7506e3a041e863a41e67101ea3dd3627ec",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -160,7 +160,7 @@
       "intent": "explain",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdf.svg",
+      "entrypoint": "24-a-b498b2c70d63b30e0e85529d95807c09c07e5eb324cb38bd25ee.svg",
       "takeaway": "Keep actual review history; refresh the explanation and source pins only after understanding the new change.",
       "reading_order": [
         "update",

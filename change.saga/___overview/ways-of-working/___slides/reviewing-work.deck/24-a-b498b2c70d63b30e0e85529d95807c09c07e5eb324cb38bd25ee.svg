@@ -118,7 +118,7 @@ SOFTWARE.
     </g>
   </g>
   <g id="consult-source" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="source evidence" data-from="inspect-new" data-to="source-currency">
-    <path d="M810 370 L810 400 L430 400 L430 475" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-consult-source)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <path d="M810 370 L810 400 L650 400 L650 475" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-consult-source)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
     <text x="660" y="388" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="660" y="388">source evidence</tspan></text>
   </g>
   <g id="recovery" data-diagram-kind="text" transform="translate(85 770)" role="group" aria-label="If a selector or pin no longer matches, repair that narrow explanation. Preserve baseline debt and real decisions; do not widen evidence just to clear coverage.">

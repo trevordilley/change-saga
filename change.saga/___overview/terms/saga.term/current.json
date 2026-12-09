@@ -8,11 +8,11 @@
     ],
     "code": [
       {
-        "commit": "be5c4bcc28b3313ed11658ac9be7109ed52b0078",
-        "digest": "sha256:5a70d93e22fc371247064a2658bf04f92889b5c4f8717a1d239b36d6be1d5948",
-        "end": 401,
+        "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+        "digest": "sha256:2e8ed358d948b8dc286019b71bcd4c6960458c58ff21d489a6e4bf6bcf8fd7bc",
+        "end": 396,
         "path": "internal/saga/model.go",
-        "start": 374
+        "start": 367
       },
       {
         "commit": "d16a47f1c2b157832203072d59833b4408792e7a",

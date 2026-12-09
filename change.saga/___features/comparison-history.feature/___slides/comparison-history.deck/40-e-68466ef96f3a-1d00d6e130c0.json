@@ -10,11 +10,11 @@
       "note": "Opens a deterministic query session and projects its source identity and coverage summary through the bounded overview contract."
     },
     {
-      "commit": "f246ec2cd1278ac04b451beec94d46434a139191",
+      "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
       "path": "internal/reviewapp/session.go",
       "start": 420,
-      "end": 488,
-      "digest": "sha256:49025e970aa41c8de8001a2161ecd4c3ea426ba14eba148ba3b69f2abb6957ea",
+      "end": 497,
+      "digest": "sha256:238b9c4197c2afafb4ae6d7de3619452532a095b5601a7a0b7f45e48c5445812",
       "note": "Opens a deterministic query session and projects its source identity and coverage summary through the bounded overview contract."
     }
   ]
