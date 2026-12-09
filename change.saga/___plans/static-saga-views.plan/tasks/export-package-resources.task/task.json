@@ -37,8 +37,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1\u20131.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine."
+    "reason": "1–1.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T06:58:58.408990Z"
+  "state": "in_progress",
+  "created_at": "2026-12-08T06:58:58.40899Z"
 }

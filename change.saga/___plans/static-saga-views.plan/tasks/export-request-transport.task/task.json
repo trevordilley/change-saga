@@ -28,8 +28,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "0.5\u20131 day for typed manifest resolution and Response-compatible helper; caller/htmx/navigation integration is excluded."
+    "reason": "0.5–1 day for typed manifest resolution and Response-compatible helper; caller/htmx/navigation integration is excluded."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T07:27:05.092094Z"
 }
