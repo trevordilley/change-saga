@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"sort"
 
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
@@ -47,102 +46,24 @@ func (a *app) reviewCatalog(ctx context.Context, document *saga.Saga, rng review
 // range, with the selected file's hunks streamed in. It is the comparison
 // Code Diff's page, given the review's catalog and its own routes back.
 func (a *app) reviewCodeSurface(w http.ResponseWriter, r *http.Request) {
-	document, review, rng, ok := a.reviewRange(w, r)
-	if !ok {
+	document := a.loadReviewDocument(w)
+	if document == nil {
 		return
 	}
-	catalog, err := a.reviewCatalog(r.Context(), document, rng)
-	if err != nil {
-		http.Error(w, "The review's comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	selectedPath, selectionErr := selectedCatalogPath(catalog, r)
-	if selectionErr != nil {
-		status := http.StatusBadRequest
-		if notFound, ok := selectionErr.(*selectionError); ok {
-			status = notFound.status
-		}
-		http.Error(w, selectionErr.Error(), status)
-		return
-	}
-	base := reviewHref(review.ID)
-	window, err := pageRequest(r, "review-code\x00"+sourceCatalogIdentity(catalog)+"\x00"+r.URL.Query().Get("file"), len(catalog.Files), defaultSurfacePageLimit, maxSurfacePageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	fileStart, fileEnd := boundedSlice(window.start, window.end, len(catalog.Files))
-	files := make([]*FileDiffView, 0, fileEnd-fileStart)
-	for _, summary := range catalog.Files[fileStart:fileEnd] {
-		file := catalogFileView(catalog, summary)
-		file.Href = codeDiffURLAt(base, file.Path, "")
-		file.Selected = summary.Path == selectedPath
-		files = append(files, file)
-	}
-	var selected *FileDiffView
-	if selectedPath != "" {
-		index := sort.Search(len(catalog.Files), func(index int) bool { return catalog.Files[index].Path >= selectedPath })
-		if index < len(catalog.Files) && catalog.Files[index].Path == selectedPath {
-			selected = catalogFileView(catalog, catalog.Files[index])
-			selected.Href, selected.Selected = codeDiffURLAt(base, selected.Path, ""), true
-		}
-	}
-	result := codePageView{
-		Tree: makeChangedFileTree(files), Selected: selected,
-		DiffHref: base + "/file-diff", EmptyNote: "This review's range changes no files.",
-		// This stream reads every row, so request the supported maximum to
-		// avoid repeating validation and selected-file work for tiny pages.
-		DiffLimit:  maxDiffPageLimit,
-		TotalFiles: len(catalog.Files), NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start,
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	renderHTML(w, a.template, "code-page", result, "The review's code page could not be rendered.")
+	a.writeComparisonSurface(w, r, document)
 }
 
 // reviewFileDiffSurface streams one file's hunks from the review's range.
 func (a *app) reviewFileDiffSurface(w http.ResponseWriter, r *http.Request) {
-	filePath := r.URL.Query().Get("file")
-	if filePath == "" {
+	if r.URL.Query().Get("file") == "" {
 		http.Error(w, "missing changed file", http.StatusBadRequest)
 		return
 	}
-	document, _, rng, ok := a.reviewRange(w, r)
-	if !ok {
+	document := a.loadReviewDocument(w)
+	if document == nil {
 		return
 	}
-	catalog, err := a.reviewCatalog(r.Context(), document, rng)
-	if err != nil {
-		http.Error(w, "The review's comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	file, found := catalogFile(catalog, filePath)
-	if !found {
-		http.Error(w, "changed file not found", http.StatusNotFound)
-		return
-	}
-	changes, err := gitdiff.ReadFile(r.Context(), a.sourceDir, catalog, file)
-	if err != nil {
-		http.Error(w, "The file diff could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	selected := catalogFileView(catalog, file)
-	for _, candidate := range makeFileViews(changes, saga.SagaTarget(document.Manifest.ID)) {
-		if candidate.Path == filePath {
-			selected = candidate
-			break
-		}
-	}
-	window, err := pageRequest(r, "review-file-diff\x00"+sourceCatalogIdentity(catalog)+"\x00"+filePath, len(selected.Lines), defaultDiffPageLimit, maxDiffPageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	selected.Lines = selected.Lines[window.start:window.end]
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	page := fileDiffPageView{ReviewBase: rng.BaseOID, ReviewHead: rng.HeadOID, File: selected, NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start}
-	renderHTML(w, a.template, "file-diff-page", page, "The file diff could not be rendered.")
+	a.writeComparisonSurface(w, r, document)
 }
 
 // reviewCoverageSurface is how completely the review's deck explains its own

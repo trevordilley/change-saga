@@ -60,8 +60,11 @@ func sourceCatalogIdentity(catalog gitdiff.Catalog) string {
 }
 
 func selectedCatalogPath(catalog gitdiff.Catalog, r *http.Request) (string, error) {
-	filePath := r.URL.Query().Get("file")
-	if raw := r.URL.Query().Get("ref"); raw != "" {
+	return selectedCatalogValues(catalog, r.URL.Query().Get("file"), r.URL.Query().Get("ref"))
+}
+
+func selectedCatalogValues(catalog gitdiff.Catalog, filePath, raw string) (string, error) {
+	if raw != "" {
 		location, err := coderef.ParseLocation(raw)
 		if err != nil {
 			return "", fmt.Errorf("invalid selected code location")

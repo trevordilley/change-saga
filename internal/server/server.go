@@ -627,7 +627,7 @@ func (a *app) runtimeStatus(w http.ResponseWriter, _ *http.Request) {
 }
 
 // fileDiffFragment renders one complete changed file on demand. It is the only
-// place a diff body is produced: the page ships file summaries, and the linked
+// live entry point for the shared comparison producer: the page ships file summaries, and the linked
 // code drawer and the coverage audit both ask for a body when a reviewer opens
 // one file. Inlining every body instead made the document grow with the whole
 // comparison, twice over, for markup no reviewer had asked to see.
@@ -637,125 +637,20 @@ func (a *app) runtimeStatus(w http.ResponseWriter, _ *http.Request) {
 // is attributed to it. `view=manifest` returns the read-only rows the coverage
 // audit shows, which carry no per-line review actions.
 func (a *app) fileDiffFragment(w http.ResponseWriter, r *http.Request) {
-	filePath := r.URL.Query().Get("file")
-	if filePath == "" {
+	if r.URL.Query().Get("file") == "" {
 		http.Error(w, "missing changed file", http.StatusBadRequest)
 		return
 	}
-	// Target-scoped drawers still need the mapping generation to mark the exact
-	// rows owned by that explanation. Ordinary Code and Coverage file bodies do
-	// not: read only the requested catalog entry and leave mapping independent.
-	if r.URL.Query().Get("target") != "" {
-		a.mappedFileDiffFragment(w, r)
-		return
-	}
 	document := a.sourceReviewDocument(r.Context())
 	if document == nil {
 		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
 		return
 	}
-	catalog, err := a.sourceCatalog(r.Context(), document.Manifest)
-	if err != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	file, ok := catalogFile(catalog, filePath)
-	if !ok {
-		http.Error(w, "changed file not found", http.StatusNotFound)
-		return
-	}
-	changes, err := gitdiff.ReadFile(r.Context(), a.sourceDir, catalog, file)
-	if err != nil {
-		http.Error(w, "The file diff could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	manifestView := r.URL.Query().Get("view") == "manifest"
-	files := makeFileViews(changes, saga.SagaTarget(document.Manifest.ID))
-	var selected *FileDiffView
-	for _, candidate := range files {
-		if candidate.Path == filePath {
-			selected = candidate
-			break
-		}
-	}
-	if selected == nil {
-		// Binary and mode-only entries can have catalog metadata without text
-		// rows. They still render a stable, reviewable file shell.
-		selected = catalogFileView(catalog, file)
-	}
-	total := len(selected.Lines)
-	window, err := pageRequest(r, "file-diff\x00"+sourceCatalogIdentity(catalog)+"\x00"+filePath+"\x00\x00"+r.URL.Query().Get("view"), total, defaultDiffPageLimit, maxDiffPageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	selected.Lines = selected.Lines[window.start:window.end]
-	name := "file-diff-page"
-	if manifestView {
-		name = "manifest-file-diff-page"
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	page := fileDiffPageView{File: selected, NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start}
-	renderHTML(w, a.template, name, page, "The file diff could not be rendered.")
+	a.writeComparisonSurface(w, r, document)
 }
 
 func (a *app) mappedFileDiffFragment(w http.ResponseWriter, r *http.Request) {
-	filePath := r.URL.Query().Get("file")
-	document := a.sourceReviewDocument(r.Context())
-	if document == nil {
-		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	manifestView := r.URL.Query().Get("view") == "manifest"
-	target := r.URL.Query().Get("target")
-	if target != "" && !targetExists(document, target) {
-		http.Error(w, "unknown narrative target", http.StatusBadRequest)
-		return
-	}
-	selection, err := a.selectTargetCode(r.Context(), document, target, filePath)
-	if err != nil {
-		http.Error(w, "The linked file diff could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	files := makeFileViews(selection.changes, target)
-	var selected *FileDiffView
-	for _, candidate := range files {
-		if candidate.Path == filePath {
-			selected = candidate
-			break
-		}
-	}
-	if selected == nil {
-		file, ok := catalogFile(selection.catalog, filePath)
-		if !ok {
-			http.Error(w, "changed file not found", http.StatusNotFound)
-			return
-		}
-		selected = catalogFileView(selection.catalog, file)
-	}
-	linked := make(map[string]bool, len(selection.matched))
-	for _, atom := range selection.matched {
-		linked[atom.Ref] = true
-	}
-	for _, line := range selected.Lines {
-		line.Linked = line.Atom != nil && linked[line.Atom.Ref]
-	}
-	total := len(selected.Lines)
-	window, err := pageRequest(r, "file-diff\x00"+sourceCatalogIdentity(selection.catalog)+"\x00"+filePath+"\x00"+target+"\x00"+r.URL.Query().Get("view"), total, defaultDiffPageLimit, maxDiffPageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	selected.Lines = selected.Lines[window.start:window.end]
-	name := "file-diff-page"
-	if manifestView {
-		name = "manifest-file-diff-page"
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	page := fileDiffPageView{File: selected, NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start}
-	renderHTML(w, a.template, name, page, "The file diff could not be rendered.")
+	a.fileDiffFragment(w, r)
 }
 
 // sectionBody renders one chapter's body on demand: its comments, its

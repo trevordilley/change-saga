@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net/http"
 	"path"
-	"sort"
 	"strconv"
 
 	"github.com/twentyideas/changesaga/internal/gitdiff"
@@ -93,8 +92,12 @@ func makeFileDiffPage(current *reviewSnapshot, filePath, owner, linkedTarget str
 func (p pageWindow) hasMore() bool { return p.end < p.total }
 
 func pageRequest(r *http.Request, key string, total, defaultLimit, maxLimit int) (pageWindow, error) {
+	return coveragePageWindow(r.URL.Query().Get("cursor"), r.URL.Query().Get("limit"), key, total, defaultLimit, maxLimit)
+}
+
+func coveragePageWindow(cursorValue, limitValue, key string, total, defaultLimit, maxLimit int) (pageWindow, error) {
 	limit := defaultLimit
-	if raw := r.URL.Query().Get("limit"); raw != "" {
+	if raw := limitValue; raw != "" {
 		value, err := strconv.Atoi(raw)
 		if err != nil || value < 1 {
 			return pageWindow{}, fmt.Errorf("limit must be between 1 and %d", maxLimit)
@@ -105,7 +108,7 @@ func pageRequest(r *http.Request, key string, total, defaultLimit, maxLimit int)
 		limit = value
 	}
 	start := 0
-	if raw := r.URL.Query().Get("cursor"); raw != "" {
+	if raw := cursorValue; raw != "" {
 		data, err := base64.RawURLEncoding.DecodeString(raw)
 		if err != nil {
 			return pageWindow{}, fmt.Errorf("cursor is invalid")
@@ -185,51 +188,7 @@ func (a *app) codePage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
 		return
 	}
-	catalog, err := a.sourceCatalog(r.Context(), document.Manifest)
-	if err != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
-		return
-	}
-	selectedPath, selectionErr := selectedCatalogPath(catalog, r)
-	if selectionErr != nil {
-		status := http.StatusBadRequest
-		if notFound, ok := selectionErr.(*selectionError); ok {
-			status = notFound.status
-		}
-		http.Error(w, selectionErr.Error(), status)
-		return
-	}
-	total := len(catalog.Files)
-	identity := sourceCatalogIdentity(catalog)
-	window, err := pageRequest(r, "code\x00"+identity+"\x00"+r.URL.Query().Get("file")+"\x00"+r.URL.Query().Get("ref"), total, defaultSurfacePageLimit, maxSurfacePageLimit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	fileStart, fileEnd := boundedSlice(window.start, window.end, len(catalog.Files))
-	files := make([]*FileDiffView, 0, fileEnd-fileStart)
-	for _, summary := range catalog.Files[fileStart:fileEnd] {
-		file := catalogFileView(catalog, summary)
-		file.Selected = summary.Path == selectedPath
-		files = append(files, file)
-	}
-	var selected *FileDiffView
-	if selectedPath != "" {
-		index := sort.Search(len(catalog.Files), func(index int) bool { return catalog.Files[index].Path >= selectedPath })
-		if index < len(catalog.Files) && catalog.Files[index].Path == selectedPath {
-			selected = catalogFileView(catalog, catalog.Files[index])
-			selected.Selected = true
-		}
-	}
-	result := codePageView{
-		Tree: makeChangedFileTree(files), Selected: selected,
-		RelatedEmpty: "Loading explanations…", DiffHref: "/api/file-diff", Explanations: true,
-		EmptyNote:  "No product code changes in this comparison.",
-		TotalFiles: len(catalog.Files), NextCursor: window.next, HasMore: window.hasMore(), Returned: window.end - window.start,
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	writePageHeaders(w, window)
-	renderHTML(w, a.template, "code-page", result, "The code page could not be rendered.")
+	a.writeComparisonSurface(w, r, document)
 }
 
 type fileOwnersView struct {

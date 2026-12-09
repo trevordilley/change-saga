@@ -67,6 +67,18 @@ func (a *app) selectTargetCode(ctx context.Context, document *saga.Saga, target,
 	if err != nil {
 		return targetSelection{}, err
 	}
+	resolver, err := coderesolve.New(ctx, a.sourceDir)
+	if err != nil {
+		return targetSelection{}, err
+	}
+	defer resolver.Close()
+	return selectCatalogTargetCode(ctx, a.sourceDir, catalog, evidence, target, filePath, resolver)
+}
+
+// selectCatalogTargetCode keeps native bounded source reads and evidence
+// matching shared with selected capture, whose object/settings resolver is
+// retained independently from its temporary files and index.
+func selectCatalogTargetCode(ctx context.Context, sourceRoot string, catalog gitdiff.Catalog, evidence []saga.CodeFile, target, filePath string, resolver coverage.Resolver) (targetSelection, error) {
 	selected := catalogFilesForEvidence(catalog, evidence)
 	if filePath != "" {
 		file, ok := catalogFile(catalog, filePath)
@@ -86,7 +98,7 @@ func (a *app) selectTargetCode(ctx context.Context, document *saga.Saga, target,
 		BaseOID: catalog.BaseOID, HeadOID: catalog.HeadOID,
 	}
 	for _, file := range selected {
-		part, readErr := gitdiff.ReadFile(ctx, a.sourceDir, catalog, file)
+		part, readErr := gitdiff.ReadFile(ctx, sourceRoot, catalog, file)
 		if readErr != nil {
 			return targetSelection{}, readErr
 		}
@@ -94,11 +106,6 @@ func (a *app) selectTargetCode(ctx context.Context, document *saga.Saga, target,
 		changes.SagaChanges = append(changes.SagaChanges, part.SagaChanges...)
 		changes.DisplayLines = append(changes.DisplayLines, part.DisplayLines...)
 	}
-	resolver, err := coderesolve.New(ctx, a.sourceDir)
-	if err != nil {
-		return targetSelection{}, err
-	}
-	defer resolver.Close()
 	return targetSelection{
 		catalog: catalog, evidence: evidence, changes: changes,
 		matched: coverage.SelectTarget(ctx, evidence, changes, resolver),
