@@ -31,12 +31,18 @@ func (i productSectionInputs) canonicalSurfaceInputs() ([]fragmentcache.InputVal
 	return []fragmentcache.InputValue{{Name: "native-section-v1", Value: i.Raw}}, nil
 }
 
-type ProductSectionProducer struct{ Dataset *ProductDataset }
+type ProductSectionProducer struct {
+	Dataset *ProductDataset
+	// CaptureReads declares accepted peer requests only. Nonordinary fragment
+	// HTML wrappers remain explicit caller-owned needs; asset bytes do not supply
+	// the /api/fragment response. No renderer or source comparison runs here.
+	CaptureReads func(context.Context, CapturedViewContext, ProductSectionArgs, []ProductFragmentWrapperNeed) ([]SurfaceRequest, error)
+}
 
 var _ SurfaceProducer = ProductSectionProducer{}
 var _ ReadSurfaceCatalog = ProductSectionProducer{}
 
-func (p ProductSectionProducer) DescribeSurface(ctx context.Context, _ CapturedViewContext, r SurfaceRequest) (SurfaceSpec, error) {
+func (p ProductSectionProducer) DescribeSurface(ctx context.Context, view CapturedViewContext, r SurfaceRequest) (SurfaceSpec, error) {
 	if e := ctx.Err(); e != nil {
 		return SurfaceSpec{}, e
 	}
@@ -51,7 +57,18 @@ func (p ProductSectionProducer) DescribeSurface(ctx context.Context, _ CapturedV
 	if !ok {
 		return SurfaceSpec{}, &selectionError{status: 404, message: "unknown section"}
 	}
-	return NewSurfaceSpec(r, i, narrativeRenderer(), nil)
+	var reads []SurfaceRequest
+	if p.CaptureReads != nil {
+		needs, e := i.fragmentWrapperNeeds()
+		if e != nil {
+			return SurfaceSpec{}, e
+		}
+		reads, e = p.CaptureReads(ctx, view, a, needs)
+		if e != nil {
+			return SurfaceSpec{}, e
+		}
+	}
+	return NewSurfaceSpec(r, i, narrativeRenderer(), reads)
 }
 func (p ProductSectionProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
 	if e := ctx.Err(); e != nil {
