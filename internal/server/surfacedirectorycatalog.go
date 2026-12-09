@@ -254,7 +254,7 @@ func (c DirectoryPageContent) discoverPageReads(ctx context.Context, _ []byte) (
 	if err := json.Unmarshal(c.raw, &raw); err != nil {
 		return nil, err
 	}
-	var deps []SurfaceRequest
+	deps := append([]SurfaceRequest{}, c.visualReads...)
 	for _, target := range raw.LazyNarratives {
 		deps = append(deps, NarrativeSurfaceRequest(target))
 	}

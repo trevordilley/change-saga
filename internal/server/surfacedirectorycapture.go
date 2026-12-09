@@ -50,7 +50,7 @@ func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, 
 	if err != nil {
 		return nil, err
 	}
-	inventory, err := requirements.LoadInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+	inventory, err := requirements.CaptureInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
 	if err != nil {
 		return nil, err
 	}
@@ -84,5 +84,5 @@ func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return CaptureDirectoryDataset(ctx, DirectoryPageSources{Newness: newness, Document: document, Records: records, Quality: tests, Inventory: inventory, WhiteboardMetadata: metadata, Whiteboards: boards, TermPlaces: places})
+	return CaptureDirectoryDataset(ctx, DirectoryPageSources{Newness: newness, Document: document, Records: records, Quality: tests, Inventory: inventory.Inventory, InventoryVisuals: inventory.Visuals, WhiteboardMetadata: metadata, Whiteboards: boards, TermPlaces: places})
 }

@@ -46,11 +46,14 @@ func DirectoryPageRequest(path, group string) SurfaceRequest {
 // (including complete-slide links) from the same selected tree as Document.
 // TermPlaces and technical item counts are metadata, resolved before lookup.
 type DirectoryPageSources struct {
-	Newness            *technicalNewness
-	Document           *saga.Saga
-	Records            requirements.Document
-	Quality            quality.Document
-	Inventory          requirements.Inventory
+	Newness   *technicalNewness
+	Document  *saga.Saga
+	Records   requirements.Document
+	Quality   quality.Document
+	Inventory requirements.Inventory
+	// InventoryVisuals must remain paired with Inventory from CaptureInventory;
+	// they become exact native deferred-check dependencies, never pre-key renders.
+	InventoryVisuals   []requirements.InventoryVisualInputs
 	WhiteboardMetadata requirements.WhiteboardMetadata
 	Whiteboards        []DirectoryWhiteboard
 	TermPlaces         map[string][]termPlace
@@ -118,14 +121,16 @@ type directoryRaw struct {
 // DirectoryDataset contains owned serialized native inputs, never roots to
 // reopen. Per-page inputs are captured before any page/Markdown projection.
 type DirectoryDataset struct {
-	pages   map[string][]byte
-	details []DirectoryDetailSelection
-	themes  bool
-	sagaID  string
+	pages       map[string][]byte
+	details     []DirectoryDetailSelection
+	themes      bool
+	sagaID      string
+	visualReads []SurfaceRequest
 }
 type DirectoryPageContent struct {
-	args DirectoryPageArgs
-	raw  []byte
+	args        DirectoryPageArgs
+	raw         []byte
+	visualReads []SurfaceRequest
 }
 
 var _ PageShellContent = DirectoryPageContent{}
@@ -239,6 +244,13 @@ func CaptureDirectoryDataset(ctx context.Context, sources DirectoryPageSources) 
 	}
 	stripDirectoryEvidence(&owned)
 	dataset := &DirectoryDataset{pages: map[string][]byte{}, themes: len(doc.FeatureThemes) > 0, sagaID: doc.Manifest.ID}
+	for _, visual := range sources.InventoryVisuals {
+		request := InventoryVisualRequest(visual)
+		if _, err := request.canonical(); err != nil {
+			return nil, err
+		}
+		dataset.visualReads = append(dataset.visualReads, request)
+	}
 	dataset.details = directoryDetailSelections(sources)
 	for _, path := range directoryPaths {
 		if err := ctx.Err(); err != nil {
@@ -321,7 +333,7 @@ func (d *DirectoryDataset) Content(request SurfaceRequest) (DirectoryPageContent
 	if args.Group == "theme" && !d.themes {
 		return DirectoryPageContent{}, fmt.Errorf("theme grouping is unavailable")
 	}
-	return DirectoryPageContent{args: args, raw: append([]byte{}, d.pages[args.Path]...)}, nil
+	return DirectoryPageContent{args: args, raw: append([]byte{}, d.pages[args.Path]...), visualReads: append([]SurfaceRequest{}, d.visualReads...)}, nil
 }
 func (c DirectoryPageContent) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
 	return []fragmentcache.InputValue{{Name: "native-directory-v1", Value: append([]byte{}, c.raw...)}}, nil
