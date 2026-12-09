@@ -28,7 +28,8 @@ type productSectionInputs struct {
 }
 
 func (i productSectionInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
-	return []fragmentcache.InputValue{{Name: "native-section-v1", Value: i.Raw}}, nil
+	// v2 includes native no-store response metadata; v1 descriptors omitted it.
+	return []fragmentcache.InputValue{{Name: "native-section-v2", Value: i.Raw}}, nil
 }
 
 type ProductSectionProducer struct {
@@ -94,7 +95,7 @@ func (p ProductSectionProducer) RenderSurface(ctx context.Context, spec SurfaceS
 	if e = validateImmutablePage(ctx, body.Bytes()); e != nil {
 		return SurfaceResponse{}, e
 	}
-	return SurfaceResponse{Completion: SurfaceCompleted, Body: body.Bytes(), Status: 200, MediaType: "text/html; charset=utf-8"}, ctx.Err()
+	return SurfaceResponse{Completion: SurfaceCompleted, Body: body.Bytes(), Status: 200, MediaType: "text/html; charset=utf-8", Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoStore}}}, ctx.Err()
 }
 func (p ProductSectionProducer) DiscoverReadDependencies(ctx context.Context, spec SurfaceSpec, _ []byte) ([]SurfaceRequest, error) {
 	i, ok := spec.OwnedInputs.(productSectionInputs)
