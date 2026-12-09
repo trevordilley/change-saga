@@ -45,9 +45,9 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5–2 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
+    "reason": "1.5\u20132 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
   },
-  "state": "done",
-  "summary": "Accepted bounded native history/layers/change and readonly saved feedback/annotations/line threads through d11277a1 stack. Same ordinary history demand/preparer/store, raw consumed current/historical visual checks with explicit ambiguity refusal, selected remapping/original object split, source-free fixed DTOs, live JSON/controls preserved. Final correction excludes unconsumed landing fields/caller requirement; authored Frozen and real decision currency remain keyed. Manager focused race PASS server51.492s/changeview5.486s/livingapp2.336s/reviewstate5.674s/gitattribution1.511s. Historical asset registration and static runtime/transport remain assembly Tasks; no whole-server/browser/gate claim.",
+  "state": "in_progress",
+  "summary": "Reopened after review-page audit confirmed native decision currency can erase provisional resolver reads into ordinary out-of-date/current report values. Prior bounded/native tests passed, but immutable saved feedback/Change must retain read eligibility and reject transient results before lookup/publication; native live diagnostic bytes remain available. Correction is within existing history-feedback Task, with no human premise/gate change.",
   "created_at": "2026-12-08T06:58:58.405194Z"
 }
