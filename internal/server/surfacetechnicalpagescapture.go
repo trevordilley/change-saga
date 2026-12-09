@@ -127,6 +127,14 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 			selections = append(selections, DirectoryDetailSelection{Kind: DirectoryTechnicalRecord, RecordKind: kind, ID: id, ContentDigest: strings.TrimPrefix(pin.Revision, pin.Target+":revision:"), LogicalPath: technicalHref(kind, id, "")})
 		}
 	}
+	// Native board navigation names the same exact pin without browser focus.
+	// Retain that owned base as well as every explicitly authored focus selector.
+	for _, selection := range append([]DirectoryDetailSelection{}, selections...) {
+		if selection.Kind == DirectoryWhiteboardDetail && selection.Focus != "" {
+			selection.Focus = ""
+			selections = append(selections, selection)
+		}
+	}
 	dataset := &TechnicalPageDataset{sagaID: document.Manifest.ID}
 	seen := map[string]bool{}
 	for _, selection := range selections {

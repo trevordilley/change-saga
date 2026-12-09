@@ -263,6 +263,18 @@ func (r *StaticRouteRegistry) Resolve(request StaticRequest) (SurfaceRequest, er
 		return SurfaceRequest{}, err
 	}
 	selector, ok := r.routes[key]
+	if !ok {
+		for _, candidate := range staticTechnicalPageFallbacks(request) {
+			alternate, err := candidate.Key()
+			if err != nil {
+				continue
+			}
+			if selected, found := r.routes[alternate]; found {
+				selector, ok, key = selected, true, alternate
+				break
+			}
+		}
+	}
 	// Resolve owner--detail anchors from the same normalized first-value request
 	// used for exact lookup, including ignored visitor/cache-buster fields.
 	_, logical, _ := strings.Cut(key, " ")

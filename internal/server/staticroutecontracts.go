@@ -251,3 +251,61 @@ func validateStaticQueryNames(request StaticRequest) error {
 	}
 	return nil
 }
+
+// staticTechnicalPageFallbacks is lookup equivalence, never selector ownership.
+// Exact bindings/keys win first. Native whiteboard focus is consumed only by
+// browser navigation; native technical record digest spellings have identical
+// completed full/HX/core envelopes. No inspector/code or arbitrary pin fallback.
+func staticTechnicalPageFallbacks(request StaticRequest) []StaticRequest {
+	switch request.Representation {
+	case RepresentationFull, RepresentationHXKeptShell, RepresentationHXReplacementShell, RepresentationCore:
+	default:
+		return nil
+	}
+	parts := strings.Split(request.Path, "/")
+	if len(parts) != 4 || parts[1] != "technical" || parts[3] == "" {
+		return nil
+	}
+	whiteboard := parts[2] == "whiteboards"
+	// These record kinds share the native ContentPin loader and page projection.
+	record := parts[2] == "system" || parts[2] == "component"
+	if !whiteboard && !record {
+		return nil
+	}
+	clone := func() StaticRequest {
+		out := request
+		out.Query = url.Values{}
+		for key, values := range request.Query {
+			out.Query[key] = append([]string{}, values...)
+		}
+		return out
+	}
+	var out []StaticRequest
+	if whiteboard && request.Query.Get("focus") != "" {
+		candidate := clone()
+		candidate.Query.Del("focus")
+		out = append(out, candidate)
+	}
+	if record {
+		raw := request.Query.Get("content_digest")
+		prefix := ""
+		switch {
+		case strings.HasPrefix(raw, "sha256:"):
+			prefix = "sha256-"
+			raw = strings.TrimPrefix(raw, "sha256:")
+		case strings.HasPrefix(raw, "sha256-"):
+			prefix = "sha256:"
+			raw = strings.TrimPrefix(raw, "sha256-")
+		}
+		valid := len(raw) == 64 && prefix != ""
+		for _, c := range raw {
+			valid = valid && (c >= '0' && c <= '9' || c >= 'a' && c <= 'f')
+		}
+		if valid {
+			candidate := clone()
+			candidate.Query.Set("content_digest", prefix+raw)
+			out = append(out, candidate)
+		}
+	}
+	return out
+}

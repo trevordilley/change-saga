@@ -230,12 +230,21 @@
       const nativeRequest = deepFreeze({path,query:cloneQuery(query),representation:logicalRequest.representation,hxBoosted:!!logicalRequest.hxBoosted});
       const mapped = mapLogicalRequest ? mapLogicalRequest(nativeRequest, Object.freeze({logicalRequest,logicalURL})) : nativeRequest;
       if (!mapped || typeof mapped !== 'object' || Object.keys(mapped).some(name => !['path','query','representation','hxBoosted'].includes(name)) || mapped.hxBoosted !== undefined && typeof mapped.hxBoosted !== 'boolean') fail('mapper must synchronously return a native request');
-      const mappedRequest = deepFreeze({path:mapped.path,query:cloneQuery(mapped.query || {}),representation:mapped.representation,hxBoosted:!!mapped.hxBoosted});
-      const requestKey = key(mappedRequest.path,mappedRequest.query,mappedRequest.representation);
+      let mappedRequest = deepFreeze({path:mapped.path,query:cloneQuery(mapped.query || {}),representation:mapped.representation,hxBoosted:!!mapped.hxBoosted});
+      let requestKey = key(mappedRequest.path,mappedRequest.query,mappedRequest.representation);
       path = canonicalPath(mappedRequest.path); // mapped paths are logical; no second prefix removal
       query = mappedRequest.query;
       const resolved = extra => Object.freeze({key:requestKey,logicalRequest,logicalURL,mappedRequest,...extra});
-      const entry = entries.get(requestKey);
+      let entry = entries.get(requestKey);
+      if (!entry && ['native-full','native-hx-kept-shell','native-hx-replacement-shell','read-only-core'].includes(mappedRequest.representation)) {
+        const parts=path.split('/'), candidate=cloneQuery(query);
+        if (parts.length===4 && parts[1]==='technical' && parts[3]) {
+          let changed=false;
+          if (parts[2]==='whiteboards' && candidate.focus?.[0]) {delete candidate.focus;changed=true;}
+          if (['system','component'].includes(parts[2]) && /^sha256[:-][a-f0-9]{64}$/.test(candidate.content_digest?.[0]||'')) {const value=candidate.content_digest[0];candidate.content_digest=[(value[6]===':'?'sha256-':'sha256:')+value.slice(7)];changed=true;}
+          if(changed){const alternate=key(path,candidate,mappedRequest.representation), selected=entries.get(alternate);if(selected){entry=selected;requestKey=alternate;mappedRequest=deepFreeze({path:entry.request.path,query:cloneQuery(entry.request.query||{}),representation:entry.request.representation,hxBoosted:!!mapped.hxBoosted});}}
+        }
+      }
       if (entry) return resolved({kind:'object',entry,objectURL:entry.object_url,response:entry.response});
       const absence = absences.get(requestKey);
       if (absence) return resolved({kind:'native-absence',entry:absence,response:absence,body:absence.body});
