@@ -378,7 +378,7 @@ func (p *FeedbackSurfaceProducer) RenderSurface(ctx context.Context, spec Surfac
 		feedback, renderErr := renderReviewFeedback(input.Feedback.native(), true)
 		err = renderErr
 		if err == nil {
-			err = json.NewEncoder(&body).Encode(feedback)
+			err = json.NewEncoder(&body).Encode(feedback.readingResponse())
 		}
 	case "line-threads":
 		args := spec.CanonicalArgs.(FeedbackArgs)

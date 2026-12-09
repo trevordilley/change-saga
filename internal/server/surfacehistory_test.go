@@ -406,7 +406,7 @@ func TestSavedFeedbackReadonlyUsesNativeProjection(t *testing.T) {
 			return err
 		}
 		var body bytes.Buffer
-		json.NewEncoder(&body).Encode(expected)
+		json.NewEncoder(&body).Encode(expected.readingResponse())
 		if !bytes.Equal(body.Bytes(), ready.Body) {
 			return fmt.Errorf("native readonly feedback differs")
 		}
@@ -516,6 +516,23 @@ func TestReviewPageReadingCapabilityPreservesLiveProjection(t *testing.T) {
 	assertSavedReadonly(t, body.String())
 	if strings.Contains(body.String(), "visitor-") || readonly.Frozen || !readonly.ReadOnly {
 		t.Fatal("reading capability retained visitor identity or changed saved merge state")
+	}
+	a := &app{root: f.root, sourceDir: f.repo, template: serverTemplate(t), mutationToken: "visitor-token"}
+	for _, partial := range []bool{false, true} {
+		request := httptest.NewRequest("GET", reviewHref(review.ID), nil)
+		if partial {
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Target", "page")
+		}
+		response := httptest.NewRecorder()
+		a.inShell(response, request, "review-page", readonly, reviewSurfaces{reviewDeck: true, title: review.Title})
+		if response.Code != 200 {
+			t.Fatalf("readonly native shell partial=%v: %d %s", partial, response.Code, response.Body)
+		}
+		assertSavedReadonly(t, response.Body.String())
+		if strings.Contains(response.Body.String(), "visitor-token") || strings.Contains(response.Body.String(), "visitor-snapshot") {
+			t.Fatalf("readonly shell retained visitor fields partial=%v", partial)
+		}
 	}
 	if v.MutationToken != "visitor-token" || v.Slides[0].Mine == nil || v.Slides[0].Snapshot != "visitor-snapshot" || v.Slides[0].Threads[0].ReadOnly {
 		t.Fatal("reading projection mutated live view")
@@ -628,5 +645,39 @@ func TestHistoryCatalogIncludesIndependentNativeRecords(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReviewFeedbackLiveEmptySnapshotWireContract(t *testing.T) {
+	f := newServerReviewFixture(t)
+	a := &app{root: f.root, sourceDir: t.TempDir(), mutationToken: "native-live-token"}
+	request := httptest.NewRequest("GET", "/reviews/pr-7/feedback?target="+url.QueryEscape(saga.ReviewSlideTarget("app", "pr-7", "queue")), nil)
+	request.SetPathValue("id", "pr-7")
+	response := httptest.NewRecorder()
+	a.reviewFeedbackSurface(response, request)
+	if response.Code != 200 || !strings.Contains(response.Body.String(), `"snapshot":""`) {
+		t.Fatalf("native live JSON empty-range contract changed: %d %s", response.Code, response.Body)
+	}
+	var actual reviewFeedback
+	if err := json.Unmarshal(response.Body.Bytes(), &actual); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(actual.Menu, `name="token" value="native-live-token"`) || !strings.Contains(actual.Menu, `method="post"`) {
+		t.Fatal("native live controls changed when range unavailable")
+	}
+	live := reviewFeedback{Target: "saved", Threads: map[string]string{}}
+	encoded, err := json.Marshal(live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"snapshot":""`) {
+		t.Fatalf("live empty snapshot field omitted: %s", encoded)
+	}
+	readonly, err := json.Marshal(live.readingResponse())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(readonly), `"snapshot"`) {
+		t.Fatalf("readonly response retained visitor snapshot: %s", readonly)
 	}
 }

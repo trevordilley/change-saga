@@ -18,7 +18,7 @@ import (
 
 type reviewFeedback struct {
 	Target   string                  `json:"target"`
-	Snapshot string                  `json:"snapshot,omitempty"`
+	Snapshot string                  `json:"snapshot"`
 	Frozen   bool                    `json:"frozen"`
 	Menu     string                  `json:"menu"`
 	Report   reviewstate.SlideReport `json:"report"`

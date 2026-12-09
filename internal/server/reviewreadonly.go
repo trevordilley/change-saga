@@ -123,3 +123,17 @@ func (v reviewPageView) readingProjection(authors map[string]string) reviewPageV
 	v.Slides = slides
 	return v
 }
+
+// The live wire contract always includes snapshot, even when unavailable.
+// Captured reading responses contain no visitor authorization identity at all.
+type readonlyReviewFeedbackResponse struct {
+	Target  string                  `json:"target"`
+	Frozen  bool                    `json:"frozen"`
+	Menu    string                  `json:"menu"`
+	Report  reviewstate.SlideReport `json:"report"`
+	Threads map[string]string       `json:"threads"`
+}
+
+func (v reviewFeedback) readingResponse() readonlyReviewFeedbackResponse {
+	return readonlyReviewFeedbackResponse{Target: v.Target, Frozen: v.Frozen, Menu: v.Menu, Report: v.Report, Threads: v.Threads}
+}
