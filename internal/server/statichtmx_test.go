@@ -262,7 +262,7 @@ func TestStaticHTMXRejectsMissingProvisionalCanceledAndWrongShell(t *testing.T) 
 	}
 	changedProjection := requests
 	changedProjection.Config.BasePath = "/changed/"
-	encoded, err := json.Marshal(changedProjection.Config)
+	encoded, err = json.Marshal(changedProjection.Config)
 	if err != nil {
 		t.Fatal(err)
 	}
