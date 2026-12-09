@@ -45,8 +45,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
+    "reason": "1.5–2 days for existing history/layers and feedback projection reuse; no hosted authentication, live comments or mutation API."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:58:58.405194Z"
 }

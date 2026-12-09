@@ -46,6 +46,7 @@
     "within_two_days": true,
     "reason": "1–1.5 days for existing detail view-builder adapters on the settled shell; shared directories/catalogs, inspectors and source resolution are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Integrated and reviewed native product detail and chapter producers through worker aa2a7d8b (integration 0b4ac935): owned current-record IDs/heads and explicit native relation observations, complete captured footnotes, normal-store reuse, native section no-store metadata and typed nonordinary-wrapper read seams. Manager combined race check on exact integrated sources passed internal/server 114.960s across product, native prototype/requirements/trace, directory and review coverage regressions (GOMEMLIMIT=512MiB, -p=1 -parallel=2 -count=1). Required footnote inputs remain caller supplied; nonordinary fragment-wrapper closure belongs to export-route-manifest. No full-server/browser/export claim or human assumption/checkpoint assessment changed.",
   "created_at": "2026-12-08T07:20:43.457497Z"
 }
