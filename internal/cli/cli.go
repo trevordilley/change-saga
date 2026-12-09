@@ -260,8 +260,8 @@ var commandUsage = map[string]string{
 	"preintegrate":                  "change-saga preintegrate --ref REF --ref REF [--repo PATH] [--json] <saga>",
 	"query":                         "change-saga query <operation> --saga PATH [--repo PATH] [operation flags]",
 	"visual-qa":                     "change-saga visual-qa [--feature ID] [--deck TARGET] [--review ID] [--slide TARGET] [--output DIR] [--repo PATH] [--playwright-dir DIR] [--json] <saga>",
-	"serve":                         "change-saga serve [--addr ADDR] [--repo PATH] [--open] [--detach] [--against REV [--head REV]] <saga>",
-	"open":                          "change-saga open [--addr ADDR] [--repo PATH] [--against REV [--head REV]] <saga>",
+	"serve":                         "change-saga serve [--addr ADDR] [--repo PATH] [--open] [--detach] [--against REV [--head REV]] [--plan ID [--tasks [--live]]] <saga>",
+	"open":                          "change-saga open [--addr ADDR] [--repo PATH] [--against REV [--head REV]] [--plan ID [--tasks [--live]]] <saga>",
 	"install-skill":                 "change-saga install-skill",
 	"spec":                          "change-saga spec [--json]",
 }
@@ -558,8 +558,8 @@ untouched.`,
 	"sync":             "Move a companion Saga's sync cursor (sync.json) to the code commit it now documents,\ndefault HEAD of --repo. Move it in every Saga commit that updates the documentation, so a\ncomparison reads the Saga that documented its merge-base. A Saga in its code repository\nhas no cursor: it documents the commit it is read at. repin moves it too.",
 	"add-claim":        "Record one falsifiable author assertion and the code that supports it. Claims do not\ncount toward coverage and are independently verified.",
 	"verify-claim":     "Append an independent verification result without rewriting the claim or prior results.",
-	"open":             "Start a managed loopback reviewer, open it in a browser, and return after\nprinting the PID and active URL. Without --against it observes the app at --head: every\nnode current and stale references as health warnings; a node's history links to the reviews\nthat changed it. With --against it compares what --head changes since their merge-base, the\nway a pull request does, and shows the Changed, Affected, and Code layers read-only beside the\npull request's review, where approvals happen. Documentation has no approval or comment\ncontrols in either mode.",
-	"serve":            "Serve the saga on loopback for review. Detached instances are managed with\nchange-saga serve status [SAGA] and change-saga serve stop [SAGA].",
+	"open":             "Start a managed loopback reviewer, open it in a browser, and return after\nprinting the PID and active URL. Without --against it observes the app at --head: every\nnode current and stale references as health warnings; a node's history links to the reviews\nthat changed it. With --against it compares what --head changes since their merge-base, the\nway a pull request does, and shows the Changed, Affected, and Code layers read-only beside the\npull request's review, where approvals happen. Documentation has no approval or comment\ncontrols in either mode. Use --plan ID --tasks --live to follow canonical Plan/Task\nstate from this server’s working tree without reloading. An operator edits ordinary\nSaga records; no notification commands or commits are required. Live never infers\ncompletion or passes checkpoints. Toggle Live off in the Tasks view to pause.",
+	"serve":            "Serve the saga on loopback for review. Detached instances are managed with\nchange-saga serve status [SAGA] and change-saga serve stop [SAGA]. Use --plan ID --tasks\n--live to open Plan Tasks following this server’s working tree. Live is unavailable\nfor pinned --head openings and delivered Plans.",
 	"install-skill":    "Print the agent-agnostic prompt that installs the change-saga authoring skill\nand change-saga-context reading skill. Pipe it to a coding agent; it neither\nwrites to this repository nor creates a saga.",
 	"validate":         "Check the format and authoring completeness, including a warning for every Markdown\nfootnote without an evidence-bearing exact-text landmark. --fix adds missing stable\nheading anchors and changes nothing else.",
 	"doctor":           "Report this executable, build identity, Plan capabilities and whole-Saga format support.\nWith a Saga path, run read-only validation of all record families; never normalize or repair.",
@@ -1352,7 +1352,10 @@ func Serve(ctx context.Context, args []string, out io.Writer, openByDefault ...b
 	addr := flags.String("addr", "127.0.0.1:7342", "loopback listen address; remote serving is disabled")
 	repoDir := flags.String("repo", "", "source repository checkout; required when separate")
 	opening := registerOpenFlags(flags)
-	openBrowser := flags.Bool("open", opensBrowser, "open the review in a browser")
+	openBrowser := flags.Bool("open", opensBrowser, "open the reader in a browser")
+	plan := flags.String("plan", "", "open this Plan ID or URN directly")
+	tasks := flags.Bool("tasks", false, "open the Plan’s Tasks view (requires --plan)")
+	live := flags.Bool("live", false, "enable Live updates on Plan Tasks (requires --plan and --tasks)")
 	if !opensBrowser {
 		flags.BoolVar(&detach, "detach", false, "run in the background and return the PID and active URL")
 	}
@@ -1362,16 +1365,20 @@ func Serve(ctx context.Context, args []string, out io.Writer, openByDefault ...b
 	if flags.NArg() != 1 {
 		return fmt.Errorf("usage: %s", commandUsage[name])
 	}
+	openPath, err := planOpenPath(flags.Arg(0), *plan, *tasks, *live, opening.rng())
+	if err != nil {
+		return err
+	}
 	if detach {
 		if !flagWasSet(flags, "addr") {
 			*addr = "127.0.0.1:0"
 		}
-		return startDetachedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, out)
+		return startDetachedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, openPath, out)
 	}
 	if statePath, token := os.Getenv(runtimeStateEnv), os.Getenv(runtimeTokenEnv); statePath != "" && token != "" {
-		return runManagedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, statePath, token, out)
+		return runManagedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, statePath, token, openPath, out)
 	}
-	return reviewserver.ListenManaged(ctx, flags.Arg(0), *repoDir, *addr, *openBrowser, out, reviewserver.ManagedOptions{Range: opening.rng()})
+	return reviewserver.ListenManaged(ctx, flags.Arg(0), *repoDir, *addr, *openBrowser, out, reviewserver.ManagedOptions{Range: opening.rng(), OpenPath: openPath})
 }
 
 // normalizeLegacyOpenDetach keeps pre-0.0.9 `open --detach` calls working

@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -99,7 +100,7 @@ func TestManagedServerStatusAndStopLifecycle(t *testing.T) {
 	defer cancel()
 	serverDone := make(chan error, 1)
 	go func() {
-		serverDone <- runManagedServer(ctx, root, "", gitdiff.Range{}, "127.0.0.1:0", false, statePath, "test-shutdown-token", &bytes.Buffer{})
+		serverDone <- runManagedServer(ctx, root, "", gitdiff.Range{}, "127.0.0.1:0", false, statePath, "test-shutdown-token", "", &bytes.Buffer{})
 	}()
 
 	var state detachedServerState
@@ -145,5 +146,63 @@ func TestManagedServerStatusAndStopLifecycle(t *testing.T) {
 	}
 	if _, err := os.Stat(statePath); !os.IsNotExist(err) {
 		t.Fatalf("managed server left runtime state behind: %v", err)
+	}
+}
+
+func TestPlanOpenReusesServerButKeepsNavigationOutOfRuntimeIdentity(t *testing.T) {
+	fixture := newPlanFixture(t)
+	t.Setenv("CHANGE_SAGA_RUNTIME_DIR", t.TempDir())
+	statePath, err := detachedStatePath(fixture.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ready")) }))
+	defer server.Close()
+	state := detachedServerState{Saga: fixture.root, Head: "HEAD", PID: 4242, URL: server.URL, ShutdownToken: "test-token"}
+	if err := writeDetachedState(statePath, state); err != nil {
+		t.Fatal(err)
+	}
+	path, err := planOpenPath(fixture.root, "first", true, true, gitdiff.Range{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	if err := startDetachedServer(context.Background(), fixture.root, "", gitdiff.Range{}, "127.0.0.1:0", false, path, &output); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), server.URL+"/plans/first/tasks?live=1") {
+		t.Fatal(output.String())
+	}
+	retained, err := readDetachedState(statePath)
+	if err != nil || retained.URL != server.URL || retained.Head != "HEAD" || retained.PID != state.PID {
+		t.Fatalf("navigation changed server identity: %+v, %v", retained, err)
+	}
+}
+
+func TestPlanOpenDoesNotReuseAnotherSourceCheckout(t *testing.T) {
+	fixture := newPlanFixture(t)
+	t.Setenv("CHANGE_SAGA_RUNTIME_DIR", t.TempDir())
+	statePath, err := detachedStatePath(fixture.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stopping atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/runtime-stop" {
+			stopping.Store(true)
+			http.Error(w, "test refuses replacement", http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte("ready"))
+	}))
+	defer server.Close()
+	state := detachedServerState{Saga: fixture.root, Source: t.TempDir(), Head: "HEAD", PID: 4242, URL: server.URL, ShutdownToken: "test-token"}
+	if err := writeDetachedState(statePath, state); err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	err = startDetachedServer(context.Background(), fixture.root, t.TempDir(), gitdiff.Range{}, "127.0.0.1:0", false, "/plans/first/tasks?live=1", &output)
+	if err == nil || !stopping.Load() || strings.Contains(output.String(), "already running") {
+		t.Fatalf("reused another checkout: %q, %v, stopping %v", output.String(), err, stopping.Load())
 	}
 }

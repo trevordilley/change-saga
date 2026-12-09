@@ -2020,6 +2020,28 @@ Existing Plans need no migration. Strict readers released before this optional f
 was introduced reject Plans that contain it. Upgrade all readers before authoring it;
 never delete an authored assessment to make an older reader appear compatible.
 
+### Live Plan Tasks
+
+`open --plan ID|URN --tasks --live SAGA` opens the native Tasks view with Live
+on. `--plan` alone opens Overview; `--tasks` without `--live` opens Tasks with
+Live off. The Tasks view MUST offer an explicit on/off control when the native
+server can follow its working tree. Pinned `--head` openings, delivered Plans
+and static renderings MUST NOT advertise Live updates.
+
+Live reads canonical Plan/Task state through bounded conditional requests to the
+selected server. It uses native working-tree freshness, including uncommitted
+edits where normally served. Unchanged checks MUST avoid reloading or rebuilding
+the view. Changed state updates Tasks, dependencies, readiness and checkpoints
+while retaining relevant selection, open drawers, camera, focus, scroll and
+expanded details. Off and navigation MUST cancel requests and timers. A small
+disconnected indication retains the last displayed state during failed checks.
+
+Ordinary Saga authoring supplies updates. No notification command, activity
+protocol, telemetry, task-owner database, commit requirement or cross-worktree
+aggregation is involved. Viewer reads MUST NOT persist Saga state. Code commits
+MUST NOT infer Task completion, checkpoint passes or assumption/expectation
+assessments. Existing authored authority rules continue to apply.
+
 ### The Task graph
 
 - Every Task MUST lead to a user story: it names one in `story`, or a Task that

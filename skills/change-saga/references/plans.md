@@ -335,6 +335,30 @@ this link does not make prototyping an implementation Task.
 
 ## While the work happens
 
+Open the Plan's Tasks directly with the normal reader workflow:
+
+```sh
+change-saga open --plan ID --tasks --live change.saga
+```
+
+`--plan ID` alone opens Overview; `--tasks` selects Work Plan, and `--live`
+starts its explicit **Live on** mode. Without `--live`, Tasks open with
+**Live off**. Toggle the control to follow or pause updates. Live checks this
+server's canonical Plan/Task state about every two seconds after the preceding
+check finishes. Ordinary checked CLI commands or schema-aware raw edits supply
+updates, including uncommitted edits the native server serves. The viewer makes
+no writes and needs no notification command. It retains the selected Task or
+story, open detail drawer, camera, focus, scroll and expanded details while
+updating the board. An unchanged check does not rebuild the view. A disconnected
+notice means the last displayed state remains visible while reads retry.
+
+Follow the selected server's checkout: Live does not aggregate other worktrees.
+Pinned `--head` openings, delivered Plans and static renderings offer no Live
+control. Leaving Tasks or turning Live off stops its checks. An operator still
+maintains the ordinary Saga records and judges accepted work. A code commit
+never completes a Task, supports an assumption or passes a checkpoint; those
+remain explicit authored state under the existing authority rules.
+
 For multi-agent execution, recommend one **manager agent** that maintains the
 Plan and its Task records. Implementation agents report to it, concentrating on
 their assigned changes instead of each maintaining the whole Plan. This is a
