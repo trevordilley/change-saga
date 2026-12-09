@@ -465,6 +465,11 @@ func (files staticExportFiles) publish(ctx context.Context, output string) error
 			return err
 		}
 		_, writeErr := writer.Write(file.body)
+		// Publication files have an explicit host-readable policy, independent
+		// of the invoking user's umask. The staging root remains private here.
+		if writeErr == nil {
+			writeErr = writer.Chmod(0644)
+		}
 		closeErr := writer.Close()
 		if writeErr != nil {
 			return writeErr
@@ -479,6 +484,26 @@ func (files staticExportFiles) publish(ctx context.Context, output string) error
 		if fragmentcache.DigestOutput(body) != file.digest {
 			return fmt.Errorf("export write verification failed: %s", name)
 		}
+	}
+	// MkdirTemp deliberately starts at 0700. Publish a traversable tree while
+	// preserving the caller's parent and the normal cache's private modes.
+	// Change the stage root last, after all child permissions are complete.
+	if err = filepath.WalkDir(stage, func(name string, entry fs.DirEntry, readErr error) error {
+		if readErr != nil {
+			return readErr
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() && name != stage {
+			return os.Chmod(name, 0755)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err = os.Chmod(stage, 0755); err != nil {
+		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err

@@ -15,6 +15,8 @@ repositories. Export refuses source/output/cache overlaps and never replaces
 an existing publication. Upload the directory's contents under the exact
 `--base-path` URL prefix; `/` is the default. A host must serve ordinary static
 files, including directory `index.html` files. `.nojekyll` is included.
+Published directories use mode `0755` and files use `0644`. Export leaves the
+parent directory and private cache permissions unchanged.
 
 `--commit` selects the Saga document. In the same repository, its commit also
 selects source code unless `--head` is provided. With a separate `--repo`, supply

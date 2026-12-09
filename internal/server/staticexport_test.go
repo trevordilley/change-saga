@@ -391,3 +391,36 @@ func TestStaticExportInterruptedAfterNativeCacheWarming(t *testing.T) {
 		t.Fatal("interruption discarded already warmed valid normal objects")
 	}
 }
+
+func TestStaticExportPublicationPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix publication permission bits")
+	}
+	parent := t.TempDir()
+	if err := os.Chmod(parent, 0700); err != nil {
+		t.Fatal(err)
+	}
+	cache, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := staticExportFiles{}
+	for name, body := range map[string]string{"assets/native.txt": "native body", "manifest.json": `{"complete":true}`} {
+		if err := files.add(name, []byte(body), fragmentcache.DigestOutput([]byte(body))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	output := filepath.Join(parent, "site")
+	if err := files.publish(t.Context(), output); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]os.FileMode{output: 0755, filepath.Join(output, "assets"): 0755, filepath.Join(output, "assets/native.txt"): 0644, filepath.Join(output, "manifest.json"): 0644, parent: 0700, cache.Root(): 0700} {
+		info, err := os.Stat(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != want {
+			t.Errorf("%s mode=%o want=%o", name, info.Mode().Perm(), want)
+		}
+	}
+}
