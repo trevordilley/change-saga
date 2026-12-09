@@ -28,13 +28,24 @@ type Operation struct {
 }
 
 // OperationNames lists supported operations for discovery.
-var OperationNames = []string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas"}
+var OperationNames = []string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas", "level-add", "level-rename", "level-move", "level-remove"}
 
 // DecodeOperations strictly reads a JSON array of operations.
 func DecodeOperations(data []byte) ([]Operation, error) {
 	var operations []Operation
 	if err := decodeStrict(data, &operations); err != nil {
 		return nil, err
+	}
+	var raw []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	for i, op := range operations {
+		if isAbstractionOperation(op.Op) {
+			if err := validateAbstractionOperationFields(raw[i], op.Op); err != nil {
+				return nil, fmt.Errorf("operation %d: %w", i, err)
+			}
+		}
 	}
 	return operations, nil
 }
@@ -45,9 +56,20 @@ func DecodeOperations(data []byte) ([]Operation, error) {
 func Edit(d Document, operations []Operation) (Document, []string, error) {
 	d = clone(d)
 	changed := map[string]bool{}
+	abstractionEdited := false
 	for index, op := range operations {
 		fail := func(format string, args ...any) (Document, []string, error) {
 			return Document{}, nil, fmt.Errorf("operation %d (%s): %s", index, op.Op, fmt.Sprintf(format, args...))
+		}
+		if isAbstractionOperation(op.Op) {
+			if err := editAbstraction(&d, op); err != nil {
+				return fail("%v", err)
+			}
+			abstractionEdited = true
+			for _, e := range d.Elements {
+				changed[e.ID] = true
+			}
+			continue
 		}
 		switch op.Op {
 		case "add":
@@ -201,6 +223,11 @@ func Edit(d Document, operations []Operation) (Document, []string, error) {
 			}
 		default:
 			return fail("unknown operation; use one of %v", OperationNames)
+		}
+	}
+	if abstractionEdited {
+		if err := d.Validate(); err != nil {
+			return Document{}, nil, fmt.Errorf("abstraction batch final state: %w", err)
 		}
 	}
 	for _, id := range bubbleDependents(d, changed) {

@@ -166,11 +166,12 @@ func validateAbstraction(d Document, add func(string, ...any)) {
 func abstractionContract() map[string]any {
 	return map[string]any{
 		"version": AbstractionVersion, "max_levels": MaxAbstractionLevels,
-		"document":      "optional abstraction {version:1, levels:[{id,name,zoom}], initial_level?:id}; levels are ordered abstract to concrete; positive finite zoom anchors strictly increase",
-		"element":       "optional abstraction {from?:id, through?:id, expands?:local-element-id, level_map?:{child-level-id:host-level-id}}; omitted range spans all levels",
-		"composition":   "frame range gates the whole import; absent map freezes child opening level; map every child level once to increasing distinct host levels, starting at frame.from; clamp at the last child level",
-		"presentation":  "opted-in appearances use fixed detail before abstraction: suppress overview-only paint; retain detail-only paint, authored fields, imported detail and exact endpoints; disable legacy scale gates, automatic summaries and collapsed edge promotion",
-		"camera":        "physical zoom is independent of semantic depth; reference width R is viewport.width or document.width; semanticZoom=R/cameraWidth; one level has constant depth zero",
-		"compatibility": "drawing version 1 and Saga version 5 unchanged; absent metadata is never injected; unsupported metadata versions fail; exact source pins are never refreshed by adoption",
+		"document":         "optional abstraction {version:1, levels:[{id,name,zoom}], initial_level?:id}; levels are ordered abstract to concrete; positive finite zoom anchors strictly increase",
+		"element":          "optional abstraction {from?:id, through?:id, expands?:local-element-id, level_map?:{child-level-id:host-level-id}}; omitted range spans all levels",
+		"composition":      "frame range gates the whole import; absent map freezes child opening level; map every child level once to increasing distinct host levels, starting at frame.from; clamp at the last child level",
+		"presentation":     "opted-in appearances use fixed detail before abstraction: suppress overview-only paint; retain detail-only paint, authored fields, imported detail and exact endpoints; disable legacy scale gates, automatic summaries and collapsed edge promotion",
+		"camera":           "physical zoom is independent of semantic depth; reference width R is viewport.width or document.width; semanticZoom=R/cameraWidth; one level has constant depth zero",
+		"level_operations": []string{"level-add id [before] set:{name,zoom}", "level-rename id set:{name}", "level-move id [before] [set:{zoom}]", "level-remove id"},
+		"compatibility":    "drawing version 1 and Saga version 5 unchanged; absent metadata is never injected; unsupported metadata versions fail; exact source pins are never refreshed by adoption",
 	}
 }
