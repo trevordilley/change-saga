@@ -63,7 +63,7 @@ const (
 	OverviewTerms           = "terms"
 	OverviewWaysOfWorking   = "ways-of-working"
 	WaysOfWorkingDir        = OverviewDir + "/" + OverviewWaysOfWorking
-	StandardsOfQuality      = "standards-of-quality.fragment"
+	WorkStandards           = "work-standards.fragment"
 	TermsDir                = OverviewDir + "/" + OverviewTerms
 
 	FeatureSuffix       = ".feature"

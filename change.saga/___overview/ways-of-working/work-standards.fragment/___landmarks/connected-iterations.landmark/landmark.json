@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "connected-iterations",
+  "label": "Connected, focused iteration",
+  "selector": {
+    "type": "heading",
+    "heading_id": "connected-iterations"
+  },
+  "target": ""
+}

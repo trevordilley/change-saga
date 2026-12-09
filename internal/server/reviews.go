@@ -819,10 +819,10 @@ func recordHref(document *saga.Saga, record string) string {
 	prefix := "urn:change-saga:" + document.Manifest.ID + ":"
 	if w := document.WaysOfWorking; w != nil && w.Standards != nil {
 		if record == w.Standards.Target {
-			return standardsOfQualityPath + sagaHref(record)
+			return workStandardsPath + sagaHref(record)
 		}
 		if id, ok := strings.CutPrefix(record, w.Standards.Target+":landmark:"); ok {
-			return standardsOfQualityPath + sagaHref(w.Standards.Target) + "--" + id
+			return workStandardsPath + sagaHref(w.Standards.Target) + "--" + id
 		}
 	}
 	if planID := saga.PlanIDOf(record); planID != "" {

@@ -33,17 +33,17 @@ func loadWaysOfWorking(root string, manifest Manifest, options loadOptions, vali
 	result := &WaysOfWorking{}
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.Type()&os.ModeSymlink != 0 || !entry.IsDir() || (name != applayout.StandardsOfQuality && name != EmbeddedSlidesDir) {
-			addIssue(validation, "error", relativePath(root, filepath.Join(dir, name)), "Ways of Working holds only standards-of-quality.fragment and ___slides with its three defined process decks")
+		if entry.Type()&os.ModeSymlink != 0 || !entry.IsDir() || (name != applayout.WorkStandards && name != EmbeddedSlidesDir) {
+			addIssue(validation, "error", relativePath(root, filepath.Join(dir, name)), "Ways of Working holds only work-standards.fragment and ___slides with its three defined process decks")
 			continue
 		}
-		if name == applayout.StandardsOfQuality {
+		if name == applayout.WorkStandards {
 			result.Standards, err = loadFragment(root, filepath.Join(dir, name), manifest.ID, options, validation)
 			if err != nil {
 				return nil, err
 			}
-			if result.Standards.MediaType != "text/markdown" || result.Standards.Title != "Standards of Quality" {
-				addIssue(validation, "error", result.Standards.Path, "Standards of Quality must be a Markdown essay titled Standards of Quality")
+			if result.Standards.MediaType != "text/markdown" || result.Standards.Title != "Work Standards" {
+				addIssue(validation, "error", result.Standards.Path, "Work Standards must be a Markdown essay titled Work Standards")
 			}
 		} else {
 			result.Decks, err = loadEmbeddedDecks(root, filepath.Join(dir, name), DeckRoleWaysOfWorking, manifest, options, validation)

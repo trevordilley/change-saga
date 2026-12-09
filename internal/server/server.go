@@ -527,7 +527,7 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /flags", application.page)
 	page("GET /design-system", application.page)
 	page("GET /ways-of-working", application.page)
-	page("GET /ways-of-working/standards-of-quality", application.page)
+	page("GET /ways-of-working/work-standards", application.page)
 	page("GET /technical/pages/{essay}", application.page)
 	page("GET /technical/whiteboards/{board}", application.namedWhiteboardPage)
 	page("GET /technical/{kind}/{id}", application.technicalDefinitionPage)
@@ -1240,7 +1240,7 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "persona", id: r.PathValue("persona")}, true
 	case path == "/flags":
 		return appRoute{kind: "flags"}, true
-	case path == waysOfWorkingPath || path == standardsOfQualityPath:
+	case path == waysOfWorkingPath || path == workStandardsPath:
 		return appRoute{kind: "ways-of-working"}, true
 	case path == designSystemPath:
 		return appRoute{kind: "designsystem"}, true
@@ -1447,7 +1447,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	case "flags":
 		data.Flags = flagsDirectory(graph, directoryQuery(r))
 	case "ways-of-working":
-		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == standardsOfQualityPath, scope)
+		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == workStandardsPath, scope)
 	case "designsystem":
 		data.DesignSystemMode = true
 		if len(designRoot.Fragments)+len(designRoot.Children) > 0 {

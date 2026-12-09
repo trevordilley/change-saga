@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "1811a8a9b7d4fc856658b8f95c82e7ac4b49805d",
+      "path": "README.md",
+      "start": 335,
+      "end": 346,
+      "digest": "sha256:658c465603b3d7e81d315c268f99fd26c9b65ccd3c5323927a5ebdf8115e3563",
+      "note": "Connected context and focused records for parallel contributions."
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import (
 )
 
 const waysOfWorkingPath = "/ways-of-working"
-const standardsOfQualityPath = waysOfWorkingPath + "/standards-of-quality"
+const workStandardsPath = waysOfWorkingPath + "/work-standards"
 
 type waysOfWorkingView struct {
 	Title     string
@@ -28,13 +28,13 @@ func waysOfWorkingPageCount(document *saga.Saga) int {
 func makeWaysOfWorkingView(document *saga.Saga, standards bool, scope viewScope) *waysOfWorkingView {
 	view := &waysOfWorkingView{Title: "Ways of Working", Standards: standards}
 	if standards {
-		view.Title = "Standards of Quality"
+		view.Title = "Work Standards"
 	}
 	w := document.WaysOfWorking
 	if w != nil && w.Standards != nil {
 		view.Essay = makeFragmentView(w.Standards, scope.shell())
 	}
-	essay := overviewPartView{Title: "Standards of Quality", Href: standardsOfQualityPath, Count: "Essay", Note: "What quality means here, and the evidence behind it.", Gap: view.Essay == nil}
+	essay := overviewPartView{Title: "Work Standards", Href: workStandardsPath, Count: "Essay", Note: "Shared understanding and expectations for cross-discipline iteration.", Gap: view.Essay == nil}
 	view.Pages = append(view.Pages, essay)
 	for _, id := range applayout.WaysOfWorkingDeckIDs {
 		title, _ := applayout.WaysOfWorkingDeckTitle(id)

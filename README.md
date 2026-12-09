@@ -348,14 +348,16 @@ items in parallel and merge cleanly.
 
 ## Define Ways of Working
 
-Overview includes a defined **Ways of Working** area: **Standards of Quality**
+Overview includes a defined **Ways of Working** area: **Work Standards**
 (an essay), **Version Control Strategy**, **Reviewing Work** and **Releasing Work**
-(native slide decks). Use it to explain the team's actual SDLC with exact links
-to contributor guidance, PR templates, workflows and scripts. Separate documented
+(native slide decks). Work Standards gathers the shared understanding and general
+expectations that guide cross-discipline iteration. Use the area to explain the
+team's actual SDLC with exact links to contributor guidance, PR templates,
+workflows and scripts. Separate documented
 policy from mechanism, proposed recommendations and unknown settings.
 
 ```sh
-change-saga overview set-standards-of-quality --source standards.md change.saga
+change-saga overview set-work-standards --source standards.md change.saga
 change-saga add-deck --role ways-of-working --objective "Explain how changes reach main." change.saga version-control-strategy
 change-saga query overview --saga change.saga
 ```

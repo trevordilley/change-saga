@@ -113,10 +113,10 @@ var resources = []Resource{
 		Notes:   "the overview's description: a short essay on what the application does",
 	},
 	{
-		Kind: "overview-standards-of-quality", URN: "urn:change-saga:<saga>:fragment:<id>", Storage: "___overview/ways-of-working/standards-of-quality.fragment/{fragment.json,content.md}",
+		Kind: "overview-work-standards", URN: "urn:change-saga:<saga>:fragment:<id>", Storage: "___overview/ways-of-working/work-standards.fragment/{fragment.json,content.md}",
 		Schema: schemaBase + "v5/ways-of-working-standards.schema.json", Versions: []int{5}, History: "current authored essay; Git owns history",
-		Writers: []string{"overview set-standards-of-quality", "set-fragment-content", "add-landmark", "cover"},
-		Notes:   "optional Standards of Quality essay; exact documentation and code references belong on narrow landmarks. Fixed SDLC purpose; not arbitrary Overview content",
+		Writers: []string{"overview set-work-standards", "set-fragment-content", "add-landmark", "cover"},
+		Notes:   "optional Work Standards essay for shared understanding and cross-discipline iteration; exact documentation and code references belong on narrow landmarks. Fixed SDLC purpose; not arbitrary Overview content",
 	},
 	{
 		Kind: "ways-of-working-deck", URN: "urn:change-saga:<saga>:deck:<id>", Storage: "___overview/ways-of-working/___slides/<id>.deck/",

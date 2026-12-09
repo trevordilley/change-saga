@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://changesaga.dev/schema/v5/ways-of-working-standards.schema.json",
-  "title": "Standards of Quality essay",
-  "description": "Optional ___overview/ways-of-working/standards-of-quality.fragment/fragment.json. Existing Markdown essay, landmarks and exact code references. Git owns history.",
+  "title": "Work Standards essay",
+  "description": "Optional ___overview/ways-of-working/work-standards.fragment/fragment.json. Shared understanding and general expectations for cross-discipline iteration, using the existing Markdown essay, landmarks and exact code references. Git owns history.",
   "allOf": [
     {
       "$ref": "../v2/fragment.schema.json"
@@ -10,7 +10,7 @@
     {
       "properties": {
         "title": {
-          "const": "Standards of Quality"
+          "const": "Work Standards"
         },
         "media_type": {
           "const": "text/markdown"

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "id": "keep-the-format-and-its-readers-coherent",
-  "label": "Format and history",
+  "label": "Coherent shared contracts",
   "selector": {
     "type": "heading",
     "heading_id": "keep-the-format-and-its-readers-coherent"

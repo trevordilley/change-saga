@@ -10,8 +10,8 @@ function cli(repo: SagaRepositories, ...args: string[]): void {
 }
 
 test("Ways of Working keeps defined pages, native decks and exact evidence across navigation and history", async ({ page, sagaRepositories: repo }) => {
-  cli(repo, "overview", "set-standards-of-quality", "--text", "## Verify behavior {#verify}\n\nUse focused checks and human judgment.", "--subtext", "Check behavior.", "--abstract", "Evidence supports judgment.", repo.sagaRoot);
-  const essay = "urn:change-saga:app:fragment:app-ways-of-working-standards-of-quality";
+  cli(repo, "overview", "set-work-standards", "--text", "## Verify behavior {#verify}\n\nUse focused checks and human judgment.", "--subtext", "Check behavior.", "--abstract", "Evidence supports judgment.", repo.sagaRoot);
+  const essay = "urn:change-saga:app:fragment:app-ways-of-working-work-standards";
   // Discover the actual Saga identity instead of depending on this fixture's name.
   const overviewResult = runCLI(repo, ["query", "overview", "--saga", repo.sagaRoot, "--repo", repo.sourceRepo]);
   expect(overviewResult.status, overviewResult.stderr).toBe(0);
@@ -49,8 +49,8 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
     await expect(page.locator("[data-ways-of-working-part]")).toHaveCount(4);
     const documentIdentity = await page.evaluate(() => { (window as unknown as { wowDocument: Document }).wowDocument = document; return true; });
     expect(documentIdentity).toBe(true);
-    await page.locator('[data-ways-of-working-part="Standards of Quality"] a').click();
-    await expect(page.getByRole("heading", { name: "Standards of Quality", exact: true })).toBeVisible();
+    await page.locator('[data-ways-of-working-part="Work Standards"] a').click();
+    await expect(page.getByRole("heading", { name: "Work Standards", exact: true })).toBeVisible();
     await expect(page.locator("[data-essay-abstract]")).toContainText("Evidence supports judgment.");
     await expect(page.getByText("Use focused checks and human judgment.", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { wowDocument: Document }).wowDocument === document)).toBe(true);
@@ -72,8 +72,8 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
       await page.locator("[data-theme-toggle]").click();
       await page.goto(server.baseURL + "/ways-of-working");
     }
-    await page.goto(server.baseURL + "/ways-of-working/standards-of-quality");
-    await expect(page.getByRole("heading", { name: "Standards of Quality", exact: true })).toBeVisible();
-    await expect(navigation.getByRole("link", { name: "Standards of Quality", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.goto(server.baseURL + "/ways-of-working/work-standards");
+    await expect(page.getByRole("heading", { name: "Work Standards", exact: true })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Work Standards", exact: true })).toHaveAttribute("aria-current", "page");
   } finally { await stopSagaServer(server); }
 });

@@ -17,7 +17,7 @@ func TestWaysOfWorkingAuthoringAndQueryDiscovery(t *testing.T) {
 	root := fixture.root
 	git(t, fixture.repo, "remote", "add", "origin", "https://example.test/acme/app.git")
 	for _, text := range []string{"## Evidence\n\nCheck actual behavior.", "## Evidence\n\nKeep actual behavior readable."} {
-		run(t, Overview, "set-standards-of-quality", "--text", text, "--subtext", "Shared expectations", "--abstract", "Evidence supports judgment.", root)
+		run(t, Overview, "set-work-standards", "--text", text, "--subtext", "Shared expectations", "--abstract", "Evidence supports judgment.", root)
 	}
 	for _, id := range []string{"version-control-strategy", "reviewing-work", "releasing-work"} {
 		run(t, AddDeck, "--role", "ways-of-working", "--objective", "Explain the process.", root, id)

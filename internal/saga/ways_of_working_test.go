@@ -20,8 +20,8 @@ func TestWaysOfWorkingOptionalAndDefinedPages(t *testing.T) {
 		t.Fatalf("old saga: %v %+v", err, v)
 	}
 	dir := filepath.Join(root, applayout.WaysOfWorkingDir)
-	writeTestFile(t, filepath.Join(dir, applayout.StandardsOfQuality, "fragment.json"), `{"version":2,"id":"standards","title":"Standards of Quality","media_type":"text/markdown","entrypoint":"content.md"}`)
-	writeTestFile(t, filepath.Join(dir, applayout.StandardsOfQuality, "content.md"), "## Check behavior\n\nExplain what changed.\n")
+	writeTestFile(t, filepath.Join(dir, applayout.WorkStandards, "fragment.json"), `{"version":2,"id":"standards","title":"Work Standards","media_type":"text/markdown","entrypoint":"content.md"}`)
+	writeTestFile(t, filepath.Join(dir, applayout.WorkStandards, "content.md"), "## Check behavior\n\nExplain what changed.\n")
 	for i, id := range applayout.WaysOfWorkingDeckIDs {
 		title, _ := applayout.WaysOfWorkingDeckTitle(id)
 		name, _ := FlatDeckFilename(DeckTarget("shop", id), 30-i*10)
@@ -79,7 +79,7 @@ func TestWaysOfWorkingPublishedSchemas(t *testing.T) {
 		t.Fatal(err)
 	}
 	var essay any
-	json.Unmarshal([]byte(`{"version":2,"id":"quality","title":"Standards of Quality","media_type":"text/markdown","entrypoint":"content.md"}`), &essay)
+	json.Unmarshal([]byte(`{"version":2,"id":"quality","title":"Work Standards","media_type":"text/markdown","entrypoint":"content.md"}`), &essay)
 	if err = standards.Validate(essay); err != nil {
 		t.Fatal(err)
 	}

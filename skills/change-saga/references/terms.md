@@ -11,10 +11,11 @@ description, and the vocabulary, with defined Technical Design and Ways of Worki
 areas. Keep the pitch concise and the description oriented around the product's
 purpose and boundaries. Missing areas are growth suggestions, not automatic blockers.
 
-Ways of Working has four fixed pages: Standards of Quality (a Markdown essay),
+Ways of Working has four fixed pages: Work Standards (a Markdown essay),
 Version Control Strategy, Reviewing Work and Releasing Work (native process decks).
 See [the exact layout and authoring contract](format.md#ways-of-working). This is
-SDLC guidance, not arbitrary Overview navigation. Describe documented policy and
+SDLC guidance, not arbitrary Overview navigation. Work Standards gathers the shared
+understanding and general expectations for cross-discipline iteration. Describe documented policy and
 mechanisms honestly; preserve unknown settings and do not invent agreements.
 
 Recover wording from the user and authoritative project material. Do not

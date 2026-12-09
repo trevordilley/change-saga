@@ -250,9 +250,11 @@ overview is Markdown, rendered on the Data model page rather than duplicated
 in the application overview; its version-2 fragment manifest follows
 `schema/v5/data-model-overview.schema.json`, and Git holds its content history.
 The optional **Ways of Working** area at `___overview/ways-of-working/` defines
-four SDLC guidance pages, in this reading order:
+four SDLC guidance pages, in this reading order. Work Standards gathers the general
+things the team defines and knows for cross-discipline iteration; the other pages
+explain the specific workflows:
 
-1. **Standards of Quality** — `standards-of-quality.fragment/`, a Markdown essay
+1. **Work Standards** — `work-standards.fragment/`, a Markdown essay
    following `schema/v5/ways-of-working-standards.schema.json`. Stable fragment
    and landmark IDs are authored data. Put exact evidence on narrow landmarks.
 2. **Version Control Strategy** — `___slides/version-control-strategy.deck/`.
@@ -269,7 +271,7 @@ source code with ordinary code-reference digests; evidence is optional, never a
 demand to cover every changed line. They do not carry criterion links or
 record/documentation pins. The defined reading order does not depend on deck ranks.
 
-`overview set-standards-of-quality` writes the essay; `add-deck --role ways-of-working`
+`overview set-work-standards` writes the essay; `add-deck --role ways-of-working`
 creates one of the three decks; `apply-slide`, `deck overview`, `add-landmark` and
 `cover` support ordinary content and evidence authoring. Schema-aware raw edits
 are equally supported. `spec --json` exposes the storage and schemas at
@@ -278,7 +280,7 @@ are equally supported. `spec --json` exposes the storage and schemas at
 `query slide` and `diagram describe`, retaining the ordinary snapshot contract.
 
 The Overview directory and sidebar link to Ways of Working. Its directory is
-`/ways-of-working`; the essay is `/ways-of-working/standards-of-quality`; decks
+`/ways-of-working`; the essay is `/ways-of-working/work-standards`; decks
 use the native deck/slide/Item hash links and shared assets and evidence drawers.
 Each page and the entire area are optional: existing Sagas require no migration
 or new standards. Older readers reject this new Overview directory and deck role;

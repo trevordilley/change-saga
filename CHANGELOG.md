@@ -12,9 +12,9 @@ tool, and what they have to do about it.
 
 ### Added
 
-- **Format:** Overview now has optional **Ways of Working**: a Standards of Quality
-  essay and native Version Control Strategy, Reviewing Work and Releasing Work
-  process decks, with exact references to documentation, workflows and scripts.
+- **Format:** Overview now has optional **Ways of Working**: a Work Standards
+  essay for cross-discipline iteration and native Version Control Strategy,
+  Reviewing Work and Releasing Work process decks, with exact references to documentation, workflows and scripts.
   CLI/spec/query discovery and the native reader share the existing essay,
   diagram and evidence machinery. Existing Sagas need no migration. Older
   readers reject the new directory/role; upgrade them to read authored pages.

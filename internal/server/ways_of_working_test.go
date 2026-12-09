@@ -10,14 +10,14 @@ import (
 )
 
 func TestWaysOfWorkingNativeDirectoryAndEssay(t *testing.T) {
-	for _, path := range []string{waysOfWorkingPath, standardsOfQualityPath} {
+	for _, path := range []string{waysOfWorkingPath, workStandardsPath} {
 		code, body := dogfoodPage(t, path)
 		if code != 200 || !strings.Contains(body, `data-ways-of-working-page`) {
 			t.Fatalf("%s = %d", path, code)
 		}
 		if path == waysOfWorkingPath {
 			previous := -1
-			for _, title := range []string{"Standards of Quality", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
+			for _, title := range []string{"Work Standards", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
 				at := strings.Index(body, `data-ways-of-working-part="`+title+`"`)
 				if at < previous || at < 0 {
 					t.Fatalf("ordered page %s missing", title)
@@ -47,17 +47,17 @@ func TestWaysOfWorkingNavAndEvidenceLinks(t *testing.T) {
 	if area.Href != waysOfWorkingPath || len(area.Children) != 4 {
 		t.Fatalf("area: %+v", area)
 	}
-	for i, title := range []string{"Standards of Quality", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
+	for i, title := range []string{"Work Standards", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
 		if area.Children[i].Title != title || area.Children[i].Href == "" {
 			t.Fatalf("page %d: %+v", i, area.Children[i])
 		}
 	}
 	essay := doc.WaysOfWorking.Standards
-	if got := fragmentPageHref(essay); got != standardsOfQualityPath+sagaHref(essay.Target) {
+	if got := fragmentPageHref(essay); got != workStandardsPath+sagaHref(essay.Target) {
 		t.Fatalf("essay link %s", got)
 	}
 	app := &app{}
-	if got := app.recordPage(context.Background(), doc, essay.Target); got != standardsOfQualityPath+sagaHref(essay.Target) {
+	if got := app.recordPage(context.Background(), doc, essay.Target); got != workStandardsPath+sagaHref(essay.Target) {
 		t.Fatalf("record essay link %s", got)
 	}
 	for _, deck := range doc.WaysOfWorking.Decks {

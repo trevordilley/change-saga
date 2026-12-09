@@ -159,8 +159,8 @@ var commands = []Command{
 		Positionals: sagaOnly,
 	},
 	{
-		Name: "overview set-standards-of-quality", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-standards-of-quality"},
-		Usage:       "change-saga overview set-standards-of-quality (--text TEXT | --source FILE|-) [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
+		Name: "overview set-work-standards", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-work-standards"},
+		Usage:       "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
 		Summary:     "write the defined Ways of Working standards essay, preserving stable identity and Git history",
 		Flags:       []Flag{optional("text", "TEXT", "Markdown body; exclusive with source"), optional("source", "FILE|-", "Markdown file or stdin"), optional("subtext", "TEXT", "one-line essay subtext; omitted preserves it"), optional("abstract", "MARKDOWN", "separate abstract; omitted preserves it"), jsonFlag, {Name: "quiet", Description: "suppress successful output"}},
 		Positionals: sagaOnly,
