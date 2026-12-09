@@ -82,6 +82,14 @@
       "end": 143,
       "digest": "sha256:23e2a6fe845fd839eec3ef13e24910011f3ef8ba0838ecd315ba029adc255ee5",
       "note": "Synthetic gesture/wheel overlap in both orders, not proof of physical Safari delivery."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 66,
+      "end": 106,
+      "digest": "sha256:9ffff3043db90c4159650731b15d909e5825e0ba9840c139fd2e17e02a02a972",
+      "note": "Follow-up camera coverage: Home without an opening region and world center/width preservation for ordinary, one-level and multi-level resize."
     }
   ],
   "sizing": {

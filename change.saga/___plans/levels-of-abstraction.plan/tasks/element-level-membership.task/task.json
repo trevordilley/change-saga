@@ -26,6 +26,38 @@
       "end": 45,
       "digest": "sha256:8d0a856c53f9acb07656bbf4ae6792064b49dc94a77681620b900f3dd90667fb",
       "note": "Native interaction registration currently requires tabindex plus metadata/note support."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 8,
+      "end": 26,
+      "digest": "sha256:dfe08ca0293f6418b8ee6cc1e3b4e85c77de4f07d87c4e183721bfd83253a968",
+      "note": "Named authored/effective membership from the complete canonical source-scoped index, without fabricated evidence."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "internal/server/diagram_interactions.go",
+      "start": 7,
+      "end": 117,
+      "digest": "sha256:50a5d37028a33ef9485438b2fc7945c08687f15c46271d8b294a3a410d878d49",
+      "note": "Native hover/focus/touch membership registration, camera-settled feedback and cleanup."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "internal/server/diagram_interactions.go",
+      "start": 194,
+      "end": 247,
+      "digest": "sha256:6165245b7ebb9f880f0c964b9a03843f3afea73c34801f504804b0bf89768d1d",
+      "note": "Viewport-clamped card placement plus native evidence and authored-note controls."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 156,
+      "end": 185,
+      "digest": "sha256:3f880add69f94d9f29078d75e49b69c2352010db99bbed95550a74f5979aa80b",
+      "note": "Plain/repeated/mapped/frozen/frame/group/connection membership, keyboard/touch and narrow dark card bounds."
     }
   ],
   "sizing": {
