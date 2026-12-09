@@ -79,6 +79,24 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 		return nil, err
 	}
 	selections := technicalDetailSelections(DirectoryPageSources{Document: document, Inventory: s.inventory.Inventory, Records: records, Whiteboards: s.boards, WhiteboardMetadata: s.metadata})
+	// Used By and definition pages emit the native canonical pin URL, whose
+	// spelling can differ from the stored revision ID. Own those exact finite
+	// links as well as the existing ID selections; never fall back to current
+	// content or infer an alias from an unowned digest.
+	for _, record := range s.inventory.Inventory.Records {
+		for _, revision := range record.Revisions {
+			pin := saga.DocumentationLink{Target: record.Target, Revision: requirements.ContentPin(record.Target, revision.ID)}
+			href := technicalPinHref(pin, s.inventory.Inventory)
+			if href == "" {
+				continue // The native reader emits no link for an unresolved pin.
+			}
+			link, err := url.Parse(href)
+			if err != nil {
+				return nil, fmt.Errorf("native technical revision link: %w", err)
+			}
+			selections = append(selections, DirectoryDetailSelection{Kind: DirectoryTechnicalRecord, RecordKind: record.Kind, ID: record.Identity.ID, ContentDigest: link.Query().Get("content_digest"), LogicalPath: link.Path})
+		}
+	}
 	// Explicit current-view pins include Item links, definition relationships and
 	// saved source frames. They are finite authored selections, never all Git.
 	pins := technicalDefinitionPins(&s.inventory.Inventory)
