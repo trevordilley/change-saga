@@ -125,6 +125,9 @@ func makePlanModelView(plan *saga.Plan, resolvers ...func(diagram.SourceReferenc
 	metadata, _ := json.Marshal(geometry)
 	board.Metadata = string(metadata)
 	board.Abstraction = whiteboardAbstractionMetadata(*model.Diagram, composition)
+	if model.Diagram.Abstraction != nil {
+		board.Levels = model.Diagram.Abstraction.Levels
+	}
 	byElement := map[string][]saga.PlanDataRelationChange{}
 	for _, binding := range model.Bindings {
 		byElement[binding.Element] = append(byElement[binding.Element], changes[binding.Change])

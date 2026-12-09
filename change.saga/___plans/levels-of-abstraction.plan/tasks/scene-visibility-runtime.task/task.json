@@ -34,6 +34,30 @@
       "end": 354,
       "digest": "sha256:65b15ca812717d9025403f19cdce4603b0846e169277d43bd3a96684e127774b",
       "note": "Existing overview/detail decoration scale gate must be disabled in abstraction mode."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 8,
+      "end": 42,
+      "digest": "sha256:1774a1dea796c68da435fd0146fbd1fd763ac195e2b797da665d8069f0be5a10",
+      "note": "Retained semantic paint projection through cached domain math and compiled source ownership."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/diagram/abstraction_projection.js",
+      "start": 89,
+      "end": 106,
+      "digest": "sha256:258404bd74cba79dfec4b3e825bd8444144aac27f03e76b091dea359f5e7b2ab",
+      "note": "Cached scene index and Go/JavaScript projector parity, including decorative interaction ownership."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 97,
+      "end": 126,
+      "digest": "sha256:279955d18d0c438021eca83779110339260204bb9fd054adcf4ffd4b8b5e0106",
+      "note": "Reverse replacement travel, mapped/clamped/frozen sources, endpoint opacity, fixed detail and reduced motion."
     }
   ],
   "sizing": {

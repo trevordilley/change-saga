@@ -42,6 +42,46 @@
       "end": 575,
       "digest": "sha256:9df5c4099e368c3667c116ec483b2eea1e4caa020c04f9e8feba5db5e5187b00",
       "note": "ResizeObserver currently re-fits Home/Fit views."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 393,
+      "end": 453,
+      "digest": "sha256:3de457988e95c3225995cd688e3c486de9bb4d81f5e8dd5645279db647c87865",
+      "note": "Shared camera math for Home/Fit, physical zoom, normalized pointer anchoring and distinct level requests."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 580,
+      "end": 592,
+      "digest": "sha256:877686619722057bf5ac95d3fd8af256abc6c44e982888d7349544f6c39661fe",
+      "note": "Resize preserves center/world width for every board and ignores zero sizes."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 46,
+      "end": 78,
+      "digest": "sha256:8f88b1997bb866440cd6f59d74129973ad9b549f40073d9506babd66487352f9",
+      "note": "Feature-detected gesture fallback, one input stream per gesture and page-lifetime cleanup."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 66,
+      "end": 95,
+      "digest": "sha256:1eedacf55688c3008caf11f5dfea7700cef413ab7c8015b6aaa2677f186c8f41",
+      "note": "Production ordinary/one/many camera checks; physical input observations still pending."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 128,
+      "end": 143,
+      "digest": "sha256:23e2a6fe845fd839eec3ef13e24910011f3ef8ba0838ecd315ba029adc255ee5",
+      "note": "Synthetic gesture/wheel overlap in both orders, not proof of physical Safari delivery."
     }
   ],
   "sizing": {

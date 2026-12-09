@@ -62,3 +62,12 @@ Go checks and Node typecheck passed. Actual mouse/touchpad and Safari checks
 remain pending; this Task remains in progress and those observations must be
 recorded before experience review. Synthetic delivery does not prove physical
 pinch support or intuitive feel.
+
+### Home and resize follow-up
+
+Start here is now available for a root registry even without an authored opening
+region, on both named whiteboards and Plan Data Model views. The actual browser
+camera check passed Home at the document reference width without a viewport and
+world-center/world-width preservation on resize of ordinary, one-level and
+multi-level boards. Actual hardware observations are still pending, so this
+Task stays in progress and dependent gauge work has not started.

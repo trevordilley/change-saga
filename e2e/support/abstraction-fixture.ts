@@ -65,6 +65,8 @@ export function authorAbstractionFixture(saga: SagaRepositories) {
       { id: "frozen", kind: "frame", label: "Frozen checkout", x: 1550, y: 200, width: 900, height: 600, style: "normal", source },
       { id: "identity", kind: "node", shape: "entity", label: "Identity", x: 400, y: 1000, width: 480, height: 240, style: "normal", fields: [{ name: "id", type: "uuid" }] },
       { id: "plain", kind: "node", shape: "rect", label: "Plain element, no evidence", x: 1550, y: 1100, width: 500, height: 200, style: "normal" },
+      { id: "context", kind: "group", label: "Unbounded context group", x: 2500, y: 1000, style: "normal" },
+      { id: "context-mark", parent: "context", kind: "node", shape: "rect", label: "Context mark", x: 0, y: 0, width: 300, height: 100, style: "normal" },
       { id: "plain-edge", kind: "edge", from: "identity", to: "plain", x: 0, y: 0, points: [{ x: 880, y: 1120 }, { x: 1550, y: 1200 }], style: "normal" },
       { id: "overview-policy", kind: "connection", from: "identity", to: "checkout-summary", x: 0, y: 0, style: "normal", abstraction: { through: "landscape" } },
       { id: "detail-policy", kind: "connection", from: "identity", to: "mapped/rich-detail", x: 0, y: 0, style: "normal", abstraction: { from: "services" } },

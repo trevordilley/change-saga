@@ -23,6 +23,7 @@ type whiteboardView struct {
 	DeprecationTarget     string
 	Metadata              string
 	Abstraction           string
+	Levels                []diagram.AbstractionLevel
 	Viewport              string
 	Visual                template.HTML
 	Name, Revision        string
@@ -127,6 +128,9 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 	geometryJSON, _ := json.Marshal(geometry)
 	view.Metadata = string(geometryJSON)
 	view.Abstraction = whiteboardAbstractionMetadata(resolved.Revision.Document, resolved.Composition)
+	if resolved.Revision.Document.Abstraction != nil {
+		view.Levels = resolved.Revision.Document.Abstraction.Levels
+	}
 	for _, item := range description.Elements {
 		if item.Element.Kind == "group" && item.Element.Shape == "section" && item.Bounds != nil {
 			title := item.Element.Label
@@ -323,7 +327,7 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-zoom="-1" aria-label="Zoom out whiteboard" title="Zoom out (-)">−</button>
 <output data-whiteboard-level aria-live="polite"></output>
 <button type="button" data-whiteboard-zoom="1" aria-label="Zoom in whiteboard" title="Zoom in (+)">+</button>
-{{if .Viewport}}<button type="button" data-whiteboard-home>Start here</button>{{end}}
+{{if or .Viewport .Levels}}<button type="button" data-whiteboard-home>Start here</button>{{end}}
 <button type="button" data-whiteboard-replay hidden>Replay</button>
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
@@ -346,6 +350,10 @@ const whiteboardTemplates = `
 `
 
 const whiteboardStyles = `
+.diagram-level-membership{max-width:min(300px,calc(100vw - 32px));font-size:12px;line-height:1.45;padding:4px 6px;color:var(--ink)}
+.diagram-level-membership p{margin:3px 0 0}
+.diagram-affordance:has(.diagram-level-membership){flex-wrap:wrap;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 4px 18px #0002}
+.diagram-affordance .diagram-level-membership{flex:1 1 100%}
 .whiteboard-viewport [data-prototype-badge]{fill:var(--ink);font:600 18px var(--ui);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .whiteboard-prototype-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .whiteboard-prototype{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;box-sizing:border-box;border:2px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--ink);font:16px var(--ui);pointer-events:none;cursor:default;overflow:hidden}

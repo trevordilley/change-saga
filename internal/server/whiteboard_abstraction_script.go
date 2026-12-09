@@ -9,11 +9,27 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     if (!data?.scene) return null;
     const A = ChangeSagaAbstraction, scene = data.scene, levels = data.abstraction?.levels || [];
     const project = A.compileProjector(scene);
+    const scopes=new Map(scene.scopes.map(scope=>[scope.path,scope]));
+    const rootNames=new Map(levels.map(level=>[level.id,level.name]));
+    const membership=new Map(scene.instances.filter(instance=>!instance.decorative).map(instance=>{
+      const scope=scopes.get(instance.scope), local=scope.levels||[];
+      const authored=local.filter((_,i)=>!instance.range||(i>=instance.range.from&&i<=instance.range.through)).map(level=>level.name);
+      const lines=['Levels of abstraction'];
+      if (authored.length) lines.push('Authored levels: '+authored.join(', ')+'.');
+      else lines.push('Fixed detailed presentation; no local level registry.');
+      if (levels.length) lines.push('Effective board levels: '+(instance.membership.map(id=>rootNames.get(id)).join(', ')||'none')+'.');
+      if (scope.mode==='frozen') lines.push('Source depth frozen at '+local[scope.initial].name+'.');
+      if (scope.mode==='mapped') lines.push('Source depth follows its authored host mapping.');
+      if (instance.from&&instance.to) lines.push('Connection membership is limited by both endpoints.');
+      if (instance.gates?.length) lines.push('Source content is also limited by its containing frame.');
+      return [instance.path,lines];
+    }));
     const paints = qa('[data-abstraction-representation]',svg).map(node=>({node,path:node.dataset.abstractionRepresentation}));
     const sources = qa('[data-abstraction-source]',svg).map(node=>({node,path:node.dataset.abstractionSource}));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let states = new Map(), depth = 0;
     return {
+      membership,
       get states() { return states; },
       get depth() { return depth; },
       paint(view) {

@@ -537,9 +537,9 @@ const whiteboardJavaScript = `
           const bounds = measured.get(node);
           if (!bounds || !(bounds.width > 0 || bounds.height > 0)) continue;
         }
-        if (node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
+        if (!scene?.membership.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
         node.dataset.whiteboardSelectable = 'true';
-        const control = node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
+        const control = scene?.membership.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
         if (!control) continue;
         if (control !== node) node.setAttribute('role','group');
         control.setAttribute('tabindex','0'); control.setAttribute('role','button');
@@ -557,6 +557,13 @@ const whiteboardJavaScript = `
         return {node,owners};
       });
       const annotationBounds = new Map([...geometry].map(([path,meta]) => [path,meta.bounds || worldBox(meta.label_box,meta.transform)]));
+      // Unbounded authored groups still need a keyboard inspection location.
+      // Canonical paths encode geometric ancestry; cache their child union now.
+      for (const [path,box] of annotationBounds) if (!box) {
+        let extent=null;
+        for (const [child,item] of geometry) if (child.startsWith(path+'/')) extent=union(extent,item.bounds);
+        if (extent) annotationBounds.set(path,extent);
+      }
       for (const [node,box] of measured) {
         if (annotationBounds.get(node.dataset.instancePath)) continue;
         const frame = byFrame.get(node.closest('[data-frame-path]')?.dataset.framePath);
@@ -565,7 +572,7 @@ const whiteboardJavaScript = `
       const affordance = prepareDiagramAffordance(svg, {signal:pageScope.signal, position:node => {
         let box = annotationBounds.get(node.dataset.instancePath);
         if (!box && node.dataset.from && node.dataset.to) {
-          const from = geometry.get(node.dataset.from)?.bounds, to = geometry.get(node.dataset.to)?.bounds;
+          const from = annotationBounds.get(node.dataset.from), to = annotationBounds.get(node.dataset.to);
           if (from && to) box = {x:(from.x+from.width/2+to.x+to.width/2)/2,y:(from.y+from.height/2+to.y+to.height/2)/2,width:0,height:0};
         }
         if (!box) return null;
@@ -576,7 +583,7 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(svg, {interactionRoot:board, signal:pageScope.signal, affordance, templates});
+      prepareDiagramInteractions(svg, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
       const resize = new ResizeObserver(() => {
         const next=viewport.getBoundingClientRect();if (!(next.width>0&&next.height>0))return;
         stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;viewportRect=next;paint();
