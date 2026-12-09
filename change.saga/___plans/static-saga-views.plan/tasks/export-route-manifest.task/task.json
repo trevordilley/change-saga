@@ -41,6 +41,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days for a typed route index, manifest representation and entry-stub writer; browser adapter and complete command are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted typed native request/descriptor registry, finite owned reading closure, native wrapper/deprecation adapters and prefixed entry manifests through 336506a5; manager fused race89.787s and final HTTP/visual-owner race25.279s on Go1.26.6. Transport/browser/package/export acceptance remains in peer Tasks; human gates unchanged.",
   "created_at": "2026-12-08T06:58:58.406161Z"
 }
