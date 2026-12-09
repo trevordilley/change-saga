@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
@@ -17,6 +19,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 func staticPackageFixture(t *testing.T) *AssetInventory {
@@ -602,5 +605,116 @@ func TestStaticPackagesActualInternalChecksRemainNonpublic(t *testing.T) {
 				t.Fatal("internal-only status bypassed completed native input validation")
 			}
 		})
+	}
+}
+
+func TestStaticPackagesExtensionlessPackageAndNativeHTMLRoutes(t *testing.T) {
+	for _, family := range []string{"contained-package", "native-review-visual"} {
+		t.Run(family, func(t *testing.T) {
+			var root, repo, logical string
+			if family == "contained-package" {
+				document, _, fragmentDir := narrativeInputFixture(t)
+				root, repo, logical = document.Root, filepath.Dir(document.Root), "/f/story/without-extension"
+				writeServerFile(t, filepath.Join(fragmentDir, "without-extension"), "<!doctype html><h1>Extensionless contained document</h1>")
+			} else {
+				fixture := newServerReviewFixture(t)
+				root, repo, logical = fixture.root, fixture.repo, "/reviews/pr-7/visual/html"
+				deck := saga.ReviewDeckTarget("app", "pr-7", "pr-7")
+				slide := saga.ReviewSlideTarget("app", "pr-7", "html")
+				name, err := saga.FlatSlideFilename(deck, slide, 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				asset, err := saga.FlatSlideAssetFilename(name, ".html")
+				if err != nil {
+					t.Fatal(err)
+				}
+				dir := filepath.Join(saga.ReviewDir(root, "pr-7"), saga.ReviewDeckDir)
+				writeServerJSON(t, filepath.Join(dir, name), saga.SlideManifest{Version: saga.DeckRecordVersion, ID: "html", DeckID: "pr-7", Rank: 1, Title: "HTML visual", Intent: "explain", Layout: "diagram", MediaType: "text/html", Entrypoint: asset, Takeaway: "Retain the native document route."})
+				writeServerFile(t, filepath.Join(dir, asset), "<!doctype html><h1>Native HTML visual</h1>")
+			}
+			inventory, err := CaptureAssetInventory(context.Background(), SelectedSnapshot{SagaRoot: root})
+			if err != nil {
+				t.Fatal(err)
+			}
+			native := prepareStaticPackageNative(t, inventory)
+			got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), inventory, native, StaticPackageOptions{BasePath: "/org/repo/"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var original PrepareResult
+			for _, raw := range native {
+				if raw.Asset.ResourceURL == logical && raw.Asset.Selection.Scheme == "" {
+					original = raw
+					break
+				}
+			}
+			if original.descriptor == nil {
+				t.Fatalf("actual native capture omitted extensionless resource %s", logical)
+			}
+			handler := newMux(&app{root: root, sourceDir: repo, template: serverTemplate(t)})
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, logical, nil))
+			if response.Code != 200 || !bytes.Equal(response.Body.Bytes(), original.Body) {
+				t.Fatalf("native route parity failed: status=%d path=%s native-http-bytes=%d captured-native-bytes=%d http-type=%s captured-type=%s", response.Code, logical, response.Body.Len(), len(original.Body), response.Header().Get("Content-Type"), original.MediaType)
+			}
+			found := false
+			for _, entry := range got.Resources {
+				if entry.Asset.ResourceURL != logical {
+					continue
+				}
+				found = true
+				if entry.Kind != StaticPackageDocument || entry.ActiveOpenPath != "/org/repo"+logical || entry.Path != entry.ActiveOpenPath {
+					t.Fatal("extensionless HTML lost original native route")
+				}
+				var payload staticDocumentPayload
+				if err := json.Unmarshal(got.Documents.Payload.Body, &payload); err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(payload.Documents[entry.Path].Bytes, original.Body) || payload.Documents[entry.Path].BaseURL != entry.Path {
+					t.Fatal("extensionless wrapper lost exact native payload/base")
+				}
+				wrapper := false
+				for _, artifact := range got.Artifacts {
+					if artifact.Path == entry.Path {
+						wrapper = true
+						if bytes.Equal(artifact.Result.Body, original.Body) || artifact.Result.Asset != nil {
+							t.Fatal("authored document was published directly")
+						}
+					}
+				}
+				if !wrapper {
+					t.Fatal("missing extensionless trusted wrapper")
+				}
+			}
+			if !found {
+				t.Fatal("extensionless resource lost from full inventory")
+			}
+		})
+	}
+}
+
+func TestStaticPackagesSVGNativeAliasesUseExactCapturedBase(t *testing.T) {
+	inventory := &AssetInventory{}
+	for _, logical := range []string{"/pkg/vector.svg", "/alias/vector.svg"} {
+		inputs := authoredAssetInputs("image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"/>`), AssetSourceIdentity{Path: "original/vector.svg"}, AssetHTMLPrototype)
+		inputs.ResourceURL = logical
+		inventory.Assets = append(inventory.Assets, CapturedAsset{Request: assetRequest(SurfaceAsset, logical, AssetArgs{Package: "owned-package", File: "vector.svg"}), Inputs: inputs, ResourceURL: logical})
+	}
+	got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), inventory, prepareStaticPackageNative(t, inventory), StaticPackageOptions{BasePath: "/org/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Resources) != 2 || got.Resources[0].ActiveOpenPath == got.Resources[1].ActiveOpenPath {
+		t.Fatal("SVG aliases lost exact independent active routes")
+	}
+	var payload staticDocumentPayload
+	if err := json.Unmarshal(got.Documents.Payload.Body, &payload); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range got.Resources {
+		if payload.Documents[entry.ActiveOpenPath].BaseURL != entry.Path {
+			t.Fatal("SVG alias selected a different captured resource base")
+		}
 	}
 }

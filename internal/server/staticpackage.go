@@ -206,7 +206,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 				return fail(err)
 			}
 			entry.Kind, entry.ActiveOpenPath = StaticPackageDocument, entry.Path
-			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: resource})
+			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: resource, BaseURL: resource})
 		case "image/svg+xml":
 			if _, err := staticPackageSVGGeometry(raw); err != nil {
 				return fail(err)
@@ -219,7 +219,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 			}{raw.Asset.Selection, resource})
 			active := "/" + staticPackageNamespace + staticDocumentHash(identity) + ".html"
 			entry.ActiveOpenPath = options.BasePath + strings.TrimPrefix(active, "/")
-			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: active})
+			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: active, BaseURL: resource})
 		default:
 			if raw.Asset.Class == AssetActive || authoredClass(raw.MediaType) == AssetActive {
 				return fail(fmt.Errorf("unsupported active package document %s (%s)", resource, media))
