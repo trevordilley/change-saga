@@ -203,7 +203,22 @@ func (r *Resolver) trackedPaths(ctx context.Context, paths []string) map[string]
 }
 
 func (r *Resolver) resolveTracked(ctx context.Context, relative string) Attribution {
-	output, err := r.run(ctx, "-C", r.root, "log", "-1", "--follow", "--diff-filter=A", "--format=%H%x00%cN%x00%cE%x00%cI", "--", relative)
+	return r.resolveTrackedAt(ctx, relative, "HEAD")
+}
+
+// ResolveAt attributes one repository-relative committed record at an exact
+// object. It never consults current files, the index, or the local Git user.
+func (r *Resolver) ResolveAt(ctx context.Context, relative, commit string) Attribution {
+	if r.err != nil || !gitexec.IsObjectName(commit) || filepath.IsAbs(relative) || relative == ".." || strings.HasPrefix(relative, "../") {
+		return Attribution{State: Unavailable}
+	}
+	if _, err := r.run(ctx, "-C", r.root, "cat-file", "-e", commit+":"+relative); err != nil {
+		return Attribution{State: Unavailable}
+	}
+	return r.resolveTrackedAt(ctx, relative, commit)
+}
+func (r *Resolver) resolveTrackedAt(ctx context.Context, relative, commit string) Attribution {
+	output, err := r.run(ctx, "-C", r.root, "log", "-1", "--follow", "--diff-filter=A", "--format=%H%x00%cN%x00%cE%x00%cI", commit, "--", relative)
 	if err != nil {
 		return Attribution{State: Unavailable}
 	}

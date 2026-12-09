@@ -18,7 +18,7 @@ import (
 
 type reviewFeedback struct {
 	Target   string                  `json:"target"`
-	Snapshot string                  `json:"snapshot"`
+	Snapshot string                  `json:"snapshot,omitempty"`
 	Frozen   bool                    `json:"frozen"`
 	Menu     string                  `json:"menu"`
 	Report   reviewstate.SlideReport `json:"report"`
@@ -47,29 +47,50 @@ func (a *app) reviewFeedbackFor(r *http.Request, id, target string) (*reviewFeed
 		resolver = nil
 	}
 	report := reviewstate.Build(r.Context(), review, reviewstate.Options{Checkout: a.sourceDir, SagaRoot: document.Root, Resolver: resolver, Repository: document.Manifest.Source.Repository, SkipCoverage: true})
-	local := reviewstate.LocalAuthor(r.Context(), document.Root)
-	view := reviewPageView{Saga: document, Review: review, Report: report, Frozen: review.Merged != nil, MutationToken: a.mutationToken}
+	return renderReviewFeedback(reviewFeedbackInputs{Review: *review, Target: slide.Target, Report: report,
+		LocalAuthor: reviewstate.LocalAuthor(r.Context(), document.Root), Snapshot: a.reviewSnapshot(slide, report.Range), Token: a.mutationToken}, false)
+}
+
+// reviewFeedbackInputs holds domain facts only. Templates and Markdown execute
+// after lookup, shared by ordinary feedback and immutable reading surfaces.
+type reviewFeedbackInputs struct {
+	Review                       saga.Review
+	Target                       string
+	Report                       reviewstate.Report
+	LocalAuthor, Snapshot, Token string // live-only, empty for reading capability
+	Authors                      map[string]string
+}
+
+func renderReviewFeedback(input reviewFeedbackInputs, readOnly bool) (*reviewFeedback, error) {
+	review, report := &input.Review, input.Report
+	slide := reviewTargetSlide(review, input.Target)
+	if slide == nil {
+		return nil, fmt.Errorf("The slide is unavailable.")
+	}
+	view := reviewPageView{Review: review, Report: report, Frozen: review.Merged != nil, ReadOnly: readOnly, MutationToken: input.Token}
 	sv := &reviewSlideView{Slide: slide}
 	for _, state := range report.Slides {
 		if state.Target == slide.Target {
 			sv.Report = state
 		}
 	}
-	sv.Mine = ownDecision(sv.Report, local)
+	if !readOnly {
+		sv.Mine = ownDecision(sv.Report, input.LocalAuthor)
+	}
 	threads := reviewstate.Threads(review.Comments)
-	sv.Threads = threadViewsFor(threads, slide.Target, id, a.mutationToken, view.Frozen)
+	sv.Threads = discussionViews(threads, slide.Target, review.ID, input.Token, view.Frozen, readOnly, input.Authors)
 	var menu bytes.Buffer
 	if err := reviewTemplates.ExecuteTemplate(&menu, "review-slide-menu", reviewSlideMenuView{Page: view, Slide: sv}); err != nil {
 		return nil, err
 	}
-	feedback := &reviewFeedback{Target: slide.Target, Snapshot: a.reviewSnapshot(slide, report.Range), Frozen: view.Frozen, Menu: menu.String(), Report: sv.Report, Threads: map[string]string{}}
+	feedback := &reviewFeedback{Target: slide.Target, Snapshot: input.Snapshot, Frozen: view.Frozen, Menu: menu.String(), Report: sv.Report, Threads: map[string]string{}}
 	targets := []string{slide.Target}
 	for _, item := range slide.Items {
 		targets = append(targets, item.Target)
 	}
 	for _, target := range targets {
 		var body bytes.Buffer
-		if err := reviewTemplates.ExecuteTemplate(&body, "review-threads", threadViewsFor(threads, target, id, a.mutationToken, view.Frozen)); err != nil {
+		if err := reviewTemplates.ExecuteTemplate(&body, "review-threads", discussionViews(threads, target, review.ID, input.Token, view.Frozen, readOnly, input.Authors)); err != nil {
 			return nil, err
 		}
 		feedback.Threads[target] = body.String()

@@ -181,6 +181,12 @@ type DecisionReport struct {
 
 // Options carries what a report reads besides the review.
 type Options struct {
+	// CapturedRange/State and Authors are already resolved committed facts.
+	// When supplied Build never follows refs, detects landings at a moving
+	// branch, or attributes through a temporary selected file root.
+	CapturedRange *Range
+	CapturedState *State
+	Authors       map[string]string
 	// SkipCoverage projects fresh decisions and discussion without generating
 	// coverage. The resolver still checks every decision's exact currency.
 	SkipCoverage bool
@@ -204,10 +210,22 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 	if landings == nil {
 		landings = NewLandings(options.Checkout)
 	}
-	state := landings.Detect(ctx, review)
+	state := State{}
+	if options.CapturedState != nil {
+		state = *options.CapturedState
+	} else {
+		state = landings.Detect(ctx, review)
+	}
 	report.State, report.StateSource, report.LandedIn = state.State, state.Source, state.LandedIn
 	var rng *Range
-	if value, err := ResolveRange(ctx, options.Checkout, review); err != nil {
+	var value Range
+	var rangeErr error
+	if options.CapturedRange != nil {
+		value = *options.CapturedRange
+	} else {
+		value, rangeErr = ResolveRange(ctx, options.Checkout, review)
+	}
+	if err := rangeErr; err != nil {
 		report.Diagnostics = append(report.Diagnostics, err.Error())
 	} else {
 		rng = &value
@@ -235,7 +253,10 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 	if len(report.LineThreads) == 0 {
 		report.LineThreads = nil
 	}
-	authors := attributions(ctx, options.SagaRoot, review)
+	authors := options.Authors
+	if authors == nil {
+		authors = attributions(ctx, options.SagaRoot, review)
+	}
 	latest := LatestDecisions(review.Approvals, authors)
 	threads := Threads(review.Comments)
 	for _, slide := range review.Deck.Slides {

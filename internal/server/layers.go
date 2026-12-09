@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
@@ -10,7 +9,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
-	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 // layersCache keeps the layers of the current comparison generation. The
@@ -37,33 +35,6 @@ type layersResponse struct {
 	// DOM maps each Changed and Affected record to its element id, so the
 	// page can mark it and quiet everything else.
 	DOM map[string]string `json:"dom"`
-}
-
-// comparisonLayers returns the layers of the current generation, or nil with
-// the HTTP response already written (202 while the comparison builds).
-func (a *app) comparisonLayers(w http.ResponseWriter, r *http.Request) *changeview.Layers {
-	if a.layersLoader != nil {
-		layers, err := a.layersLoader(r.Context())
-		if err != nil {
-			http.Error(w, "The comparison layers could not be derived: "+err.Error(), http.StatusInternalServerError)
-			return nil
-		}
-		return layers
-	}
-	current := a.requestSnapshot(w, r)
-	if current == nil {
-		return nil
-	}
-	if current.diffErr != nil {
-		http.Error(w, "The source comparison could not be loaded.", http.StatusInternalServerError)
-		return nil
-	}
-	layers, err := a.layersFor(r.Context(), current)
-	if err != nil {
-		http.Error(w, "The comparison layers could not be derived: "+err.Error(), http.StatusInternalServerError)
-		return nil
-	}
-	return layers
 }
 
 func (a *app) layersFor(ctx context.Context, current *reviewSnapshot) (*changeview.Layers, error) {
@@ -97,26 +68,33 @@ func (a *app) layersFor(ctx context.Context, current *reviewSnapshot) (*changevi
 }
 
 func (a *app) layersAPI(w http.ResponseWriter, r *http.Request) {
-	response := layersResponse{Mode: a.rng.Mode(), Against: a.rng.Against, Head: a.rng.HeadRevision(), Changed: []string{}, Affected: []string{}, DOM: map[string]string{}}
-	if !a.rng.Observe() {
-		layers := a.comparisonLayers(w, r)
-		if layers == nil {
-			return
-		}
+	a.writeHistorySurface(w, r, LayersSurfaceRequest())
+}
+
+func nativeLayersResponse(rng gitdiff.Range, layers *changeview.Layers) layersResponse {
+	response := layersResponse{Mode: rng.Mode(), Against: rng.Against, Head: rng.HeadRevision(), Changed: []string{}, Affected: []string{}, DOM: map[string]string{}}
+	if layers != nil {
 		response.BaseOID, response.HeadOID = layers.BaseOID, layers.HeadOID
-		for _, change := range layers.Changed {
-			response.Changed = append(response.Changed, change.URN)
+		for _, c := range layers.Changed {
+			response.Changed = append(response.Changed, c.URN)
+			response.DOM[c.URN] = domID(c.URN)
 		}
-		for _, affected := range layers.Affected {
-			response.Affected = append(response.Affected, affected.URN)
-		}
-		for _, urn := range append(append([]string{}, response.Changed...), response.Affected...) {
-			response.DOM[urn] = domID(urn)
+		for _, c := range layers.Affected {
+			response.Affected = append(response.Affected, c.URN)
+			response.DOM[c.URN] = domID(c.URN)
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(response)
+	return response
+}
+func nativeChangeView(layers *changeview.Layers) changeView {
+	titles := map[string]string{}
+	for _, c := range layers.Changed {
+		titles[c.URN] = c.Title
+	}
+	for _, c := range layers.Affected {
+		titles[c.URN] = c.Title
+	}
+	return changeView{Layers: layers, Titles: titles}
 }
 
 // changeView is the Change tab: the three layers of the comparison.
@@ -129,27 +107,7 @@ type changeView struct {
 }
 
 func (a *app) changePage(w http.ResponseWriter, r *http.Request) {
-	if a.rng.Observe() {
-		http.Error(w, "Observing has no change; open the Saga with --against to compare.", http.StatusNotFound)
-		return
-	}
-	layers := a.comparisonLayers(w, r)
-	if layers == nil {
-		return
-	}
-	titles := map[string]string{}
-	for _, change := range layers.Changed {
-		titles[change.URN] = change.Title
-	}
-	for _, affected := range layers.Affected {
-		titles[affected.URN] = affected.Title
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	view := changeView{Layers: layers, Titles: titles}
-	if document, validation, err := saga.Load(a.root); err == nil && validation.Valid {
-		view.Reviews = a.reviewsForHead(r.Context(), document, layers.HeadOID)
-	}
-	renderHTML(w, a.template, "change-view", view, "The change could not be rendered.")
+	a.writeHistorySurface(w, r, ChangeSurfaceRequest())
 }
 
 // historyView is one record's history in the drawer.
@@ -164,13 +122,7 @@ func (a *app) historyPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "target is required", http.StatusBadRequest)
 		return
 	}
-	history, err := changeview.NodeHistory(r.Context(), a.root, target)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "history-view", historyView{History: history, Saga: a.root}, "The history could not be rendered.")
+	a.writeHistorySurface(w, r, HistorySurfaceRequest(target))
 }
 
 // openingLabel describes how the reviewer was opened, for the shell.
