@@ -173,6 +173,15 @@ func (d *DirectoryDataset) PageProducerFor(capture func(context.Context, Capture
 // PageProducerWithInline composes peer-owned raw native inline content through
 // the same PageShellContent/SurfaceSpec path as complete directory inputs.
 func (d *DirectoryDataset) PageProducerWithInline(capture func(context.Context, CapturedViewContext, DirectoryPageArgs) (PageShellData, error), captureInline func(context.Context, CapturedViewContext, DirectoryPageArgs, DirectoryTechnicalInlineSelection) (PageShellContent, error)) PageShellProducer {
+	return d.PageProducerWithReads(capture, captureInline, nil)
+}
+
+// PageProducerWithReads attaches existing typed peer requests through the
+// settled PageShellCapture/SurfaceSpec dependency path. The coverage family
+// supplies totals/coverage requests once available; nil leaves that wiring
+// explicitly unresolved while preserving native lazy controls. This callback
+// captures declarations only, never starts a comparison or renders a producer.
+func (d *DirectoryDataset) PageProducerWithReads(capture func(context.Context, CapturedViewContext, DirectoryPageArgs) (PageShellData, error), captureInline func(context.Context, CapturedViewContext, DirectoryPageArgs, DirectoryTechnicalInlineSelection) (PageShellContent, error), captureReads func(context.Context, CapturedViewContext, DirectoryPageArgs) ([]SurfaceRequest, error)) PageShellProducer {
 	return PageShellProducer{Capture: func(ctx context.Context, view CapturedViewContext, request SurfaceRequest, _ PageCapability) (PageShellCapture, error) {
 		if err := ctx.Err(); err != nil {
 			return PageShellCapture{}, err
@@ -225,7 +234,14 @@ func (d *DirectoryDataset) PageProducerWithInline(capture func(context.Context, 
 			}
 		}
 		selectGroup(owned.Nav)
-		return PageShellCapture{Shell: owned, Content: pageContent}, nil
+		var dependencies []SurfaceRequest
+		if captureReads != nil {
+			dependencies, err = captureReads(ctx, view, content.args)
+			if err != nil {
+				return PageShellCapture{}, err
+			}
+		}
+		return PageShellCapture{Shell: owned, Content: pageContent, Dependencies: dependencies}, nil
 	}}
 }
 func (c DirectoryPageContent) discoverPageReads(ctx context.Context, _ []byte) ([]SurfaceRequest, error) {
