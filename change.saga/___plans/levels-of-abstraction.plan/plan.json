@@ -263,7 +263,56 @@
             "id": "preserve-context",
             "statement": "The representative fixture shows reversible containment transitions and persistent diagram/prototype identity without losing state solely because depth changes."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-09T22:27:16.191298Z",
+          "by": "User (conversation approval)",
+          "reason": "After the working fixture and 16 completed reader Tasks were presented for experience review, the user approved: okay looks good let’s go. This records human approval to proceed, not agent approval or a claim of physical device/browser observations; those and human assumptions remain unverified.",
+          "to_come": [
+            {
+              "task": "selected-level-svg",
+              "phase": "static-output"
+            },
+            {
+              "task": "static-consumer-wiring",
+              "phase": "static-consumers"
+            },
+            {
+              "task": "authoring-guide-examples",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-story-fixture",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-zoom-acceptance",
+              "phase": "verification"
+            },
+            {
+              "task": "legacy-adoption-regressions",
+              "phase": "verification"
+            },
+            {
+              "task": "merge-reconciliation-fixtures",
+              "phase": "verification"
+            },
+            {
+              "task": "completion-evidence",
+              "phase": "handoff"
+            }
+          ],
+          "met": [
+            {
+              "expectation": "one-projection",
+              "how": "The working reader uses the shared compiled scene and camera contract for the gauge, named navigation, representations and connections. Eleven Chromium checks and focused Go checks passed; the user reviewed the result and approved continuing."
+            },
+            {
+              "expectation": "preserve-context",
+              "how": "Production root and nested counter checks retain iframe identity/state throughout active ranges and reverse travel; midpoint input ownership, source gates and legacy lifecycle regressions passed. The user approved the working experience; no specific physical device observation is inferred."
+            }
+          ]
+        }
       }
     },
     {
