@@ -90,6 +90,8 @@ type StaticPackageProjection struct {
 	// also occur in Artifacts for transport's single collision-checked file table.
 	Documents StaticDocumentProjection
 	Manifest  PrepareResult
+	// Process-local composition receipt; never a native cache/protocol field.
+	binding fragmentcache.OutputDigest
 }
 
 // PrepareStaticPackages requires the complete finite captured inventory and an
@@ -314,6 +316,10 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		return fail(err)
 	}
 	if err := ctx.Err(); err != nil {
+		return fail(err)
+	}
+	projection.binding, err = staticPackageProjectionBinding(projection)
+	if err != nil {
 		return fail(err)
 	}
 	return projection, nil

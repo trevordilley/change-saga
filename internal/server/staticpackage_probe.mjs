@@ -51,6 +51,27 @@ try {
  assert.equal(await frame.evaluate(()=>location.search),'?mode=1');assert.equal(await frame.evaluate(()=>location.hash),'#part');
  await frame.locator('#unicode').click();await frame.waitForURL('**/caf%C3%A9%20%23%3F%25%20literal%252e.html?x=1#part');
  assert.equal(await frame.locator('#message').textContent(),'café 😺');assert.equal(await frame.evaluate(()=>self.origin),'null');assert.equal(await frame.evaluate(()=>document.querySelectorAll('iframe').length),0);
+ // The browser owns nested history and reload. No URL setters, global fetch
+ // facade or document router are installed inside authored documents.
+ await page.evaluate(()=>history.back());await frame.waitForURL('**/pages/two.html?mode=1#part');await frame.waitForFunction(()=>window.classic===true);await checkFrame(frame);
+ await frame.evaluate(()=>{window.beforeReload=true;location.reload();});
+ await frame.waitForFunction(()=>window.classic===true&&!window.beforeReload);await checkFrame(frame);
+ await page.evaluate(()=>history.forward());await frame.waitForURL('**/caf%C3%A9%20%23%3F%25%20literal%252e.html?x=1#part');
+ assert.equal(await frame.locator('#message').textContent(),'café 😺');
+ const denied=await frame.evaluate(async()=>{
+  const parentBlocked=(()=>{try{parent.document.body.dataset.escaped='yes';return false}catch{return true}})();
+  const fetchAllowed=await fetch(new URL('/denied-connect',document.baseURI)).then(()=>true,()=>false);
+  const formPolicyEvent=await new Promise(resolve=>{
+   document.addEventListener('securitypolicyviolation',event=>{if(event.effectiveDirective==='form-action')resolve(true)},{once:true});
+   const form=document.createElement('form');form.method='post';form.action=new URL('/denied-form',document.baseURI);document.body.append(form);form.submit();
+   setTimeout(()=>resolve(false),250);
+  });
+  return {parentBlocked,fetchAllowed,formPolicyEvent,path:location.pathname,search:location.search,hash:location.hash};
+ });
+ assert.equal(denied.parentBlocked,true);assert.equal(denied.fetchAllowed,false);
+ assert.equal(denied.path,'/org/repo/pkg/pages/caf%C3%A9%20%23%3F%25%20literal%252e.html');assert.equal(denied.search,'?x=1');assert.equal(denied.hash,'#part');
+ assert(!requests.some(url=>url.includes('/denied-connect')||url.includes('/denied-form')),'sandbox/CSP prevent actual connection and form submission');
+ samples.push({case:'native nested history/reload/query/hash and denied parent/network/forms',...denied});
  const svg=fixture.resources.find(resource=>resource.asset.selection.file==='assets/vector.svg');assert(svg);
  await page.goto(origin+svg.passive_preview_path+'?direct=1#image');
  assert.equal(await page.evaluate(()=>window.svgRan),undefined);assert.equal(await page.evaluate(()=>window.attributeEscape),undefined);assert.equal(await page.locator('svg > image').count(),1);assert.equal(await page.locator('script').count(),0);

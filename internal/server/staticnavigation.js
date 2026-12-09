@@ -11,6 +11,14 @@
   const prefix = config.base_path.slice(0,-1);
   const entries = globalThis.__changeSagaStaticRequests.entries;
   const placements = new Map(entries.filter(e => e.request.representation === 'asset').map(e => [e.object_url,e]));
+  const packages = new Map((config.resources || []).map(resource => [prefix + resource.resource_url, resource]));
+  const delivered = new Map();
+  for (const resource of packages.values()) {
+    const entry = entries.find(entry => entry.request.representation === 'asset' && entry.expected_input === resource.native_input);
+    if (!entry) fail('package resource lacks native owner');
+    delivered.set(resource.path,{resource,entry});
+    if (resource.active_open_path) delivered.set(resource.active_open_path,{resource,entry});
+  }
   const notice = 'Read-only snapshot. Feedback, runtime controls and automatic refresh are disabled.';
   function logicalURL(value) {
     if (typeof value !== 'string') value = String(value);
@@ -38,17 +46,29 @@
     if (url.origin === location.origin && prefix && (url.pathname === prefix || url.pathname.startsWith(prefix+'/'))) url.pathname = url.pathname.slice(prefix.length) || '/';
     return url.href;
   }
-  function resource(value) {
+  function resource(value, active = false) {
     const logical = logicalURL(value);
     if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
-    const url = new URL(logical,location.href), placed = placements.get(logical.split(/[?#]/,1)[0]);
+    const url = new URL(logical,location.href), path = logical.split(/[?#]/,1)[0];
+    const delivery = delivered.get(path);
+    const packaged = packages.get(path) || delivery?.resource;
+    if (packaged) {
+      // Validate original logical resource selection through the shared native
+      // resolver; physical wrappers are only aliases of that captured owner.
+      const native = prefix + packaged.resource_url + url.search + url.hash;
+      const resolved = requests.resolvePreparedRequest({url:native,representation:'asset'});
+      if (resolved?.kind !== 'object') fail('missing captured package resource '+value);
+      if (resolved.entry.expected_input !== packaged.native_input) fail('package delivery does not match the requested native variant');
+      return {url:(active && packaged.active_open_path || packaged.path)+url.search+url.hash,entry:resolved.entry,output:packaged.output};
+    }
+    const placed = placements.get(path);
     if (placed) return {url:logical,entry:placed};
     const resolved = requests.resolvePreparedRequest({url:logical,representation:'asset'});
     if (!resolved || resolved.kind !== 'object') fail('missing captured native resource '+value);
     return {url:resolved.objectURL + url.hash,entry:resolved.entry};
   }
-  function integrity(entry) {
-    return 'sha256-' + btoa(String.fromCharCode(...entry.descriptor.output.slice(7).match(/../g).map(v=>parseInt(v,16))));
+  function integrity(entry, output = entry.descriptor.output) {
+    return 'sha256-' + btoa(String.fromCharCode(...output.slice(7).match(/../g).map(v=>parseInt(v,16))));
   }
   function fullDocumentURL(resolved) {
     if (resolved?.kind !== 'object' || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
@@ -58,7 +78,8 @@
     if ((init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() !== 'GET') fail(notice);
     let value = input instanceof Request ? input.url : String(input);
     if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
-    const placed = placements.get(logicalURL(value).split(/[?#]/,1)[0]);
+    const placement = logicalURL(value).split(/[?#]/,1)[0];
+    const placed = placements.get(placement) || delivered.get(placement)?.entry;
     if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
     let candidates;
@@ -87,14 +108,19 @@
       // are inert and get adapted when their native content is instantiated.
       if (node.matches('script')) continue;
       for (const attr of lazyAttributes) if (node.hasAttribute(attr)) node.setAttribute(attr,logicalURL(node.getAttribute(attr)));
-      if (node.matches('a[href],area[href]')) node.setAttribute('href',logicalURL(node.getAttribute('href')));
+      if (node.matches('a[href],area[href]')) {
+        const value = node.getAttribute('href'), logical = logicalURL(value), path = logical.split(/[?#]/,1)[0];
+        const isPackage = packages.has(path) || delivered.has(path);
+        node.setAttribute('href',isPackage ? resource(value,true).url : logical);
+        if (isPackage) node.setAttribute('hx-boost','false');
+      }
       if (node.matches('form[action]')) node.setAttribute('action',logicalURL(node.getAttribute('action')));
       const attr = node.matches('link[href]') ? 'href' : node.matches('img[src],iframe[src],source[src],video[src],audio[src],input[type="image"][src]') ? 'src' : node.matches('object[data]') ? 'data' : null;
       if (attr) {
-        if (node.matches('iframe[src]') && !placements.has(new URL(node.getAttribute('src'),location.href).pathname)) node.dataset.sagaLogicalSrc=logicalURL(node.getAttribute('src'));
-        const mapped = resource(node.getAttribute(attr));
+        if (node.matches('iframe[src]') && !placements.has(new URL(node.getAttribute('src'),location.href).pathname) && !delivered.has(new URL(node.getAttribute('src'),location.href).pathname)) node.dataset.sagaLogicalSrc=logicalURL(node.getAttribute('src'));
+        const mapped = resource(node.getAttribute(attr),node.matches('iframe,object'));
         if (mapped.entry && node.matches('link[rel="stylesheet"]')) {
-          const expected = integrity(mapped.entry);
+          const expected = integrity(mapped.entry,mapped.output);
           if (node.integrity !== expected) node.integrity = expected;
         }
         // Reassigning an identical iframe src still navigates it and can add a
@@ -134,7 +160,7 @@
         if (!script.hasAttribute('src') || script.textContent.trim()) fail('native shell requires captured external scripts');
         const mapped = resource(script.getAttribute('src'));
         if (!mapped.entry || JSON.parse(mapped.entry.selector).Args?.package !== 'native-shell') fail('native shell script receipt required');
-        script.setAttribute('src',mapped.url); script.integrity=integrity(mapped.entry); script.remove();
+        script.setAttribute('src',mapped.url); script.integrity=integrity(mapped.entry,mapped.output); script.remove();
       }
       // These are delivery DOM changes after raw native body verification.
       // Neither the native object nor its descriptor/digest is modified.
@@ -153,7 +179,7 @@
       });
     } catch (error) { showError(error); }
   }
-  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:value=>resource(value).url,fullDocumentURL,fetch:fetchNative,mount,notice,launch});
+  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:value=>resource(value,true).url,fullDocumentURL,fetch:fetchNative,mount,notice,launch});
   document.addEventListener('submit',event=>{
     if ((event.target.getAttribute?.('method') || 'get').toLowerCase() === 'get') return;
     event.preventDefault(); event.stopImmediatePropagation();

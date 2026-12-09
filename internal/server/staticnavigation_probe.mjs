@@ -45,6 +45,7 @@ try{
  });
  for(const c of fixture.cases){
   phase('native-prefix '+c.Base);
+  const firstRequest=evidence.requests.length;
   await page.goto(origin+c.Base+'reviews/pr-7?view=code#direct');
   await page.waitForFunction(()=>!!document.querySelector('[data-page-root]')||!!document.querySelector('[data-saga-static-error]'));
   await page.screenshot({path:join(output,c.Base.replaceAll('/','_')+'initial.png'),fullPage:true});
@@ -53,6 +54,14 @@ try{
   const knownErrors=await page.evaluate(()=>nativeEvents.filter(e=>e.name==='static-error'));
   assert.deepEqual(knownErrors,[],'native lazy read closure must be complete');
   await page.waitForFunction(()=>document.body.dataset.pageReady==='true'||document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
+  const visual=page.locator('iframe[data-slide-visual]').first();
+  await visual.waitFor({state:'attached'});
+  assert.match(await visual.getAttribute('src'),new RegExp(c.Base.replaceAll('/','\\/')+'_saga/static-packages/[^/]+\\.html'));
+  const visualFrame=await visual.contentFrame();
+  await visualFrame.locator('svg').waitFor({state:'attached'});
+  assert.equal(await visualFrame.locator('iframe').count(),0,'native sandbox installs the wrapper without another nested frame');
+  assert.equal(await visualFrame.locator('svg').evaluate(()=>self.origin),'null');
+  evidence.samples.push({base:c.Base,case:'native visual uses selected isolated package document',src:await visual.getAttribute('src')});
   assert(await page.evaluate(()=>fetch===nativeFetchIdentity&&XMLHttpRequest===nativeXHRIdentity));
   assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');
   assert.equal(new URL(page.url()).search,'?view=code');assert.equal(new URL(page.url()).hash,'#direct');
@@ -130,6 +139,10 @@ try{
   assert.equal(await page.locator('[data-saga-static-error]').count(),0);
   assert.equal(new URL(page.url()).pathname,c.Base);assert.equal(new URL(page.url()).search,'?view=saga');assert.equal(new URL(page.url()).hash,'#root');
   evidence.samples.push({base:c.Base,case:'native root directory entry preserves query/hash'});
+  assert.deepEqual(evidence.requests.slice(firstRequest).filter(r=>{
+   const path=new URL(r.url,origin).pathname;
+   return /\/(?:api|assets)\//.test(path)&&!path.startsWith(c.Base);
+  }),[],'native resource requests remain under the selected prefix');
  }
  const c=fixture.cases.at(-1);
  const start=async(view='code')=>{await page.goto(origin+c.Base+'reviews/pr-7?view='+view);await page.waitForFunction(()=>!!document.querySelector('[data-page-root]'));await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);};
@@ -161,7 +174,7 @@ try{
  await page.goto(origin+c.Base+'reviews/pr-7?view=code#tampered');await page.locator('[data-saga-static-error]').waitFor();
  assert.match(await page.locator('[data-saga-static-error]').innerText(),/digest mismatch/);assert.equal(await page.locator('[data-page-root]').count(),0);await page.unrouteAll();
  evidence.samples.push({case:'trusted launcher verifies native body before mount'});
- const staticLeaks=evidence.requests.filter(r=>/\/(?:api|assets)\//.test(new URL(r.url,origin).pathname));assert.deepEqual(staticLeaks,[]);
+ const staticLeaks=evidence.requests.filter(r=>{const path=new URL(r.url,origin).pathname;return /\/api\//.test(path)||/\/assets\//.test(path)&&!files.has(path);});assert.deepEqual(staticLeaks,[],'all resources are concrete captured files; no application API host');
  assert(evidence.requests.every(r=>r.method==='GET'));
  // A separate real native app server verifies live mode and native headers.
  const liveRequests=[];page.on('request',r=>{if(r.url().startsWith(fixture.live_url))liveRequests.push({url:r.url(),headers:r.headers(),method:r.method()});});

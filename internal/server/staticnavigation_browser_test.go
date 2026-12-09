@@ -72,8 +72,18 @@ func TestStaticNavigationNativeHeaderlessBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	var shells []StaticHTMXShell
+	packageInventory := &AssetInventory{}
+	var packageResults []PrepareResult
 	// Retain exact native specs/results through projection assembly.
 	for _, entry := range captured.Registry.specs {
+		if inputs, ok := entry.spec.OwnedInputs.(AssetSurfaceInputs); ok {
+			result, e := (SurfacePreparer{Producer: entry.producer, Cache: cache}).PrepareSurface(t.Context(), entry.spec)
+			if e != nil {
+				t.Fatal(e)
+			}
+			packageInventory.Assets = append(packageInventory.Assets, CapturedAsset{Request: entry.spec.SurfaceRequest, Inputs: inputs, ResourceURL: inputs.ResourceURL})
+			packageResults = append(packageResults, result)
+		}
 		if entry.spec.Kind == SurfacePageShell {
 			result, e := (SurfacePreparer{Producer: entry.producer, Cache: cache}).PrepareSurface(t.Context(), entry.spec)
 			if e != nil {
@@ -122,7 +132,14 @@ func TestStaticNavigationNativeHeaderlessBrowser(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		navigation, e := (SurfacePreparer{}).PrepareStaticNavigation(t.Context(), requests, htmx, StaticNavigationOptions{Directory: &directory})
+		packages, e := (SurfacePreparer{}).PrepareStaticPackages(t.Context(), packageInventory, packageResults, StaticPackageOptions{BasePath: base})
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, artifact := range packages.Artifacts {
+			fixture.Files[artifact.Path] = staticRequestFile{Body: artifact.Result.Body, MediaType: artifact.Result.MediaType}
+		}
+		navigation, e := (SurfacePreparer{}).PrepareStaticNavigation(t.Context(), requests, htmx, StaticNavigationOptions{Directory: &directory, Packages: &packages})
 		if e != nil {
 			t.Fatal(e)
 		}

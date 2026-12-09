@@ -24,11 +24,13 @@ type StaticNavigationOptions struct {
 	// object URL. Entry stubs and htmx fallbacks carry entry-v3's handoff here.
 	LauncherPath string
 	Directory    *StaticDirectoryProjection
+	Packages     *StaticPackageProjection
 }
 type StaticNavigationConfig struct {
-	Adapter  string `json:"adapter"`
-	BasePath string `json:"base_path"`
-	Launcher string `json:"launcher"`
+	Adapter   string                     `json:"adapter"`
+	BasePath  string                     `json:"base_path"`
+	Launcher  string                     `json:"launcher"`
+	Resources []StaticNavigationResource `json:"resources,omitempty"`
 }
 type StaticNavigationProjection struct {
 	Config      StaticNavigationConfig
@@ -110,7 +112,11 @@ func (p SurfacePreparer) PrepareStaticNavigation(ctx context.Context, requests S
 	if !staticDocumentPath(launcher) || !strings.HasPrefix(launcher, base+staticNavigationNamespace) || !strings.HasSuffix(launcher, ".html") {
 		return StaticNavigationProjection{}, fmt.Errorf("navigation launcher must occupy its separate packaging namespace")
 	}
-	config := StaticNavigationConfig{StaticNavigationAdapter, base, launcher}
+	resources, err := staticNavigationPackageResources(requests.Config, options.Packages)
+	if err != nil {
+		return StaticNavigationProjection{}, err
+	}
+	config := StaticNavigationConfig{Adapter: StaticNavigationAdapter, BasePath: base, Launcher: launcher, Resources: resources}
 	data, err = json.Marshal(config)
 	if err != nil {
 		return StaticNavigationProjection{}, err

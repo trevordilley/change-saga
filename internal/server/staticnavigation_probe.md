@@ -44,7 +44,7 @@ once) and `ChangeSagaStaticNavigation.fullDocumentURL`. This hook belongs to the
 htmx owner. Without it, the prerequisite adapter's historical raw-object
 fallback does not provide native application bootstrap.
 
-## Native callers and next packaging task
+## Native callers and package delivery
 
 The actual app/review callers use a closure-local `fetchNative` seam; live mode
 passes the original input and init directly to native fetch. Static callers
@@ -58,15 +58,30 @@ from its concrete placement. Static mutation methods are refused and the page
 shows a read-only snapshot notice. Completed static responses do not enter the
 native 202 polling paths.
 
-Active authored HTML/SVG package navigation is the next existing Task. Its
-explicit input is the accepted `StaticPackageProjection.Resources` mapping:
+`options.Packages` accepts the actual completed `StaticPackageProjection`. Its
+private composition receipt binds the resources, manifest and completed delivery
+artifacts before navigation lookup. Every resource must also match an expected
+input/output in the completed native request catalog. Prefix differences,
+edited receipts, missing owners and navigation-namespace collisions fail.
+The explicit resource mapping includes:
 `NativeInput`, `NativeOutput`, `Asset.ResourceURL`/`Asset.Selection`, `Path`,
 `PassivePreviewPath` and `ActiveOpenPath`, backed by completed package artifacts.
-That task must connect these package-owned delivery paths to the native resource
-mapper while preserving raw asset identities and the existing isolated-document
-contract. Navigation currently maps native DOM resources to the request
-projection's captured asset object placements. It does not claim package document
-navigation, active source access, final package assembly, or deployment readiness.
+Native images use the passive path; iframe/object documents and explicit resource
+links use the isolated active-open path when available. Resource links bypass
+htmx boosting. The mapper preserves query/hash and refuses a requested native
+variant that differs from the selected package receipt. Stylesheet integrity
+uses the actual delivered digest, including an explicit font adaptation; native
+descriptors and their raw output digests remain unchanged. Without a package
+projection, prerequisite-only navigation retains captured object placements.
+
+Inside authored documents the browser resolves relative links, classic scripts,
+styles, imports and dynamically assigned image URLs from the captured base.
+The trusted wrapper installs only in a nested actual opaque HTTP(S) context;
+direct top-level opening first creates the sandbox. No authored DOM URL
+interception or runtime router is installed. Nested history/reload/query/hash,
+passive SVG versus isolated active SVG, fonts and denied parent/network/forms
+are covered by the package probes. Final output assembly and deployment remain
+later Tasks; denied network/CORS/module capabilities remain native limitations.
 
 ## Browser evidence
 
@@ -89,6 +104,13 @@ native live async headers and enabled review controls. Repeated resource mounts
 leave unchanged iframe sources untouched, avoiding extra joint history entries.
 The probe never replaces
 fetch/XHR or rewrites caller functions.
+
+Integrated package acceptance used pinned Go1.26.6, the focused
+`Test(StaticNavigation|StaticPackages)` race suite (59.191s), and Chrome159:
+37 native cases/409 requests, seven isolated-package samples/61 requests and
+five font-composition samples/53 requests. Evidence is under
+`/tmp/static-saga-package-navigation-final-{native,documents,fonts}` and
+`/tmp/static-saga-package-navigation-final-race.log`.
 
 Run focused checks through a managed bounded one-shot, with your own current
 agent context before `--`:
