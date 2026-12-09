@@ -306,11 +306,17 @@ func prepareStaticExportBatch(ctx context.Context, c *CapturedStaticRoutes, p Su
 					_, hit = cache.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer)
 				}
 				result, err := p.PrepareSurface(ctx, spec)
-				if err == nil && !staticHTMXCompletedReceipt(result) {
+				if err == nil {
+					if result.Completion == SurfacePending && result.Readiness != nil {
+						result.Readiness = staticExportReadiness{native: result.Readiness, expected: spec}
+					}
+					result, err = p.EnsurePersist(ctx, key, result)
+				}
+				if err == nil && (!staticHTMXCompletedReceipt(result) || result.Status != 200) {
 					err = ErrSurfaceNotCompleted
 				}
-				if err == nil {
-					_, err = p.EnsurePersist(ctx, key, result)
+				if err == nil && (result.descriptor.Input != spec.InputFingerprint || result.descriptor.Surface != spec.Surface || result.descriptor.Renderer != spec.Renderer) {
+					err = fmt.Errorf("native readiness changed frozen export expectation")
 				}
 				if err != nil {
 					cancel(fmt.Errorf("prepare %s: %w", selector, err))
@@ -351,6 +357,28 @@ func prepareStaticExportBatch(ctx context.Context, c *CapturedStaticRoutes, p Su
 		return nil, counts, err
 	}
 	return ready, counts, nil
+}
+
+// Native readiness remains authoritative. The normal EnsurePersist path waits
+// and prepares once; this export guard only refuses a settled selection whose
+// identity escaped the already captured closure, before it can be published.
+type staticExportReadiness struct {
+	native   SurfaceReadiness
+	expected SurfaceSpec
+}
+
+func (r staticExportReadiness) AwaitSurface(ctx context.Context) (SurfaceSpec, error) {
+	settled, err := r.native.AwaitSurface(ctx)
+	if err != nil {
+		return SurfaceSpec{}, err
+	}
+	if err = ctx.Err(); err != nil {
+		return SurfaceSpec{}, err
+	}
+	if settled.InputFingerprint != r.expected.InputFingerprint || settled.Surface != r.expected.Surface || settled.Renderer != r.expected.Renderer || settled.canonicalRequest != r.expected.canonicalRequest {
+		return SurfaceSpec{}, fmt.Errorf("native readiness changed frozen export expectation")
+	}
+	return settled, nil
 }
 
 type staticExportFile struct {
