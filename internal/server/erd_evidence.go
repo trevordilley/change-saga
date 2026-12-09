@@ -46,20 +46,25 @@ func erdEvidenceMembers(inventory requirements.Inventory, revision *requirements
 		add(pin, entity.Name, "", entity.Code)
 		for _, edge := range entity.Relationships {
 			view.Relationships++
-			add(pin, makeRelationshipView(inventory, pin, edge, "outgoing").Notation, edge.ID, edge.Code)
+			add(pin, relationshipNotation(entityName(inventory, pin), entityName(inventory, edge.Destination), edge), edge.ID, edge.Code)
 		}
 	}
 	return view
 }
 
 func (a *app) erdEvidence(ctx context.Context, inventory requirements.Inventory, revision *requirements.TechnicalRevision) *erdEvidenceView {
+	return makeERDEvidence(inventory, revision, func(refs []coderef.Reference) []*termCodeView {
+		return a.referenceCodeView(ctx, refs, "data model", true)
+	})
+}
+
+func makeERDEvidence(inventory requirements.Inventory, revision *requirements.TechnicalRevision, project func([]coderef.Reference) []*termCodeView) *erdEvidenceView {
 	view := erdEvidenceMembers(inventory, revision)
 	var refs []coderef.Reference
 	for _, member := range view.Members {
 		refs = append(refs, member.references...)
 	}
-	// One shared resolver/read cache for all references in this exact directory.
-	code := a.referenceCodeView(ctx, refs, "data model", true)
+	code := project(refs)
 	index := 0
 	for i := range view.Members {
 		member := &view.Members[i]

@@ -112,6 +112,9 @@ func (p PinnedCodeSurfaceProducer) captureWhiteboardCode(ctx context.Context, vi
 // A zero original source is the live path, not an explicit historical bound.
 // Passing an empty variadic GitSource would suppress native saved-pin lookup.
 func (p PinnedCodeSurfaceProducer) codeInventory(view CapturedViewContext) (requirements.Inventory, error) {
+	if p.inventory != nil {
+		return *p.inventory, nil
+	}
 	if view.SagaGitSource.Repository != "" {
 		return requirements.LoadInventory(p.Document.Root, p.Document.Manifest.ID, view.SagaGitSource)
 	}

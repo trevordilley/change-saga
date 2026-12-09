@@ -6,7 +6,6 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/currentrecord"
@@ -184,53 +183,39 @@ func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Story links could not be loaded.", 500)
 		return
 	}
+	view := makeWhiteboardElementActions(boardID, digest, q.Get("saved") == "1", e, item, appearance, id, count, whiteboardElementStories(records, *item, id), func(target string) traceLink {
+		return newAppGraph(document, records, quality.Document{}).link(target)
+	})
+	writeIncrementalHeaders(w, "text/html; charset=utf-8")
+	renderHTML(w, a.template, "annotation-affordance", view, "Element actions could not be rendered.")
+}
+
+// Both live and owned inspectors project the same native action strip.
+func makeWhiteboardElementActions(boardID, digest string, saved bool, e diagram.Element, item *saga.Item, appearance, id string, count int, stories *storyLinksView, recordLink func(string) traceLink) annotationAffordanceView {
 	pin := e.Documentation
 	if pin == nil && e.Source != nil && e.Kind != "prototype" {
 		pin = &saga.DocumentationLink{Target: e.Source.Target, Revision: e.Source.Revision}
 	}
-	view := annotationAffordanceView{Label: item.Label, CodeID: id, CodeCount: count, Documentation: documentationControl(pin, appearance, len(e.Selections)), Stories: whiteboardElementStories(records, *item, id)}
+	view := annotationAffordanceView{Label: item.Label, CodeID: id, CodeCount: count, Documentation: documentationControl(pin, appearance, len(e.Selections)), Stories: stories}
 	if view.Documentation != nil && e.Source != nil && e.Documentation == nil {
 		view.Documentation.Relationship = e.Source.Relationship
 	}
 	if count > 0 {
-		query := url.Values{"board": {boardID}, "content_digest": {digest}, "element": {elementID}, "panel": {"code"}}
-		if q.Get("saved") == "1" {
+		query := url.Values{"board": {boardID}, "content_digest": {digest}, "element": {e.ID}, "panel": {"code"}}
+		if saved {
 			query.Set("saved", "1")
 		}
 		view.CodeHref = "/api/whiteboard-element?" + query.Encode()
 	}
 	if e.Record != "" {
-		link := newAppGraph(document, records, quality.Document{}).link(e.Record)
+		link := recordLink(e.Record)
 		view.RecordLink = &link
 	}
-	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "annotation-affordance", view, "Element actions could not be rendered.")
+	return view
 }
 
 func whiteboardElementStories(records requirements.Document, item saga.Item, id string) *storyLinksView {
-	view := &storyLinksView{DOMID: id, Title: item.Label}
-	evaluator := requirements.NewRelationEvaluator(records)
-	for _, pin := range item.CriterionLinks {
-		parts := strings.Split(pin.Criterion, ":")
-		if len(parts) != 7 {
-			continue
-		}
-		storyID := parts[4]
-		storyURN, _ := livingid.Story(records.SagaID, storyID)
-		currency := evaluator.Evaluate(requirements.Relation{Version: requirements.V5RelationVersion, ID: pin.ID, Type: requirements.RelationExplains, From: item.Target, To: pin.Criterion, ToRevision: pin.StoryRevision, Scope: requirements.ScopeSelf, State: requirements.RelationActive}, requirements.StaleInputs{})
-		row := storyLinkView{Story: storyID, StoryTarget: storyURN, StoryHref: requirementStoryHref(storyID), Criterion: parts[6], CriterionHref: requirementCriterionHref(storyID, parts[6]), Item: item.Label, Rationale: pin.Rationale, Status: currency.Status}
-		if story := records.FindStory(storyID); story != nil && story.CurrentRevision != nil {
-			row.Story = story.CurrentRevision.Title
-			for _, criterion := range story.CurrentRevision.AcceptanceCriteria {
-				if criterion.ID == parts[6] {
-					row.Criterion = criterion.Statement
-				}
-			}
-		}
-		view.Links = append(view.Links, row)
-	}
-	view.summarize()
-	return view
+	return projectInspectorWhiteboardStories(records.SagaID, id, item.Label, captureInspectorWhiteboardStories(records, item))
 }
 
 func whiteboardContentDigest(value requirements.WhiteboardRevision) string {

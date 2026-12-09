@@ -78,21 +78,30 @@ func makeRelationshipView(inventory requirements.Inventory, owner saga.Documenta
 	if view.Intent == "" {
 		view.Intent = requirements.IntentUnspecified
 	}
-	switch edge.Meaning {
-	case "association":
-		if edge.Cardinality != nil {
-			view.OwnerCardinality, view.DestinationCardinality = edge.Cardinality.Owner, edge.Cardinality.Destination
-		}
-		view.Notation = fmt.Sprintf("%s (%s) — (%s) %s", view.OwnerName, view.OwnerCardinality, view.DestinationCardinality, view.DestinationName)
-	case "production":
-		from, to := view.OwnerName, view.DestinationName
-		if edge.Flow == "destination_to_owner" {
-			from, to = to, from
-		}
-		view.Notation = fmt.Sprintf("%s → %s → %s", from, edge.Label, to)
+	view.Notation = relationshipNotation(view.OwnerName, view.DestinationName, edge)
+	if edge.Meaning == "association" && edge.Cardinality != nil {
+		view.OwnerCardinality, view.DestinationCardinality = edge.Cardinality.Owner, edge.Cardinality.Destination
 	}
 	view.Glyph = relationshipGlyph(edge)
 	return view
+}
+
+func relationshipNotation(ownerName, destinationName string, edge requirements.Relationship) string {
+	var notation, ownerCardinality, destinationCardinality string
+	switch edge.Meaning {
+	case "association":
+		if edge.Cardinality != nil {
+			ownerCardinality, destinationCardinality = edge.Cardinality.Owner, edge.Cardinality.Destination
+		}
+		notation = fmt.Sprintf("%s (%s) — (%s) %s", ownerName, ownerCardinality, destinationCardinality, destinationName)
+	case "production":
+		from, to := ownerName, destinationName
+		if edge.Flow == "destination_to_owner" {
+			from, to = to, from
+		}
+		notation = fmt.Sprintf("%s → %s → %s", from, edge.Label, to)
+	}
+	return notation
 }
 
 // relationshipGlyph draws the declared notation for one relationship: crow's

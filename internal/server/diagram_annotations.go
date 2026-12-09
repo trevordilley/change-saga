@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 
@@ -146,18 +145,7 @@ func (a *app) diagramAnnotation(w http.ResponseWriter, r *http.Request) {
 		a.writePinnedCode(w, r, document, PinnedCodeArgs{Target: pin.Target, ContentDigest: pin.Revision, Relationship: relationship, Panel: "code"})
 		return
 	}
-	query := url.Values{"target": {pin.Target}, "content_digest": {pin.Revision}, "panel": {"code"}}
-	if relationship != "" {
-		query.Set("relationship", relationship)
-	}
-	view := annotationAffordanceView{Documentation: documentationControl(&pin, "", 0), Label: label, CodeID: id, CodeCount: count}
-	view.Documentation.Relationship = relationship
-	if scope != nil {
-		view.Label = "ERD scope: " + label
-	}
-	if count > 0 {
-		view.CodeHref = "/api/diagram-annotation?" + query.Encode()
-	}
+	view := makeDiagramAnnotationActions(pin, relationship, label, count, scope != nil)
 	// Entity-wide Item links are not relationship-specific evidence.
 	if relationship == "" {
 		records, err := files.projectedRecords(document.Manifest.ID)
@@ -175,40 +163,31 @@ func (a *app) diagramAnnotation(w http.ResponseWriter, r *http.Request) {
 	renderHTML(w, a.template, "annotation-affordance", view, "Element actions could not be rendered.")
 }
 
+func makeDiagramAnnotationActions(pin saga.DocumentationLink, relationship, label string, count int, scope bool) annotationAffordanceView {
+	id := domID(pin.Revision + ":relationship:" + relationship)
+	query := url.Values{"target": {pin.Target}, "content_digest": {pin.Revision}, "panel": {"code"}}
+	if relationship != "" {
+		query.Set("relationship", relationship)
+	}
+	view := annotationAffordanceView{Documentation: documentationControl(&pin, "", 0), Label: label, CodeID: id, CodeCount: count}
+	view.Documentation.Relationship = relationship
+	if scope {
+		view.Label = "ERD scope: " + label
+	}
+	if count > 0 {
+		view.CodeHref = "/api/diagram-annotation?" + query.Encode()
+	}
+	return view
+}
+
 // Story provenance remains the real implementation Item whose documentation
 // pin exactly matches this appearance, not a relation invented for the board.
 func diagramAnnotationStories(document *saga.Saga, records requirements.Document, pin saga.DocumentationLink, id, label string) (*storyLinksView, error) {
-	result := &storyLinksView{DOMID: "diagram-" + id, Title: label, Provenance: "Stories linked by implementation elements that pin this exact saved definition. These links belong to those elements, not to the whiteboard."}
-	decorator := &storyLinkDecorator{document: document, records: records}
-	for _, deck := range document.Decks {
-		for _, slide := range deck.Slides {
-			fragment := findFragmentByTarget(document, slide.Target)
-			if fragment == nil {
-				continue
-			}
-			view := &fragmentView{Fragment: fragment, DOMID: domID(fragment.Target)}
-			for _, landmark := range fragment.Landmarks {
-				if landmark.ItemMeta == nil || landmark.ItemMeta.Documentation == nil || *landmark.ItemMeta.Documentation != pin {
-					continue
-				}
-				view.LandmarkViews = append(view.LandmarkViews, &landmarkView{Landmark: landmark, DOMID: view.DOMID + "--" + landmark.ID, Title: landmark.Label})
-			}
-			if len(view.LandmarkViews) == 0 {
-				continue
-			}
-			if err := decorator.decorate(view); err != nil {
-				return nil, fmt.Errorf("story links: %w", err)
-			}
-			for _, owner := range view.LandmarkViews {
-				for _, link := range owner.Stories.Links {
-					link.ItemHref = "/?view=slides#" + owner.DOMID
-					result.Links = append(result.Links, link)
-				}
-			}
-		}
+	facts, err := captureInspectorDiagramStories(document, records, pin)
+	if err != nil {
+		return nil, err
 	}
-	result.summarize()
-	return result, nil
+	return projectInspectorDiagramStories(records.SagaID, id, label, facts), nil
 }
 
 const diagramAnnotationTemplates = `

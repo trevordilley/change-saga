@@ -109,6 +109,8 @@ func (i PinnedCodeSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.Input
 // selected callers must pass their callback context with it. Object reads use
 // CapturedViewContext.CodeResolver from the original repository instead.
 type PinnedCodeSurfaceProducer struct {
+	// inventory is borrowed only during capture; completed specs retain owned inputs.
+	inventory  *requirements.Inventory
 	Document   *saga.Saga
 	Template   *template.Template
 	SourceRoot string
@@ -467,7 +469,7 @@ func (p PinnedCodeSurfaceProducer) RenderSurface(ctx context.Context, spec Surfa
 			return SurfaceResponse{}, err
 		}
 	}
-	response := SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: "text/html; charset=utf-8", Body: body.Bytes()}
+	response := SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: "text/html; charset=utf-8", Headers: []fragmentcache.Header{{Name: "Cache-Control", Value: "no-store"}}, Body: body.Bytes()}
 	if err := ctx.Err(); err != nil {
 		return response, err
 	}

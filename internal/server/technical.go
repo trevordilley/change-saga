@@ -191,9 +191,21 @@ type technicalUsagesView struct {
 
 func (usages technicalUsageIndex) view(target string) technicalUsagesView {
 	page := usages.index.Uses(target, inventoryview.UseOptions{Depth: 1, Limit: inventoryview.MaxLimit})
-	view := technicalUsagesView{Target: target, Total: page.Total, Incomplete: page.Truncated || page.CycleCut, DepthCut: page.DepthCut}
+	var labels []technicalUsageLabels
 	for _, use := range page.Uses {
-		usage := usages.usage(use)
+		labels = append(labels, usages.usageLabels(use))
+	}
+	return makeTechnicalUsagesView(target, usages.inventory, page, labels)
+}
+
+func makeTechnicalUsagesView(target string, inventory requirements.Inventory, page inventoryview.UsePage, labels []technicalUsageLabels) technicalUsagesView {
+	view := technicalUsagesView{Target: target, Total: page.Total, Incomplete: page.Truncated || page.CycleCut, DepthCut: page.DepthCut}
+	for i, use := range page.Uses {
+		var label technicalUsageLabels
+		if i < len(labels) {
+			label = labels[i]
+		}
+		usage := makeTechnicalUsage(inventory, use, label)
 		if usage.Context != "" {
 			view.Items++
 			if use.Direct() && use.Status == "current" {
