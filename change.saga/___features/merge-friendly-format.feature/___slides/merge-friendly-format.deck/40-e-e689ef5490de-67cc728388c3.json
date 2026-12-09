@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+      "commit": "fe0b1fa7625bb4f83af2283169443e2b1dbd7283",
       "path": "internal/applayout/applayout.go",
       "start": 42,
       "end": 93,
-      "digest": "sha256:96ebb8bd98dbb848a164ee1a15019c064c35356a95ce3865791d4b15127f9167",
+      "digest": "sha256:7ff6055e9e113e87ed30e91b1e36bfe24f008e279c6b0e41c86e7cf6e01d12ca",
       "note": "Partitioned app layout and immutable requirement records"
     }
   ]

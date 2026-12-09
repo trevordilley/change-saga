@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+      "commit": "fe0b1fa7625bb4f83af2283169443e2b1dbd7283",
       "path": "internal/applayout/applayout.go",
       "start": 45,
       "end": 89,
-      "digest": "sha256:940c33ab3e5cea58fca7dff167e7310112dab6d00748a3733bc1ea2b828d8b20",
+      "digest": "sha256:50a5bbca51f9faa925449f52c93904a98b711be65a28f8d4303af370e4234fe0",
       "note": "Defines the app and feature content roots that make feature directories the physical ownership boundary."
     }
   ]
