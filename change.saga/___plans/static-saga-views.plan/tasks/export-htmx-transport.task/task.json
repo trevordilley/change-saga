@@ -36,8 +36,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1\u20131.5 days for already demonstrated event hooks and native lifecycle fixtures; no global transport replacement or full navigation rewrite."
+    "reason": "1–1.5 days for already demonstrated event hooks and native lifecycle fixtures; no global transport replacement or full navigation rewrite."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T07:27:05.110835Z"
 }
