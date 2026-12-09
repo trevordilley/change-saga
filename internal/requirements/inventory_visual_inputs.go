@@ -64,28 +64,9 @@ func captureInventoryVisuals(root string, inventory *Inventory) ([]InventoryVisu
 			if revision.Visual == nil {
 				continue
 			}
-			input := InventoryVisualInputs{Target: record.Target, Revision: revision.ID, Kind: record.Kind, ID: record.Identity.ID, Visual: *revision.Visual, Options: diagram.Options{Title: revision.Name, Description: revision.Explanation}, Bindings: revision.Bindings}
-			input.Bytes, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(TechnicalPath(record.Kind, record.Identity.ID)), filepath.FromSlash(revision.Visual.Path)))
+			input, err := CaptureInventoryVisual(root, inventory, record.Target, ContentPin(record.Target, revision.ID))
 			if err != nil {
-				return nil, fmt.Errorf("required visual %s %s: %w", record.Target, revision.Visual.Path, err)
-			}
-			if err := ValidateVisual(input.Bytes, revision.Visual.Digest, revision.Bindings); err != nil {
 				return nil, err
-			}
-			if revision.Diagram != nil {
-				doc, err := boundERDDiagram(revision)
-				if err != nil {
-					return nil, err
-				}
-				composition, err := resolveInventoryComposition(root, inventory, doc, revision.Directory)
-				if err != nil {
-					return nil, err
-				}
-				captured, err := composition.CaptureInputs()
-				if err != nil {
-					return nil, err
-				}
-				input.Composition = &captured
 			}
 			result = append(result, input)
 		}
@@ -116,4 +97,49 @@ func (i InventoryVisualInputs) ValidateRendered() error {
 		return fmt.Errorf("ERD %s revision %s structured diagram does not match its visual: %w", i.Target, i.Revision, err)
 	}
 	return nil
+}
+
+// CaptureInventoryVisual captures one exact native visual after the caller has
+// resolved its saved pin closure. The native consistency check remains deferred.
+func CaptureInventoryVisual(root string, inventory *Inventory, target, pin string) (InventoryVisualInputs, error) {
+	record := inventory.Find(target)
+	if record == nil {
+		return InventoryVisualInputs{}, fmt.Errorf("missing visual owner %s", target)
+	}
+	revision := record.Revision(pin)
+	if revision == nil || revision.Visual == nil {
+		return InventoryVisualInputs{}, fmt.Errorf("missing saved visual %s", pin)
+	}
+	var err error
+
+	input := InventoryVisualInputs{Target: record.Target, Revision: revision.ID, Kind: record.Kind, ID: record.Identity.ID, Visual: *revision.Visual, Options: diagram.Options{Title: revision.Name, Description: revision.Explanation}, Bindings: revision.Bindings}
+	input.Bytes, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(TechnicalPath(record.Kind, record.Identity.ID)), filepath.FromSlash(revision.Visual.Path)))
+	if err != nil {
+		return InventoryVisualInputs{}, fmt.Errorf("required visual %s %s: %w", record.Target, revision.Visual.Path, err)
+	}
+	if err := ValidateVisual(input.Bytes, revision.Visual.Digest, revision.Bindings); err != nil {
+		return InventoryVisualInputs{}, err
+	}
+	if revision.Diagram != nil {
+		doc, err := boundERDDiagram(*revision)
+		if err != nil {
+			return InventoryVisualInputs{}, err
+		}
+		composition, err := resolveInventoryComposition(root, inventory, doc, revision.Directory)
+		if err != nil {
+			return InventoryVisualInputs{}, err
+		}
+		captured, err := composition.CaptureInputs()
+		if err != nil {
+			return InventoryVisualInputs{}, err
+		}
+		input.Composition = &captured
+	}
+	data, err := json.Marshal(input)
+	if err != nil {
+		return InventoryVisualInputs{}, err
+	}
+	var owned InventoryVisualInputs
+	err = json.Unmarshal(data, &owned)
+	return owned, err
 }

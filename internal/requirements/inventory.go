@@ -249,6 +249,12 @@ func (r *TechnicalRecord) Revision(pin string) *TechnicalRevision {
 			return &r.Revisions[i]
 		}
 	}
+	// Owned captures may contain exact saved aliases without a history locator.
+	if r.root == "" && r.historical != nil {
+		if revision, ok := r.historical[pin]; ok {
+			return revision
+		}
+	}
 	if r.root != "" && contentDigestPattern.MatchString(pin) {
 		if r.historyMu != nil {
 			r.historyMu.Lock()
