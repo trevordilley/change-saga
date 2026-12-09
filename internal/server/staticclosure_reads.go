@@ -289,6 +289,9 @@ func (v *staticClosureVerifier) reference(source, logical, raw, attr, tag string
 			return
 		}
 	}
+	if v.prototypeFileReference(source, resolved) {
+		return
+	}
 	for _, capability := range v.p.Native.Unavailable {
 		if strings.TrimPrefix(capability.Pattern, "GET ") == nativePath {
 			v.report.ParsedReads++
@@ -297,6 +300,36 @@ func (v *staticClosureVerifier) reference(source, logical, raw, attr, tag string
 	}
 	v.issue("unowned-read", source, resolved.String(), "emitted "+attr+" read has no exact producer-owned native request, absence, redirect, package or capability disclosure")
 }
+
+// The native /p file handler selects bytes by the exact prototype revision and
+// file path, not the document's query. Authored pages retain that query/hash for
+// their own navigation. Only an already captured prototype package receipt can
+// authorize this lookup; native API selectors and other asset families keep
+// their existing exact query contracts.
+func (v *staticClosureVerifier) prototypeFileReference(source string, resolved *url.URL) bool {
+	target := *resolved
+	target.RawQuery, target.ForceQuery = "", false
+	if !strings.HasPrefix(target.EscapedPath(), "/p/") {
+		return false
+	}
+	for _, resource := range v.p.PackageResources {
+		if resource.Asset.Provenance != AssetHTMLPrototype && resource.Asset.Provenance != AssetRepositoryPrototype {
+			continue
+		}
+		if resource.Asset.ResourceURL != target.String() || resource.NativeInput == "" {
+			continue
+		}
+		for _, delivery := range v.p.Navigation.Resources {
+			if delivery.NativeInput == resource.NativeInput && delivery.ResourceURL == resource.Asset.ResourceURL && delivery.Path == resource.Path {
+				v.requireFile(source, delivery.Path)
+				v.report.ParsedReads++
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func closureCursor(raw string) (pageCursor, bool) {
 	data, err := base64.RawURLEncoding.DecodeString(raw)
 	var c pageCursor
