@@ -58,6 +58,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days for command plumbing and assembly using completed producers/adapters; deep closure tests and reuse acceptance are separately sized."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted selected-commit export command and native dispatch/help/grammar/docs. Export captures exact owned native facts, prepares independent reads with bounded min(GOMAXPROCS,4) workers, warms original-owner normal cache, and atomically publishes verified host-readable standalone files outside repositories with no destructive replacement. Cancellation/missing pins/errors expose no complete bundle. Native bodies remain prefix-neutral; explicit packaging artifacts handle prefix/navigation, isolated active assets and all OS/light/dark renditions. Same-spec pending readiness awaits existing EnsurePersist; missing readiness/cancellation/500/selector or input drift refuses before publication. Root final focused race PASS server62.007s/cli14.732s/main1.347s, Go1.26.6 managed bound4m; prior native regression and source-free actual Chrome159 output evidence retained. Actual exported-disk browser PASS6checks54requests after source removal; custom theme original HTTP digests exact. Cold189prepared/0reused then warm0prepared/189reused. No full-server/global closure/browser deployment or human-gate claim; deep closure/prefix/reuse acceptance remain existing peer Tasks.",
   "created_at": "2026-12-08T06:58:58.409656Z"
 }
