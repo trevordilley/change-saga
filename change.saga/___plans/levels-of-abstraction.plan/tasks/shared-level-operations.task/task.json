@@ -31,6 +31,6 @@
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded split responsibility; see the essay."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T21:47:34.51557Z"
 }

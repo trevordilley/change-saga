@@ -29,7 +29,104 @@
             "id": "discoverable-authoring",
             "statement": "The shared level/range/expand/map operation shapes, names and examples have been reviewed as a proposal before the authoring-operation and CLI Tasks begin; complete source authoring remains supported."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-09T07:04:42.768633Z",
+          "by": "User (conversation approval)",
+          "reason": "User authorized continuing after the checkpoint report and review packet with: Oh keep going, let’s do it. This records the human go-ahead for this checkpoint only; remaining checkpoints and assumptions are unchanged.",
+          "to_come": [
+            {
+              "task": "shared-level-operations",
+              "phase": "authoring-levels"
+            },
+            {
+              "task": "shared-range-operations",
+              "phase": "authoring-ranges"
+            },
+            {
+              "task": "author-abstraction-cli",
+              "phase": "authoring"
+            },
+            {
+              "task": "inspect-abstraction-metadata",
+              "phase": "authoring"
+            },
+            {
+              "task": "representation-layers",
+              "phase": "representation"
+            },
+            {
+              "task": "composed-representation-layers",
+              "phase": "composition-markup"
+            },
+            {
+              "task": "reader-fixture",
+              "phase": "reader-fixture"
+            },
+            {
+              "task": "camera-depth-navigation",
+              "phase": "reader"
+            },
+            {
+              "task": "scene-visibility-runtime",
+              "phase": "reader"
+            },
+            {
+              "task": "compact-widget-membership",
+              "phase": "reader-controls"
+            },
+            {
+              "task": "element-level-membership",
+              "phase": "reader-controls"
+            },
+            {
+              "task": "accessible-persistent-interaction",
+              "phase": "reader-accessibility"
+            },
+            {
+              "task": "selected-level-svg",
+              "phase": "static-output"
+            },
+            {
+              "task": "static-consumer-wiring",
+              "phase": "static-consumers"
+            },
+            {
+              "task": "authoring-guide-examples",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-story-fixture",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-zoom-acceptance",
+              "phase": "verification"
+            },
+            {
+              "task": "legacy-adoption-regressions",
+              "phase": "verification"
+            },
+            {
+              "task": "merge-reconciliation-fixtures",
+              "phase": "verification"
+            },
+            {
+              "task": "completion-evidence",
+              "phase": "handoff"
+            }
+          ],
+          "met": [
+            {
+              "expectation": "compatible-contract",
+              "how": "The four completed domain Tasks have passing diagram/CLI/server tests and Go/Node parity, zero validation errors, immutable legacy round-trip checks, and exact nested range/map diagnostics, as recorded in docs/design/levels-of-abstraction/contract-review.md. The human authorized continuation after this report; visual browser inspection remains unverified."
+            },
+            {
+              "expectation": "discoverable-authoring",
+              "how": "The concrete operation shapes, adapter grammar and examples were supplied in docs/design/levels-of-abstraction/authoring-contract.proposal.md before authoring implementation. The user’s go-ahead authorizes proceeding with that proposal; complete-source authoring remains supported."
+            }
+          ]
+        }
       }
     },
     {
