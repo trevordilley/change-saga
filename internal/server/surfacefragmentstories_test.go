@@ -135,6 +135,9 @@ func TestFragmentWrapperNativeNotesItemsStories(t *testing.T) {
 	if !bytes.Equal(ready.Body, native.Body.Bytes()) || ready.Status != native.Code || ready.MediaType != native.Header().Get("Content-Type") || ready.Headers[0].Value != native.Header().Get("Cache-Control") {
 		t.Fatalf("native detached slide parity failed\nnative: %s\nowned: %s", native.Body.String(), ready.Body)
 	}
+	if e = validateImmutablePage(context.Background(), ready.Body); e != nil {
+		t.Fatalf("native Item/story wrapper read-only control contract: %v", e)
+	}
 	// An ordinary request cannot silently claim this private slide identity.
 	for _, entry := range d.entries {
 		if saga.IsOrdinaryNarrativeFragment(&entry.Fragment) {

@@ -118,6 +118,9 @@ func TestFragmentWrapperNativeMediaOwnershipAndReopen(t *testing.T) {
 			if ready.Status != native.Code || ready.MediaType != native.Header().Get("Content-Type") || !bytes.Equal(ready.Body, native.Body.Bytes()) || len(ready.Headers) != 1 || ready.Headers[0].Value != native.Header().Get("Cache-Control") {
 				t.Fatalf("native wrapper parity lost: %v\n%s\n%s", ready.Headers, ready.Body, native.Body.String())
 			}
+			if e = validateImmutablePage(context.Background(), ready.Body); e != nil {
+				t.Fatalf("native fragment read-only control contract: %v", e)
+			}
 			if len(ready.Dependencies) == 0 || projects != 1 {
 				t.Fatal("wrapper did not project once with actual typed dependencies")
 			}
