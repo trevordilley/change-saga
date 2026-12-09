@@ -15,8 +15,10 @@
   function logicalURL(value) {
     if (typeof value !== 'string') value = String(value);
     if (!value || value.startsWith('#') || /^(?:data|blob|mailto|tel|javascript):/i.test(value)) return value;
+    if (/[\\\x00\r\n]/.test(value)) fail('invalid native URL');
     const url = new URL(value, location.href);
     if (url.origin !== location.origin) return value;
+    if (url.username || url.password) fail('credentials in native URL');
     // Preserve a native absolute path's raw spelling. URL.pathname would erase
     // traversal before the shared request resolver has a chance to reject it.
     let raw = value.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i,'');
@@ -39,7 +41,7 @@
   function resource(value) {
     const logical = logicalURL(value);
     if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
-    const url = new URL(logical,location.href), placed = placements.get(url.pathname);
+    const url = new URL(logical,location.href), placed = placements.get(logical.split(/[?#]/,1)[0]);
     if (placed) return {url:logical,entry:placed};
     const resolved = requests.resolvePreparedRequest({url:logical,representation:'asset'});
     if (!resolved || resolved.kind !== 'object') fail('missing captured native resource '+value);
@@ -50,17 +52,14 @@
   }
   function fullDocumentURL(resolved) {
     if (resolved?.kind !== 'object' || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
-    const logical = new URL(resolved.logicalURL), launcher = new URL(config.launcher,location.href);
-    launcher.searchParams.set('__saga_static_request',logical.pathname+logical.search+logical.hash);
-    launcher.hash = logical.hash;
-    return launcher.href;
+    return config.launcher;
   }
   async function fetchNative(input, init, representation) {
     if ((init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() !== 'GET') fail(notice);
     let value = input instanceof Request ? input.url : String(input);
-    const placed = placements.get(new URL(value,location.href).pathname);
-    if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
     if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
+    const placed = placements.get(logicalURL(value).split(/[?#]/,1)[0]);
+    if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
     let candidates;
     if (representation) candidates = [representation];
@@ -76,7 +75,8 @@
         .filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
     }
     if (candidates.length !== 1) fail('missing or ambiguous captured caller response '+value);
-    return requests.preparedFetch({url:logicalURL(value),representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
+    const rawURL = value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : logicalURL(value);
+    return requests.preparedFetch({url:rawURL,representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
   }
 
   const lazyAttributes = ['data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
@@ -92,8 +92,14 @@
       const attr = node.matches('link[href]') ? 'href' : node.matches('img[src],iframe[src],source[src],video[src],audio[src],input[type="image"][src]') ? 'src' : node.matches('object[data]') ? 'data' : null;
       if (attr) {
         if (node.matches('iframe[src]') && !placements.has(new URL(node.getAttribute('src'),location.href).pathname)) node.dataset.sagaLogicalSrc=logicalURL(node.getAttribute('src'));
-        const mapped = resource(node.getAttribute(attr)); node.setAttribute(attr,mapped.url);
-        if (mapped.entry && node.matches('link[rel="stylesheet"]')) node.integrity = integrity(mapped.entry);
+        const mapped = resource(node.getAttribute(attr));
+        if (mapped.entry && node.matches('link[rel="stylesheet"]')) {
+          const expected = integrity(mapped.entry);
+          if (node.integrity !== expected) node.integrity = expected;
+        }
+        // Reassigning an identical iframe src still navigates it and can add a
+        // joint browser-history entry. Repeated native DOM mounts are inert.
+        if (node.getAttribute(attr) !== mapped.url) node.setAttribute(attr,mapped.url);
       }
       if (node.matches('form') && ((node.getAttribute('method') || 'get').toLowerCase() !== 'get' || node.matches('.review-annotation-compose,.review-annotation-reply')) || node.matches('[data-runtime-control],[data-review-annotation-toggle],.review-annotation-toolbox button,.review-annotation-toolbox input')) {
         if (node.matches('form')) node.querySelectorAll('button,input,textarea,select').forEach(control=>{control.disabled=true;control.title=notice;});

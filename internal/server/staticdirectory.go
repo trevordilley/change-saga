@@ -32,9 +32,31 @@ type StaticDirectoryConfig struct {
 }
 
 type StaticDirectoryProjection struct {
-	Config StaticDirectoryConfig
-	Path   string
-	Result PrepareResult
+	Config  StaticDirectoryConfig
+	Path    string
+	Result  PrepareResult
+	binding fragmentcache.OutputDigest
+}
+
+// The composition receipt binds the completed owner's exact output and config.
+// Consumers can validate it without invoking the child renderer again.
+func staticDirectoryProjectionBinding(projection StaticDirectoryProjection) (fragmentcache.OutputDigest, error) {
+	if projection.Result.descriptor == nil || projection.Result.Completion != SurfaceCompleted {
+		return "", fmt.Errorf("directory projection requires a completed owning descriptor")
+	}
+	data, err := json.Marshal(struct {
+		Config     StaticDirectoryConfig
+		Path       string
+		Descriptor fragmentcache.Descriptor
+		Status     int
+		MediaType  string
+		Headers    []fragmentcache.Header
+		Body       fragmentcache.OutputDigest
+	}{projection.Config, projection.Path, *projection.Result.descriptor, projection.Result.Status, projection.Result.MediaType, projection.Result.Headers, fragmentcache.DigestOutput(projection.Result.Body)})
+	if err != nil {
+		return "", err
+	}
+	return fragmentcache.DigestOutput(data), nil
 }
 
 // Only these native directory models retain all rows in their prepared DOM.
@@ -168,5 +190,10 @@ func (p SurfacePreparer) PrepareStaticDirectories(ctx context.Context, manifest 
 		return StaticDirectoryProjection{}, err
 	}
 	publication := basePath + "_saga/static-directories/" + strings.TrimPrefix(string(result.OutputDigest), "sha256:") + ".js"
-	return StaticDirectoryProjection{Config: config, Path: publication, Result: result}, nil
+	projection := StaticDirectoryProjection{Config: config, Path: publication, Result: result}
+	projection.binding, err = staticDirectoryProjectionBinding(projection)
+	if err != nil {
+		return StaticDirectoryProjection{}, err
+	}
+	return projection, nil
 }

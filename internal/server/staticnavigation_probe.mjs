@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFile,writeFile} from 'node:fs/promises';
+import {writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
 const require=createRequire(process.env.STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE);
@@ -15,12 +16,26 @@ const server=createServer((request,response)=>{
  if(!file){response.writeHead(404);response.end('missing concrete file');return;}
  response.setHeader('Content-Type',file.media);response.end(file.body);
 });
-let browser,page;
+let browser,browserServer,page;
+function phase(name){evidence.phase=name;writeFileSync(join(output,'phase.json'),JSON.stringify({phase:name,at:new Date().toISOString()}));}
+async function bounded(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error(label)),ms))]);}finally{clearTimeout(timer);}}
+const watchdog=setTimeout(()=>{
+ evidence.passed=false;evidence.failure='Browser probe exceeded 120s in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));console.error(evidence.failure);
+ void browserServer?.kill().catch(()=>{});server.closeAllConnections?.();server.close();setTimeout(()=>process.exit(1),1000);
+},120000);
 try{
+ phase('fixture-server');
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({headless:true,executablePath:process.env.STATIC_DOCUMENT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
- evidence.browser=browser.version();page=await browser.newPage();page.setDefaultTimeout(8000);
+ phase('browser-launch');
+ browserServer=await chromium.launchServer({headless:true,executablePath:process.env.STATIC_DOCUMENT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',timeout:15000});
+ phase('browser-connect');browser=await chromium.connect(browserServer.wsEndpoint(),{timeout:15000});
+ phase('browser-page');evidence.browser=browser.version();page=await bounded(browser.newPage(),15000,'Browser page creation timed out');page.setDefaultTimeout(8000);
+ const historySession=await page.context().newCDPSession(page);
+ await historySession.send('Page.enable');
+ evidence.navigationTrace=[];
+ historySession.on('Page.frameRequestedNavigation',event=>evidence.navigationTrace.push(event));
+ historySession.on('Page.navigatedWithinDocument',event=>evidence.navigationTrace.push(event));
  page.on('pageerror',error=>evidence.errors.push(error.stack));
  page.on('console',msg=>{if(msg.type()==='error')evidence.consoleErrors.push(msg.text());});
  await page.addInitScript(()=>{
@@ -29,13 +44,14 @@ try{
   for(const name of ['beforeRequest','beforeOnLoad','beforeSwap','afterSwap','afterSettle','sendAbort','historyCacheMiss'])document.addEventListener('htmx:'+name,event=>{const m=globalThis.ChangeSagaStaticHTMX?.metadata(event.detail);nativeEvents.push({name,logical:m?.logicalURL,representation:m?.representation,path:event.detail.pathInfo?.requestPath,target:event.detail.target?.id,shell:event.detail.requestConfig?.headers['X-Saga-Shell'],prevented:event.defaultPrevented});});
  });
  for(const c of fixture.cases){
+  phase('native-prefix '+c.Base);
   await page.goto(origin+c.Base+'reviews/pr-7?view=code#direct');
   await page.waitForFunction(()=>!!document.querySelector('[data-page-root]')||!!document.querySelector('[data-saga-static-error]'));
   await page.screenshot({path:join(output,c.Base.replaceAll('/','_')+'initial.png'),fullPage:true});
   evidence.samples.push({base:c.Base,url:page.url(),title:await page.title(),body:(await page.locator('body').innerText()).slice(0,1600),events:await page.evaluate(()=>nativeEvents)});
   evidence.samples.push({errors:await page.locator('[data-saga-static-error]').allTextContents()});
   const knownErrors=await page.evaluate(()=>nativeEvents.filter(e=>e.name==='static-error'));
-  assert(knownErrors.every(e=>e.logical.includes('review%3Apr-7%3Adeck%3Apr-7')),JSON.stringify(knownErrors));
+  assert.deepEqual(knownErrors,[],'native lazy read closure must be complete');
   await page.waitForFunction(()=>document.body.dataset.pageReady==='true'||document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
   assert(await page.evaluate(()=>fetch===nativeFetchIdentity&&XMLHttpRequest===nativeXHRIdentity));
   assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');
@@ -64,6 +80,8 @@ try{
   assert.equal(await page.locator('[data-review-surface="manifest"] [data-surface-state="error"]').count(),0);
   evidence.samples.push({base:c.Base,case:'actual native coverage tab'});
   await page.locator('[data-view-tab="saga"]').click();
+  await page.locator('[data-deck-face-button="back"]:visible').first().click();
+  await page.locator('[data-landmark-menu-toggle]:visible').first().click();
   await page.locator('[data-open-diffs]:visible').first().click();
   await page.waitForFunction(()=>!!document.querySelector('.diff-drawer.open .review-item-panel'));
   assert.match(await page.locator('.diff-drawer.open').innerText(),/Enqueue|queue.go/);
@@ -82,7 +100,36 @@ try{
   await page.waitForFunction(()=>document.querySelector('#changed-files-panel')?.dataset.sagaShell!=='stale');
   assert(await page.evaluate(()=>nativeEvents.some(e=>e.target==='page'&&e.representation==='native-hx-replacement-shell')));
   evidence.samples.push({base:c.Base,case:'actual native kept/replacement shell,title,OOB/page lifecycle',events:await page.evaluate(()=>nativeEvents)});
-
+  // The browser already popped the target entry when htmx reports a miss.
+  // Replacing it with the launcher must preserve the forward entry and the
+  // original query/hash, rather than append a duplicate history navigation.
+  await page.locator('[data-view-tab="code"]').click();
+  await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
+  await page.evaluate(()=>history.replaceState(history.state,'',location.pathname+location.search+'#history'));
+  await page.locator('#sidebar-tabs a[data-side="review"]').click();
+  await page.waitForURL(url=>url.pathname===c.Base+'reviews');
+  await page.waitForFunction(()=>document.body.dataset.shellReady==='true');
+  const beforeBack=await historySession.send('Page.getNavigationHistory');
+  await page.evaluate(()=>{window.historyProbeMarker='before-back';});
+  await page.goBack();
+  await page.waitForFunction(()=>!('historyProbeMarker' in window)&&!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);
+  assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');assert.equal(new URL(page.url()).search,'?view=code');assert.equal(new URL(page.url()).hash,'#history');
+  const afterBack=await historySession.send('Page.getNavigationHistory');
+  evidence.samples.push({base:c.Base,case:'history restoration frames',beforeBack,afterBack,frames:await historySession.send('Page.getFrameTree')});
+  assert.equal(afterBack.entries.length,beforeBack.entries.length);assert.equal(afterBack.currentIndex,beforeBack.currentIndex-1);
+  await page.evaluate(()=>{window.historyProbeMarker='before-forward';});
+  await page.goForward();
+  await page.waitForURL(url=>url.pathname===c.Base+'reviews');
+  await page.waitForFunction(()=>!('historyProbeMarker' in window)&&document.body.dataset.shellReady==='true'&&document.title.startsWith('Reviews'));
+  assert.equal(await page.locator('[data-saga-static-error]').count(),0);
+  const afterForward=await historySession.send('Page.getNavigationHistory');
+  assert.equal(afterForward.entries.length,beforeBack.entries.length);assert.equal(afterForward.currentIndex,beforeBack.currentIndex);
+  evidence.samples.push({base:c.Base,case:'actual launcher back/forward preserves logical query/hash and forward entry',history:{beforeBack,afterBack,afterForward}});
+  await page.goto(origin+c.Base+'?view=saga#root');
+  await page.waitForFunction(()=>!!document.querySelector('[data-page-root]')||!!document.querySelector('[data-saga-static-error]'));
+  assert.equal(await page.locator('[data-saga-static-error]').count(),0);
+  assert.equal(new URL(page.url()).pathname,c.Base);assert.equal(new URL(page.url()).search,'?view=saga');assert.equal(new URL(page.url()).hash,'#root');
+  evidence.samples.push({base:c.Base,case:'native root directory entry preserves query/hash'});
  }
  const c=fixture.cases.at(-1);
  const start=async(view='code')=>{await page.goto(origin+c.Base+'reviews/pr-7?view='+view);await page.waitForFunction(()=>!!document.querySelector('[data-page-root]'));await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"]')?.dataset.surfaceLoaded);};
@@ -130,4 +177,4 @@ try{
  evidence.passed=true;
  console.log(JSON.stringify({passed:true,browser:evidence.browser,samples:evidence.samples.length,output}));
 }catch(error){evidence.passed=false;evidence.failure=error.stack; if(page){evidence.finalBody=await page.locator('body').innerText().catch(()=>null);await page.screenshot({path:join(output,'failure.png'),fullPage:true}).catch(()=>{});}throw error;}
-finally{await writeFile(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));await browser?.close();await new Promise(resolve=>server.close(resolve));}
+finally{phase('cleanup');await writeFile(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));await bounded(browser?.close(),5000,'Browser disconnect timed out').catch(()=>{});if(browserServer)await bounded(browserServer.close(),5000,'Owned browser close timed out').catch(()=>browserServer.kill());server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));clearTimeout(watchdog);}

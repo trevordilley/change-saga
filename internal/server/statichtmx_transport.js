@@ -216,7 +216,7 @@
       event.preventDefault();
       let url = event.detail.path;
       if (typeof url === 'string' && !url.includes('#')) url += location.hash;
-      try { location.assign(documentURL(url)); }
+      try { location.replace(documentURL(url)); }
       catch (error) { showError(error,url,event.detail.historyElt); }
       return true;
     }

@@ -200,7 +200,9 @@
         for (const [name, values] of Object.entries(logicalRequest.query)) query[name] = values;
       }
       const prefix = config.base_path.slice(0,-1);
-      const normalizedPath = canonicalPath(path);
+      // The configured directory itself is the physical root entry. Accept its
+      // one trailing slash before validating the remaining native logical path.
+      const normalizedPath = canonicalPath(path === config.base_path ? path.slice(0,-1) || '/' : path);
       if (prefix && (normalizedPath === prefix || normalizedPath.startsWith(prefix+'/'))) {
         // Compare escaped canonical prefixes, but retain the original endpoint
         // spelling for native Key's first-value/default semantics.

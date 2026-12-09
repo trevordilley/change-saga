@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -79,7 +80,7 @@ func TestStaticNavigationRejectsEditedPrerequisiteBeforeLookup(t *testing.T) {
 		t.Fatal("invalid prerequisite reached packaging cache")
 		return fragmentcache.Fragment{}, false
 	})}
-	for _, name := range []string{"request-body", "request-metadata", "htmx-body", "htmx-descriptor", "directory-body", "directory-path", "launcher"} {
+	for _, name := range []string{"request-body", "request-metadata", "htmx-body", "htmx-descriptor", "directory-body", "directory-receipt", "directory-path", "launcher"} {
 		t.Run(name, func(t *testing.T) {
 			r, h, d := requests, htmx, directory
 			options := StaticNavigationOptions{Directory: &d}
@@ -96,6 +97,13 @@ func TestStaticNavigationRejectsEditedPrerequisiteBeforeLookup(t *testing.T) {
 				h.Bootstrap.Result.descriptor = &copy
 			case "directory-body":
 				d.Result.Body = append(bytes.Clone(d.Result.Body), ' ')
+			case "directory-receipt":
+				d.Result.Body = append(bytes.Clone(d.Result.Body), ' ')
+				d.Result.OutputDigest = fragmentcache.DigestOutput(d.Result.Body)
+				copy := *d.Result.descriptor
+				copy.Output = d.Result.OutputDigest
+				d.Result.descriptor = &copy
+				d.Path = r.Config.BasePath + "_saga/static-directories/" + strings.TrimPrefix(string(d.Result.OutputDigest), "sha256:") + ".js"
 			case "directory-path":
 				d.Path = "/repo/not-the-artifact.js"
 			case "launcher":

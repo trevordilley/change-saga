@@ -12,8 +12,9 @@ key includes its actual code, configuration, launcher template and response
 contract; unrelated page/VCS context is absent.
 
 Before any navigation projection lookup, preparation rebuilds the request,
-htmx and optional directory owned-input receipts and checks their exact body,
+htmx and optional sealed directory owned-input receipts and checks their exact body,
 input, surface, renderer, completion, status, media and header contracts.
+Checking the directory receipt does not invoke its renderer again.
 Neither native HTML nor native assets are modified or written by this API.
 
 ## Full document delivery
@@ -36,7 +37,8 @@ integrity checks. Native cached body bytes/digests stay unchanged.
 The required htmx assembly seam is an optional
 `createTransport(config, {requests, fullDocumentURL})` hook. `documentURL` must
 resolve/validate the full native representation first and then call
-`fullDocumentURL(resolved)` to obtain the trusted launcher URL. Auto assembly
+`fullDocumentURL(resolved)` to obtain only the trusted launcher path. The htmx
+adapter adds the original logical query/hash and entry handoff. Auto assembly
 reuses `ChangeSagaStaticNavigation.requests` (which applies the directory mapper
 once) and `ChangeSagaStaticNavigation.fullDocumentURL`. This hook belongs to the
 htmx owner. Without it, the prerequisite adapter's historical raw-object
@@ -62,7 +64,7 @@ explicit input is the accepted `StaticPackageProjection.Resources` mapping:
 `PassivePreviewPath` and `ActiveOpenPath`, backed by completed package artifacts.
 That task must connect these package-owned delivery paths to the native resource
 mapper while preserving raw asset identities and the existing isolated-document
-contract. This worker currently maps native DOM resources to the request
+contract. Navigation currently maps native DOM resources to the request
 projection's captured asset object placements. It does not claim package document
 navigation, active source access, final package assembly, or deployment readiness.
 
@@ -82,14 +84,17 @@ query/hash entry, exact native app/htmx assets, actual code/coverage tabs and
 linked-code drawer, all bounded diff rows, kept/replacement shell and OOB/title
 lifecycle, prefix mapping, native lazy abort on leavePage, native error UI on
 digest mismatch, and launcher digest rejection before mount. It also checks
-native live async headers and enabled review controls. The probe never replaces
+back/forward history entries, fresh root directory URLs with query/hash, and
+native live async headers and enabled review controls. Repeated resource mounts
+leave unchanged iframe sources untouched, avoiding extra joint history entries.
+The probe never replaces
 fetch/XHR or rewrites caller functions.
 
 Run focused checks through a managed bounded one-shot, with your own current
 agent context before `--`:
 
 ```
-hivecontrol exec oneshot 150s --agent-context <own-context> -- env GOTOOLCHAIN=go1.26.6 GOMEMLIMIT=512MiB STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE=/Users/20idemo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/package.json STATIC_NAVIGATION_BROWSER_OUTPUT=/tmp/staticnavigation-browser-final go test ./internal/server -run '^(TestStaticNavigation|TestAppJavaScript)' -p=1 -parallel=2 -count=1 -timeout=135s -v
+hivecontrol exec oneshot 4m --agent-context <own-context> -- env GOTOOLCHAIN=go1.26.6 GOMEMLIMIT=512MiB STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE=/Users/20idemo/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/package.json STATIC_NAVIGATION_BROWSER_OUTPUT=/tmp/staticnavigation-browser-final go test -race ./internal/server -run '^(TestStaticNavigation|TestAppJavaScript)' -p=1 -parallel=2 -count=1 -timeout=210s
 ```
 
 Do not substitute the host Go1.26.1 runtime. No broad whole-server test, installed

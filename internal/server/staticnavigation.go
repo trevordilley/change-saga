@@ -96,9 +96,9 @@ func (p SurfacePreparer) PrepareStaticNavigation(ctx context.Context, requests S
 		request := SurfaceRequest{Kind: "static-directory-controls", Representation: RepresentationAsset, LogicalPath: "/_saga/static-directories/controls.js", CanonicalArgs: staticDirectoryArgs{}}
 		renderer := fragmentcache.Renderer{ID: "static-directory-controls/native-filter-v1/" + staticDocumentHash(staticDirectoryJavaScript), FormatVersion: 1}
 		spec, e := NewSurfaceSpec(request, directory.Config, renderer, nil)
-		expected, re := (staticDirectoryProducer{}).RenderSurface(ctx, spec)
-		expectedPath := base + "_saga/static-directories/" + strings.TrimPrefix(string(fragmentcache.DigestOutput(expected.Body)), "sha256:") + ".js"
-		if e != nil || re != nil || directory.Path != expectedPath || !staticNavigationReceipt(directory.Result, spec, expected.Body) {
+		binding, re := staticDirectoryProjectionBinding(*directory)
+		expectedPath := base + "_saga/static-directories/" + strings.TrimPrefix(string(directory.Result.OutputDigest), "sha256:") + ".js"
+		if e != nil || re != nil || binding != directory.binding || directory.Path != expectedPath || !staticNavigationReceipt(directory.Result, spec, directory.Result.Body) {
 			return StaticNavigationProjection{}, fmt.Errorf("navigation requires exact completed directory projection")
 		}
 		scripts = append(scripts, directory.Path)
