@@ -34,6 +34,22 @@
       "end": 645,
       "digest": "sha256:e4b771990341da0d2c1a0bebfceda85288dc558dd39499326c370b7316b50455",
       "note": "Existing browser fixtures exercise native element hover/focus and wheel-driven camera changes."
+    },
+    {
+      "commit": "a4fde526e568608d68f4b55498ea5bcc111b4120",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 8,
+      "end": 26,
+      "digest": "sha256:1a6e5ad95edaf93591490229f13604e168a73a18ed81e27acba8ee189ddb6d7f",
+      "note": "Read-only camera-derived gauge and separate named-level request; one level has no track."
+    },
+    {
+      "commit": "a4fde526e568608d68f4b55498ea5bcc111b4120",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 187,
+      "end": 220,
+      "digest": "sha256:e8a7541f0f2ebfae086edccfa97dfe5dfb80dff053cc6e936283ede91fd00ba4",
+      "note": "Ordinary/one/many, renamed names, focus-independent navigation, pointer pass-through and light/dark narrow layout checks."
     }
   ],
   "sizing": {

@@ -1,7 +1,7 @@
 # Preserve focus and live prototype state across abstraction changes {#task-overview}
 
-Deliver the existing story `retain-diagrams-across-depths` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `retain-diagrams-across-depths` through the bounded change below. The
+completion evidence below records the implemented reader behavior.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -47,3 +47,39 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence
+
+`fae0c32d` transfers pointer/tab ownership at the shared midpoint, makes inactive
+paint and HTML prototype panels inert, and returns lost focus to the canvas.
+The level status changes only when the nearest named level changes. Membership
+uses a current accessible description and restores pre-existing ARIA references
+when it closes. Prototype host labels expose membership without intercepting app
+input; read-only membership cards allow input through while native actions remain
+clickable. Existing app and Navigate canvas ownership remain distinct.
+
+Positive-opacity iframe sessions retain their nodes and state; semantic source
+and frame gates combine with existing geometric offscreen unloading. The fixture
+now contains child counters in mapped/frozen repeated sources, so this policy is
+exercised on actual nested appearances rather than a mocked gate.
+
+All 11 Chromium abstraction/prototype tests passed together, including midpoint
+focus/tab transfer, one named announcement per change, reduced motion, root and
+nested counter identity/state, positive-opacity inert sessions, zero-opacity
+unloading, host-label membership, embed/navigation input, a scan with no serious
+accessibility violations, and legacy hidden/offscreen/stale/missing/provider
+behavior. Final Go 1.26.6 focused diagram/server tests and Node 22.22.3 typecheck
+passed. The updated retained-fixture smoke test also passed.
+
+The full run exposed three issues beyond the initial focused checks: a renamed
+fixture shared mutable level objects with later tests; overlay wrapping canceled
+focus flights; and ignoring zero-size camera observations also prevented hidden
+iframe unloading. Fixture registries are now copied, only actual viewport size
+changes cancel flights, and hidden-session cleanup preserves the camera. The
+legacy regressions passed after those repairs. A host-label membership card also
+blocked the adjacent Focus control; read-only card paint now passes pointer input
+through, and the real control/counter checks passed.
+
+This completes software integration up to experience review. Actual physical
+mouse/touchpad and Safari observations, intuitive feel and human assumptions are
+still unverified. No human checkpoint is passed by these tests or Task status.

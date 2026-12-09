@@ -34,12 +34,52 @@
       "end": 104,
       "digest": "sha256:457b8468eefb8e4c9b1508086a5f05734c2c93d80fbb519d5081138c33b4c0b8",
       "note": "Existing browser coverage checks live iframe identity, state, camera alignment and accessible navigation."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 8,
+      "end": 110,
+      "digest": "sha256:c5e114e55475ce6c9d34f9b7bb13da2e4a7a7e8664fdbec33d3f679af3a3d6ca",
+      "note": "Resolved semantic gates, midpoint inertness and persistent positive-opacity iframe sessions with existing geometric unloading."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 8,
+      "end": 83,
+      "digest": "sha256:f91dcb93cf0604c1cdc7374f0ec32b884f805812c1139fd50c802999d84ad26f",
+      "note": "Single named-level announcement, native focus transfer and inert paint ownership."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/diagram_interactions.go",
+      "start": 139,
+      "end": 168,
+      "digest": "sha256:c5d9c888d2ae2b67de0cd93364db836958105031a569732ce6a556f7ada2742b",
+      "note": "Page-lifetime membership IDs; descriptions restore existing ARIA state when transient feedback closes."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 222,
+      "end": 276,
+      "digest": "sha256:d12cebdecbdc074504eff8b57e5d1d87645ad518d625878e7ac8f13335a8d88d",
+      "note": "Production midpoint focus/tab ownership, announcement count, persistent counter identity, host-label membership, embed input, accessibility scan and source-gated sessions."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/diagram_interactions.go",
+      "start": 228,
+      "end": 235,
+      "digest": "sha256:f98a7d4551eaafc511997a8a681419ada3fa8ecd491f18dfa6ff18a3e01f4454",
+      "note": "Attach membership as the current inspection owner\u2019s accessible description without losing authored ARIA references."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "in_progress",
+  "state": "done",
   "created_at": "2026-12-08T20:49:50.061821Z"
 }

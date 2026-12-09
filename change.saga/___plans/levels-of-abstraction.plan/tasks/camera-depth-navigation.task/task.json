@@ -90,6 +90,14 @@
       "end": 106,
       "digest": "sha256:9ffff3043db90c4159650731b15d909e5825e0ba9840c139fd2e17e02a02a972",
       "note": "Follow-up camera coverage: Home without an opening region and world center/width preservation for ordinary, one-level and multi-level resize."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 605,
+      "end": 615,
+      "digest": "sha256:8b185367802538bcc57b549ff7de110312398bf05ca2ac1c0b51b5af6a8d669d",
+      "note": "Only actual viewport dimension changes cancel focus flights; zero-sized observations preserve camera and unload hidden sessions."
     }
   ],
   "sizing": {

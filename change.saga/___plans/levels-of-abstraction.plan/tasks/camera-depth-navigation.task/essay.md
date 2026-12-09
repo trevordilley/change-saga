@@ -1,7 +1,7 @@
 # Drive abstraction depth from normal whiteboard zoom {#task-overview}
 
-Deliver the existing story `explore-abstraction-depth` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `explore-abstraction-depth` through the bounded change below. The
+implementation evidence below records the completed software behavior.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -59,8 +59,8 @@ non-first Home, resize at Home/Fit, smooth zoom from a wide Fit and continued
 physical zoom at semantic endpoints. Feature-detected gesture fallback and
 wheel/gesture stream selection passed synthetic overlap checks. Focused pinned
 Go checks and Node typecheck passed. Actual mouse/touchpad and Safari checks
-remain pending; this Task remains in progress and those observations must be
-recorded before experience review. Synthetic delivery does not prove physical
+remained pending at that milestone; the Task was kept in progress. Those
+observations must still be recorded before experience review. Synthetic delivery does not prove physical
 pinch support or intuitive feel.
 
 ### Home and resize follow-up
@@ -69,8 +69,9 @@ Start here is now available for a root registry even without an authored opening
 region, on both named whiteboards and Plan Data Model views. The actual browser
 camera check passed Home at the document reference width without a viewport and
 world-center/world-width preservation on resize of ordinary, one-level and
-multi-level boards. Actual hardware observations are still pending, so this
-Task stays in progress and dependent gauge work has not started.
+multi-level boards. At that milestone, actual hardware observations were pending,
+the Task stayed in progress and dependent gauge work had not started. The
+continuation below records the corrected execution boundary.
 
 ## Continued reader implementation
 

@@ -1,5 +1,10 @@
 # Reader integration progress
 
+This packet records the earlier camera/membership increment. See
+[the working-experience review](experience-review.md) for the subsequent gauge,
+separate navigation and accessible prototype implementation. Its physical input
+observations and human checkpoint remain open.
+
 The production fixture now derives semantic depth from camera world width. This
 is an implementation progress packet. The experience checkpoint remains
 unpassed; the depth gauge, separate named-level UI, and final focus/prototype

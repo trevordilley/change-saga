@@ -1,7 +1,7 @@
 # Add the read-only depth gauge and separate level navigation {#task-overview}
 
-Deliver the existing story `see-and-select-abstraction-level` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `see-and-select-abstraction-level` through the bounded change below. The
+implementation evidence below records the completed software behavior.
 
 ## Starting point and intended change {#current-and-change}
 
