@@ -265,11 +265,11 @@ func TestFragmentWrapperCaptureRejectsMissingReceiptsDriftAndCancellation(t *tes
 			return errors.New("mismatched asset bytes accepted")
 		}
 		assets.Assets[selectedAsset] = original
-		// Exact paired selected source identity is checked before reading anything.
+		// Saga identity remains bound; unconsumed source attributes do not.
 		bad := s
-		bad.View.AttributesIdentity = "drifted"
+		bad.View.Snapshot.SagaID = "different-saga"
 		if _, e = CaptureSelectedFragmentWrappers(ctx, bad, assets); e == nil {
-			return errors.New("source/index drift accepted")
+			return errors.New("mismatched Saga selection accepted")
 		}
 		canceled, cancel := context.WithCancel(ctx)
 		cancel()

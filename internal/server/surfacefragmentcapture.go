@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/semanticgraph"
@@ -87,15 +89,17 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
-	if e := selected.ValidateSourceInputs(ctx); e != nil {
-		return nil, e
-	}
 	document, v, e := saga.LoadNarrative(selected.SagaRoot)
 	if e != nil {
 		return nil, e
 	}
 	if !v.Valid {
 		return nil, fmt.Errorf("fragment wrappers require valid selected narrative: %v", v.Issues)
+	}
+	// The native fragment endpoint does not consume source attributes or a
+	// comparison. Its lazy code selectors do not authorize source reads here.
+	if id := selected.View.Snapshot.SagaID; id != "" && id != document.Manifest.ID {
+		return nil, fmt.Errorf("fragment wrappers require paired selected Saga identity")
 	}
 	if assets == nil {
 		return nil, fmt.Errorf("fragment wrappers require selected asset receipts")
@@ -131,7 +135,12 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 				return
 			}
 			expected := fragmentAssetURL(f)
-			i.Assets, captureErr = captureFragmentWrapperAssets(ctx, assets, f.Target, f.Entrypoint, expected, i.Body)
+			sourcePath, e := filepath.Rel(document.Root, filepath.Join(f.Directory, filepath.FromSlash(f.Entrypoint)))
+			if e != nil {
+				captureErr = e
+				return
+			}
+			i.Assets, captureErr = captureFragmentWrapperAssets(ctx, assets, f.Target, f.Entrypoint, expected, filepath.ToSlash(sourcePath), i.Body)
 			if captureErr != nil {
 				return
 			}
@@ -149,7 +158,18 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 			}
 			if strings.Contains(f.Target, ":slide:") {
 				if records == nil {
-					r, e := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+					options := requirements.LoadOptions{}
+					sagaSource := selected.View.SagaGitSource
+					if snapshot := selected.View.Snapshot; snapshot.Snapshot.Kind == fragmentcache.CommittedSnapshot {
+						if sagaSource.Repository == "" || sagaSource.Commit != snapshot.Snapshot.Commit || snapshot.SagaPath != "" && sagaSource.SagaPath != snapshot.SagaPath || selected.View.OriginalSagaRepository != "" && sagaSource.Repository != selected.View.OriginalSagaRepository {
+							captureErr = fmt.Errorf("fragment story history requires paired original Saga selection")
+							return
+						}
+					}
+					if sagaSource.Repository != "" {
+						options.GitSource = &selected.View.SagaGitSource
+					}
+					r, e := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, options)
 					if e != nil {
 						captureErr = e
 						return
@@ -199,9 +219,6 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 	if captureErr != nil {
 		return nil, captureErr
 	}
-	if e = selected.ValidateSourceInputs(ctx); e != nil {
-		return nil, e
-	}
 	return d, ctx.Err()
 }
 
@@ -244,7 +261,7 @@ func (d *FragmentWrapperDataset) AssetInventory() (*AssetInventory, error) {
 	return inventory, nil
 }
 
-func captureFragmentWrapperAssets(ctx context.Context, inventory *AssetInventory, target, file, resource string, body []byte) ([]fragmentWrapperAsset, error) {
+func captureFragmentWrapperAssets(ctx context.Context, inventory *AssetInventory, target, file, resource, sourcePath string, body []byte) ([]fragmentWrapperAsset, error) {
 	var result []fragmentWrapperAsset
 	seen := map[string][]byte{}
 	var add func(CapturedAsset) error
@@ -313,10 +330,12 @@ func captureFragmentWrapperAssets(ctx context.Context, inventory *AssetInventory
 		if !ok || a.Package != target || a.File != file {
 			continue
 		}
-		if asset.ResourceURL != resource || asset.Inputs.ResourceURL != resource || asset.Request.LogicalPath != resource || asset.Inputs.Provenance != AssetAuthoredFragment && asset.Inputs.Provenance != AssetAuthoredSlide || !bytes.Equal(asset.Inputs.Bytes, body) {
+		if asset.Inputs.Source.Path != sourcePath || asset.Request.Kind != SurfaceAsset || asset.Request.Representation != RepresentationAsset || asset.ResourceURL != resource || asset.Inputs.ResourceURL != resource || asset.Request.LogicalPath != resource || asset.Inputs.Provenance != AssetAuthoredFragment && asset.Inputs.Provenance != AssetAuthoredSlide || !bytes.Equal(asset.Inputs.Bytes, body) {
 			return nil, fmt.Errorf("native fragment %s lacks a matching resource receipt", target)
 		}
-		found = true
+		if a.Scheme == "" {
+			found = true
+		}
 		if e := add(asset); e != nil {
 			return nil, e
 		}
