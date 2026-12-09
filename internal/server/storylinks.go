@@ -61,7 +61,7 @@ type storyLinkDecorator struct {
 	digests  map[*saga.Deck]map[string]string
 	// currency judges every relation against the records' heads, derived
 	// once for all the slides this decorator visits.
-	currency *requirements.RelationEvaluator
+	currency fragmentStoryCurrency
 	stories  map[string]requirements.Story
 }
 

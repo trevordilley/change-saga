@@ -1898,32 +1898,15 @@ func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {
 		return view
 	}
 	notes := loadSlideNotes(fragment.Directory, fragment.Diagram, view.DOMID)
-	bound := map[string]bool{}
-	for _, landmark := range view.LandmarkViews {
-		if landmark.Selector.Type == "element" {
-			landmark.Note, bound[landmark.Selector.ElementID] = notes.html[landmark.Selector.ElementID], true
-		}
-	}
-	view.ElementNotes = notes.unbound(bound)
+	var data []byte
+	var available bool
 	switch fragment.MediaType {
-	case "text/markdown", "text/plain":
-		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-			setNarrativeFragmentBody(view, data)
-		}
-	case "text/html", "image/svg+xml":
-		view.Interactive, view.Paper = true, fragmentPaper(fragment)
-		if fragment.MediaType == "image/svg+xml" {
-			if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-				view.AspectRatio = svgAspectRatio(string(data))
-				if view.AspectRatio != "" {
-					view.URL += "?saga_aspect=" + url.QueryEscape(view.AspectRatio)
-				}
-			}
-		}
-	default:
-		view.Image = strings.HasPrefix(fragment.MediaType, "image/")
-		view.Paper = view.Image
+	case "text/markdown", "text/plain", "text/html", "image/svg+xml":
+		var err error
+		data, err = os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint)))
+		available = err == nil
 	}
+	applyFragmentContent(view, notes, data, available)
 	return view
 }
 
