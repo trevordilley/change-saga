@@ -214,6 +214,11 @@ func (c *staticCapture) withPeerReads(ctx context.Context, spec SurfaceSpec) (Su
 		}
 		selections = append(selections, selection)
 	}
+	// Code-page wrappers render the catalog's native selected-file reference,
+	// even when the browser's opening ref was an older or renamed selection.
+	if input, ok := spec.OwnedInputs.(ComparisonSurfaceInputs); ok && input.SelectedPath != "" && !strings.HasSuffix(spec.LogicalPath, "/file-diff") {
+		selections = append(selections, DeprecationReadArgs{Reference: fileLocation(input.Catalog.BaseOID, input.Catalog.HeadOID, input.SelectedPath, false), Compact: true})
+	}
 	for _, selection := range selections {
 		request, err := c.ensureDeprecation(ctx, selection)
 		if err != nil {
