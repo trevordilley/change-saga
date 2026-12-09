@@ -410,10 +410,15 @@ func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 	if view == nil {
 		return
 	}
-	fillPlanWalkthrough(view, stories, ready, planSlides(view.Plan, stories, ready))
+	essays, prepared, err := a.prepareLivePlanEssays(r.Context(), view.Plan)
+	if err != nil {
+		http.Error(w, "The Plan essays could not be rendered.", http.StatusInternalServerError)
+		return
+	}
+	fillPlanWalkthroughWithEssays(view, stories, ready, planSlides(view.Plan, stories, ready), essays)
 	view.Reviews, _, _ = a.planComparison(r, view.Saga, view.Plan, ready)
 
-	a.inShell(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Walkthrough", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0})
+	a.inShellWithPlanEssays(w, r, "plan-page", view, reviewSurfaces{deckLabel: "Walkthrough", title: view.Plan.Title, reviewDeck: len(view.Slides) > 0}, view.Saga, prepared)
 }
 
 func fillPlanWalkthrough(view *planPageView, stories planStories, ready *planReadiness, slides []planDeckSlide) {
@@ -449,8 +454,13 @@ func (a *app) planTasksPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view.Reviews, view.Comparison, view.Unplanned = a.planComparison(r, view.Saga, view.Plan, ready)
-	view.TaskBoard = planTaskBoardFor(view.Plan, stories, ready, nil)
-	a.inShell(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " work plan"})
+	essays, prepared, err := a.prepareLivePlanEssays(r.Context(), view.Plan)
+	if err != nil {
+		http.Error(w, "The Plan essays could not be rendered.", http.StatusInternalServerError)
+		return
+	}
+	view.TaskBoard = planTaskBoardWithEssays(view.Plan, stories, ready, nil, essays)
+	a.inShellWithPlanEssays(w, r, "plan-tasks", view, reviewSurfaces{deckLabel: "Plan", title: view.Plan.Title + " work plan"}, view.Saga, prepared)
 }
 
 func planOverview(plan *saga.Plan) *deckOverviewView {
@@ -1179,9 +1189,14 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 	}
 	stories := loadPlanStories(a.root, document)
 	ready := planReady(plan)
-	view := makeTaskPageView(plan, task, stories, ready, filepath.Base(a.root))
+	essays, prepared, err := a.prepareLivePlanEssays(r.Context(), plan)
+	if err != nil {
+		http.Error(w, "The Plan essays could not be rendered.", http.StatusInternalServerError)
+		return
+	}
+	view := makeTaskPageViewWithEssays(plan, task, stories, ready, filepath.Base(a.root), essays)
 
-	a.inShell(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title})
+	a.inShellWithPlanEssays(w, r, "task-page", view, reviewSurfaces{deckLabel: "Plan", title: task.Title}, document, prepared)
 }
 
 func makeTaskPageView(plan *saga.Plan, task *saga.Task, stories planStories, ready *planReadiness, sagaName string) taskPageView {

@@ -101,6 +101,9 @@ func (i technicalInspectorInputs) canonicalSurfaceInputs() ([]fragmentcache.Inpu
 type TechnicalInspectorSurfaceProducer struct {
 	Dataset  *TechnicalInspectorDataset
 	Template *template.Template
+	// Native demand supplies the paired current raw owner, never an extracted
+	// snapshot or a second catalog/cache identity.
+	live *inspectorCaptureSources
 }
 
 var _ SurfaceProducer = TechnicalInspectorSurfaceProducer{}
@@ -111,6 +114,9 @@ func (p TechnicalInspectorSurfaceProducer) DescribeSurface(ctx context.Context, 
 	}
 	if _, err := request.canonical(); err != nil {
 		return SurfaceSpec{}, err
+	}
+	if p.live != nil {
+		return p.live.capture(ctx, request)
 	}
 	if p.Dataset == nil {
 		return SurfaceSpec{}, fmt.Errorf("inspector requires captured native inputs")

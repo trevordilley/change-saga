@@ -689,6 +689,9 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 // technicalUsagesPage is the drawer's lazily loaded usage list for one
 // definition: every Item that pins it, at whichever revision it pinned.
 func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
+	if a.writeLiveTechnicalInspector(w, r) {
+		return
+	}
 	document := a.narrativeDocument(r.Context())
 	if document == nil {
 		http.Error(w, "The saga could not be loaded. Run change-saga validate for details.", http.StatusInternalServerError)

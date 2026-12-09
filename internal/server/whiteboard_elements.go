@@ -139,6 +139,9 @@ func boardElementPath(doc diagram.Document, id string) string {
 // the current element's replacement evidence. Code rendering stays lazy and uses
 // the same pinned-code renderer and drawer protocol as diagram/slide controls.
 func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
+	if a.writeLiveTechnicalInspector(w, r) {
+		return
+	}
 	document := a.narrativeDocument(r.Context())
 	if document == nil {
 		http.Error(w, "The Saga could not be loaded.", 500)

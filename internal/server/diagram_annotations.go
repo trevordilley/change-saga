@@ -98,6 +98,9 @@ func diagramERDEvidence(inventory requirements.Inventory, revision *requirements
 // diagramAnnotation reads only metadata until the reader opens linked code.
 // It accepts existing saved pins, never labels or guessed slide Item identities.
 func (a *app) diagramAnnotation(w http.ResponseWriter, r *http.Request) {
+	if a.writeLiveTechnicalInspector(w, r) {
+		return
+	}
 	files := a.sagaFiles(r.Context())
 	document := files.narrative()
 	if document == nil {

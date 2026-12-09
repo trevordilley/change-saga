@@ -36,10 +36,10 @@ func (s *inspectorCaptureSources) captureRecord(target string) (*inspectorRecord
 		}
 	case "whiteboard":
 		options := requirements.LoadOptions{}
-		if s.selected.View.SagaGitSource.Repository != "" {
-			options.GitSource = &s.selected.View.SagaGitSource
+		if s.view.SagaGitSource.Repository != "" {
+			options.GitSource = &s.view.SagaGitSource
 		}
-		board, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, id, "", options)
+		board, err := requirements.LoadWhiteboardWithOptions(s.root, s.document.Manifest.ID, id, "", options)
 		if err == nil && board != nil && len(parts) == 7 {
 			if e, ok := board.Document.Element(parts[6]); ok {
 				// Only label/parent IDs affect the native linked record's path.

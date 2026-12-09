@@ -127,6 +127,9 @@ func makeDocumentationView(inventory requirements.Inventory, record *requirement
 // No inventory is loaded by the initial shell. This endpoint resolves the
 // explicitly requested content pin, preserving it even when the definition has moved.
 func (a *app) documentationPage(w http.ResponseWriter, r *http.Request) {
+	if a.writeLiveTechnicalInspector(w, r) {
+		return
+	}
 	manifest, err := saga.ReadManifest(a.root)
 	if err != nil {
 		http.Error(w, err.Error(), 500)

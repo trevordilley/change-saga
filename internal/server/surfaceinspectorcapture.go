@@ -17,7 +17,8 @@ import (
 )
 
 type inspectorCaptureSources struct {
-	selected  SelectedSnapshot
+	root      string
+	view      CapturedViewContext
 	document  *saga.Saga
 	records   requirements.Document
 	inventory requirements.InventoryCapture
@@ -38,25 +39,35 @@ func selectedInspectorSources(ctx context.Context, selected SelectedSnapshot) (*
 	if !v.Valid {
 		return nil, fmt.Errorf("inspectors require valid native narrative")
 	}
+	return newInspectorCaptureSources(ctx, selected.SagaRoot, doc, selected.View, PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot})
+}
+
+// Both native demand and selected capture pair raw inventory checks with their
+// real roots/code owner. Only the selected wrapper borrows extraction context.
+func newInspectorCaptureSources(ctx context.Context, root string, doc *saga.Saga, view CapturedViewContext, code PinnedCodeSurfaceProducer) (*inspectorCaptureSources, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	options := requirements.LoadOptions{}
 	var sources []currentrecord.GitSource
-	if selected.View.SagaGitSource.Repository != "" {
-		options.GitSource = &selected.View.SagaGitSource
-		sources = append(sources, selected.View.SagaGitSource)
+	if view.SagaGitSource.Repository != "" {
+		options.GitSource = &view.SagaGitSource
+		sources = append(sources, view.SagaGitSource)
 	}
-	inventory, err := requirements.CaptureInventory(selected.SagaRoot, doc.Manifest.ID, sources...)
+	inventory, err := requirements.CaptureInventory(root, doc.Manifest.ID, sources...)
 	if err != nil {
 		return nil, err
 	}
-	records, err := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, options)
+	records, err := requirements.LoadWithOptions(root, doc.Manifest.ID, options)
 	if err != nil {
 		return nil, err
 	}
 	if err := semanticgraph.ProjectSlideCriterionLinks(doc, &records); err != nil {
 		return nil, err
 	}
-	s := &inspectorCaptureSources{selected: selected, document: doc, records: records, inventory: inventory}
-	s.code = PinnedCodeSurfaceProducer{Document: doc, SourceRoot: selected.SourceRoot, inventory: &s.inventory}
+	s := &inspectorCaptureSources{root: root, view: view, document: doc, records: records, inventory: inventory}
+	s.code = code
+	s.code.Document, s.code.inventory = doc, &s.inventory
 	return s, nil
 }
 
@@ -93,7 +104,7 @@ func (s *inspectorCaptureSources) capture(ctx context.Context, request SurfaceRe
 		if err := s.validate(request.LogicalPath, TechnicalInspectorArgs{Target: a.Target, ContentDigest: a.ContentDigest, Board: a.Board, Element: a.Element, Relationship: a.Relationship, Interaction: a.Interaction, Item: a.Item, Panel: a.Panel, Saved: a.Saved}); err != nil {
 			return SurfaceSpec{}, err
 		}
-		spec, err := s.code.DescribeSurface(ctx, s.selected.View, request)
+		spec, err := s.code.DescribeSurface(ctx, s.view, request)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
@@ -124,7 +135,7 @@ func (s *inspectorCaptureSources) capture(ctx context.Context, request SurfaceRe
 	if err != nil || actualErr != nil || string(wanted) != string(actual) {
 		return SurfaceSpec{}, inspectorError(400, "Invalid native inspector representation")
 	}
-	raw := technicalInspectorInputs{SagaID: s.document.Manifest.ID}
+	raw := technicalInspectorInputs{SagaID: s.document.Manifest.ID, Code: PinnedCodeSurfaceInputs{InventoryVisuals: s.inventory.Visuals}}
 	var reads []SurfaceRequest
 	inventory := &s.inventory.Inventory
 	pins := []saga.DocumentationLink{}
@@ -191,7 +202,7 @@ func (s *inspectorCaptureSources) capture(ctx context.Context, request SurfaceRe
 		pins = append(pins, pin)
 		record, revision := inventory.Find(pin.Target), inventory.Pinned(pin)
 		codeRequest := PinnedCodeSurfaceRequest(request.LogicalPath, PinnedCodeArgs{Target: a.Target, ContentDigest: a.ContentDigest, Relationship: a.Relationship, Item: a.Item})
-		spec, err := s.code.DescribeSurface(ctx, s.selected.View, codeRequest)
+		spec, err := s.code.DescribeSurface(ctx, s.view, codeRequest)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
@@ -214,7 +225,7 @@ func (s *inspectorCaptureSources) capture(ctx context.Context, request SurfaceRe
 				}
 			}
 			if len(refs) > 0 {
-				resolver, head, close, err := s.code.codeContext(ctx, s.selected.View)
+				resolver, head, close, err := s.code.codeContext(ctx, s.view)
 				if err != nil {
 					return SurfaceSpec{}, err
 				}
@@ -361,10 +372,10 @@ func (s *inspectorCaptureSources) boardElement(a TechnicalInspectorArgs) (*requi
 		selected = a.ContentDigest
 	}
 	options := requirements.LoadOptions{}
-	if s.selected.View.SagaGitSource.Repository != "" {
-		options.GitSource = &s.selected.View.SagaGitSource
+	if s.view.SagaGitSource.Repository != "" {
+		options.GitSource = &s.view.SagaGitSource
 	}
-	revision, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, a.Board, selected, options)
+	revision, err := requirements.LoadWhiteboardWithOptions(s.root, s.document.Manifest.ID, a.Board, selected, options)
 	if err != nil || revision == nil {
 		return nil, diagram.Element{}, inspectorError(404, "The whiteboard is unavailable. Nothing was substituted.")
 	}
