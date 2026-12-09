@@ -47,7 +47,7 @@
     "within_two_days": true,
     "reason": "1.5–2 days to reuse the existing resolver/code renderer across enumerated reference owners; source comparison bodies are owned separately."
   },
-  "state": "in_progress",
-  "summary": "Reopened during technical-inspector integration: codeInventory still calls native LoadInventory during Describe/catalog, which can render structured ERDs before the input key; prepared pinned-code descriptors also omit native Cache-Control:no-store even though the live writer adds it. Correct the common pinned producer/capture and metadata contract, retain every consumed deferred inventory check on hits/misses, and prove direct plus inspector reuse without eager render or headerless descriptor aliasing. Earlier exact-pin/blob/status/selection, cross-commit healthy reuse, onboarding/archived deep-link work remains integrated in 027d8191/0ad8175b/4eb605ee with its recorded focused checks. Comparison bodies remain separately owned; human statements/provenance/gates unchanged.",
+  "state": "done",
+  "summary": "Reopened capture/metadata defects resolved and accepted in 4b185592 with inspector predecessor40e9ca0b: common paired raw inventory capture, owned post-key native asset checks, hit/catalog dependencies and original-owner child persistence; reference/task read sets unchanged. pinned-code/2 response identity prevents genuine old headerless descriptors from aliasing native no-store metadata. Manager combined pinned/inspector/native narrow race PASS172.964s. No legacy narrative key/schema/store format or human gate changes.",
   "created_at": "2026-12-08T06:58:58.404065Z"
 }
