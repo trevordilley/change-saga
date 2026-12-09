@@ -37,6 +37,22 @@
       "end": 61,
       "digest": "sha256:fa54ff14d29289babc9650ddf0bc1c415e813f993329d851c580029245da0641",
       "note": "Existing positive and negative schema contract checks."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction.go",
+      "start": 13,
+      "end": 37,
+      "digest": "sha256:0e33a69818d3a7bd19bb68d05ab46cdfd46f19437aa058b35bdbea2bc439d8cb",
+      "note": "Implemented optional authored metadata; stable IDs and omitted fields remain distinct from runtime projection."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction.go",
+      "start": 39,
+      "end": 105,
+      "digest": "sha256:29025bd27395986411e137eafd40200335b03aaa3aa510993c03aa8ea97b0b4d",
+      "note": "Strict unsupported-version and null-metadata refusal without stripping saved data."
     }
   ],
   "sizing": {

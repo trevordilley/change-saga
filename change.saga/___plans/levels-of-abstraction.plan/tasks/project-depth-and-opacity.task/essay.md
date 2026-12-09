@@ -46,3 +46,19 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+Implementation commit: `9aaa1320` adds the Go camera/depth/opacity projector,
+embedded pure JavaScript counterpart and shared JSON vectors. The verbose
+`TestAbstractionProjection` run passed all four tests, including the actual Node
+parity test (not skipped). The final full diagram suite also passed. Shared
+vectors cover R-based non-first Home under wide/tall viewports, resize preserving
+world width/center, zoom from a wide Fit, pointer anchoring, exact named jumps,
+constant single-level depth, reverse fades, map clamping, endpoint gating and
+midpoint interaction transfer. Existing CLI/server regression suites passed.
+
+Browser input, Safari gesture delivery, accessibility/focus behavior, prototype
+state retention and subjective zoom feel remain unverified and assigned to later
+Tasks. These pure domain checks do not pass a checkpoint or establish the human
+Assumptions and Expectations. Original baseline code pins remain intact.

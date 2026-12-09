@@ -46,3 +46,14 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+Implementation commit: `343236d8` adds aggregated local range/graph/bounds and
+endpoint-overlap checks plus advisory fixed-detail diagnostics. The compiler
+commit `657165c9` adds the resolved world/source checks. The full diagram suite
+passed, as did the broader CLI/server regression suites. Fixed-detail rendering
+itself remains assigned to the later representation Tasks.
+
+These checks do not pass a checkpoint or establish the human Assumptions and
+Expectations. The original baseline code pins remain intact.

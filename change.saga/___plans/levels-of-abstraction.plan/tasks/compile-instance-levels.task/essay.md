@@ -48,3 +48,15 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+Implementation commit: `657165c9` builds a bounded canonical scene with independent
+geometric ancestry and source-owned gates, mapped/frozen local scopes, world
+containment, endpoint overlap, effective membership and dependency order.
+Repeated instances preserve their own paths and exact pins. Tests cover frozen
+rich sources in one-level hosts, partial-host maps with last-level persistence,
+invalid maps and nested imports. The full diagram, CLI and server suites passed.
+
+These checks do not pass a checkpoint or establish the human Assumptions and
+Expectations. The original baseline code pins remain intact.

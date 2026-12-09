@@ -40,6 +40,30 @@
       "end": 235,
       "digest": "sha256:6af84dbcac546b5edca0c8a56118c0f41e0a1fe022e3a6bb7033fdd2269caf84",
       "note": "Existing compatibility, recursive-source and round-trip checks."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_composition.go",
+      "start": 59,
+      "end": 165,
+      "digest": "sha256:6c75eda0dce1a89dc274f712eaf374575562206cf1c80bdd8ef78399b7752180",
+      "note": "Resolved scope/map compilation; complete ordered child maps and frozen defaults."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_composition.go",
+      "start": 166,
+      "end": 275,
+      "digest": "sha256:cc8d2db976e51082b0a3866bad9685e06b75324592f459ea2bd22a3334000936",
+      "note": "Canonical paths, source-owned gates, world checks, endpoint dependency order and effective membership."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_composition.go",
+      "start": 287,
+      "end": 320,
+      "digest": "sha256:6468a63f38c29b1563d571f3d51e33588ce588dae659047c2740530899705be7",
+      "note": "Nested local-depth mapping and endpoint clamping independent of geometric parentage."
     }
   ],
   "sizing": {

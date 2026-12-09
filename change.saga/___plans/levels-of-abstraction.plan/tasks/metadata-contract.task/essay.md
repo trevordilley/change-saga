@@ -48,3 +48,14 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+Implementation commit: `e53d0884` adds the optional types/schema/Contract and
+compatibility documentation. Later validation hardening in `657165c9` rejects
+null metadata and unsafe indistinguishable camera widths. Legacy canonical
+round-trip and unsupported-metadata tests passed. This is a domain contract
+increment; production authoring, presentation and input integration are pending.
+
+These checks do not pass a checkpoint or establish the human Assumptions and
+Expectations. The original baseline code pins remain intact.

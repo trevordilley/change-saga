@@ -24,6 +24,38 @@
       "end": 483,
       "digest": "sha256:b4e6e0ac6c855d6174cbb63b7030ccf9c1e6ac029f91a9f78f778936bbee1255",
       "note": "Existing pointer-anchored zoom, keyboard zoom and wheel normalization must remain the input path."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_projection.go",
+      "start": 16,
+      "end": 78,
+      "digest": "sha256:7fe9c9c6184186c3c6f691732e6173b872c93328f1222acb3e5aa46aa75bf978",
+      "note": "Pure depth interpolation and common physical/anchor/current-Fit camera limits."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_projection.go",
+      "start": 93,
+      "end": 168,
+      "digest": "sha256:5719edd1a269dec82796b69d5db3b897250fa73e9fa6026f144d4e391a0bd994",
+      "note": "Exact Home/jumps, viewport normalization, Fit and pointer-anchored physical zoom."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_projection.go",
+      "start": 170,
+      "end": 225,
+      "digest": "sha256:f3291ddfb33e5aafc1fd9b9758fac56caf057a8e3de2166dfd4d3bee46055a90",
+      "note": "Smoothstep/reduced-motion visibility, source/endpoint minimum opacity and midpoint interaction ownership."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction_projection_test.go",
+      "start": 242,
+      "end": 297,
+      "digest": "sha256:d1dd856c8e17b3ba20666671f1f3e2249db4d0905604719344fad51e1740b29d",
+      "note": "Node execution of shared browser-domain vectors and composed scene parity; not evidence of physical browser input."
     }
   ],
   "sizing": {
