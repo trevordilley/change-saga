@@ -16,6 +16,8 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coverage"
+	"github.com/twentyideas/changesaga/internal/currentrecord"
+	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/requirements"
@@ -578,5 +580,234 @@ func TestCoverageSurfaceOwnerEvidenceIndexTracksRecordEdits(t *testing.T) {
 	changed := coverageDescribe(t, p, CoverageSurfaceRequest("/api/file-owners", CoverageArgs{File: selected}))
 	if changed.InputFingerprint == original.InputFingerprint || len(changed.OwnedInputs.(CoverageSurfaceInputs).Owners.Locations) != 0 {
 		t.Fatal("native owner index reused changed evidence")
+	}
+}
+
+func TestCoverageSurfaceDefersInventoryVisualChecksUntilAfterFingerprint(t *testing.T) {
+	root, repo, pins := dataModelFixture(t)
+	serverGit(t, repo, "remote", "add", "origin", "https://example.test/a.git")
+	entity := pins["report"]
+	drawing := diagram.Document{Version: 1, Width: 400, Height: 200, Elements: []diagram.Element{{ID: "report", Kind: "node", Shape: "rect", X: 20, Y: 20, Width: 180, Height: 100, Style: "normal", Label: "Report"}}}
+	_, err := requirements.WriteTechnicalRevision(context.Background(), root, "test", requirements.TechnicalWrite{Kind: requirements.KindERD, ID: "structured", Create: true, Definition: requirements.TechnicalDefinition{Name: "Structured reports", Explanation: "Owned native drawing", Directory: []saga.DocumentationLink{entity}, Bindings: []requirements.Binding{{ID: "report", Element: "report", Entity: &entity}}, Diagram: &drawing}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverGit(t, repo, "add", ".")
+	serverGit(t, repo, "commit", "-qm", "structured coverage fixture")
+	head := strings.TrimSpace(serverGit(t, repo, "rev-parse", "HEAD"))
+	document, validation, err := saga.Load(root)
+	if err != nil || !validation.Valid {
+		t.Fatal(err)
+	}
+	p := NewCoverageSurfaceProducer(document, repo, gitdiff.Range{Against: head, Head: head}, serverTemplate(t))
+	original := coverageDescribe(t, p, CoverageTotalsSurfaceRequest())
+	input := original.OwnedInputs.(CoverageSurfaceInputs)
+	if len(input.Comparison.Visuals) < 1 {
+		t.Fatal("deferred visual closure missing")
+	}
+	preparer := SurfacePreparer{Producer: p}
+	ready, err := preparer.PrepareSurface(context.Background(), original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared bool
+	for _, visual := range input.Comparison.Visuals {
+		expected, _ := InventoryVisualRequest(visual).canonical()
+		for _, dependency := range ready.Dependencies {
+			actual, _ := dependency.canonical()
+			if bytes.Equal(expected, actual) {
+				declared = true
+			}
+		}
+	}
+	if !declared {
+		t.Fatal("canonical inventory visual dependency missing")
+	}
+	// Native derived report persistence must retain the same deferred checks.
+	built := p.native.cache.current
+	path := filepath.Join(t.TempDir(), "report.json.gz")
+	if err = writeDerivedSnapshot(path, built); err != nil {
+		t.Fatal(err)
+	}
+	restored := &reviewSnapshot{document: document}
+	if err = readDerivedSnapshot(path, restored); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := json.Marshal(built.coverageVisuals)
+	b, _ := json.Marshal(restored.coverageVisuals)
+	if !bytes.Equal(a, b) {
+		t.Fatal("native report persistence dropped visual checks")
+	}
+	dir := filepath.Join(root, requirements.TechnicalPath(requirements.KindERD, "structured"))
+	record, err := currentrecord.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var content requirements.TechnicalRevision
+	if err = json.Unmarshal(record.Content, &content); err != nil {
+		t.Fatal(err)
+	}
+	content.Diagram.Elements[0].Label = "Changed source with old saved drawing"
+	record.Content, err = currentrecord.Content(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(dir, currentrecord.Name), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = requirements.LoadInventory(root, "test"); err == nil {
+		t.Fatal("fixture did not break native render consistency")
+	}
+	// If Describe secretly rendered SVG it would fail here. The owned mismatch
+	// survives into the key and then fails on the normal cache-miss render path.
+	mismatch := coverageDescribe(t, p, CoverageTotalsSurfaceRequest())
+	if mismatch.InputFingerprint == original.InputFingerprint {
+		t.Fatal("changed structured source reused coverage HTML")
+	}
+	failed, err := preparer.PrepareSurface(context.Background(), mismatch)
+	if err == nil || failed.descriptor != nil || failed.Completion == SurfaceCompleted {
+		t.Fatalf("failed required visual counted complete: %v %+v", err, failed)
+	}
+	// Previously captured inputs still render after source/callback cleanup.
+	if err = os.RemoveAll(root); err != nil {
+		t.Fatal(err)
+	}
+	offline := &CoverageSurfaceProducer{Template: serverTemplate(t)}
+	if _, err = offline.RenderSurface(context.Background(), original); err != nil {
+		t.Fatalf("deferred check reopened its source: %v", err)
+	}
+}
+
+func TestCoverageSurfaceBatchWaitsOnceAndRejectsProvisionalReports(t *testing.T) {
+	p, s := largeCoverageSurfaceFixture(t)
+	cache, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: p.Document.Root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := surfaceContext("native-batch").Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	release, started := make(chan struct{}), make(chan struct{})
+	p.native.comparisonLoader = func(ctx context.Context) (*reviewSnapshot, error) {
+		close(started)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-release:
+		}
+		return s, nil
+	}
+	p.native.startSnapshotBuild(context.Background(), nil)
+	<-started
+	preparer := SurfacePreparer{Producer: p, Store: cache}
+	spec := coverageDescribe(t, p, CoverageTotalsSurfaceRequest())
+	pending, err := preparer.PrepareSurface(context.Background(), spec)
+	if err != nil || pending.Completion != SurfacePending {
+		t.Fatalf("pending: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err = preparer.EnsurePersist(ctx, key, pending); !errors.Is(err, context.Canceled) {
+		t.Fatalf("batch cancellation=%v", err)
+	}
+	result := make(chan PrepareResult, 1)
+	fail := make(chan error, 1)
+	go func() {
+		ready, err := preparer.EnsurePersist(context.Background(), key, pending)
+		result <- ready
+		fail <- err
+	}()
+	select {
+	case <-result:
+		t.Fatal("batch did not await native completion")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(release)
+	ready := <-result
+	if err = <-fail; err != nil || ready.Completion != SurfaceCompleted || ready.descriptor == nil {
+		t.Fatalf("batch did not persist final native bytes: %v", err)
+	}
+	if ready.OutputDigest != fragmentcache.DigestOutput(ready.Body) {
+		t.Fatal("batch digest includes metadata")
+	}
+	p.native.cache.current = nil
+	s.provisional = true
+	p.native.comparisonLoader = func(context.Context) (*reviewSnapshot, error) { return s, nil }
+	provisional := coverageDescribe(t, p, CoverageTotalsSurfaceRequest())
+	failed, err := preparer.PrepareSurface(context.Background(), provisional)
+	if err == nil || failed.descriptor != nil || failed.Completion == SurfaceCompleted {
+		t.Fatal("provisional report became immutable success")
+	}
+	if state, _ := p.native.snapshotState(); state != "error" {
+		t.Fatalf("provisional native readiness state=%s", state)
+	}
+	if _, err = preparer.EnsurePersist(context.Background(), key, failed); !errors.Is(err, ErrSurfaceNotCompleted) {
+		t.Fatalf("provisional publication=%v", err)
+	}
+}
+
+func TestCoverageSurfaceReviewLoadsActualEvidenceFromNarrativeMetadata(t *testing.T) {
+	fixture := newServerReviewFixture(t)
+	// Directory callers naturally already have metadata without coverage bodies.
+	document := mustSelectedDocument(t, fixture.root)
+	p := NewCoverageSurfaceProducer(document, fixture.repo, gitdiff.Range{}, serverTemplate(t))
+	spec := coverageDescribe(t, p, CoverageSurfaceRequest("/reviews/pr-7/coverage", CoverageArgs{Review: "pr-7"}))
+	report := spec.OwnedInputs.(CoverageSurfaceInputs).Review
+	if report.Coverage == nil || report.Coverage.Summary.Covered != 1 || report.Coverage.Summary.Uncovered != 1 {
+		t.Fatal("metadata-only document dropped native Item evidence")
+	}
+	encoded, _ := json.Marshal(spec.OwnedInputs)
+	if bytes.Contains(encoded, []byte(fixture.repo)) {
+		t.Fatal("review report captured original absolute paths")
+	}
+}
+
+func TestCoverageSurfaceSelectedMetadataKeepsActualNativeComparisonEvidence(t *testing.T) {
+	fixture, a, _ := boundedFixture(t)
+	metadata := mustSelectedDocument(t, fixture.Root)
+	ordinary := &CoverageSurfaceProducer{Document: metadata, Template: a.template, native: a}
+	native := coverageDescribe(t, ordinary, CoverageTotalsSurfaceRequest())
+	summary := native.OwnedInputs.(CoverageSurfaceInputs).Comparison.Report.Summary
+	if summary.Covered == 0 {
+		t.Fatal("fixture has no actual evidence")
+	}
+	// This is a companion Saga: its own Git history is separate from source.
+	docsRepo := t.TempDir()
+	movedRoot := filepath.Join(docsRepo, "large.saga")
+	if err := os.Rename(fixture.Root, movedRoot); err != nil {
+		t.Fatal(err)
+	}
+	fixture.Root = movedRoot
+	serverGit(t, docsRepo, "init", "-q", "-b", "main")
+	serverGit(t, docsRepo, "config", "user.name", "Coverage")
+	serverGit(t, docsRepo, "config", "user.email", "coverage@example.test")
+	serverGit(t, docsRepo, "add", ".")
+	serverGit(t, docsRepo, "commit", "-qm", "selected Saga")
+	sagaHead := strings.TrimSpace(serverGit(t, docsRepo, "rev-parse", "HEAD"))
+	sourceHead := strings.TrimSpace(serverGit(t, fixture.Repository, "rev-parse", "HEAD"))
+	selection := SnapshotSelection{SagaRoot: fixture.Root, SagaRevision: sagaHead, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/docs.git"}, SourceRepository: fixture.Repository, SourceNamespace: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: metadata.Manifest.Source.Repository}, SourceRevision: sourceHead, Comparison: &SelectedRange{Base: fixture.Base, Head: sourceHead, Exact: true}}
+	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		borrowedMetadata := mustSelectedDocument(t, selected.SagaRoot)
+		p := NewSelectedCoverageSurfaceProducer(selected, borrowedMetadata, a.template)
+		captured, err := p.DescribeSurface(ctx, selected.View, CoverageTotalsSurfaceRequest())
+		if err != nil {
+			return err
+		}
+		actual := captured.OwnedInputs.(CoverageSurfaceInputs).Comparison.Report.Summary
+		if !reflect.DeepEqual(summary, actual) {
+			t.Fatalf("selected metadata dropped actual native evidence: native=%+v captured=%+v", summary, actual)
+		}
+		if captured.InputFingerprint != native.InputFingerprint {
+			t.Fatal("companion selected report cannot reuse matching native key")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

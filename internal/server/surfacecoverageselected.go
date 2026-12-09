@@ -39,11 +39,11 @@ func NewSelectedCoverageSurfaceProducer(selected SelectedSnapshot, document *sag
 			return nil, err
 		}
 		defer close()
-		_, validation, err := saga.Load(document.Root)
+		structural, validation, err := saga.Load(document.Root)
 		if err != nil || !validation.Valid {
 			return nil, fmt.Errorf("selected Saga could not be loaded: %v", err)
 		}
-		built := &reviewSnapshot{document: document, validation: validation}
+		built := &reviewSnapshot{document: structural, validation: validation}
 		built.changes, err = gitdiff.ReadWithOptions(ctx, selected.SourceRoot, document.Manifest.Source.Repository, firstNonEmptyString(rng.Against, rng.Head), rng.Head, gitdiff.ReadOptions{ExactBounds: true})
 		built.changes.Mode, built.changes.Base = rng.Mode(), rng.Against
 		if err != nil {

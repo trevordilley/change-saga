@@ -14,6 +14,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -52,6 +53,7 @@ func CoverageTotalsSurfaceRequest() SurfaceRequest {
 // indexes, never a source diff body, document locator or rendered chunk.
 // Ownership is explicit because coverage.Report intentionally omits it in JSON.
 type CapturedCoverageComparison struct {
+	Visuals                []requirements.InventoryVisualInputs
 	Changes                gitdiff.ChangeSet
 	Report                 coverage.Report
 	Ownership              map[string][]coverage.Assignment
@@ -66,6 +68,7 @@ type CapturedCoverageComparison struct {
 
 func captureCoverageComparison(s *reviewSnapshot) *CapturedCoverageComparison {
 	c := &CapturedCoverageComparison{Changes: s.changes, Report: s.report, Ownership: s.report.Ownership, Identity: s.identity, FileOrder: s.fileOrder, TargetOrder: s.targetOrder, FileAtoms: s.fileAtoms, TargetAtoms: s.targetAtoms, TargetFiles: s.targetFiles, TargetFileAtoms: s.targetFileAtoms, FileCoverage: s.fileCoverage, Locations: map[string]ManifestOwnerView{}}
+	c.Visuals = s.coverageVisuals
 	c.Changes.DisplayLines = nil
 	c.Changes.Base, c.Changes.Head = c.Changes.BaseOID, c.Changes.HeadOID
 	c.Report.Base, c.Report.Head = c.Report.BaseOID, c.Report.HeadOID
@@ -342,6 +345,13 @@ func (p *CoverageSurfaceProducer) RenderSurface(ctx context.Context, spec Surfac
 	if input.Pending {
 		return SurfaceResponse{Completion: SurfacePending, Status: 202, MediaType: "text/plain; charset=utf-8", Body: []byte("Building review cache\n"), Headers: []fragmentcache.Header{{Name: "Retry-After", Value: "1"}}, Readiness: input.readiness}, nil
 	}
+	if input.Comparison != nil {
+		for _, visual := range input.Comparison.Visuals {
+			if err := visual.ValidateRendered(); err != nil {
+				return SurfaceResponse{}, err
+			}
+		}
+	}
 	args, ok := spec.CanonicalArgs.(CoverageArgs)
 	if !ok {
 		return SurfaceResponse{}, fmt.Errorf("invalid coverage args")
@@ -451,15 +461,7 @@ func (a *app) writeCoverageSurface(w http.ResponseWriter, r *http.Request, args 
 		}
 	}
 
-	var document *saga.Saga
-	if args.Review != "" {
-		document = a.loadReviewDocument(w)
-		if document == nil {
-			return
-		}
-	} else {
-		document = a.narrativeDocument(r.Context())
-	}
+	document := a.narrativeDocument(r.Context())
 	if document == nil {
 		http.Error(w, "The saga could not be loaded.", 500)
 		return
@@ -514,12 +516,16 @@ func coverageArgsFromHTTP(r *http.Request) (CoverageArgs, error) {
 // Exact required review ranges bypass moving-ref and landed-parent fallback.
 // The native coverage evaluator/report cache remains the only implementation.
 func (p *CoverageSurfaceProducer) captureReviewCoverage(ctx context.Context, view CapturedViewContext, id string) (*reviewstate.Report, string, bool, error) {
-	review := p.Document.FindReview(id)
+	document, validation, err := saga.Load(p.Document.Root)
+	if err != nil || !validation.Valid {
+		return nil, "", false, fmt.Errorf("The saga could not be loaded. Run change-saga validate for details.")
+	}
+	review := document.FindReview(id)
 	if review == nil {
 		return nil, "", false, &selectionError{status: 404, message: "review not found"}
 	}
 	if view.SagaGitSource.Commit == "" {
-		report := p.native.reviewReports(ctx, p.Document, []*saga.Review{review})[0]
+		report := p.native.reviewReports(ctx, document, []*saga.Review{review})[0]
 		attrs := ""
 		if report.Range != nil {
 			var err error
@@ -530,7 +536,7 @@ func (p *CoverageSurfaceProducer) captureReviewCoverage(ctx context.Context, vie
 		}
 		provisional := report.Coverage == nil
 		if report.Range != nil && report.Coverage != nil {
-			key, err := reviewCoverageKey(review, *report.Range, p.Document.Manifest.Source.Repository, attrs)
+			key, err := reviewCoverageKey(review, *report.Range, document.Manifest.Source.Repository, attrs)
 			if err != nil {
 				return nil, "", false, err
 			}
@@ -571,10 +577,13 @@ func (p *CoverageSurfaceProducer) captureReviewCoverage(ctx context.Context, vie
 	if attrs != selected.AttributesIdentity {
 		return nil, "", false, fmt.Errorf("native source comparison inputs changed during capture")
 	}
-	rng := reviewstate.Range{BaseOID: selected.Base, HeadOID: selected.Head, Frozen: review.Merged != nil, Following: review.Head}
+	rng := reviewstate.Range{BaseOID: selected.Base, HeadOID: selected.Head, Frozen: review.Merged != nil}
+	if !rng.Frozen {
+		rng.Following = firstNonEmptyString(review.Head, "HEAD")
+	}
 
 	settled := &settledResolver{resolver: resolver}
-	covered, err := p.native.reviewCoverageWithResolver(ctx, review, rng, p.Document.Manifest.Source.Repository, settled)
+	covered, err := p.native.reviewCoverageWithResolver(ctx, review, rng, document.Manifest.Source.Repository, settled)
 	if err != nil {
 		return nil, "", false, err
 	}
@@ -696,6 +705,11 @@ func (p *CoverageSurfaceProducer) DiscoverReadDependencies(ctx context.Context, 
 			for _, target := range input.Comparison.TargetOrder[start:end] {
 				reads = append(reads, CoverageSurfaceRequest("/api/coverage-target", CoverageArgs{Target: target}))
 			}
+		}
+	}
+	if input.Comparison != nil {
+		for _, visual := range input.Comparison.Visuals {
+			reads = append(reads, InventoryVisualRequest(visual))
 		}
 	}
 	// Observed rows open the native pinned reference drawer; the pinned-code

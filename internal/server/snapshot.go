@@ -38,6 +38,7 @@ type reviewSnapshot struct {
 	report          coverage.Report
 	diffErr         error
 	provisional     bool
+	coverageVisuals []requirements.InventoryVisualInputs
 	identity        string
 	fileOrder       []string
 	fileAtoms       map[string][]int
@@ -151,6 +152,8 @@ func (a *app) finishSnapshotBuild(ctx context.Context) *reviewSnapshot {
 	}
 	if !built.provisional {
 		a.cache.saga, a.cache.source, a.cache.current = sagaPrint, sourcePrint, built
+	} else {
+		a.cache.buildErr = fmt.Errorf("coverage resolution is provisional")
 	}
 	return built
 }
@@ -304,14 +307,17 @@ func (a *app) populateCoverageReport(ctx context.Context, built *reviewSnapshot,
 	// CLI's reports do. An unreadable inventory inherits nothing; it never
 	// widens coverage.
 	var inherited []coverage.InheritedReference
-	if inventory, err := requirements.LoadInventory(a.root, built.document.Manifest.ID, sources...); err == nil {
-		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &inventory, built.changes.HeadOID, tracked)
+	if captured, err := requirements.CaptureInventory(a.root, built.document.Manifest.ID, sources...); err == nil {
+		built.coverageVisuals = captured.Visuals
+		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &captured.Inventory, built.changes.HeadOID, tracked)
 	} else if len(sources) > 0 {
 		return fmt.Errorf("required coverage inventory could not be loaded: %w", err)
+	} else {
+		built.provisional = true
 	}
 	settled := tracked.settled
 	built.report = coverage.EvaluateInherited(ctx, built.document, inherited, built.validation, built.changes, settled)
-	built.provisional = settled.provisional.Load()
+	built.provisional = built.provisional || settled.provisional.Load()
 	digest := sha256.Sum256([]byte(built.changes.Repository + "\x00" + built.changes.BaseOID + "\x00" + built.changes.HeadOID))
 	built.identity = hex.EncodeToString(digest[:16])
 	built.indexComparison()
@@ -451,23 +457,24 @@ func (s *reviewSnapshot) indexComparison() {
 }
 
 const (
-	// v4: coverage includes lines Items inherit through inventory selections.
-	derivedSnapshotFormat = "review-index-v4"
+	// v5 retains raw inventory visual consistency inputs with native reports.
+	derivedSnapshotFormat = "review-index-v5"
 	derivedSnapshotName   = derivedSnapshotFormat + ".json.gz"
 )
 
 type persistedDerivedSnapshot struct {
-	Version      int                              `json:"version"`
-	Changes      gitdiff.ChangeSet                `json:"changes"`
-	DisplayLines []gitdiff.DisplayLine            `json:"display_lines"`
-	Report       coverage.Report                  `json:"report"`
-	Ownership    map[string][]coverage.Assignment `json:"ownership"`
+	Version      int                                  `json:"version"`
+	Changes      gitdiff.ChangeSet                    `json:"changes"`
+	DisplayLines []gitdiff.DisplayLine                `json:"display_lines"`
+	Report       coverage.Report                      `json:"report"`
+	Ownership    map[string][]coverage.Assignment     `json:"ownership"`
+	Visuals      []requirements.InventoryVisualInputs `json:"visuals"`
 }
 
 func writeDerivedSnapshot(path string, snapshot *reviewSnapshot) error {
 	value := persistedDerivedSnapshot{
 		Version: 3, Changes: snapshot.changes, DisplayLines: snapshot.changes.DisplayLines,
-		Report: snapshot.report, Ownership: snapshot.report.Ownership,
+		Report: snapshot.report, Ownership: snapshot.report.Ownership, Visuals: snapshot.coverageVisuals,
 	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -516,6 +523,7 @@ func readDerivedSnapshot(path string, snapshot *reviewSnapshot) error {
 	value.Changes.DisplayLines = value.DisplayLines
 	value.Report.Ownership = value.Ownership
 	snapshot.changes, snapshot.report = value.Changes, value.Report
+	snapshot.coverageVisuals = value.Visuals
 	snapshot.diffErr = nil
 	digest := sha256.Sum256([]byte(snapshot.changes.Repository + "\x00" + snapshot.changes.BaseOID + "\x00" + snapshot.changes.HeadOID))
 	snapshot.identity = hex.EncodeToString(digest[:16])
