@@ -175,8 +175,11 @@
       if (live) return null;
       if (configError) throw configError;
       if (!logicalRequest || typeof logicalRequest !== 'object' || !representations.has(logicalRequest.representation)) fail('explicit logical request representation required');
+      if (logicalRequest.url !== undefined && logicalRequest.path !== undefined) fail('ambiguous native path and physical URL');
+      const nativePath = logicalRequest.url === undefined;
       const raw = logicalRequest.url ?? logicalRequest.path;
       if (typeof raw !== 'string') fail('logical URL required');
+      if (nativePath && (!raw.startsWith('/') || raw.startsWith('//'))) fail('native path must be root relative');
       if (raw.startsWith('#') || /^(?:data|blob):/i.test(raw)) return null;
       if (/[\r\n\x00\\]/.test(raw)) fail('invalid logical URL');
       // Inspect raw path before URL() can erase dot segments.
@@ -202,8 +205,8 @@
       const prefix = config.base_path.slice(0,-1);
       // The configured directory itself is the physical root entry. Accept its
       // one trailing slash before validating the remaining native logical path.
-      const normalizedPath = canonicalPath(path === config.base_path ? path.slice(0,-1) || '/' : path);
-      if (prefix && (normalizedPath === prefix || normalizedPath.startsWith(prefix+'/'))) {
+      const normalizedPath = canonicalPath(!nativePath && path === config.base_path ? path.slice(0,-1) || '/' : path);
+      if (!nativePath && prefix && (normalizedPath === prefix || normalizedPath.startsWith(prefix+'/'))) {
         // Compare escaped canonical prefixes, but retain the original endpoint
         // spelling for native Key's first-value/default semantics.
         const prefixSegments = prefix.split('/').length - 1;

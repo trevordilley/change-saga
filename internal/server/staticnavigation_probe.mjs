@@ -7,12 +7,13 @@ import {join} from 'node:path';
 const require=createRequire(process.env.STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE);
 const {chromium}=require('playwright');
 const fixture=JSON.parse(await readFile(process.argv[2],'utf8')),output=process.argv[3];
-const files=new Map(Object.entries(fixture.files).map(([path,file])=>[path,{body:Buffer.from(file.body,'base64'),media:file.media_type}]));
+const fileTable=source=>new Map(Object.entries(source).map(([path,file])=>[path,{body:Buffer.from(file.body,'base64'),media:file.media_type}]));
+let files=fileTable(fixture.cases[0].Files);
 const evidence={scope:'Real native cached full pages/assets/appJS/htmx and lazy code/coverage/review reads; concrete path-only files, no API host.',requests:[],samples:[],errors:[],consoleErrors:[]};
 const server=createServer((request,response)=>{
  let path=new URL(request.url,'http://fixture.test').pathname;
- evidence.requests.push({url:request.url,method:request.method,hx:request.headers['hx-request'],shell:request.headers['x-saga-shell'],history:request.headers['hx-history-restore-request']});
  const file=files.get(path)||files.get(path.replace(/\/$/,'')+'/index.html');
+ evidence.requests.push({url:request.url,method:request.method,hx:request.headers['hx-request'],shell:request.headers['x-saga-shell'],history:request.headers['hx-history-restore-request'],captured:!!file});
  if(!file){response.writeHead(404);response.end('missing concrete file');return;}
  response.setHeader('Content-Type',file.media);response.end(file.body);
 });
@@ -45,6 +46,7 @@ try{
  });
  for(const c of fixture.cases){
   phase('native-prefix '+c.Base);
+  files=fileTable(c.Files);
   const firstRequest=evidence.requests.length;
   await page.goto(origin+c.Base+'reviews/pr-7?view=code#direct');
   await page.waitForFunction(()=>!!document.querySelector('[data-page-root]')||!!document.querySelector('[data-saga-static-error]'));
@@ -68,11 +70,15 @@ try{
   assert.equal(await page.locator('[data-saga-static-notice]').count(),1);
   assert(await page.evaluate(base=>{
     const nav=ChangeSagaStaticNavigation;
-    if(nav.logicalURL('/features')!==base+'features'||nav.logicalURL(base+'features')!==base+'features')return false;
+    const physical=location.origin+base;
+    if(nav.logicalURL('/features')!==physical+'features'||nav.logicalURL(physical+'features')!==physical+'features')return false;
+    const native=nav.requests.resolvePreparedRequest({path:'/reviews/pr-7',representation:'native-full'});
+    const prefixed=nav.requests.resolvePreparedRequest({url:physical+'reviews/pr-7',representation:'native-full'});
+    if(native.key!==prefixed.key||native.mappedRequest.path!=='/reviews/pr-7')return false;
     for(const value of ['#saved','https://example.test/doc','data:image/png;base64,AA==','blob:https://example.test/id'])if(nav.logicalURL(value)!==value)return false;
     const node=document.createElement('div');node.innerHTML='<a href="/features">Feature</a><div data-href="/reviews/pr-7" data-lazy-href="/api/fragment?target=missing"></div>';
     nav.mount(node);nav.mount(node);
-    return node.querySelector('a').getAttribute('href')===base+'features'&&node.querySelector('[data-href]').dataset.href===base+'reviews/pr-7';
+    return node.querySelector('a').getAttribute('href')===physical+'features'&&node.querySelector('[data-href]').dataset.href===physical+'reviews/pr-7';
   },c.Base));
   assert(await page.evaluate(async()=>{try{await ChangeSagaStaticNavigation.fetch('/api/../api/layers',{headers:{Accept:'application/json'}});return false;}catch(error){return /noncanonical/.test(error.message);}}));
   await page.waitForFunction(()=>!!document.querySelector('[data-review-surface="code"] [data-file-diff-loaded]'));
@@ -104,7 +110,7 @@ try{
   assert.match(await page.title(),/Reviews/);
   assert(await page.evaluate(()=>nativeEvents.some(e=>e.target==='page'&&e.representation==='native-hx-kept-shell')));
   await page.evaluate(()=>document.querySelector('#changed-files-panel').dataset.sagaShell='stale');
-  await page.locator('a[href="'+c.Base+'reviews/pr-7"]').first().click();
+  await page.locator('a[href="'+origin+c.Base+'reviews/pr-7"]').first().click();
   await page.waitForURL(url=>url.pathname===c.Base+'reviews/pr-7');
   await page.waitForFunction(()=>document.querySelector('#changed-files-panel')?.dataset.sagaShell!=='stale');
   assert(await page.evaluate(()=>nativeEvents.some(e=>e.target==='page'&&e.representation==='native-hx-replacement-shell')));
@@ -174,7 +180,7 @@ try{
  await page.goto(origin+c.Base+'reviews/pr-7?view=code#tampered');await page.locator('[data-saga-static-error]').waitFor();
  assert.match(await page.locator('[data-saga-static-error]').innerText(),/digest mismatch/);assert.equal(await page.locator('[data-page-root]').count(),0);await page.unrouteAll();
  evidence.samples.push({case:'trusted launcher verifies native body before mount'});
- const staticLeaks=evidence.requests.filter(r=>{const path=new URL(r.url,origin).pathname;return /\/api\//.test(path)||/\/assets\//.test(path)&&!files.has(path);});assert.deepEqual(staticLeaks,[],'all resources are concrete captured files; no application API host');
+ const staticLeaks=evidence.requests.filter(r=>{const path=new URL(r.url,origin).pathname;return /\/api\//.test(path)||/\/assets\//.test(path)&&!r.captured;});assert.deepEqual(staticLeaks,[],'all resources are concrete captured files; no application API host');
  assert(evidence.requests.every(r=>r.method==='GET'));
  // A separate real native app server verifies live mode and native headers.
  const liveRequests=[];page.on('request',r=>{if(r.url().startsWith(fixture.live_url))liveRequests.push({url:r.url(),headers:r.headers(),method:r.method()});});

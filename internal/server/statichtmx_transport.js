@@ -91,7 +91,7 @@
         // A boosted record alias's HX-Redirect can point back to itself. The
         // validated receipt's target is the native final destination, not a
         // reason to issue the forbidden alias XHR or invent a 204 response.
-        url = resolved.entry.target;
+        url = location.origin + config.requests.base_path.slice(0,-1) + resolved.entry.target;
         if (!url.includes('#')) url += new URL(resolved.logicalURL).hash;
       }
       fail('native redirect chain exceeds bound');
@@ -100,6 +100,7 @@
       const resolved = follow(url,'native-full');
       if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type)) fail('no completed full-document fallback');
       const logical = new URL(resolved.logicalURL);
+      const nativePath = logical.pathname.slice(config.requests.base_path.length-1) || '/';
       let placement = resolved.objectURL;
       if (options.fullDocumentURL) {
         // The navigation owner supplies only its trusted launcher's concrete
@@ -115,7 +116,7 @@
       // The next bootstrap owns consuming this existing entry-v3 handoff.
       // Append without URLSearchParams re-encoding the native query bytes.
       concrete.search = logical.search + (logical.search ? '&' : '?') +
-        '__saga_static_request=' + encodeURIComponent(logical.pathname + logical.search + logical.hash);
+        '__saga_static_request=' + encodeURIComponent(nativePath + logical.search + logical.hash);
       concrete.hash = logical.hash;
       return concrete.href;
     }

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -93,5 +94,43 @@ assert.equal(document.body.dataset.shellReady,undefined);
 	}
 	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
 		t.Fatalf("native history lifecycle failed: %v\n%s", err, output)
+	}
+}
+
+func TestAppJavaScriptStaticContinuationsKeepPhysicalCoordinates(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	source := strings.Replace(appJavaScript, "})();", "globalThis.continuationTest={continuedPageURL,surfaceNextButton,installAuxiliaryDiffNext};})();", 1)
+	for _, mode := range []string{"live", "static"} {
+		t.Run(mode, func(t *testing.T) {
+			prelude := `const assert=require('node:assert/strict');
+globalThis.location={href:'http://fixture.test/reviews/reviews/pr-7',pathname:'/reviews/reviews/pr-7',search:'',hash:''};
+globalThis.document={querySelector:s=>s==='[data-review-surface="manifest"]'?{dataset:{surfaceHref:'http://fixture.test/reviews/reviews/pr-7/coverage'}}:null,querySelectorAll:()=>[],addEventListener:()=>{},createElement:()=>({dataset:{},setAttribute(){}}),body:{dataset:{}}};
+globalThis.history={pushState(){}};globalThis.addEventListener=()=>{};globalThis.innerWidth=1400;
+`
+			if mode == "static" {
+				prelude += `globalThis.ChangeSagaStaticNavigation={unprefix:value=>value.replace('http://fixture.test/reviews/','http://fixture.test/')};`
+			}
+			expected := "/reviews/reviews/pr-7/coverage?cursor=next"
+			if mode == "static" {
+				expected = "http://fixture.test" + expected
+			}
+			checks := fmt.Sprintf(`const expected=%q;
+assert.equal(continuationTest.continuedPageURL('http://fixture.test/reviews/reviews/pr-7/coverage','next'),expected);
+assert.equal(continuationTest.surfaceNextButton('manifest','next').dataset.surfaceNext,expected);
+let added;const container={querySelector:()=>null,append:button=>added=button};
+continuationTest.installAuxiliaryDiffNext(container,'http://fixture.test/reviews/reviews/pr-7/coverage','next');
+assert.equal(added.dataset.auxFileNext,expected);
+`, expected)
+			file := filepath.Join(t.TempDir(), "continuations.js")
+			if err := os.WriteFile(file, []byte(prelude+source+checks), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if output, err := exec.Command(node, file).CombinedOutput(); err != nil {
+				t.Fatalf("%s continuation contract: %v\n%s", mode, err, output)
+			}
+		})
 	}
 }

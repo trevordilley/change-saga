@@ -101,13 +101,17 @@ func TestStaticNavigationNativeHeaderlessBrowser(t *testing.T) {
 	type fixtureCase struct {
 		Base, Launcher string
 		Config         StaticRequestConfig
+		Files          map[string]staticRequestFile
 	}
 	fixture := struct {
 		Files   map[string]staticRequestFile `json:"files"`
 		Cases   []fixtureCase                `json:"cases"`
 		LiveURL string                       `json:"live_url"`
 	}{Files: map[string]staticRequestFile{}, LiveURL: liveServer.URL}
-	for _, base := range []string{"/", "/repo/", "/org/repo/"} {
+	for _, base := range []string{"/", "/repo/", "/org/repo/", "/reviews/", "/assets/"} {
+		// Each prefix models a separate deployment. Overlapping prefixes must
+		// not overwrite another deployment's concrete directory-index stubs.
+		fixture.Files = map[string]staticRequestFile{}
 		objectURL := func(d fragmentcache.Descriptor) (string, error) {
 			return base + "objects/" + strings.TrimPrefix(string(d.Output), "sha256:") + ".bin", nil
 		}
@@ -153,7 +157,7 @@ func TestStaticNavigationNativeHeaderlessBrowser(t *testing.T) {
 		for _, entry := range entries {
 			fixture.Files[base+entry.File] = staticRequestFile{Body: entry.Body, MediaType: "text/html; charset=utf-8"}
 		}
-		fixture.Cases = append(fixture.Cases, fixtureCase{base, navigation.Launcher.Path, requests.Config})
+		fixture.Cases = append(fixture.Cases, fixtureCase{base, navigation.Launcher.Path, requests.Config, fixture.Files})
 	}
 	data, err := json.Marshal(fixture)
 	if err != nil {

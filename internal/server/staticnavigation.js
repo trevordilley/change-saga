@@ -29,6 +29,7 @@
     if (url.username || url.password) fail('credentials in native URL');
     // Preserve a native absolute path's raw spelling. URL.pathname would erase
     // traversal before the shared request resolver has a chance to reject it.
+    const nativePath = value.startsWith('/') && !value.startsWith('//');
     let raw = value.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i,'');
     if (!raw.startsWith('/')) {
       if (raw.startsWith('?')) raw=location.pathname+raw;
@@ -38,9 +39,10 @@
       }
     }
     const path=raw.split(/[?#]/,1)[0];
-    if (prefix && path !== prefix && !path.startsWith(prefix+'/')) raw=prefix+raw;
-    return raw;
+    if (prefix && (nativePath || path !== prefix && !path.startsWith(prefix+'/'))) raw=prefix+raw;
+    return location.origin+raw;
   }
+  const rawPath = value => value.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i,'').split(/[?#]/,1)[0];
   function unprefix(value) {
     const url = new URL(value,location.href);
     if (url.origin === location.origin && prefix && (url.pathname === prefix || url.pathname.startsWith(prefix+'/'))) url.pathname = url.pathname.slice(prefix.length) || '/';
@@ -49,23 +51,23 @@
   function resource(value, active = false) {
     const logical = logicalURL(value);
     if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
-    const url = new URL(logical,location.href), path = logical.split(/[?#]/,1)[0];
+    const url = new URL(logical,location.href), path = rawPath(logical);
     const delivery = delivered.get(path);
     const packaged = packages.get(path) || delivery?.resource;
     if (packaged) {
       // Validate original logical resource selection through the shared native
       // resolver; physical wrappers are only aliases of that captured owner.
-      const native = prefix + packaged.resource_url + url.search + url.hash;
-      const resolved = requests.resolvePreparedRequest({url:native,representation:'asset'});
+      const native = packaged.resource_url + url.search + url.hash;
+      const resolved = requests.resolvePreparedRequest({path:native,representation:'asset'});
       if (resolved?.kind !== 'object') fail('missing captured package resource '+value);
       if (resolved.entry.expected_input !== packaged.native_input) fail('package delivery does not match the requested native variant');
-      return {url:(active && packaged.active_open_path || packaged.path)+url.search+url.hash,entry:resolved.entry,output:packaged.output};
+      return {url:location.origin+(active && packaged.active_open_path || packaged.path)+url.search+url.hash,entry:resolved.entry,output:packaged.output};
     }
     const placed = placements.get(path);
     if (placed) return {url:logical,entry:placed};
     const resolved = requests.resolvePreparedRequest({url:logical,representation:'asset'});
     if (!resolved || resolved.kind !== 'object') fail('missing captured native resource '+value);
-    return {url:resolved.objectURL + url.hash,entry:resolved.entry};
+    return {url:new URL(resolved.objectURL,location.href).href + url.hash,entry:resolved.entry};
   }
   function integrity(entry, output = entry.descriptor.output) {
     return 'sha256-' + btoa(String.fromCharCode(...output.slice(7).match(/../g).map(v=>parseInt(v,16))));
@@ -78,7 +80,8 @@
     if ((init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() !== 'GET') fail(notice);
     let value = input instanceof Request ? input.url : String(input);
     if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
-    const placement = logicalURL(value).split(/[?#]/,1)[0];
+    const nativePath = value.startsWith('/') && !value.startsWith('//');
+    const placement = rawPath(logicalURL(value));
     const placed = placements.get(placement) || delivered.get(placement)?.entry;
     if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
@@ -88,7 +91,7 @@
     else if (headers.get('HX-Request') === 'true') candidates = ['native-hx-replacement-shell'];
     else {
       let path=new URL(value,location.href).pathname;
-      if (prefix && (path===prefix || path.startsWith(prefix+'/'))) path=path.slice(prefix.length)||'/';
+      if (!nativePath && !placed && prefix && (path===prefix || path.startsWith(prefix+'/'))) path=path.slice(prefix.length)||'/';
       // Representation selection comes from the completed native catalog, not
       // a second endpoint taxonomy or another resolver/mapping pass.
       candidates=[...new Set([...entries,...globalThis.__changeSagaStaticRequests.native_absences]
@@ -96,8 +99,8 @@
         .filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
     }
     if (candidates.length !== 1) fail('missing or ambiguous captured caller response '+value);
-    const rawURL = value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : logicalURL(value);
-    return requests.preparedFetch({url:rawURL,representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
+    const request = nativePath || placed ? {path:value} : {url:/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : logicalURL(value)};
+    return requests.preparedFetch({...request,representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
   }
 
   const lazyAttributes = ['data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
@@ -109,7 +112,7 @@
       if (node.matches('script')) continue;
       for (const attr of lazyAttributes) if (node.hasAttribute(attr)) node.setAttribute(attr,logicalURL(node.getAttribute(attr)));
       if (node.matches('a[href],area[href]')) {
-        const value = node.getAttribute('href'), logical = logicalURL(value), path = logical.split(/[?#]/,1)[0];
+        const value = node.getAttribute('href'), logical = logicalURL(value), path = rawPath(logical);
         const isPackage = packages.has(path) || delivered.has(path);
         node.setAttribute('href',isPackage ? resource(value,true).url : logical);
         if (isPackage) node.setAttribute('hx-boost','false');
@@ -147,7 +150,7 @@
       if (handoffs.length !== 1 || !handoffs[0].startsWith('/') || handoffs[0].startsWith('//')) fail('one logical entry handoff required');
       let url = handoffs[0], resolved;
       for (let count=0; count<16; count++) {
-        resolved = requests.resolvePreparedRequest({url,representation:'native-full'});
+        resolved = requests.resolvePreparedRequest({path:url,representation:'native-full'});
         if (resolved?.kind !== 'native-redirect') break;
         url = resolved.entry.target + (resolved.entry.target.includes('#') ? '' : new URL(resolved.logicalURL).hash);
       }

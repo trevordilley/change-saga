@@ -79,7 +79,7 @@ try {
   });
   await page.locator('#go').click();await page.locator('[data-saga-static-error] a').waitFor();
   const fallback=new URL(await page.locator('[data-saga-static-error] a').getAttribute('href'));
-  assert(fallback.pathname.startsWith(c.base+'objects/'));assert.equal(fallback.searchParams.get('view'),'saga');assert.equal(fallback.hash,'#saved');assert.equal(fallback.searchParams.get('__saga_static_request'),c.base+'plans/work?view=saga#saved');
+  assert(fallback.pathname.startsWith(c.base+'objects/'));assert.equal(fallback.searchParams.get('view'),'saga');assert.equal(fallback.hash,'#saved');assert.equal(fallback.searchParams.get('__saga_static_request'),'/plans/work?view=saga#saved');
   evidence.samples.push({base:c.base,case:'visible missing variant and validated full fallback'});
  }
  const c=fixture.cases.at(-1);
@@ -98,7 +98,7 @@ try {
   return {url,calls,errors};
  },c.base);
  const launcherURL=new URL(launcher.url);
- assert.equal(launcherURL.pathname,c.base+'_saga/static-navigation/reader.html');assert.equal(launcherURL.searchParams.get('view'),'code');assert.equal(launcherURL.hash,'#anchor');assert.equal(launcherURL.searchParams.get('__saga_static_request'),c.base+'plans/work?view=code#anchor');
+ assert.equal(launcherURL.pathname,c.base+'_saga/static-navigation/reader.html');assert.equal(launcherURL.searchParams.get('view'),'code');assert.equal(launcherURL.hash,'#anchor');assert.equal(launcherURL.searchParams.get('__saga_static_request'),'/plans/work?view=code#anchor');
  assert.deepEqual(launcher.calls,[{kind:'object',path:'/plans/work',rep:'native-full'}]);assert(launcher.errors.every(Boolean));
  evidence.samples.push({case:'separate contained full-document launcher with native handoff',launcher});
  // A static mutation attempt cannot become either a native endpoint POST or
@@ -149,7 +149,7 @@ try {
  await page.locator('#go').click();await page.locator('[data-saga-static-error] a').waitFor();
  let failure=await page.evaluate(()=>({native:nativeSendError,errors:staticErrors,events}));
  assert.equal(failure.native.path,logicalFailure);assert.equal(failure.native.logical,logicalFailure);
- assert.equal(failure.errors.at(-1).logical,logicalFailure);assert.equal(new URL(failure.errors.at(-1).fallback).searchParams.get('__saga_static_request'),c.base+'plans/work?view=saga#saved');
+ assert.equal(failure.errors.at(-1).logical,logicalFailure);assert.equal(new URL(failure.errors.at(-1).fallback).searchParams.get('__saga_static_request'),'/plans/work?view=saga#saved');
  assert(failure.events.some(event=>event.name==='afterRequest'&&event.target==='page'&&event.path===logicalFailure));
  assert.equal(new URL(page.url()).pathname,c.base+'start.html');await page.unrouteAll();
  evidence.samples.push({case:'real sendError retains original logical failure URL and full fallback',failure});
@@ -188,7 +188,7 @@ try {
  await page.evaluate(()=>{history.pushState({htmx:true},'',location.pathname+'?view=code#history');});
  await page.goBack();
  await page.waitForURL(url=>url.pathname.includes('/objects/')&&url.searchParams.has('__saga_static_request'));
- let historyURL=new URL(page.url());assert.equal(historyURL.searchParams.get('__saga_static_request'),c.base+'plans/work?view=saga#saved');assert.equal(historyURL.searchParams.get('view'),'saga');assert.equal(historyURL.hash,'#saved');
+ let historyURL=new URL(page.url());assert.equal(historyURL.searchParams.get('__saga_static_request'),'/plans/work?view=saga#saved');assert.equal(historyURL.searchParams.get('view'),'saga');assert.equal(historyURL.hash,'#saved');
  assert.match(await page.title(),/^Captured target · Prepared shell/);
  const nativeHistory=await page.evaluate(()=>JSON.parse(sessionStorage.nativeHistoryEvent));assert.equal(nativeHistory.prevented,true);assert.equal(nativeHistory.path,c.base+'plans/work?view=saga');
  evidence.samples.push({case:'native history miss retains logical event path and concrete full handoff',nativeHistory,url:page.url()});

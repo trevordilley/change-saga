@@ -34,6 +34,14 @@ query/hash) before loading the exact captured native scripts in original order.
 Script and stylesheet delivery uses the captured asset receipts and browser
 integrity checks. Native cached body bytes/digests stay unchanged.
 
+Entry handoffs and typed request `{path, query, representation}` values use native
+coordinates. Request `{url, representation}` values use delivery coordinates.
+Mounted native links become absolute prefixed URLs, so a prefix that is also a
+native route (such as `/reviews/` or `/assets/`) is never guessed from a raw cached
+path. Native continuation builders retain those absolute coordinates in static
+mode; live mode keeps its original URL form. Htmx full-page handoffs use the same
+native coordinate as entry-v3 stubs.
+
 The required htmx assembly seam is an optional
 `createTransport(config, {requests, fullDocumentURL})` hook. `documentURL` must
 resolve/validate the full native representation first and then call
@@ -93,6 +101,13 @@ path (with ordinary directory-index lookup); query/header values never select
 responses. It sends no application response headers. A separate real `newMux`
 server is used exclusively to verify unchanged live behavior. Both ephemeral
 servers close before the test exits.
+
+The additional overlapping-prefix proof serves five independent concrete file
+tables (not overlapping deployments in one file table). Pinned Go1.26.6 focused
+navigation/request/htmx/app race passed in 61.000s; Chrome159 recorded 59 cases and
+633 requests across `/`, `/repo/`, `/org/repo/`, `/reviews/` and `/assets/`.
+Evidence: `/tmp/static-saga-navigation-native-coordinates-race.log` and
+`/tmp/static-saga-navigation-native-coordinates/browser-evidence.json`.
 
 The installed Chrome159 probe exercises `/`, `/repo/` and `/org/repo/`: fresh
 query/hash entry, exact native app/htmx assets, actual code/coverage tabs and

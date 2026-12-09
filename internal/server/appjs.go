@@ -1440,7 +1440,7 @@ const appJavaScript = `(() => {
     url.searchParams.set('cursor', cursor);
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.surfaceNext = url.pathname + url.search;
+    button.dataset.surfaceNext = staticNavigation ? url.href : url.pathname + url.search;
     if (pageKey) button.dataset.pageTarget = pageKey;
     button.textContent = name === 'manifest' ? 'Loading more coverage…' : 'Load more';
     button.setAttribute('aria-label', name === 'manifest' ? 'Loading more coverage' : 'Load the next page');
@@ -2287,7 +2287,7 @@ const appJavaScript = `(() => {
     url.searchParams.set('cursor', cursor);
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.auxFileNext = url.pathname + url.search;
+    button.dataset.auxFileNext = staticNavigation ? url.href : url.pathname + url.search;
     button.textContent = 'Load more lines';
     button.setAttribute('aria-label', 'Load the next file chunk');
     container.append(button);
@@ -2467,7 +2467,9 @@ const appJavaScript = `(() => {
     if (!cursor) return '';
     const url = new URL(href, location.href);
     url.searchParams.set('cursor', cursor);
-    return url.pathname + url.search;
+    // Static DOM URLs already carry the deployment prefix. Keep the absolute
+    // coordinate through continuation instead of turning it into a native path.
+    return staticNavigation ? url.href : url.pathname + url.search;
   }
 
   async function hydrateCoverageFile(details) {
