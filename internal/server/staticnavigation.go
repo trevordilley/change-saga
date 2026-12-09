@@ -25,12 +25,18 @@ type StaticNavigationOptions struct {
 	LauncherPath string
 	Directory    *StaticDirectoryProjection
 	Packages     *StaticPackageProjection
+	// NativeHTML and NativeFonts are optional completed native results, bound
+	// to the request catalog before lookup. They authorize exact inline-style
+	// delivery adaptations; native bodies and descriptors remain unchanged.
+	NativeHTML  []PrepareResult
+	NativeFonts []PrepareResult
 }
 type StaticNavigationConfig struct {
 	Adapter   string                     `json:"adapter"`
 	BasePath  string                     `json:"base_path"`
 	Launcher  string                     `json:"launcher"`
 	Resources []StaticNavigationResource `json:"resources,omitempty"`
+	Styles    []StaticNavigationStyle    `json:"styles,omitempty"`
 }
 type StaticNavigationProjection struct {
 	Config      StaticNavigationConfig
@@ -117,6 +123,10 @@ func (p SurfacePreparer) PrepareStaticNavigation(ctx context.Context, requests S
 		return StaticNavigationProjection{}, err
 	}
 	config := StaticNavigationConfig{Adapter: StaticNavigationAdapter, BasePath: base, Launcher: launcher, Resources: resources}
+	config.Styles, err = staticNavigationStyles(requests.Config, resources, options.Packages, options.NativeHTML, options.NativeFonts)
+	if err != nil {
+		return StaticNavigationProjection{}, err
+	}
 	data, err = json.Marshal(config)
 	if err != nil {
 		return StaticNavigationProjection{}, err

@@ -25,6 +25,7 @@
     if (resource.active_open_path) delivered.set(resource.active_open_path,{resource,entry});
   }
   const notice = 'Read-only snapshot. Feedback, runtime controls and automatic refresh are disabled.';
+  const styles = new Map((config.styles || []).map(style => [style.original,style.delivery]));
   function logicalURL(value) {
     if (typeof value !== 'string') value = String(value);
     if (!value || value.startsWith('#') || /^(?:data|blob|mailto|tel|javascript):/i.test(value)) return value;
@@ -111,13 +112,21 @@
     return requests.preparedFetch({...request,representation:candidates[0]}, {signal:init && 'signal' in init ? init.signal : input instanceof Request ? input.signal : undefined});
   }
 
-  const lazyAttributes = ['data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
+  const lazyAttributes = ['data-whiteboard-url','data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
   function mount(root) {
     const nodes = root.nodeType === 1 ? [root,...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
     for (const node of nodes) {
       // Authored documents own their own isolated resource contract. Templates
       // are inert and get adapted when their native content is instantiated.
       if (node.matches('script')) continue;
+      if (node.matches('style') && styles.has(node.textContent)) {
+        const delivery = styles.get(node.textContent);
+        if (node.textContent !== delivery) node.textContent = delivery;
+      }
+      // Retain native provenance separately from the absolute delivery URL.
+      // Absolute values also make a serialized htmx mount idempotent when a
+      // publication prefix collides with a native path such as /reviews/.
+      if (node.hasAttribute('data-whiteboard-url') && !node.hasAttribute('data-saga-native-whiteboard-url')) node.setAttribute('data-saga-native-whiteboard-url',node.getAttribute('data-whiteboard-url'));
       for (const attr of lazyAttributes) if (node.hasAttribute(attr)) node.setAttribute(attr,logicalURL(node.getAttribute(attr)));
       if (node.matches('a[href],area[href]')) {
         const value = node.getAttribute('href'), logical = logicalURL(value), path = rawPath(logical);
