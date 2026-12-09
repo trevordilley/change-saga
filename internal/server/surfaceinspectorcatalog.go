@@ -169,6 +169,9 @@ func CaptureSelectedTechnicalInspectors(ctx context.Context, selected SelectedSn
 	// Boards and definitions expand the exact authored definition graph.
 	// Explicit bounds fail; nothing truncates.
 	for bi, pi := 0, 0; bi < len(boards) || pi < len(pins); {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if len(boards)+len(pins) > 100000 {
 			return nil, fmt.Errorf("inspector authored selection closure exceeds native bound")
 		}
@@ -181,11 +184,23 @@ func CaptureSelectedTechnicalInspectors(ctx context.Context, selected SelectedSn
 			seenBoards[b] = true
 			options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
 			revision, err := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, s.document.Manifest.ID, b.id, b.digest, options)
-			if err == nil && revision == nil && b.digest == "" {
+			if canceled := ctx.Err(); canceled != nil {
+				return nil, canceled
+			}
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return nil, err
+			}
+			// Native current pages keep an unavailable/malformed board as a gap.
+			// That page has no element actions to capture; it must not hide other
+			// readable inspectors. Explicit saved digests remain required reads.
+			if b.digest == "" && (err != nil || revision == nil) {
 				continue
-			} // native unauthored page gap has no element actions
-			if err != nil || revision == nil {
-				return nil, fmt.Errorf("required inspector board %s %s is unavailable: %v", b.id, b.digest, err)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("required inspector board %s %s is unavailable: %w", b.id, b.digest, err)
+			}
+			if revision == nil {
+				return nil, fmt.Errorf("required inspector board %s %s is unavailable", b.id, b.digest)
 			}
 			if err := collectDiagram(revision.Document); err != nil {
 				return nil, err
