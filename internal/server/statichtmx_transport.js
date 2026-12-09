@@ -90,9 +90,8 @@
         // A boosted record alias's HX-Redirect can point back to itself. The
         // validated receipt's target is the native final destination, not a
         // reason to issue the forbidden alias XHR or invent a 204 response.
-        const target = new URL(resolved.entry.target,location.origin);
-        if (!target.hash) target.hash = new URL(resolved.logicalURL).hash;
-        url = target.pathname + target.search + target.hash;
+        url = resolved.entry.target;
+        if (!url.includes('#')) url += new URL(resolved.logicalURL).hash;
       }
       fail('native redirect chain exceeds bound');
     }
@@ -136,7 +135,12 @@
       try {
         if (configError) throw configError;
         if (detail.verb.toLowerCase() !== 'get' || !detail.useUrlParams) fail('only native read-only GET requests can be prepared');
-        const logical = new URL(detail.path,location.href);
+        // Keep raw URL spelling until the accepted resolver validates it.
+        // URL() here would erase dot segments before that validation.
+        if (typeof detail.path !== 'string') fail('native logical URL required');
+        const hashAt = detail.path.indexOf('#');
+        const fragment = hashAt < 0 ? '' : detail.path.slice(hashAt);
+        const rawPath = hashAt < 0 ? detail.path : detail.path.slice(0,hashAt);
         // Match pinned htmx's GET serialization of configRequest.parameters.
         // Preserve path query and ordered repeated values; every cleared value
         // is first included in the explicit logical request sent to resolver.
@@ -150,8 +154,7 @@
         }
         // htmx uses encodeURIComponent (%20), not URLSearchParams (+), and
         // appends without re-encoding an existing native URL's raw query.
-        if (encoded.length) logical.search += (logical.search ? '&' : '?') + encoded.join('&');
-        url = logical.href;
+        url = rawPath + (encoded.length ? (rawPath.includes('?') ? '&' : '?') + encoded.join('&') : '') + fragment;
         let resolved, representation;
         const page = detail.target?.id === 'page' || detail.headers['HX-History-Restore-Request'] === 'true';
         if (page) {
@@ -196,10 +199,10 @@
     function restoreHistory(event) {
       if (live) return false;
       event.preventDefault();
-      const url = new URL(event.detail.path,location.href);
-      if (!url.hash) url.hash = location.hash;
-      try { location.assign(documentURL(url.href)); }
-      catch (error) { showError(error,url.href,event.detail.historyElt); }
+      let url = event.detail.path;
+      if (typeof url === 'string' && !url.includes('#')) url += location.hash;
+      try { location.assign(documentURL(url)); }
+      catch (error) { showError(error,url,event.detail.historyElt); }
       return true;
     }
     function install() {

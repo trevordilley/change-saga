@@ -164,7 +164,7 @@ func TestStaticHTMXRejectsMissingProvisionalCanceledAndWrongShell(t *testing.T) 
 	}
 	wrong := append([]StaticHTMXShell{}, shells...)
 	for i := range wrong {
-		wrong[i].output = fragmentcache.DigestOutput([]byte("wrong"))
+		wrong[i].receipt = append(bytes.Clone(wrong[i].receipt), ' ')
 	}
 	if _, err := p.PrepareStaticHTMX(context.Background(), requests, wrong); err == nil {
 		t.Fatal("foreign shell admitted")
@@ -182,6 +182,53 @@ func TestStaticHTMXRejectsMissingProvisionalCanceledAndWrongShell(t *testing.T) 
 	sources := planSurfaceFixture(t)
 	producer := mustPlanDataset(t, sources).PageProducer(PageShellData{SagaID: "app", ShellVersion: "real"})
 	spec, result := planPrepared(t, producer, PlanPageArgs{Plan: "work"}, RepresentationHXKeptShell)
+	fact, err := CaptureStaticHTMXShell(spec, result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conflicting := append(append([]StaticHTMXShell{}, shells...), fact)
+	if _, err := p.PrepareStaticHTMX(context.Background(), requests, conflicting); err == nil {
+		t.Fatal("conflicting exact captures admitted")
+	}
+	edited := spec
+	inputs := spec.OwnedInputs.(pageShellInputs)
+	var shell PageShellData
+	if err := json.Unmarshal(inputs.shell, &shell); err != nil {
+		t.Fatal(err)
+	}
+	shell.ShellVersion = "edited after native input fingerprint"
+	inputs.shell, _ = json.Marshal(shell)
+	edited.OwnedInputs = inputs
+	if _, err := CaptureStaticHTMXShell(edited, result); err == nil {
+		t.Fatal("edited owned shell inputs admitted")
+	}
+	foreignSpec, err := NewSurfaceSpec(spec.SurfaceRequest, spec.OwnedInputs, fragmentcache.Renderer{ID: "foreign-shell-renderer", FormatVersion: 1}, spec.Dependencies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignResult, err := (SurfacePreparer{Producer: producer}).PrepareSurface(context.Background(), foreignSpec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CaptureStaticHTMXShell(foreignSpec, foreignResult); err == nil {
+		t.Fatal("foreign page renderer admitted as native shell")
+	}
+	// A completed foreign renderer/metadata descriptor cannot borrow a shell
+	// fact merely because its request, input and body digests match.
+	foreign := requests
+	encoded, _ := json.Marshal(requests.Config)
+	json.Unmarshal(encoded, &foreign.Config)
+	for i := range foreign.Config.Entries {
+		if foreign.Config.Entries[i].Request.Representation == RepresentationHXKeptShell {
+			foreign.Config.Entries[i].Descriptor.Renderer.ID = "foreign-native-renderer"
+			break
+		}
+	}
+	// Preserve the old completed projection as proof that config edits are
+	// rejected, too; rebuilding unrelated native receipts is not authorized.
+	if _, err := p.PrepareStaticHTMX(context.Background(), foreign, shells); err == nil {
+		t.Fatal("edited native descriptor admitted")
+	}
 	for _, change := range []struct {
 		name   string
 		mutate func(*PrepareResult)

@@ -24,15 +24,19 @@ const staticHTMXNamespace = "_saga/static-htmx/"
 // StaticHTMXShell can only be captured from an owned native page spec and its
 // completed result. The input/output receipts bind the fact to an exact object.
 type StaticHTMXShell struct {
-	selector string
-	input    fragmentcache.InputKey
-	output   fragmentcache.OutputDigest
-	version  string
+	receipt []byte
+	seal    fragmentcache.OutputDigest
+}
+
+type staticHTMXShellReceipt struct {
+	Selector   string                   `json:"selector"`
+	Descriptor fragmentcache.Descriptor `json:"descriptor"`
+	Version    string                   `json:"version"`
 }
 
 func CaptureStaticHTMXShell(spec SurfaceSpec, result PrepareResult) (StaticHTMXShell, error) {
 	inputs, ok := spec.OwnedInputs.(pageShellInputs)
-	if !ok || spec.Kind != SurfacePageShell || !staticHTMXCompletedReceipt(result) {
+	if !ok || spec.Kind != SurfacePageShell || validateStaticOwnedSpec(spec) != nil || !staticHTMXCompletedReceipt(result) {
 		return StaticHTMXShell{}, fmt.Errorf("htmx shell requires an owned completed native page")
 	}
 	rebuilt, err := NewSurfaceSpec(spec.SurfaceRequest, inputs, spec.Renderer, spec.Dependencies)
@@ -45,7 +49,13 @@ func CaptureStaticHTMXShell(spec SurfaceSpec, result PrepareResult) (StaticHTMXS
 	if err = json.Unmarshal(inputs.shell, &shell); err != nil {
 		return StaticHTMXShell{}, err
 	}
-	return StaticHTMXShell{spec.canonicalRequest, spec.InputFingerprint, result.OutputDigest, shell.ShellVersion}, nil
+	receipt, err := json.Marshal(staticHTMXShellReceipt{Selector: spec.canonicalRequest, Descriptor: *result.descriptor, Version: shell.ShellVersion})
+	if err != nil {
+		return StaticHTMXShell{}, err
+	}
+	// Marshal detaches descriptor header/dependency slices. The preimage seal is
+	// rechecked before packaging lookup, just like the native owned-input key.
+	return StaticHTMXShell{receipt: receipt, seal: fragmentcache.DigestOutput(receipt)}, nil
 }
 
 // Status zero is the native descriptor's backwards-compatible HTTP 200.
@@ -116,26 +126,44 @@ func (p SurfacePreparer) PrepareStaticHTMX(ctx context.Context, requests StaticR
 			return StaticHTMXProjection{}, fmt.Errorf("htmx request artifact differs from its owned input receipt")
 		}
 	}
-	facts := map[string]StaticHTMXShell{}
+	facts := map[string]staticHTMXShellReceipt{}
+	factData := map[string][]byte{}
 	for _, shell := range shells {
-		if shell.selector == "" {
-			return StaticHTMXProjection{}, fmt.Errorf("htmx requires captured shell facts")
+		if len(shell.receipt) == 0 || fragmentcache.DigestOutput(shell.receipt) != shell.seal {
+			return StaticHTMXProjection{}, fmt.Errorf("edited or missing captured htmx shell receipt")
 		}
-		if prior, exists := facts[shell.selector]; exists && prior != shell {
+		var fact staticHTMXShellReceipt
+		if err := json.Unmarshal(shell.receipt, &fact); err != nil || fact.Selector == "" || fact.Descriptor.Validate() != nil {
+			return StaticHTMXProjection{}, fmt.Errorf("invalid captured htmx shell receipt")
+		}
+		if prior, exists := factData[fact.Selector]; exists && !bytes.Equal(prior, shell.receipt) {
 			return StaticHTMXProjection{}, fmt.Errorf("conflicting htmx shell facts")
 		}
-		facts[shell.selector] = shell
+		facts[fact.Selector], factData[fact.Selector] = fact, shell.receipt
 	}
+	shellVersions := map[string]string{}
 	config := StaticHTMXConfig{Adapter: StaticHTMXAdapter, Requests: requests.Config, Shells: []StaticHTMXShellEntry{}}
 	for _, entry := range config.Requests.Entries {
 		if entry.Request.Representation != RepresentationHXKeptShell && entry.Request.Representation != RepresentationHXReplacementShell {
 			continue
 		}
 		fact, ok := facts[entry.Selector]
-		if !ok || fact.input != entry.ExpectedInput || fact.output != entry.Descriptor.Output || entry.Request.Representation == RepresentationHXKeptShell && fact.version == "" {
+		capturedDescriptor, _ := json.Marshal(fact.Descriptor)
+		requestedDescriptor, _ := json.Marshal(entry.Descriptor)
+		if !ok || fact.Descriptor.Input != entry.ExpectedInput || !bytes.Equal(capturedDescriptor, requestedDescriptor) || entry.Request.Representation == RepresentationHXKeptShell && fact.Version == "" {
 			return StaticHTMXProjection{}, fmt.Errorf("missing exact captured htmx shell for %s", entry.Key)
 		}
-		config.Shells = append(config.Shells, StaticHTMXShellEntry{entry.Key, fact.input, fact.output, fact.version})
+		variant := entry.Request
+		variant.Representation = RepresentationHX
+		variantKey, err := variant.Key()
+		if err != nil {
+			return StaticHTMXProjection{}, err
+		}
+		if prior, exists := shellVersions[variantKey]; exists && prior != fact.Version {
+			return StaticHTMXProjection{}, fmt.Errorf("conflicting htmx shell variant versions")
+		}
+		shellVersions[variantKey] = fact.Version
+		config.Shells = append(config.Shells, StaticHTMXShellEntry{entry.Key, fact.Descriptor.Input, fact.Descriptor.Output, fact.Version})
 	}
 	sort.Slice(config.Shells, func(i, j int) bool { return config.Shells[i].Key < config.Shells[j].Key })
 	encoded, err = json.Marshal(config)

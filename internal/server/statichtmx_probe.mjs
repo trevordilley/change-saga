@@ -88,6 +88,32 @@ try {
  assert.equal(evidence.requests.slice(beforeWrite).filter(request=>request.hx).length,0);
  assert.equal(await page.locator('#go').count(),1);
  evidence.samples.push({case:'non-GET refused before native XHR'});
+ // Raw dot segments reach the one accepted resolver; the htmx adapter must
+ // not normalize them into an existing prepared endpoint before validation.
+ await start(c);let before=evidence.requests.length;
+ await page.evaluate(base=>{const button=document.createElement('button');button.id='raw-path';button.setAttribute('hx-get',base+'plans/./work');button.setAttribute('hx-target','#page');document.body.append(button);htmx.process(button);},c.base);
+ await page.locator('#raw-path').click();await page.locator('[data-saga-static-error]').waitFor();assert.equal(evidence.requests.slice(before).filter(request=>request.hx).length,0);
+ evidence.samples.push({case:'raw dot-segment request rejected by accepted resolver before XHR'});
+ // A deliberately non-idempotent mapper catches an accidental second mapping
+ // of the returned native request. Every resolver call must see the original
+ // prefix-stripped path; representations may require distinct resolver calls.
+ await start(c);
+ await page.evaluate(()=>{
+  ChangeSagaStaticHTMX.uninstall();window.mappingInputs=[];
+  const mapper=request=>{mappingInputs.push(request.path);if(request.path==='/plans/work')throw new Error('directory mapper applied twice');const mapped=SagaStaticDirectories.mapLogicalRequest(request);return request.path==='/plans'?{...mapped,path:'/plans/work'}:mapped;};
+  window.mappedAdapter=ChangeSagaStaticHTMX.createTransport(__changeSagaStaticHTMX,{mapLogicalRequest:mapper});mappedAdapter.install();
+ });
+ await page.locator('#query button').click();await settled();
+ assert.equal(await page.locator('#saved').textContent(),'Captured native content — café 😺');
+ assert(await page.evaluate(()=>mappingInputs.includes('/plans')&&!mappingInputs.includes('/plans/work')));
+ assert.equal(new URL(page.url()).pathname,c.base+'plans');
+ evidence.samples.push({case:'optional mapper receives original logical DTO exactly once per resolver call',inputs:await page.evaluate(()=>mappingInputs)});
+ // Supplying an already mapped resolver and another mapper is ambiguous and
+ // must stop before any object or logical request, rather than compose them.
+ await start(c);before=evidence.requests.length;
+ await page.evaluate(()=>{ChangeSagaStaticHTMX.uninstall();const adapter=ChangeSagaStaticHTMX.createTransport(__changeSagaStaticHTMX,{requests:ChangeSagaStaticRequests,mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest});adapter.install();});
+ await page.locator('#go').click();await page.locator('[data-saga-static-error]').waitFor();assert.equal(evidence.requests.slice(before).filter(request=>request.hx).length,0);
+ evidence.samples.push({case:'ambiguous double-mapper composition rejected before XHR'});
  // Corruption stays out of native swaps even though the host returns 200.
  await start(c);const kept=c.config.requests.entries.find(entry=>entry.request.path==='/plans/work'&&entry.request.representation==='native-hx-kept-shell');
  await page.route(origin+kept.object_url,route=>route.fulfill({status:200,contentType:'text/html',body:'<p id="corrupt">Wrong bytes</p>'}));
