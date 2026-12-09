@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -37,8 +38,23 @@ func TestStaticManifestBindsNativeAndLegacyDescriptorSurfaces(t *testing.T) {
 	} {
 		bad := manifest
 		bad.Objects = append([]StaticManifestObject{}, manifest.Objects...)
-		bad.Routes = nil
+		bad.Routes = append([]StaticManifestRoute{}, manifest.Routes...)
 		change(&bad.Objects[0])
+		// Keep the public route independently valid for the changed selector so
+		// public/internal or query validation cannot mask the descriptor mismatch.
+		var selection staticManifestSelection
+		if err = json.Unmarshal([]byte(bad.Objects[0].Selector), &selection); err != nil {
+			t.Fatal(err)
+		}
+		var args NarrativeArgs
+		if err = json.Unmarshal(selection.Args, &args); err != nil {
+			t.Fatal(err)
+		}
+		bad.Routes[0].Request, err = NativeStaticRequest(NarrativeSurfaceRequest(args.Target))
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad.Routes[0].Selector = bad.Objects[0].Selector
 		if err = bad.Objects[0].Descriptor.Validate(); err != nil {
 			t.Fatal("test must retain an independently valid descriptor", err)
 		}
