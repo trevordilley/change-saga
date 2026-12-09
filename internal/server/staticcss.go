@@ -29,9 +29,11 @@ type StaticFontOptions struct {
 type StaticFontProjection struct{ Resources []StaticFontResource }
 
 // StaticFontResource is a packaging receipt, never an AssetMetadata replacement.
-// Path is empty for inline native SVGs without a captured resource URL.
+// ResourceURL retains the exact captured native alias alongside Source. Path is
+// empty for consumed inline native SVGs without a captured resource URL.
 type StaticFontResource struct {
 	Source            AssetArgs
+	ResourceURL       string
 	Path              string
 	Result            PrepareResult
 	source            AssetMetadata
@@ -78,7 +80,9 @@ func staticFontRenderer() fragmentcache.Renderer {
 }
 
 // PrepareStaticFonts captures every selected CSS/SVG and actual used font before
-// any projection cache lookup. It uses this preparer's normal original-owner
+// any projection cache lookup. Callers pass published resources and font inputs;
+// a URL-less SVG is included only when an actual inline consumer composes it.
+// It uses this preparer's normal original-owner
 // store; callers persist Results explicitly through EnsurePersist. No filesystem
 // reads, remote fetches, import traversal or native cache mutations occur here.
 func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []PrepareResult, options StaticFontOptions) (StaticFontProjection, error) {
@@ -98,7 +102,7 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		}
 		roots[pkg.Package] = pkg.RootURL
 	}
-	assets := map[AssetArgs]PrepareResult{}
+	assets := map[string]PrepareResult{}
 	byURL := map[string][]PrepareResult{}
 	for _, result := range completed {
 		if err := ctx.Err(); err != nil {
@@ -110,10 +114,13 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		metadata := *result.Asset
 		result.Asset = &metadata
 		result.Body = bytes.Clone(result.Body)
-		if _, ok := assets[metadata.Selection]; ok {
-			return StaticFontProjection{}, fmt.Errorf("duplicate font input selection %+v", metadata.Selection)
+		// AssetArgs can have legitimate short/hashed native URL aliases. Only
+		// the exact completed canonical native request is a duplicate.
+		identity := result.descriptor.Surface.Target
+		if _, ok := assets[identity]; ok {
+			return StaticFontProjection{}, fmt.Errorf("duplicate completed native font input request %s", identity)
 		}
-		assets[metadata.Selection] = result
+		assets[identity] = result
 		if metadata.ResourceURL != "" {
 			if !staticDocumentPath(metadata.ResourceURL) {
 				return StaticFontProjection{}, fmt.Errorf("invalid font input URL")
@@ -121,20 +128,17 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 			byURL[metadata.ResourceURL] = append(byURL[metadata.ResourceURL], result)
 		}
 	}
-	keys := []AssetArgs{}
+	keys := []string{}
 	for key := range assets {
 		keys = append(keys, key)
 	}
-	sort.Slice(keys, func(i, j int) bool {
-		a, _ := json.Marshal(keys[i])
-		b, _ := json.Marshal(keys[j])
-		return string(a) < string(b)
-	})
+	sort.Strings(keys)
 	projection := StaticFontProjection{Resources: []StaticFontResource{}}
 	projector := p
 	projector.Producer = staticFontProducer{}
-	for _, key := range keys {
-		source := assets[key]
+	for _, identity := range keys {
+		source := assets[identity]
+		key := source.Asset.Selection
 		media, _, err := mime.ParseMediaType(source.MediaType)
 		if err != nil {
 			return StaticFontProjection{}, err
@@ -154,14 +158,15 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 			return StaticFontProjection{}, fmt.Errorf("stylesheet/SVG URL escapes selected package root")
 		}
 		inputs := staticFontInputs{Source: *source.Asset, Bytes: bytes.Clone(source.Body), MediaType: source.MediaType, BasePath: options.BasePath, PackageRoot: root, Fonts: []staticFontDependency{}}
-		used := map[AssetArgs]bool{}
+		used := map[string]bool{}
 		replace := func(value string) (string, error) {
 			font, ok, err := staticFontResolve(value, inputs, byURL)
 			if err != nil || !ok {
 				return value, err
 			}
-			if !used[font.Asset.Selection] {
-				used[font.Asset.Selection] = true
+			fontIdentity := font.descriptor.Surface.Target
+			if !used[fontIdentity] {
+				used[fontIdentity] = true
 				inputs.Fonts = append(inputs.Fonts, staticFontDependency{Asset: *font.Asset, Bytes: bytes.Clone(font.Body), MediaType: font.MediaType})
 			}
 			return staticFontDataURL(font, value), nil
@@ -209,7 +214,7 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 		if source.Asset.ResourceURL != "" {
 			published = request.LogicalPath
 		}
-		projection.Resources = append(projection.Resources, StaticFontResource{Source: key, Path: published, Result: result, source: *source.Asset, sourceOutput: source.OutputDigest, sourceInput: source.descriptor.Input, projectionInput: spec.InputFingerprint, projectionPath: published, projectionOutput: result.OutputDigest, projectionSurface: result.descriptor.Surface})
+		projection.Resources = append(projection.Resources, StaticFontResource{Source: key, ResourceURL: source.Asset.ResourceURL, Path: published, Result: result, source: *source.Asset, sourceOutput: source.OutputDigest, sourceInput: source.descriptor.Input, projectionInput: spec.InputFingerprint, projectionPath: published, projectionOutput: result.OutputDigest, projectionSurface: result.descriptor.Surface})
 	}
 	return projection, ctx.Err()
 }
@@ -299,7 +304,7 @@ func staticFontContent(source PrepareResult, receipt StaticFontResource) ([]byte
 	a, _ := json.Marshal(source.Asset)
 	b, _ := json.Marshal(receipt.source)
 	r := receipt.Result
-	if receipt.Path != receipt.projectionPath || receipt.Source != source.Asset.Selection || !bytes.Equal(a, b) || source.OutputDigest != receipt.sourceOutput || source.descriptor.Input != receipt.sourceInput || r.Completion != SurfaceCompleted || r.Status != 200 || r.Asset != nil || r.descriptor == nil || r.descriptor.Renderer != staticFontRenderer() || r.descriptor.Input != receipt.projectionInput || r.descriptor.Surface != receipt.projectionSurface || r.OutputDigest != receipt.projectionOutput || r.descriptor.Status != 0 || r.OutputDigest != fragmentcache.DigestOutput(r.Body) || r.descriptor.Output != r.OutputDigest || r.MediaType != source.MediaType || r.descriptor.ContentType != r.MediaType || len(r.Headers) != 0 || len(r.descriptor.Headers) != 0 {
+	if receipt.ResourceURL != source.Asset.ResourceURL || receipt.Path != receipt.projectionPath || receipt.Source != source.Asset.Selection || !bytes.Equal(a, b) || source.OutputDigest != receipt.sourceOutput || source.descriptor.Input != receipt.sourceInput || r.Completion != SurfaceCompleted || r.Status != 200 || r.Asset != nil || r.descriptor == nil || r.descriptor.Renderer != staticFontRenderer() || r.descriptor.Input != receipt.projectionInput || r.descriptor.Surface != receipt.projectionSurface || r.OutputDigest != receipt.projectionOutput || r.descriptor.Status != 0 || r.OutputDigest != fragmentcache.DigestOutput(r.Body) || r.descriptor.Output != r.OutputDigest || r.MediaType != source.MediaType || r.descriptor.ContentType != r.MediaType || len(r.Headers) != 0 || len(r.descriptor.Headers) != 0 {
 		return nil, "", fmt.Errorf("font adaptation receipt does not match completed native source/projection")
 	}
 	if err := r.descriptor.Validate(); err != nil {
