@@ -83,6 +83,24 @@ try {
   evidence.samples.push({base:c.base,case:'visible missing variant and validated full fallback'});
  }
  const c=fixture.cases.at(-1);
+ // Full navigation chooses a separate trusted launcher without changing any
+ // native object bytes/placement or allowing that callback to choose a query.
+ await start(c);
+ const launcher=await page.evaluate(base=>{
+  const calls=[];
+  const requests=ChangeSagaStaticRequests.createTransport(__changeSagaStaticHTMX.requests,{mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest});
+  const adapter=ChangeSagaStaticHTMX.createTransport(__changeSagaStaticHTMX,{requests,fullDocumentURL:resolved=>{calls.push({kind:resolved.kind,path:resolved.mappedRequest.path,rep:resolved.mappedRequest.representation});return base+'_saga/static-navigation/reader.html';}});
+  const url=adapter.documentURL(base+'plans/work?view=code#anchor');
+  const errors=[];
+  for(const path of ['https://outside.invalid/reader.html','/outside/reader.html',base+'../reader.html',base+'%2e%2e/reader.html',base+'reader.html?other=1']){
+   try{ChangeSagaStaticHTMX.createTransport(__changeSagaStaticHTMX,{fullDocumentURL:()=>path}).documentURL(base+'plans/work');errors.push(false);}catch{errors.push(true);}
+  }
+  return {url,calls,errors};
+ },c.base);
+ const launcherURL=new URL(launcher.url);
+ assert.equal(launcherURL.pathname,c.base+'_saga/static-navigation/reader.html');assert.equal(launcherURL.searchParams.get('view'),'code');assert.equal(launcherURL.hash,'#anchor');assert.equal(launcherURL.searchParams.get('__saga_static_request'),c.base+'plans/work?view=code#anchor');
+ assert.deepEqual(launcher.calls,[{kind:'object',path:'/plans/work',rep:'native-full'}]);assert(launcher.errors.every(Boolean));
+ evidence.samples.push({case:'separate contained full-document launcher with native handoff',launcher});
  // A static mutation attempt cannot become either a native endpoint POST or
  // an immutable-object GET. The native htmx config event is canceled first.
  await start(c);const beforeWrite=evidence.requests.length;

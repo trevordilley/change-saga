@@ -47,7 +47,8 @@
     let config, requests, configError, installed = false;
     const shells = new Map();
     try {
-      if (Object.keys(options).some(name => !['requests','mapLogicalRequest'].includes(name)) || options.requests && options.mapLogicalRequest) fail('ambiguous resolver options');
+      if (Object.keys(options).some(name => !['requests','mapLogicalRequest','fullDocumentURL'].includes(name)) || options.requests && options.mapLogicalRequest) fail('ambiguous resolver options');
+      if (options.requests !== undefined && typeof options.requests?.resolvePreparedRequest !== 'function' || options.fullDocumentURL !== undefined && typeof options.fullDocumentURL !== 'function') fail('invalid navigation integration');
       if (!live) {
         config = freeze(JSON.parse(JSON.stringify(source)));
         if (config.adapter !== 'static-htmx-v1' || !Array.isArray(config.shells) || !globalThis.ChangeSagaStaticRequests) fail('missing typed configuration/request transport');
@@ -98,7 +99,19 @@
     function documentURL(url) {
       const resolved = follow(url,'native-full');
       if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type)) fail('no completed full-document fallback');
-      const logical = new URL(resolved.logicalURL), concrete = new URL(resolved.objectURL,location.href);
+      const logical = new URL(resolved.logicalURL);
+      let placement = resolved.objectURL;
+      if (options.fullDocumentURL) {
+        // The navigation owner supplies only its trusted launcher's concrete
+        // path. Native objects remain byte-identical, fetched and verified by
+        // that launcher; they never receive injected bootstrap bytes.
+        placement = options.fullDocumentURL(resolved);
+        if (typeof placement !== 'string' || !placement.startsWith(config.requests.base_path) || placement.startsWith('//') || /[?#\\\x00\r\n]/.test(placement)) fail('invalid full-document launcher placement');
+        const segments = placement.split('/').slice(1).map(segment => decodeURIComponent(segment));
+        if (segments.some(segment => !segment || segment === '.' || segment === '..' || /[/\\\x00\r\n]/.test(segment))) fail('invalid full-document launcher path');
+      }
+      const concrete = new URL(placement,location.href);
+      if (concrete.origin !== location.origin || concrete.pathname !== placement) fail('noncanonical full-document placement');
       // The next bootstrap owns consuming this existing entry-v3 handoff.
       // Append without URLSearchParams re-encoding the native query bytes.
       concrete.search = logical.search + (logical.search ? '&' : '?') +
@@ -228,7 +241,10 @@
     function uninstall() { for (const [name,handler] of handlers) document.removeEventListener(name,handler); handlers.length = 0; installed = false; }
     return Object.freeze({metadata,logicalURL,responseHeader,documentURL,restoreHistory,install,uninstall});
   }
-  const adapter = createTransport(globalThis.__changeSagaStaticHTMX, globalThis.SagaStaticDirectories ? {mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest} : {});
+  const navigation = globalThis.ChangeSagaStaticNavigation;
+  const adapter = createTransport(globalThis.__changeSagaStaticHTMX, navigation
+    ? {requests:navigation.requests ?? null,fullDocumentURL:navigation.fullDocumentURL ?? null}
+    : globalThis.SagaStaticDirectories ? {mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest} : {});
   globalThis.ChangeSagaStaticHTMX = Object.freeze({...adapter,createTransport});
   adapter.install();
 })();
