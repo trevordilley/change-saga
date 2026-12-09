@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -68,13 +69,25 @@ func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, 
 			return nil, err
 		}
 		revision, err := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, document.Manifest.ID, id, "", options)
-		if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
 		board := DirectoryWhiteboard{ID: id, Name: id}
-		if revision != nil {
+		// Current discovery has the same optional gap as whiteboardDocuments.
+		// Required inventory/metadata and exact saved-object reads stay fatal.
+		if err != nil {
+			board.Note = "This whiteboard could not be opened."
+		} else if revision != nil {
 			board.Name = revision.Name
 		}
+		if name := metadata.Boards[id].Name; name != "" {
+			board.Name = name
+		}
+		// Keep archived identities in the complete dataset; native projection
+		// already retains their metadata/archive flag independently of roles.
 		boards = append(boards, board)
 	}
 	// Only term-place location/freshness metadata consumes the selected source
