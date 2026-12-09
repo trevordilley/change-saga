@@ -166,7 +166,12 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 		if media == "" {
 			media = assetMediaType(file, data)
 		}
-		styledVisual := styled && (strings.HasPrefix(media, "text/html") || strings.HasPrefix(media, "image/svg+xml"))
+		visualSelection := styled && (strings.HasPrefix(media, "text/html") || strings.HasPrefix(media, "image/svg+xml"))
+		// Native fragment/Plan/review file handlers decide style injection from
+		// the registered filename MIME before ServeContent sniffs an unknown
+		// extension. Sniffed HTML remains active content, but is served unstyled.
+		styleMedia := mime.TypeByExtension(strings.ToLower(path.Ext(file)))
+		styledVisual := styled && (strings.HasPrefix(styleMedia, "text/html") || strings.HasPrefix(styleMedia, "image/svg+xml"))
 		cacheControl := fragmentcache.CacheNoCache
 		if provenance == AssetAuthoredSlide && !strings.HasPrefix(logical, "/f/") {
 			cacheControl = fragmentcache.CacheNoStore
@@ -175,9 +180,13 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 		inputs.ApplySlideTheme = styledVisual
 		inputs.Headers[1].Value = cacheControl
 		schemes := []string{""}
+		if visualSelection {
+			// The native visual UI still emits these finite scheme URLs even
+			// when unknown-extension ServeContent does not consume the scheme.
+			schemes = []string{"", "light", "dark"}
+		}
 		if styledVisual {
 			inputs.Theme = sagaTheme
-			schemes = []string{"", "light", "dark"}
 			inputs.Dependencies = fontDeps
 		}
 		for _, scheme := range schemes {
