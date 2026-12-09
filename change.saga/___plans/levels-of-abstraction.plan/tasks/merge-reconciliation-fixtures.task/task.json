@@ -33,6 +33,22 @@
       "end": 342,
       "digest": "sha256:183031eb7cd7c4ffd42a7f52a51d891ec751be1a9d143732eba0aa08c15309e6",
       "note": "Current publication already preserves ambiguous legacy inputs rather than choosing a head."
+    },
+    {
+      "commit": "87fb56ba1242cfdc503651cb8bb727cd57e5febd",
+      "path": "internal/diagram/abstraction_merge_test.go",
+      "start": 24,
+      "end": 114,
+      "digest": "sha256:742f0009d2912cbe4b999d436289636a5613fa3fd17b70280246c41be9f42ec5",
+      "note": "Compatible contributions, exact references, rendering and unresolved semantic conflict."
+    },
+    {
+      "commit": "87fb56ba1242cfdc503651cb8bb727cd57e5febd",
+      "path": "schema/v5/diagram.schema.json",
+      "start": 1056,
+      "end": 1078,
+      "digest": "sha256:47efceda7842e9cd742b28e9384d8c1eca8f10095f8c95ab96aa4234851ef265",
+      "note": "Closed level_map syntax preserves the same identifier key/value grammar."
     }
   ],
   "sizing": {

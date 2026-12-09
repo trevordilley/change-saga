@@ -34,6 +34,14 @@
       "end": 27,
       "digest": "sha256:c6041d1ff508c8eada99259eb57eb24ae122eb927b14e8e14b340d1715ed589b",
       "note": "Existing three browser projects and supported test harness."
+    },
+    {
+      "commit": "30e1bd418f0b6af8e3fa6d17efe2b03b8470641e",
+      "path": "e2e/tests/whiteboard-abstraction-navigation.spec.ts",
+      "start": 1,
+      "end": 57,
+      "digest": "sha256:a4970f479dc10c7065704c72c7c09891c02639a9e1a1dc8ac1166f73b7efb8b5",
+      "note": "Cross-browser zero/one/many wide/tall camera matrix; real device observations still pending."
     }
   ],
   "sizing": {

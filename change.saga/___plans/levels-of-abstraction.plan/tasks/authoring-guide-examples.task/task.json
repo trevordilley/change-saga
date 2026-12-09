@@ -34,6 +34,22 @@
       "end": 77,
       "digest": "sha256:fe09f0aa53600167757ea8f44ba9b50d847063e097f966b20656ddaccbf99438",
       "note": "Existing help/spec alignment checks."
+    },
+    {
+      "commit": "6c88863cfc2fec361de784bc166d4ff14830998a",
+      "path": "examples/levels-of-abstraction/README.md",
+      "start": 1,
+      "end": 92,
+      "digest": "sha256:580d15e446c8ae43dafa800d8ba1a7e24cca5e8bfb7b66e876984053bda33691",
+      "note": "Tested public authoring workflow and explicit observation limits."
+    },
+    {
+      "commit": "6c88863cfc2fec361de784bc166d4ff14830998a",
+      "path": "internal/cli/abstraction_examples_test.go",
+      "start": 30,
+      "end": 213,
+      "digest": "sha256:7896cdae6dbfb3b9eaf7e43976ca08948bdfdf4b85f116779db26984f2110f1e",
+      "note": "Real shared adapters, dry-run/stale guards, registered map/freeze and clear/repair examples."
     }
   ],
   "sizing": {

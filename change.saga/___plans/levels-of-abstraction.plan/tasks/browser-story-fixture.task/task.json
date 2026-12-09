@@ -34,6 +34,14 @@
       "end": 27,
       "digest": "sha256:c6041d1ff508c8eada99259eb57eb24ae122eb927b14e8e14b340d1715ed589b",
       "note": "Existing browser projects, timeouts and screenshot/trace configuration."
+    },
+    {
+      "commit": "30e1bd418f0b6af8e3fa6d17efe2b03b8470641e",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 279,
+      "end": 312,
+      "digest": "sha256:16d0620bb8eaea5717bb61b131c99e9e76971f8c0ffc179177a7d26d7913f3b4",
+      "note": "Production world-region, persistent identity and static-anchor scene regression."
     }
   ],
   "sizing": {

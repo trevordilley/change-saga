@@ -41,6 +41,14 @@
       "end": 112,
       "digest": "sha256:5f58ccc4d9e55961de3930cf5a79032b5e9aedf8001f281632becbd47a77c05c",
       "note": "Independent Plan Data Model composition/whiteboard builder."
+    },
+    {
+      "commit": "ca772f0d2c9dd9d685b91b538d48db4a98d6f9da",
+      "path": "internal/cli/whiteboard_export_test.go",
+      "start": 15,
+      "end": 78,
+      "digest": "sha256:190c31a29af99492dd5617ff03bffae60db8502365a201a747b9e0ad473abe0b",
+      "note": "Public selected export, source hashes, external destination and failure preservation."
     }
   ],
   "sizing": {

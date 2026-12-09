@@ -1,5 +1,10 @@
 # Review the working abstraction experience
 
+Checkpoint disposition: the user subsequently approved experience-review with
+“okay looks good let's go”, recorded in `ba8a7bec`. The report below is the packet
+as presented for that checkpoint. Current static/verification work and remaining
+observation gaps are in [the verification handoff](verification-handoff.md).
+
 The reader implementation now includes camera-derived depth, the small read-only
 gauge, separate named-level navigation, native element membership, midpoint
 interaction ownership and live prototype retention. This packet prepares the
