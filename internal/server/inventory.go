@@ -67,6 +67,20 @@ type documentationView struct {
 // documentationView is one exact revision of a definition, as both the drawer
 // and the definition's page render it.
 func (a *app) documentationView(ctx context.Context, inventory requirements.Inventory, record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, pin saga.DocumentationLink) documentationView {
+	view := makeDocumentationView(inventory, record, revision, pin)
+	if record.Kind == requirements.KindERD {
+		view.Evidence = a.erdEvidence(ctx, inventory, revision)
+	}
+	if record.Kind == requirements.KindDataEntity {
+		view.Code = a.pinnedDocumentationCode(ctx, revision.Code, record.Kind)
+	} else {
+		view.Code = a.documentationCode(ctx, requirements.References(revision.Code), record.Kind)
+	}
+	return view
+}
+
+// makeDocumentationView projects native record metadata without source reads.
+func makeDocumentationView(inventory requirements.Inventory, record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, pin saga.DocumentationLink) documentationView {
 	view := documentationView{Target: pin.Target, Revision: pin.Revision, Name: revision.Name, Kind: record.Kind, Explanation: revision.Explanation, Status: inventory.LinkStatus(pin), Height: len(revision.Components)*100 + 20, Intent: revision.EffectiveIntent(), Delivery: revision.Delivery}
 	switch {
 	case revision.Baseline == requirements.BaselineNone:
@@ -106,14 +120,6 @@ func (a *app) documentationView(ctx context.Context, inventory requirements.Inve
 			intent = requirements.IntentUnspecified
 		}
 		view.Edges = append(view.Edges, documentationEdge{ID: edge.ID, Intent: intent, From: names[edge.From], To: names[edge.To], Description: edge.Description, Path: path, CodeHref: "/api/documentation?" + url.Values{"target": {pin.Target}, "content_digest": {pin.Revision}, "interaction": {edge.ID}}.Encode()})
-	}
-	if record.Kind == requirements.KindERD {
-		view.Evidence = a.erdEvidence(ctx, inventory, revision)
-	}
-	if record.Kind == requirements.KindDataEntity {
-		view.Code = a.pinnedDocumentationCode(ctx, revision.Code, record.Kind)
-	} else {
-		view.Code = a.documentationCode(ctx, requirements.References(revision.Code), record.Kind)
 	}
 	return view
 }

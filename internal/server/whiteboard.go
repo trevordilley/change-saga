@@ -88,6 +88,22 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 	if resolved == nil {
 		return nil
 	}
+	current := ""
+	if revision != "" {
+		if value, err := requirements.LoadWhiteboard(a.root, inventory.SagaID, id, ""); err == nil && value != nil {
+			current = whiteboardContentDigest(*value)
+		}
+	}
+	return makeNamedWhiteboardView(inventory, metadata, id, revision, current, resolved,
+		a.enhanceWhiteboardSources, a.enhanceWhiteboardElements, a.whiteboardPrototypes)
+}
+
+// makeNamedWhiteboardView is the common native projection. Its inputs and
+// enhancements can be supplied wholly from owned captures after source cleanup.
+func makeNamedWhiteboardView(inventory requirements.Inventory, metadata requirements.WhiteboardMetadata, id, revision, current string, resolved *requirements.ResolvedWhiteboard,
+	sources func(requirements.Inventory, *requirements.ResolvedWhiteboard, template.HTML) (template.HTML, map[string]whiteboardSourceCapability),
+	elements func(requirements.Inventory, string, *requirements.ResolvedWhiteboard, template.HTML) (template.HTML, []whiteboardStaleElement),
+	prototypes func(string, *requirements.ResolvedWhiteboard) []whiteboardPrototypeView) *whiteboardView {
 	description, err := resolved.Composition.Describe("")
 	if err != nil {
 		return &whiteboardView{ID: id, Href: whiteboardMetadataHref(metadata, id, revision), CurrentHref: whiteboardMetadataHref(metadata, id, ""), Note: "The whiteboard could not be opened: " + err.Error()}
@@ -96,15 +112,14 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 	if err != nil {
 		return &whiteboardView{ID: id, Href: whiteboardMetadataHref(metadata, id, revision), CurrentHref: whiteboardMetadataHref(metadata, id, ""), Note: "The whiteboard could not be opened: " + err.Error()}
 	}
-	enhanced, capabilities := a.enhanceWhiteboardSources(inventory, resolved, template.HTML(visual))
-	enhanced, staleElements := a.enhanceWhiteboardElements(inventory, id, resolved, enhanced)
+	enhanced, capabilities := sources(inventory, resolved, template.HTML(visual))
+	enhanced, staleElements := elements(inventory, id, resolved, enhanced)
 	boardTarget, _ := requirements.WhiteboardURN(inventory.SagaID, id)
 	view := &whiteboardView{DeprecationTarget: boardTarget, ID: id, Href: whiteboardMetadataHref(metadata, id, revision), CurrentHref: whiteboardMetadataHref(metadata, id, ""), Visual: enhanced, Name: resolved.Revision.Name, Revision: whiteboardContentDigest(resolved.Revision)}
 	if revision != "" {
-		current, err := requirements.LoadWhiteboard(a.root, inventory.SagaID, id, "")
-		view.Historical = err != nil || current == nil || whiteboardContentDigest(*current) != view.Revision
+		view.Historical = current == "" || current != view.Revision
 	}
-	view.Prototypes = a.whiteboardPrototypes(inventory.SagaID, resolved)
+	view.Prototypes = prototypes(inventory.SagaID, resolved)
 	view.Visual = enhancePrototypePreviews(view.Visual, view.Prototypes)
 	view.StaleElements = staleElements
 	view.Role = metadata.Role(id)

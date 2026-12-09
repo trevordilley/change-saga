@@ -171,7 +171,9 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 		if provenance == AssetAuthoredSlide && !strings.HasPrefix(logical, "/f/") {
 			cacheControl = fragmentcache.CacheNoStore
 		}
-		inputs := AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: media, Class: authoredClass(media), Provenance: provenance, Source: source, ApplySlideTheme: styledVisual, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderContentSecurityPolicy, Value: authoredContentPolicy}, {Name: fragmentcache.HeaderCacheControl, Value: cacheControl}}}
+		inputs := authoredAssetInputs(media, data, source, provenance)
+		inputs.ApplySlideTheme = styledVisual
+		inputs.Headers[1].Value = cacheControl
 		schemes := []string{""}
 		if styledVisual {
 			inputs.Theme = sagaTheme
@@ -363,46 +365,14 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			if revision.Source.Kind == prototypes.SourceRepo {
 				packageEntries[pkg] = revision.Source.RepoEntry()
 			}
-			switch revision.Source.Kind {
-			case prototypes.SourceExternal, prototypes.SourceEmbed:
-				link := ExternalAssetLink{Target: target, Revision: revision.ID, URL: revision.Source.URL, EmbedURL: revision.Source.EmbedURL, Allowlist: revision.Source.Allowlist}
-				if link.URL == "" {
-					link.URL = revision.Source.FallbackURL
-				}
-				inventory.ExternalLinks = append(inventory.ExternalLinks, link)
-			case prototypes.SourceHTML:
-				if err := registry.CheckFiles(prototype, revision); err != nil {
-					return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
-				}
-				dir, err := registry.RevisionDir(prototype, revision.ID)
-				if err != nil {
-					return nil, err
-				}
-				if err := walkAssetTree(ctx, selected.SagaRoot, filepath.Join(dir, "html"), false, func(file string, data []byte) error {
-					rel := "html/" + file
-					return addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, rel), rel, data, "", false, AssetSourceIdentity{Digest: revision.Source.ContentDigest}, AssetHTMLPrototype)
-				}); err != nil {
-					return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
-				}
-			case prototypes.SourceRepo:
-				files, err := captureRepoPackage(ctx, selected.View.OriginalSourceRepository, revision.Source)
-				if err != nil {
-					return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
-				}
-				repository := document.Manifest.Source.Repository
-				var repositoryKind fragmentcache.NamespaceKind
-				if selected.View.Snapshot.Source != nil {
-					repository = selected.View.Snapshot.Source.Repository.ID
-					repositoryKind = selected.View.Snapshot.Source.Repository.Kind
-				}
-				for _, file := range files {
-					repositoryPath, _ := revision.Source.RepoFile(file.Name)
-					if err := addFile(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, file.Name), file.Name, file.Bytes, "", false, AssetSourceIdentity{Repository: repository, RepositoryKind: repositoryKind, Commit: revision.Source.Commit, Object: revision.Source.Object, Path: repositoryPath}, AssetRepositoryPrototype); err != nil {
-						return nil, err
-					}
-				}
-			default:
-				return nil, fmt.Errorf("prototype %s revision %s has unsupported source %s", target, revision.ID, revision.Source.Kind)
+			external, err := capturePrototypePackageAssets(ctx, selected, document, registry, prototype, revision, func(pkg, logical, file string, data []byte, source AssetSourceIdentity, provenance AssetProvenance) error {
+				return addFile(pkg, logical, file, data, "", false, source, provenance)
+			})
+			if err != nil {
+				return nil, err
+			}
+			if external != nil {
+				inventory.ExternalLinks = append(inventory.ExternalLinks, *external)
 			}
 		}
 	}
@@ -617,4 +587,59 @@ func captureRepoPackage(ctx context.Context, repo string, source prototypes.Sour
 		return nil, fmt.Errorf("required pinned entrypoint %s at %s is missing", source.Entrypoint, source.Commit)
 	}
 	return result, ctx.Err()
+}
+
+// capturePrototypePackageAssets is shared by the complete asset catalog and
+// exact saved technical reading compositions. All resource bytes, containment
+// checks and provenance remain with the native asset family.
+func capturePrototypePackageAssets(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, registry prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision, add func(string, string, string, []byte, AssetSourceIdentity, AssetProvenance) error) (*ExternalAssetLink, error) {
+	target, _ := prototypes.PrototypeURN(document.Manifest.ID, prototype.Identity.ID)
+	pkg := target + ":" + revision.ID
+
+	switch revision.Source.Kind {
+	case prototypes.SourceExternal, prototypes.SourceEmbed:
+		link := ExternalAssetLink{Target: target, Revision: revision.ID, URL: revision.Source.URL, EmbedURL: revision.Source.EmbedURL, Allowlist: revision.Source.Allowlist}
+		if link.URL == "" {
+			link.URL = revision.Source.FallbackURL
+		}
+		return &link, nil
+	case prototypes.SourceHTML:
+		if err := registry.CheckFiles(prototype, revision); err != nil {
+			return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
+		}
+		dir, err := registry.RevisionDir(prototype, revision.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := walkAssetTree(ctx, selected.SagaRoot, filepath.Join(dir, "html"), false, func(file string, data []byte) error {
+			rel := "html/" + file
+			return add(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, rel), rel, data, AssetSourceIdentity{Digest: revision.Source.ContentDigest}, AssetHTMLPrototype)
+		}); err != nil {
+			return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
+		}
+	case prototypes.SourceRepo:
+		files, err := captureRepoPackage(ctx, selected.View.OriginalSourceRepository, revision.Source)
+		if err != nil {
+			return nil, fmt.Errorf("prototype %s revision %s: %w", target, revision.ID, err)
+		}
+		repository := document.Manifest.Source.Repository
+		var repositoryKind fragmentcache.NamespaceKind
+		if selected.View.Snapshot.Source != nil {
+			repository = selected.View.Snapshot.Source.Repository.ID
+			repositoryKind = selected.View.Snapshot.Source.Repository.Kind
+		}
+		for _, file := range files {
+			repositoryPath, _ := revision.Source.RepoFile(file.Name)
+			if err := add(pkg, prototypeFileHref(prototype.Identity.ID, revision.ID, file.Name), file.Name, file.Bytes, AssetSourceIdentity{Repository: repository, RepositoryKind: repositoryKind, Commit: revision.Source.Commit, Object: revision.Source.Object, Path: repositoryPath}, AssetRepositoryPrototype); err != nil {
+				return nil, err
+			}
+		}
+	default:
+		return nil, fmt.Errorf("prototype %s revision %s has unsupported source %s", target, revision.ID, revision.Source.Kind)
+	}
+	return nil, ctx.Err()
+}
+
+func authoredAssetInputs(media string, data []byte, source AssetSourceIdentity, provenance AssetProvenance) AssetSurfaceInputs {
+	return AssetSurfaceInputs{Bytes: append([]byte{}, data...), MediaType: media, Class: authoredClass(media), Provenance: provenance, Source: source, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderContentSecurityPolicy, Value: authoredContentPolicy}, {Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoCache}}}
 }

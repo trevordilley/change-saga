@@ -32,6 +32,12 @@ type whiteboardSourceCapability struct {
 // policy and bindings, then join the existing pinned-definition interaction.
 // An unsupported source stays a whole image, never a partially sanitized SVG.
 func (a *app) enhanceWhiteboardSources(inventory requirements.Inventory, resolved *requirements.ResolvedWhiteboard, visual template.HTML) (template.HTML, map[string]whiteboardSourceCapability) {
+	return enhanceWhiteboardSources(inventory, resolved, visual, func(record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, prefix string) *erdView {
+		return a.makeERDViewWithPrefix(inventory, record, revision, prefix)
+	})
+}
+
+func enhanceWhiteboardSources(inventory requirements.Inventory, resolved *requirements.ResolvedWhiteboard, visual template.HTML, erd func(*requirements.TechnicalRecord, *requirements.TechnicalRevision, string) *erdView) (template.HTML, map[string]whiteboardSourceCapability) {
 	capabilities := map[string]whiteboardSourceCapability{}
 	if resolved == nil || resolved.Composition == nil {
 		return visual, capabilities
@@ -88,7 +94,7 @@ func (a *app) enhanceWhiteboardSources(inventory requirements.Inventory, resolve
 			record, revision := inventory.Find(pin.Target), inventory.Pinned(pin)
 			if record != nil && revision != nil {
 				prefix := "whiteboard-source-" + base64.RawURLEncoding.EncodeToString([]byte(item.Path)) + "-"
-				view := a.makeERDViewWithPrefix(inventory, record, revision, prefix)
+				view := erd(record, revision, prefix)
 				if view.Visual != "" {
 					if source, err := readPresentationSVG(string(view.Visual)); err == nil {
 						if image := detail.child("image"); image != nil {

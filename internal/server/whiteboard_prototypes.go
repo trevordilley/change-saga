@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/prototypes"
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
@@ -15,50 +16,92 @@ type whiteboardPrototypeView struct {
 	Path, Title, Summary, Href, Digest, FrameURL, Notice, Status string
 }
 
+// technicalPrototypeInputs records native source/package availability without
+// constructing canvas HTML or projecting labels before the page key is known.
+type technicalPrototypeAssetSelection struct {
+	Path string
+	Args AssetArgs
+}
+type technicalPrototypeInputs struct {
+	Assets                                                     []technicalPrototypeAssetSelection
+	Path                                                       string
+	Element                                                    diagram.Element
+	RegistryUnavailable, Missing, SavedRetired, CurrentRetired bool
+	FrameURL, Stale, Unavailable, ExternalURL                  string
+}
+
 func (a *app) whiteboardPrototypes(sagaID string, resolved *requirements.ResolvedWhiteboard) []whiteboardPrototypeView {
-	description, err := resolved.Composition.Describe("")
+	inputs, _ := captureWhiteboardPrototypes(context.Background(), sagaID, resolved.Composition,
+		func() (prototypes.Document, string) { return a.prototypeDocument(sagaID) },
+		func(document *prototypes.Document, target, revision string) (*prototypes.Prototype, *prototypes.Revision, error) {
+			return document.ResolvePin(target, revision)
+		}, a.prototypeSourceView)
+	return projectTechnicalPrototypes(inputs)
+}
+func captureWhiteboardPrototypes(ctx context.Context, sagaID string, composition *diagram.Composition,
+	load func() (prototypes.Document, string), resolve func(*prototypes.Document, string, string) (*prototypes.Prototype, *prototypes.Revision, error),
+	source func(context.Context, prototypes.Document, prototypes.Prototype, prototypes.Revision) prototypePageView) ([]technicalPrototypeInputs, error) {
+	description, err := composition.Describe("")
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	var views []whiteboardPrototypeView
-	document, note := prototypes.Document{}, ""
-	loaded := false
-	// Do not load the registry at all for ordinary boards.
+	var inputs []technicalPrototypeInputs
+	var document prototypes.Document
+	note, loaded := "", false
 	for _, item := range description.Elements {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if item.Element.Kind != "prototype" || item.Bounds == nil {
 			continue
 		}
-		e := item.Element
-		view := whiteboardPrototypeView{Path: item.Path, Title: e.Label, Summary: e.Summary, Digest: e.Source.Revision, Status: "Unavailable"}
-		id := strings.TrimPrefix(e.Source.Target, "urn:change-saga:"+sagaID+":prototype:")
-		view.Href = prototypeHref(id) + "?" + url.Values{"content_digest": {e.Source.Revision}}.Encode()
+		input := technicalPrototypeInputs{Path: item.Path, Element: item.Element}
 		if !loaded {
-			document, note = a.prototypeDocument(sagaID)
+			document, note = load()
 			loaded = true
 		}
-		if note != "" {
+		input.RegistryUnavailable = note != ""
+		if note == "" {
+			p, revision, err := resolve(&document, item.Element.Source.Target, item.Element.Source.Revision)
+			input.Missing = err != nil
+			if err == nil {
+				value := source(ctx, document, *p, *revision)
+				input.FrameURL, input.Stale, input.Unavailable, input.ExternalURL = value.FrameURL, value.Stale, value.Unavailable, value.ExternalURL
+				input.SavedRetired = revision.State == prototypes.StateRetired
+				input.CurrentRetired = p.CurrentRevision != nil && p.CurrentRevision.State == prototypes.StateRetired
+			}
+		}
+		inputs = append(inputs, input)
+	}
+	return inputs, nil
+}
+func projectTechnicalPrototypes(inputs []technicalPrototypeInputs) []whiteboardPrototypeView {
+	var views []whiteboardPrototypeView
+	for _, input := range inputs {
+		e := input.Element
+		view := whiteboardPrototypeView{Path: input.Path, Title: e.Label, Summary: e.Summary, Digest: e.Source.Revision, Status: "Unavailable"}
+		id := lastSegment(e.Source.Target)
+		view.Href = prototypeHref(id) + "?" + url.Values{"content_digest": {e.Source.Revision}}.Encode()
+		switch {
+		case input.RegistryUnavailable:
 			view.Notice = "The registered prototypes are unavailable. Nothing was substituted."
-		} else {
-			p, revision, err := document.ResolvePin(e.Source.Target, e.Source.Revision)
-			if err != nil {
-				view.Notice = "Missing saved prototype source. Nothing was substituted."
-			} else {
-				source := a.prototypeSourceView(context.Background(), document, *p, *revision)
-				view.FrameURL = source.FrameURL
-				view.Notice = strings.TrimSpace(source.Stale + " " + source.Unavailable)
-				switch {
-				case source.Unavailable != "":
-					view.Status = "Unavailable"
-				case source.ExternalURL != "":
-					view.Status = "Link only"
-					view.Notice = strings.TrimSpace(view.Notice + " This provider opens on the full prototype page; in-canvas play is unavailable.")
-				case revision.State == prototypes.StateRetired || p.CurrentRevision != nil && p.CurrentRevision.State == prototypes.StateRetired:
-					view.Status = "Retired"
-				case source.Stale != "":
-					view.Status = "Stale"
-				default:
-					view.Status = "Saved prototype"
-				}
+		case input.Missing:
+			view.Notice = "Missing saved prototype source. Nothing was substituted."
+		default:
+			view.FrameURL = input.FrameURL
+			view.Notice = strings.TrimSpace(input.Stale + " " + input.Unavailable)
+			switch {
+			case input.Unavailable != "":
+				view.Status = "Unavailable"
+			case input.ExternalURL != "":
+				view.Status = "Link only"
+				view.Notice = strings.TrimSpace(view.Notice + " This provider opens on the full prototype page; in-canvas play is unavailable.")
+			case input.SavedRetired || input.CurrentRetired:
+				view.Status = "Retired"
+			case input.Stale != "":
+				view.Status = "Stale"
+			default:
+				view.Status = "Saved prototype"
 			}
 		}
 		views = append(views, view)

@@ -25,10 +25,58 @@ type whiteboardStaleElement struct{ Path, Label string }
 // never persisted geometry or a new revision of the authored SVG.
 func (a *app) enhanceWhiteboardElements(inventory requirements.Inventory, boardID string, resolved *requirements.ResolvedWhiteboard, visual template.HTML) (template.HTML, []whiteboardStaleElement) {
 
-	hasMetadata, hasEvidence := false, false
+	ctx := context.Background()
+
+	var resolver *coderesolve.Resolver
+	head := ""
+	if whiteboardHasEvidence(resolved.Revision.Document) {
+		resolver, _ = coderesolve.New(ctx, a.sourceDir)
+		if resolver != nil {
+			defer resolver.Close()
+		}
+		head, _ = resolveCommit(ctx, a.sourceDir, firstNonEmptyString(a.rng.Head, "HEAD"))
+	}
+
+	var statusResolver inventoryview.SelectionResolver
+	if resolver != nil {
+		statusResolver = resolver
+	}
+	return enhanceWhiteboardElementsWithStatus(boardID, resolved, visual, func(e diagram.Element) bool {
+		return whiteboardElementIsStale(ctx, inventory, e, statusResolver, head)
+	})
+}
+
+func whiteboardHasEvidence(doc diagram.Document) bool {
+	for _, e := range doc.Elements {
+		if len(e.Evidence) > 0 || len(e.Selections) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func whiteboardElementIsStale(ctx context.Context, inventory requirements.Inventory, e diagram.Element, resolver inventoryview.SelectionResolver, head string) bool {
+	for _, ref := range e.Evidence {
+		if resolver == nil || !resolver.Resolve(ctx, ref, head).Current() {
+			return true
+		}
+	}
+	for _, selection := range e.Selections {
+		if e.Documentation == nil {
+			return true
+		}
+		result := inventoryview.ResolveSelection(ctx, &inventory, *e.Documentation, selection, head, resolver)
+		if !result.Eligible || len(result.Reasons) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func enhanceWhiteboardElementsWithStatus(boardID string, resolved *requirements.ResolvedWhiteboard, visual template.HTML, staleElement func(diagram.Element) bool) (template.HTML, []whiteboardStaleElement) {
+	hasMetadata := false
 	for _, e := range resolved.Revision.Document.Elements {
 		hasMetadata = hasMetadata || len(e.Selections) > 0 || len(e.Evidence) > 0 || len(e.CriterionLinks) > 0 || e.Record != "" || e.Documentation != nil
-		hasEvidence = hasEvidence || len(e.Evidence) > 0 || len(e.Selections) > 0
 	}
 	if !hasMetadata {
 		return visual, nil
@@ -47,18 +95,6 @@ func (a *app) enhanceWhiteboardElements(inventory requirements.Inventory, boardI
 			elements[item.Path] = item.Element
 		}
 	}
-	ctx := context.Background()
-
-	var resolver *coderesolve.Resolver
-	head := ""
-	if hasEvidence {
-		resolver, _ = coderesolve.New(ctx, a.sourceDir)
-		if resolver != nil {
-			defer resolver.Close()
-		}
-		head, _ = resolveCommit(ctx, a.sourceDir, firstNonEmptyString(a.rng.Head, "HEAD"))
-	}
-
 	var stale []whiteboardStaleElement
 	tree.walk(func(node *presentationSVG) {
 		path := node.attr("data-instance-path")
@@ -70,26 +106,7 @@ func (a *app) enhanceWhiteboardElements(inventory requirements.Inventory, boardI
 		node.set("data-whiteboard-board", boardID)
 		node.set("data-whiteboard-content-digest", whiteboardContentDigest(resolved.Revision))
 		node.set("tabindex", "0")
-		isStale := false
-		for _, ref := range e.Evidence {
-			if resolver == nil || !resolver.Resolve(ctx, ref, head).Current() {
-				isStale = true
-			}
-		}
-		for _, selection := range e.Selections {
-			if e.Documentation == nil {
-				isStale = true
-				continue
-			}
-			var selectionResolver inventoryview.SelectionResolver
-			if resolver != nil {
-				selectionResolver = resolver
-			}
-			result := inventoryview.ResolveSelection(ctx, &inventory, *e.Documentation, selection, head, selectionResolver)
-			if !result.Eligible || len(result.Reasons) > 0 {
-				isStale = true
-			}
-		}
+		isStale := staleElement(e)
 		if !isStale {
 			return
 		}

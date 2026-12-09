@@ -251,6 +251,15 @@ func (a *app) makeERDView(inventory requirements.Inventory, record *requirements
 // makeERDViewWithPrefix shares authored SVG validation, presentation and pinned
 // binding labels with embedded instances. The prefix is presentation-only.
 func (a *app) makeERDViewWithPrefix(inventory requirements.Inventory, record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, prefix string) *erdView {
+	return makeERDViewWithVisual(inventory, record, revision, prefix, func(record *requirements.TechnicalRecord, visual *requirements.Visual) ([]byte, error) {
+		path := filepath.Join(a.root, filepath.FromSlash(requirements.TechnicalPath(record.Kind, record.Identity.ID)), filepath.FromSlash(visual.Path))
+		return os.ReadFile(path)
+	})
+}
+
+// makeERDViewWithVisual shares the complete native projection with owned-input
+// producers. Only the live adapter above reads authored package files.
+func makeERDViewWithVisual(inventory requirements.Inventory, record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, prefix string, readVisual func(*requirements.TechnicalRecord, *requirements.Visual) ([]byte, error)) *erdView {
 	view := &erdView{Kind: record.Kind, ID: record.Identity.ID, Target: record.Target, Name: revision.Name, Explanation: revision.Explanation, Revision: revision.ID}
 	if prefix == "" {
 		prefix = view.elementPrefix()
@@ -284,8 +293,7 @@ func (a *app) makeERDViewWithPrefix(inventory requirements.Inventory, record *re
 		}
 	}
 	if visual != nil && visualRecord != nil {
-		path := filepath.Join(a.root, filepath.FromSlash(requirements.TechnicalPath(visualRecord.Kind, visualRecord.Identity.ID)), filepath.FromSlash(visual.Path))
-		data, err := os.ReadFile(path)
+		data, err := readVisual(visualRecord, visual)
 		if err == nil {
 			err = requirements.ValidateVisual(data, visual.Digest, bindings)
 		}

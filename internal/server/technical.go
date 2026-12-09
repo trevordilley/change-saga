@@ -220,57 +220,65 @@ func (usages technicalUsageIndex) itemCount(target string) (int, int) {
 	return page.Total, current
 }
 
+type technicalUsageLabels struct {
+	Deck, Slide, ItemDescription, ItemHref, Feature, Review, WhiteboardHref string
+}
+
+func (usages technicalUsageIndex) usageLabels(use inventoryview.Use) technicalUsageLabels {
+	labels := technicalUsageLabels{Deck: usages.titles[use.Deck], Slide: usages.titles[use.Slide]}
+	if item := usages.items[use.Item]; item != nil {
+		labels.ItemDescription = item.Description
+	}
+	if location, ok := usages.locations[use.Item]; ok {
+		labels.ItemHref = "/?view=slides" + location.Href
+	}
+	for _, feature := range usages.document.Features {
+		if feature.ID == lastSegment(use.Feature) {
+			labels.Feature = featureTitle(feature)
+		}
+	}
+	for _, review := range usages.document.Reviews {
+		if review.ID == lastSegment(use.Review) {
+			labels.Review = reviewNavTitle(review)
+		}
+	}
+	if use.Role == inventoryview.RoleWhiteboardElement {
+		parts := strings.Split(use.Item, ":")
+		if len(parts) == 7 {
+			labels.WhiteboardHref = whiteboardHref(parts[4], "")
+			if revision, err := requirements.LoadWhiteboard(usages.document.Root, parts[2], parts[4], ""); err == nil && revision != nil {
+				labels.WhiteboardHref = whiteboardFocusHref(labels.WhiteboardHref, boardElementPath(revision.Document, parts[6]))
+			}
+		}
+	}
+	return labels
+}
 func (usages technicalUsageIndex) usage(use inventoryview.Use) technicalUsage {
-	usage := technicalUsage{Target: use.Item, Role: use.Role, Pin: use.Pin, PinHref: technicalPinHref(use.Pin, usages.inventory), Status: use.Status, Edge: use.Edge}
+	return makeTechnicalUsage(usages.inventory, use, usages.usageLabels(use))
+}
+func makeTechnicalUsage(inventory requirements.Inventory, use inventoryview.Use, labels technicalUsageLabels) technicalUsage {
+	usage := technicalUsage{Target: use.Item, Role: use.Role, Pin: use.Pin, PinHref: technicalPinHref(use.Pin, inventory), Status: use.Status, Edge: use.Edge}
 	for _, hop := range use.Path[1:] {
-		usage.Via = append(usage.Via, traceLink{Title: entityName(usages.inventory, hop), Href: technicalPinHref(hop, usages.inventory), Target: hop.Target})
+		usage.Via = append(usage.Via, traceLink{Title: entityName(inventory, hop), Href: technicalPinHref(hop, inventory), Target: hop.Target})
 	}
 	switch use.Role {
 	case inventoryview.RoleWhiteboardElement:
-		usage.Context = "Whiteboard"
-		usage.Item = use.Label
-		parts := strings.Split(use.Item, ":")
-		if len(parts) == 7 {
-			usage.Href = whiteboardHref(parts[4], "")
-			if revision, err := requirements.LoadWhiteboard(usages.document.Root, parts[2], parts[4], ""); err == nil && revision != nil {
-				usage.Href = whiteboardFocusHref(usage.Href, boardElementPath(revision.Document, parts[6]))
-			}
-		}
+		usage.Context, usage.Item, usage.Href = "Whiteboard", use.Label, labels.WhiteboardHref
 	case inventoryview.RoleImplementationItem, inventoryview.RoleReviewItem:
-		usage.Item = use.Label
-		if usage.Item == "" {
-			usage.Item = use.ItemID
-		}
-		if item := usages.items[use.Item]; item != nil {
-			usage.Description = item.Description
-		}
-		usage.Deck, usage.Slide = usages.titles[use.Deck], usages.titles[use.Slide]
+		usage.Item = firstNonEmptyString(use.Label, use.ItemID)
+		usage.Description, usage.Deck, usage.Slide = labels.ItemDescription, labels.Deck, labels.Slide
 		if use.Role == inventoryview.RoleImplementationItem {
-			usage.Context = "Implementation"
-			if location, ok := usages.locations[use.Item]; ok {
-				usage.Href = "/?view=slides" + location.Href
-			}
+			usage.Context, usage.Href = "Implementation", labels.ItemHref
 			if id := lastSegment(use.Feature); id != "" {
-				usage.Feature, usage.FeatureHref = id, featureHref(id)
-				for _, feature := range usages.document.Features {
-					if feature.ID == id {
-						usage.Feature = featureTitle(feature)
-					}
-				}
+				usage.Feature, usage.FeatureHref = firstNonEmptyString(labels.Feature, id), featureHref(id)
 			}
 		} else {
-			usage.Context = "Review"
 			id := lastSegment(use.Review)
-			usage.Review, usage.ReviewHref, usage.Href = id, reviewHref(id), reviewHref(id)+"#"+domID(use.Item)
-			for _, review := range usages.document.Reviews {
-				if review.ID == id {
-					usage.Review = reviewNavTitle(review)
-				}
-			}
+			usage.Context, usage.Review, usage.ReviewHref, usage.Href = "Review", firstNonEmptyString(labels.Review, id), reviewHref(id), reviewHref(id)+"#"+domID(use.Item)
 		}
 	default:
 		owner := saga.DocumentationLink{Target: use.Owner, Revision: use.OwnerRevision}
-		usage.Owner, usage.OwnerHref, usage.OwnerCurrent = entityName(usages.inventory, owner), technicalPinHref(owner, usages.inventory), use.OwnerCurrent
+		usage.Owner, usage.OwnerHref, usage.OwnerCurrent = entityName(inventory, owner), technicalPinHref(owner, inventory), use.OwnerCurrent
 	}
 	return usage
 }
@@ -514,6 +522,14 @@ type technicalRevisionLink struct {
 }
 
 func (a *app) technicalEntityPage(ctx context.Context, inventory requirements.Inventory, usages technicalUsageIndex, kind, id, revisionID string) (*technicalEntityView, error) {
+	return makeTechnicalEntityPage(inventory, kind, id, revisionID, usages.view, func(record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision, pin saga.DocumentationLink) documentationView {
+		return a.documentationView(ctx, inventory, record, revision, pin)
+	}, func(record *requirements.TechnicalRecord, revision *requirements.TechnicalRevision) *erdView {
+		return a.makeERDView(inventory, record, revision)
+	})
+}
+
+func makeTechnicalEntityPage(inventory requirements.Inventory, kind, id, revisionID string, usages func(string) technicalUsagesView, buildDefinition func(*requirements.TechnicalRecord, *requirements.TechnicalRevision, saga.DocumentationLink) documentationView, erd func(*requirements.TechnicalRecord, *requirements.TechnicalRevision) *erdView) (*technicalEntityView, error) {
 	target, err := requirements.TechnicalURN(inventory.SagaID, kind, id)
 	if err != nil {
 		return nil, errTechnicalNotFound
@@ -539,7 +555,7 @@ func (a *app) technicalEntityPage(ctx context.Context, inventory requirements.In
 	for _, revision := range record.Revisions {
 		view.History = append(view.History, technicalRevisionLink{ID: revision.ID, Href: technicalHref(kind, id, revision.ID), Current: revision.ID == current, Shown: revision.ID == revisionID})
 	}
-	view.Usages = usages.view(target)
+	view.Usages = usages(target)
 	if record.CurrentLifecycle != nil && record.CurrentLifecycle.Reason != "" {
 		view.LifecycleNote = record.CurrentLifecycle.Reason
 	}
@@ -556,10 +572,10 @@ func (a *app) technicalEntityPage(ctx context.Context, inventory requirements.In
 	view.PinStatus = inventory.LinkStatus(pin)
 	if kind == requirements.KindERD || kind == requirements.KindERDOverlay {
 		view.Intent = ""
-		view.ERD = a.makeERDView(inventory, record, revision)
+		view.ERD = erd(record, revision)
 		return view, nil
 	}
-	definition := a.documentationView(ctx, inventory, record, revision, pin)
+	definition := buildDefinition(record, revision, pin)
 	definition.OnPage = true
 	view.Definition = &definition
 	return view, nil
