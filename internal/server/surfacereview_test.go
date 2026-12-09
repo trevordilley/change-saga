@@ -642,3 +642,132 @@ func TestPreparedReviewUnconsumedLandingProvenanceKeepsKeyAndBytes(t *testing.T)
 		t.Fatal(err)
 	}
 }
+
+func TestPreparedReviewLandingReceiptNativeCombinations(t *testing.T) {
+	cases := []struct {
+		name, state, source, landed string
+		recorded, valid             bool
+	}{
+		{"unknown-open", reviewstate.StateOpen, reviewstate.StateUnknown, "", false, true},
+		{"detected-open", reviewstate.StateOpen, reviewstate.StateDetected, "", false, true},
+		{"detected-merged", reviewstate.StateMerged, reviewstate.StateDetected, "main", false, true},
+		{"recorded-merged", reviewstate.StateMerged, reviewstate.StateRecorded, "", true, true},
+		{"unrecorded-cannot-be-recorded", reviewstate.StateMerged, reviewstate.StateRecorded, "", false, false},
+		{"unknown-cannot-be-merged", reviewstate.StateMerged, reviewstate.StateUnknown, "", false, false},
+		{"unknown-has-no-ref", reviewstate.StateOpen, reviewstate.StateUnknown, "main", false, false},
+		{"detected-open-has-no-ref", reviewstate.StateOpen, reviewstate.StateDetected, "main", false, false},
+		{"detected-merged-needs-ref", reviewstate.StateMerged, reviewstate.StateDetected, "", false, false},
+		{"recorded-has-no-detected-ref", reviewstate.StateMerged, reviewstate.StateRecorded, "main", true, false},
+		{"recorded-wins-over-detection", reviewstate.StateMerged, reviewstate.StateDetected, "main", true, false},
+		{"recorded-wins-over-unknown", reviewstate.StateOpen, reviewstate.StateUnknown, "", true, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := SelectedSnapshot{}
+			s.View.SagaGitSource.Commit = strings.Repeat("a", 40)
+			s.View.SourceCommit = strings.Repeat("b", 40)
+			s.View.ReviewRanges = []CapturedRange{{ID: "pr-7", Base: strings.Repeat("c", 40), Head: s.View.SourceCommit}}
+			review := &saga.Review{ReviewManifest: saga.ReviewManifest{ID: "pr-7"}}
+			if tc.recorded {
+				review.Merged = &saga.ReviewMerge{Base: s.View.ReviewRanges[0].Base, Head: s.View.SourceCommit, Landed: s.View.SourceCommit}
+			}
+			before := review.Merged
+			doc := &saga.Saga{Reviews: []*saga.Review{review}}
+			receipt := reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": {State: tc.state, Source: tc.source, LandedIn: tc.landed}})
+			err := receipt.validate(s, doc)
+			if (err == nil) != tc.valid {
+				t.Fatalf("native state combination accepted=%v, want %v: %v", err == nil, tc.valid, err)
+			}
+			if review.Merged != before {
+				t.Fatal("receipt validation replaced the authored merge fact")
+			}
+		})
+	}
+}
+
+func TestPreparedReviewDeclaredFeedbackReadsPrepareThroughNativeOwner(t *testing.T) {
+	f := savedHistoryFixture(t)
+	original := mustReviewDocument(t, f.root)
+	state := reviewstate.NewLandings(f.repo).Detect(context.Background(), original.FindReview("pr-7"))
+	err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
+		doc := mustReviewDocument(t, s.SagaRoot)
+		d, err := CaptureSelectedReviewPages(ctx, s, ReviewPageSources{Document: doc, Landing: reviewLandingForTest(s, map[string]reviewstate.State{"pr-7": state})})
+		if err != nil {
+			return err
+		}
+		content, err := d.Content(ReviewPageRequest(ReviewPageArgs{Review: "pr-7"}))
+		if err != nil {
+			return err
+		}
+		reads, err := content.discoverPageReads(ctx, nil)
+		if err != nil {
+			return err
+		}
+		feedback := NewSelectedFeedbackSurfaceProducer(s, doc)
+		declared := map[string]bool{}
+		target, path, specific := false, false, false
+		for _, request := range reads {
+			if request.Kind != SurfaceFeedback {
+				continue
+			}
+			canonical, err := request.canonical()
+			if err != nil {
+				return err
+			}
+			key := string(canonical)
+			if declared[key] {
+				return fmt.Errorf("duplicate declared native feedback read")
+			}
+			declared[key] = true
+			spec, err := feedback.DescribeSurface(ctx, s.View, request)
+			if err != nil {
+				return fmt.Errorf("owning feedback producer rejected declared %s: %w", request.LogicalPath, err)
+			}
+			ready, err := (SurfacePreparer{Producer: feedback}).PrepareSurface(ctx, spec)
+			if err != nil {
+				return err
+			}
+			if ready.Completion != SurfaceCompleted || ready.Status != 200 || !slicesContainHeader(ready.Headers, fragmentcache.HeaderCacheControl, "no-store") {
+				return fmt.Errorf("declared feedback read did not prepare its native metadata")
+			}
+			assertSavedReadonly(t, string(ready.Body))
+			_, part, err := feedbackRoute(request.LogicalPath)
+			if err != nil {
+				return err
+			}
+			if part == "line-threads" {
+				args := request.CanonicalArgs.(FeedbackArgs)
+				rng := s.View.ReviewRanges[0]
+				if args.Base != rng.Base || args.Head != rng.Head || args.Head == s.View.SourceCommit {
+					return fmt.Errorf("declared line read lost its independent exact review range")
+				}
+				target = target || args.Target != ""
+				path = path || args.Path != ""
+				specific = specific || args.Side != "" && args.Line > 0 && args.End >= args.Line && args.Thread != ""
+			}
+		}
+		if !target || !path || !specific {
+			return fmt.Errorf("settled native target/path/side/thread variants were dropped")
+		}
+		return feedback.EnumerateReadSurfaces(ctx, s.View, func(entry CatalogSurface) error {
+			_, part, err := feedbackRoute(entry.Request.LogicalPath)
+			if err != nil {
+				return err
+			}
+			if part != "line-threads" {
+				return nil
+			}
+			key, err := entry.Request.canonical()
+			if err != nil {
+				return err
+			}
+			if !declared[string(key)] {
+				return fmt.Errorf("native settled line-thread catalog read is not declared by the review page")
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

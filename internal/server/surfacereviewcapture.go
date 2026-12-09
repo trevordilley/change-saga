@@ -75,8 +75,19 @@ func (m ReviewLandingMetadata) validate(s SelectedSnapshot, document *saga.Saga)
 			return fmt.Errorf("invalid native landing source")
 		}
 
-		if state.Source == reviewstate.StateRecorded && r.Merged == nil || state.Source == reviewstate.StateUnknown && state.State != reviewstate.StateOpen || state.State == reviewstate.StateOpen && state.LandedIn != "" {
-			return fmt.Errorf("captured landing violates native state invariants")
+		switch state.Source {
+		case reviewstate.StateRecorded:
+			if r.Merged == nil || state.State != reviewstate.StateMerged || state.LandedIn != "" {
+				return fmt.Errorf("recorded native landing requires authored merge and no detected ref")
+			}
+		case reviewstate.StateUnknown:
+			if state.State != reviewstate.StateOpen || state.LandedIn != "" {
+				return fmt.Errorf("unknown native landing must remain open without a ref")
+			}
+		case reviewstate.StateDetected:
+			if state.State == reviewstate.StateMerged && state.LandedIn == "" || state.State == reviewstate.StateOpen && state.LandedIn != "" {
+				return fmt.Errorf("detected native landing ref must correspond to merged state")
+			}
 		}
 		if r.Merged != nil && (state.State != reviewstate.StateMerged || state.Source != reviewstate.StateRecorded) {
 			return fmt.Errorf("recorded merge differs from captured native landing")
@@ -113,7 +124,23 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 			return err
 		}
 		key := reviewPageSelection(a)
-		d.pages[key], d.reads[key] = b, append([]SurfaceRequest{}, reads...)
+		// Every request retains its accepted native selector. Dedup identical
+		// reads when an Item action and the settled peer catalog select the same
+		// response; do not reconstruct/drop path, side, or thread dimensions.
+		var ownedReads []SurfaceRequest
+		seen := map[string]bool{}
+		for _, read := range reads {
+			canonical, err := read.canonical()
+			if err != nil {
+				return err
+			}
+			key := string(canonical)
+			if !seen[key] {
+				seen[key] = true
+				ownedReads = append(ownedReads, read)
+			}
+		}
+		d.pages[key], d.reads[key] = b, ownedReads
 		d.selections = append(d.selections, a)
 		return nil
 	}
@@ -123,6 +150,23 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 	}
 	if coverage.native == nil || coverage.Document == nil || coverage.Document.Root != selected.SagaRoot || coverage.native.sourceDir != selected.SourceRoot {
 		return nil, fmt.Errorf("review coverage owner must share selected native document/source context")
+	}
+
+	// Preserve the actual settled peer's finite line-reading selections. The
+	// catalog captures native facts only; it does not render feedback/threads.
+	lineReads := map[string][]SurfaceRequest{}
+	feedback := NewSelectedFeedbackSurfaceProducer(selected, document)
+	if err := feedback.EnumerateReadSurfaces(ctx, selected.View, func(entry CatalogSurface) error {
+		id, part, err := feedbackRoute(entry.Request.LogicalPath)
+		if err != nil {
+			return err
+		}
+		if part == "line-threads" {
+			lineReads[id] = append(lineReads[id], entry.Request)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
 	var outlines, details []reviewPageSummary
@@ -202,7 +246,7 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 		record := captureReviewPageRecord(review)
 		// Raw authored visual bytes/diagram notes, before SVG/Markdown projection.
 		// Validate pinned diagram bytes here and decode only to validate syntax.
-		var reads []SurfaceRequest
+		reads := append([]SurfaceRequest{}, lineReads[review.ID]...)
 		for i, slide := range review.Deck.Slides {
 			visual, err := readAssetFile(selected.SagaRoot, slide.Directory, slide.Entrypoint)
 			if err != nil {
