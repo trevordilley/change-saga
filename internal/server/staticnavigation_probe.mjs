@@ -63,6 +63,20 @@ try{
   await visualFrame.locator('svg').waitFor({state:'attached'});
   assert.equal(await visualFrame.locator('iframe').count(),0,'native sandbox installs the wrapper without another nested frame');
   assert.equal(await visualFrame.locator('svg').evaluate(()=>self.origin),'null');
+  const rawVisual=await page.evaluate(async()=>{
+   const entry=__changeSagaStaticRequests.entries.find(entry=>entry.asset_payload&&entry.response.media_type.startsWith('image/svg+xml'));
+   if(!entry)throw Error('actual selected visual needs an inert native source receipt');
+   const before=document.querySelectorAll('svg').length;
+   const response=await ChangeSagaStaticRequests.preparedFetch(entry.request);
+   const changed=structuredClone(__changeSagaStaticRequests);
+   changed.entries.find(candidate=>candidate.key===entry.key).asset_payload.bytes=btoa('<svg>tampered</svg>');
+   let tampered=false;try{await ChangeSagaStaticRequests.createTransport(changed).preparedFetch(entry.request)}catch(error){tampered=/digest mismatch/.test(error.message)}
+   return{source:await response.text(),url:entry.object_url,status:response.status,before,after:document.querySelectorAll('svg').length,tampered};
+  });
+  assert.match(rawVisual.source,/<svg/);assert.equal(rawVisual.status,200);assert.equal(rawVisual.before,rawVisual.after);
+  assert.equal(rawVisual.tampered,true,'inert bytes still require the original native output digest');
+  assert(!files.has(rawVisual.url),'raw active source must not be published as an executable HTTP object');
+  assert(!evidence.requests.some(request=>new URL(request.url,origin).pathname===rawVisual.url),'native source fetch uses verified inert bytes');
   evidence.samples.push({base:c.Base,case:'native visual uses selected isolated package document',src:await visual.getAttribute('src')});
   assert(await page.evaluate(()=>fetch===nativeFetchIdentity&&XMLHttpRequest===nativeXHRIdentity));
   assert.equal(new URL(page.url()).pathname,c.Base+'reviews/pr-7');

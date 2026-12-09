@@ -115,16 +115,25 @@ func TestStaticNavigationNativeHeaderlessBrowser(t *testing.T) {
 		objectURL := func(d fragmentcache.Descriptor) (string, error) {
 			return base + "objects/" + strings.TrimPrefix(string(d.Output), "sha256:") + ".bin", nil
 		}
+		activeAssets := []PrepareResult{}
 		for _, object := range manifest.Objects {
 			d := object.Descriptor
 			native, ok := cache.Lookup(d.Input, d.Surface, d.Renderer)
 			if !ok {
 				t.Fatal("native object missing")
 			}
+			if object.Asset != nil && authoredClass(d.ContentType) == AssetActive {
+				for _, result := range packageResults {
+					if result.descriptor.Surface.Target == object.Selector && object.Use == StaticPublicRead {
+						activeAssets = append(activeAssets, result)
+					}
+				}
+				continue // Active original bytes are inert data, never raw HTTP files.
+			}
 			path, _ := objectURL(d)
 			fixture.Files[path] = staticRequestFile{Body: native.Body, MediaType: d.ContentType}
 		}
-		requests, e := (SurfacePreparer{}).PrepareStaticRequests(t.Context(), manifest, StaticRequestOptions{BasePath: base, ObjectURL: objectURL})
+		requests, e := (SurfacePreparer{}).PrepareStaticRequests(t.Context(), manifest, StaticRequestOptions{BasePath: base, ObjectURL: objectURL, ActiveAssets: activeAssets})
 		if e != nil {
 			t.Fatal(e)
 		}

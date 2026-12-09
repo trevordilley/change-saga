@@ -29,16 +29,20 @@ type StaticRequestOptions struct {
 	// The package's concrete immutable placement, including BasePath. The
 	// callback is consumed before lookup, never retained as a deferred locator.
 	ObjectURL func(fragmentcache.Descriptor) (string, error)
+	// Actual completed public active-asset results. Their original bytes are
+	// inert initializer data for preparedFetch, never public active object files.
+	ActiveAssets []PrepareResult
 }
 
 type StaticRequestEntry struct {
-	Key           string                   `json:"key"`
-	Request       StaticRequest            `json:"request"`
-	Selector      string                   `json:"selector"`
-	ExpectedInput fragmentcache.InputKey   `json:"expected_input"`
-	Descriptor    fragmentcache.Descriptor `json:"descriptor"`
-	Response      StaticRouteResponse      `json:"response"`
-	ObjectURL     string                   `json:"object_url"`
+	Key           string                     `json:"key"`
+	Request       StaticRequest              `json:"request"`
+	Selector      string                     `json:"selector"`
+	ExpectedInput fragmentcache.InputKey     `json:"expected_input"`
+	Descriptor    fragmentcache.Descriptor   `json:"descriptor"`
+	Response      StaticRouteResponse        `json:"response"`
+	ObjectURL     string                     `json:"object_url"`
+	AssetPayload  *StaticRequestAssetPayload `json:"asset_payload,omitempty"`
 }
 
 type StaticRequestConfig struct {
@@ -85,6 +89,10 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 	for _, object := range manifest.Objects {
 		objects[object.Selector] = object
 	}
+	payloads, err := staticRequestAssetPayloads(manifest, options.ActiveAssets)
+	if err != nil {
+		return StaticRequestProjection{}, err
+	}
 	placements := map[string]fragmentcache.OutputDigest{}
 	for _, route := range manifest.Routes {
 		if err := ctx.Err(); err != nil {
@@ -111,7 +119,7 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 			return StaticRequestProjection{}, err
 		}
 		config.Entries = append(config.Entries, StaticRequestEntry{Key: key, Request: route.Request, Selector: route.Selector,
-			ExpectedInput: object.ExpectedInput, Descriptor: object.Descriptor, Response: route.Response, ObjectURL: url})
+			ExpectedInput: object.ExpectedInput, Descriptor: object.Descriptor, Response: route.Response, ObjectURL: url, AssetPayload: payloads[route.Selector]})
 		config.QueryNames[route.Request.Path] = append([]string{}, staticQueryNames(route.Request.Path)...)
 	}
 	// A headerless host publishes a file tree, so a concrete object cannot also

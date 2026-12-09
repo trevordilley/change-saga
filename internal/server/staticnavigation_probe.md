@@ -91,6 +91,23 @@ passive SVG versus isolated active SVG, fonts and denied parent/network/forms
 are covered by the package probes. Final output assembly and deployment remain
 later Tasks; denied network/CORS/module capabilities remain native limitations.
 
+Complete export supplies `StaticRequestOptions.ActiveAssets` with the actual
+completed public SVG/HTML (and other active-media) native asset results. The
+request preparer binds each to its manifest owner, expected input, original
+output and metadata before lookup. Their original bytes are base64 data in the
+trusted initializer. `preparedFetch` decodes and verifies that unchanged native
+digest before making a Response; it does not fetch a public raw active file.
+Packages remain the only executable delivery authority. This also keeps original
+source reads distinct from font-adapted document payloads. Passive native object
+files and the normal private cache retain their existing contracts.
+
+The actual five-prefix browser fixture omits every raw active HTTP object and
+checks successful original-source reads, no source markup insertion, and tampered
+inert-byte rejection. Focused navigation/request race passed in 57.579s, with
+Chrome159 recording 59 cases/628 requests. Evidence:
+`/tmp/static-saga-inert-active-asset-race.log` and
+`/tmp/static-saga-inert-active-asset-native/browser-evidence.json`.
+
 ## Browser evidence
 
 `TestStaticNavigationNativeHeaderlessBrowser` captures the actual native route

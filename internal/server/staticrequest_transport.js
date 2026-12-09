@@ -126,6 +126,7 @@
         if (selector.Kind !== 'narrative' || selector.LogicalPath !== '/api/fragment' || d.headers?.length || entry.response.status !== 200 || entry.response.media_type !== 'text/html; charset=utf-8' || JSON.stringify(entry.response.headers) !== JSON.stringify([{name:'Cache-Control',value:'no-store'}])) fail('malformed legacy narrative HTTP envelope');
       } else if (entry.response.policy !== 'native-descriptor-http-envelope-v1' || JSON.stringify(entry.response.headers) !== JSON.stringify(d.headers || [])) fail('unsupported native response policy');
       headers(entry.response);
+      if (entry.asset_payload !== undefined && (!entry.asset_payload || Object.keys(entry.asset_payload).some(name=>name!=='bytes') || typeof entry.asset_payload.bytes !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(entry.asset_payload.bytes) || entry.request.representation !== 'asset' || !['native-asset','native-visual'].includes(selector.Kind) || !/^(?:text\/html|image\/svg\+xml|application\/xhtml\+xml|text\/xml|application\/xml)(?:;|$)/i.test(entry.response.media_type))) fail('invalid inert active-asset receipt');
       if (entry.response.status >= 300 || entry.response.status === 202) fail('noncompleted native object');
       if (canonicalPath(entry.object_url) !== entry.object_url || !entry.object_url.startsWith(config.base_path) || entry.object_url === config.base_path || entry.object_url.startsWith(config.base_path+'_saga/static-requests/')) fail('object outside immutable package placement');
     }
@@ -281,9 +282,15 @@
         flight = {controller,users:0,done:false};
         const current = flight;
         current.promise = (async () => {
-          const result = await nativeFetch(resolved.objectURL,{method:'GET',credentials:'same-origin',redirect:'error',signal:controller.signal});
-          if (result.status !== 200 || result.redirected) fail('immutable object fetch failed ('+result.status+')');
-          const body = await result.arrayBuffer();
+          let body;
+          if (resolved.entry.asset_payload !== undefined) {
+            const binary = atob(resolved.entry.asset_payload.bytes);
+            body = Uint8Array.from(binary,character=>character.charCodeAt(0)).buffer;
+          } else {
+            const result = await nativeFetch(resolved.objectURL,{method:'GET',credentials:'same-origin',redirect:'error',signal:controller.signal});
+            if (result.status !== 200 || result.redirected) fail('immutable object fetch failed ('+result.status+')');
+            body = await result.arrayBuffer();
+          }
           const digest = await crypto.subtle.digest('SHA-256',body);
           const actual = 'sha256:'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
           if (actual !== resolved.entry.descriptor.output) fail('immutable object digest mismatch');
