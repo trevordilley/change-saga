@@ -201,6 +201,9 @@ func (r *StaticRouteRegistry) BindWithAdapter(request StaticRequest, surface Sur
 	if adapter == nil {
 		return fmt.Errorf("static binding requires explicit native URL adapter")
 	}
+	if args, ok := surface.CanonicalArgs.(PinnedCodeArgs); ok && surface.LogicalPath == "/api/documentation" && args.Interaction == "" {
+		return fmt.Errorf("common documentation code panel is an internal input; public URL requires full native inspector")
+	}
 	expected, err := adapter(surface)
 	if err != nil {
 		return err
@@ -314,7 +317,15 @@ func (r *StaticRouteRegistry) DiscoverReadDependencies(ctx context.Context, spec
 	return dependencies, ctx.Err()
 }
 
+type StaticObjectUse string
+
+const (
+	StaticPublicRead    StaticObjectUse = "public-read"
+	StaticInternalInput StaticObjectUse = "internal-input"
+)
+
 type StaticManifestObject struct {
+	Use          StaticObjectUse          `json:"use"`
 	Selector     string                   `json:"selector"`
 	Descriptor   fragmentcache.Descriptor `json:"descriptor"`
 	Dependencies []string                 `json:"dependencies"`
@@ -325,11 +336,15 @@ type StaticManifestRoute struct {
 	Selector string        `json:"selector"`
 }
 type StaticNativeAbsence struct {
-	Selector      string                 `json:"selector"`
-	Request       StaticRequest          `json:"request"`
-	ExpectedInput fragmentcache.InputKey `json:"expected_input"`
-	Status        int                    `json:"status"`
-	Reason        string                 `json:"reason"`
+	Mode          fragmentcache.ComparisonKind `json:"mode"`
+	MediaType     string                       `json:"media_type"`
+	Headers       []fragmentcache.Header       `json:"headers"`
+	Body          string                       `json:"body"`
+	Selector      string                       `json:"selector"`
+	Request       StaticRequest                `json:"request"`
+	ExpectedInput fragmentcache.InputKey       `json:"expected_input"`
+	Status        int                          `json:"status"`
+	Reason        string                       `json:"reason"`
 }
 type StaticManifest struct {
 	AnchorIndex       *StaticAnchorIndex         `json:"anchor_index,omitempty"`
@@ -450,6 +465,16 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	for _, k := range keys {
 		manifest.Routes = append(manifest.Routes, StaticManifestRoute{r.requests[k], r.routes[k]})
 	}
+	public := map[string]bool{}
+	for _, route := range manifest.Routes {
+		public[route.Selector] = true
+	}
+	for i := range manifest.Objects {
+		manifest.Objects[i].Use = StaticInternalInput
+		if public[manifest.Objects[i].Selector] {
+			manifest.Objects[i].Use = StaticPublicRead
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return StaticManifest{}, err
 	}
@@ -496,9 +521,17 @@ func (m StaticManifest) Validate() error {
 	if err := m.Context.Validate(); err != nil {
 		return err
 	}
+	for _, redirect := range m.RecordRedirects {
+		if err := redirect.Validate(); err != nil {
+			return err
+		}
+	}
 	expected := map[string]bool{}
 	selections := map[string]staticManifestSelection{}
 	for _, object := range m.Objects {
+		if object.Use != StaticInternalInput && object.Use != StaticPublicRead {
+			return fmt.Errorf("native object lacks explicit public/internal use")
+		}
 		if object.Selector == "" || expected[object.Selector] {
 			return fmt.Errorf("duplicate/empty static object selector")
 		}
@@ -513,7 +546,7 @@ func (m StaticManifest) Validate() error {
 		selections[object.Selector] = selection
 	}
 	for _, absence := range m.NativeAbsences {
-		if expected[absence.Selector] || absence.Selector == "" || absence.Status != 404 || absence.Request.Path != "/api/change" || absence.Reason == "" {
+		if expected[absence.Selector] || absence.Selector == "" || absence.Validate() != nil {
 			return fmt.Errorf("invalid native absence")
 		}
 		if err := absence.ExpectedInput.Validate(); err != nil {
@@ -538,6 +571,7 @@ func (m StaticManifest) Validate() error {
 			}
 		}
 	}
+	public := map[string]bool{}
 	routes := map[string]bool{}
 	for _, route := range m.Routes {
 		key, err := route.Request.Key()
@@ -556,6 +590,12 @@ func (m StaticManifest) Validate() error {
 			return fmt.Errorf("native locate route lacks fixed anchor index and suffix rule")
 		}
 		routes[key] = true
+		public[route.Selector] = true
+	}
+	for _, object := range m.Objects {
+		if (object.Use == StaticPublicRead) != public[object.Selector] {
+			return fmt.Errorf("native object public/internal use differs from route index")
+		}
 	}
 	if m.AnchorIndex != nil {
 		for _, anchor := range m.AnchorIndex.EmittedAnchors {

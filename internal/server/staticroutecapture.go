@@ -597,7 +597,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	reader := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot}
 	for _, target := range targets {
 		if href := reader.recordPage(ctx, doc, target); href != "" {
-			redirects = append(redirects, StaticRecordRedirect{Path: recordLinkPrefix + url.PathEscape(target), Target: href, Status: 302})
+			redirects = append(redirects, staticNativeRedirect(recordLinkPrefix+url.PathEscape(target), href, false))
 		}
 	}
 	for _, child := range doc.Section.Children {
@@ -610,7 +610,12 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 				destination = featureHref(feature.ID) + "#" + domID(child.Target)
 			}
 		}
-		redirects = append(redirects, StaticRecordRedirect{Path: "/chapters/" + url.PathEscape(child.ID), Target: destination, Status: 302, HXStatus: 204, HXRedirect: true})
+		redirects = append(redirects, staticNativeRedirect("/chapters/"+url.PathEscape(child.ID), destination, true))
+	}
+	for _, redirect := range redirects {
+		if err := redirect.Validate(); err != nil {
+			return StaticManifest{}, err
+		}
 	}
 	// Finish every declared/discovered read while selected source capture lives.
 	c.registry.captureMissing = func(request SurfaceRequest) error { return c.register(ctx, request) }
@@ -657,14 +662,14 @@ func (p staticCorePageProducer) DiscoverReadDependencies(ctx context.Context, s 
 // accepted completion policy must never manufacture a descriptor for it.
 func (c *staticCapture) nativeAbsence(spec SurfaceSpec) bool {
 	input, ok := spec.OwnedInputs.(HistorySurfaceInputs)
-	if !ok || spec.LogicalPath != "/api/change" || !input.Range.Observe() {
+	if !ok || spec.Kind != SurfaceHistory || spec.LogicalPath != "/api/change" || !input.Range.Observe() || c.selected.View.Snapshot.Comparison.Kind != fragmentcache.NoComparison {
 		return false
 	}
 	request, err := NativeStaticRequest(spec.SurfaceRequest)
 	if err != nil {
 		return false
 	}
-	c.registry.absences[spec.canonicalRequest] = StaticNativeAbsence{Selector: spec.canonicalRequest, Request: request, ExpectedInput: spec.InputFingerprint, Status: 404, Reason: "Observing has no change; open the Saga with --against to compare."}
+	c.registry.absences[spec.canonicalRequest] = staticObservingAbsence(spec, request)
 	return true
 }
 

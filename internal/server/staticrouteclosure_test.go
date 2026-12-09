@@ -171,7 +171,7 @@ func TestStaticRouteCompositeColdMissAfterSelectedAndOriginalCleanup(t *testing.
 		if prose.Kind == "" {
 			return errors.New("real native prose selection missing")
 		}
-		queue := []SurfaceRequest{prose, ComparisonSurfaceRequest("/api/code", ComparisonArgs{Limit: 1}), CoverageTotalsSurfaceRequest(), LayersSurfaceRequest()}
+		queue := []SurfaceRequest{prose, ComparisonSurfaceRequest("/api/code", ComparisonArgs{Limit: 1}), CoverageTotalsSurfaceRequest(), LayersSurfaceRequest(), ChangeSurfaceRequest()}
 		capture := staticCapture{registry: registry, selected: selected}
 		for i := 0; i < len(queue); i++ {
 			request := queue[i]
@@ -189,6 +189,9 @@ func TestStaticRouteCompositeColdMissAfterSelectedAndOriginalCleanup(t *testing.
 			spec, err := describeStaticNative(ctx, selected.View, owner, request)
 			if err != nil {
 				return err
+			}
+			if request.LogicalPath == "/api/change" && capture.nativeAbsence(spec) {
+				return errors.New("selected comparison change became absence")
 			}
 			if err = registry.Register(spec, staticCountingProducer{owner, &renders}); err != nil {
 				return err
@@ -231,6 +234,15 @@ func TestStaticRouteCompositeColdMissAfterSelectedAndOriginalCleanup(t *testing.
 	}
 	if renders == 0 || len(manifest.Objects) < 5 {
 		t.Fatal("real native composite cold miss not exercised", renders, len(manifest.Objects))
+	}
+	change := false
+	for _, object := range manifest.Objects {
+		if registry.specs[object.Selector].spec.LogicalPath == "/api/change" {
+			change = object.Descriptor.Status == 0 || object.Descriptor.Status == 200
+		}
+	}
+	if !change || len(manifest.NativeAbsences) != 0 {
+		t.Fatal("comparison-selected change lacks its normal descriptor")
 	}
 	sourceRows := false
 	for _, entry := range registry.specs {

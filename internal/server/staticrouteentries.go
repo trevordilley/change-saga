@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -21,6 +22,7 @@ const StaticEntryAdapter = "static-entry-v1"
 // StaticEntry carries explicit adapter/prefix inputs and output identity. Its
 // bytes are packaging projections, never normal prefix-neutral native objects.
 type StaticEntry struct {
+	Redirect   *StaticRecordRedirect      `json:"redirect,omitempty"`
 	File       string                     `json:"file"`
 	LogicalURL string                     `json:"logical_url"`
 	Target     string                     `json:"target"`
@@ -30,12 +32,55 @@ type StaticEntry struct {
 	Output     fragmentcache.OutputDigest `json:"output"`
 	Body       []byte                     `json:"-"`
 }
+
+// StaticRedirectResponse is a finite request-header variant; redirects are
+// transport metadata, never successful page descriptors at the alias path.
+type StaticRedirectResponse struct {
+	Representation Representation `json:"representation"`
+	HXBoosted      bool           `json:"hx_boosted,omitempty"`
+	Status         int            `json:"status"`
+	Location       string         `json:"location,omitempty"`
+	HXRedirect     string         `json:"hx_redirect,omitempty"`
+}
 type StaticRecordRedirect struct {
-	Path       string `json:"path"`
-	Target     string `json:"target"`
-	Status     int    `json:"status"`
-	HXStatus   int    `json:"hx_status,omitempty"`
-	HXRedirect bool   `json:"hx_redirect,omitempty"`
+	Responses  []StaticRedirectResponse `json:"responses"`
+	Path       string                   `json:"path"`
+	Target     string                   `json:"target"`
+	Status     int                      `json:"status"`
+	HXStatus   int                      `json:"hx_status,omitempty"`
+	HXRedirect bool                     `json:"hx_redirect,omitempty"`
+}
+
+func staticNativeRedirect(path, target string, chapter bool) StaticRecordRedirect {
+	r := StaticRecordRedirect{Path: path, Target: target, Status: 302}
+	r.Responses = []StaticRedirectResponse{{Representation: RepresentationFull, Status: 302, Location: target}}
+	if chapter {
+		r.HXStatus, r.HXRedirect = 204, true
+		r.Responses = append(r.Responses, StaticRedirectResponse{Representation: RepresentationHX, Status: 204, HXRedirect: target}, StaticRedirectResponse{Representation: RepresentationHX, HXBoosted: true, Status: 204, HXRedirect: target})
+	} else {
+		// followRecordLink is wrapped by notAPage. HX-Request alone follows
+		// the ordinary 302; HX-Boosted opens the alias in the browser first.
+		r.Responses = append(r.Responses, StaticRedirectResponse{Representation: RepresentationHX, Status: 302, Location: target}, StaticRedirectResponse{Representation: RepresentationHX, HXBoosted: true, Status: 204, HXRedirect: path})
+	}
+	return r
+}
+func (r StaticRecordRedirect) Validate() error {
+	chapter := strings.HasPrefix(r.Path, "/chapters/")
+	if !chapter && !strings.HasPrefix(r.Path, recordLinkPrefix) {
+		return fmt.Errorf("redirect is not a native record/chapter alias")
+	}
+	if _, err := staticEntryFile(r.Path); err != nil {
+		return err
+	}
+	target, err := url.Parse(r.Target)
+	if err != nil || target.IsAbs() || target.Host != "" || !strings.HasPrefix(target.Path, "/") || strings.HasPrefix(target.Path, "//") || strings.ContainsAny(r.Target, "\r\n\x00") {
+		return fmt.Errorf("invalid native redirect destination")
+	}
+	expected := staticNativeRedirect(r.Path, r.Target, chapter)
+	if !reflect.DeepEqual(expected, r) {
+		return fmt.Errorf("native alias lost redirect representation contract")
+	}
+	return nil
 }
 
 func staticPrefix(prefix string) (string, error) {
@@ -102,7 +147,7 @@ func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRec
 		}
 	}
 	var entries []StaticEntry
-	appendEntry := func(logical, target string) error {
+	appendEntry := func(logical, target string, redirect *StaticRecordRedirect) error {
 		file, e := staticEntryFile(logical)
 		if e != nil {
 			return e
@@ -111,8 +156,11 @@ func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRec
 		if e != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(u.Path, prefix+"/") || strings.Contains(u.Path, "/../") {
 			return fmt.Errorf("entry target is outside configured prefix: %q", target)
 		}
-		entry := StaticEntry{File: file, LogicalURL: logical, Target: target, Prefix: prefix, Adapter: StaticEntryAdapter}
-		inputs, e := json.Marshal(struct{ Adapter, Prefix, LogicalURL, Target string }{entry.Adapter, prefix, logical, target})
+		entry := StaticEntry{Redirect: redirect, File: file, LogicalURL: logical, Target: target, Prefix: prefix, Adapter: StaticEntryAdapter}
+		inputs, e := json.Marshal(struct {
+			Adapter, Prefix, LogicalURL, Target string
+			Redirect                            *StaticRecordRedirect
+		}{entry.Adapter, prefix, logical, target, redirect})
 		if e != nil {
 			return e
 		}
@@ -141,11 +189,14 @@ func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRec
 		if e != nil {
 			return nil, e
 		}
-		if e = appendEntry(p, target); e != nil {
+		if e = appendEntry(p, target, nil); e != nil {
 			return nil, e
 		}
 	}
 	for _, redirect := range redirects {
+		if e := redirect.Validate(); e != nil {
+			return nil, e
+		}
 		target, e := url.Parse(redirect.Target)
 		if e != nil || target.IsAbs() || target.Host != "" {
 			return nil, fmt.Errorf("invalid native record redirect")
@@ -155,7 +206,7 @@ func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRec
 		}
 		target.Path = prefix + strings.TrimSuffix(target.Path, "/") + "/index.html"
 		target.RawPath = ""
-		if e = appendEntry(redirect.Path, target.String()); e != nil {
+		if e = appendEntry(redirect.Path, target.String(), &redirect); e != nil {
 			return nil, e
 		}
 	}

@@ -415,10 +415,43 @@ func TestStaticRouteSelectedAssembly(t *testing.T) {
 				return fmt.Errorf("required native read absent: %s", required)
 			}
 		}
+		internalPins, publicInspectors := 0, 0
+		for _, route := range manifest.Routes {
+			if route.Request.Path == "/api/documentation" && route.Request.Query.Get("interaction") == "" {
+				var selection struct{ Kind SurfaceKind }
+				if err := json.Unmarshal([]byte(route.Selector), &selection); err != nil {
+					return err
+				}
+				if selection.Kind != SurfaceTechnicalInspector {
+					return fmt.Errorf("public documentation alias is not a complete inspector")
+				}
+				publicInspectors++
+			}
+		}
+		store, err := fragmentcache.Default(s.View.Owner)
+		if err != nil {
+			return err
+		}
 		for _, o := range manifest.Objects {
+			var selection struct {
+				Kind        SurfaceKind
+				LogicalPath string
+			}
+			if err := json.Unmarshal([]byte(o.Selector), &selection); err != nil {
+				return err
+			}
+			if selection.Kind == SurfacePinnedCode && selection.LogicalPath == "/api/documentation" && o.Use == StaticInternalInput {
+				if _, ok := store.Lookup(o.Descriptor.Input, o.Descriptor.Surface, o.Descriptor.Renderer); !ok {
+					return fmt.Errorf("internal common code panel not persisted")
+				}
+				internalPins++
+			}
 			if strings.Contains(o.Selector, s.SagaRoot) || strings.Contains(o.Selector, s.SourceRoot) {
 				return fmt.Errorf("borrowed capture root leaked into key")
 			}
+		}
+		if internalPins == 0 || publicInspectors == 0 {
+			return fmt.Errorf("actual internal pins/public inspectors not exercised: %d/%d", internalPins, publicInspectors)
 		}
 		return nil
 	})
@@ -444,10 +477,15 @@ func TestStaticRouteEntryStubsAndPrefixIdentity(t *testing.T) {
 	}
 	selector := spec.canonicalRequest
 	manifest := StaticManifest{Objects: []StaticManifestObject{{Selector: selector, Descriptor: *result.descriptor}}, Routes: []StaticManifestRoute{{Request: StaticRequest{Path: request.LogicalPath, Representation: RepresentationFull}, Selector: selector}}}
-	redirects := []StaticRecordRedirect{{Path: "/records/urn:change-saga:shell:plan:example", Target: "/plans/example#saved"}}
+	redirects := []StaticRecordRedirect{staticNativeRedirect("/records/urn:change-saga:shell:plan:example", "/plans/example#saved", false)}
 	entries, e := StaticEntries(manifest, "/project", redirects, func(d fragmentcache.Descriptor) (string, error) { return "/project/objects/page.html", nil })
 	if e != nil {
 		t.Fatal(e)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.LogicalURL, recordLinkPrefix) && (entry.Redirect == nil || !reflect.DeepEqual(*entry.Redirect, redirects[0])) {
+			t.Fatal("entry lost native redirect metadata")
+		}
 	}
 	if len(entries) != 3 {
 		t.Fatal("missing index/.nojekyll/record stub", len(entries))
