@@ -248,6 +248,9 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 	if e != nil {
 		return nil, fmt.Errorf("capture native product pages: %w", e)
 	}
+	if e = captureStaticPrototypePages(ctx, selected, technical, product, facts.RelatedReviews); e != nil {
+		return nil, e
+	}
 	plans, e := CaptureSelectedPlans(ctx, selected, facts.PlanComparisons...)
 	if e != nil {
 		return nil, fmt.Errorf("capture native plans: %w", e)
