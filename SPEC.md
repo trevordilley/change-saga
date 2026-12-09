@@ -1021,7 +1021,8 @@ Each level has a stable `id` (`^[a-z][a-z0-9-]{0,63}$`), a nonblank `name` (at m
 2000 characters), and a finite positive `zoom`. Array order is abstract to
 concrete; anchors strictly increase. Initial level defaults to the first entry.
 The depth reference R is authored `viewport.width`, otherwise `document.width`;
-every derived camera width R/zoom must be finite and positive. Metadata versions
+every derived camera width R/zoom must be finite, positive and distinguishable
+from its neighboring anchors (strictly decreasing). Metadata versions
 other than 1 are unsupported. Null metadata is invalid; omit it instead.
 
 An element's optional `abstraction` has inclusive `from` and `through` level IDs

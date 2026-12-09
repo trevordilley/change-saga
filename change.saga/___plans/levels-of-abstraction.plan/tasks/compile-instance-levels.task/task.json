@@ -46,6 +46,7 @@
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Compiled canonical local scopes, mapped/frozen source depths, semantic expansion paths, source-owned gates, effective membership and dependency order without altering IDs or exact pins. Validated full child maps, resolved world containment and cross-frame endpoint overlap; frozen sources retain valid inactive internal links. Full internal/diagram suite passed, including repeated/nested/one-level fixtures.",
   "created_at": "2026-12-08T20:49:36.701044Z"
 }

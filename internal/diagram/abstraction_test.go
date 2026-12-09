@@ -128,3 +128,12 @@ func TestAbstractionContractExample(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAbstractionDecodeRejectsNullMetadataValues(t *testing.T) {
+	for _, field := range []string{`"from":null`, `"through":null`, `"expands":null`, `"level_map":null`, `"level_map":{"child":null}`} {
+		raw := `{"version":1,"width":100,"height":100,"elements":[{"id":"box","kind":"node","style":"normal","x":0,"y":0,"abstraction":{` + field + `}}],"abstraction":{"version":1,"levels":[{"id":"one","name":"One","zoom":1}]}}`
+		if _, err := Decode([]byte(raw)); err == nil {
+			t.Fatalf("silently decoded null metadata: %s", field)
+		}
+	}
+}

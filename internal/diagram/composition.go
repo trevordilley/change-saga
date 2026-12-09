@@ -89,10 +89,11 @@ type CompositionDescription struct {
 // Composition is a snapshot shared by rendering and inspection. Resolution is
 // bounded, detects recursive revision cycles, and never imports storage APIs.
 type Composition struct {
-	document  Document
-	instances []Instance
-	index     map[string]int
-	sources   map[string]ResolvedSource
+	document    Document
+	instances   []Instance
+	index       map[string]int
+	sources     map[string]ResolvedSource
+	abstraction *AbstractionScene
 }
 
 const maxCompositionInstances = 10000
@@ -378,6 +379,9 @@ func ResolveComposition(d Document, resolver Resolver) (*Composition, error) {
 				return nil, fmt.Errorf("%s: endpoint %s has no explicit bounds", inst.Path, path)
 			}
 		}
+	}
+	if err := c.compileAbstraction(); err != nil {
+		return nil, err
 	}
 	return c, nil
 }

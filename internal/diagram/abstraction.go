@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -51,12 +52,56 @@ func checkAbstractionEncoding(data []byte, d Document) error {
 	if d.Abstraction != nil && d.Abstraction.Version != AbstractionVersion {
 		return fmt.Errorf("unsupported abstraction version %d (supported: %d)", d.Abstraction.Version, AbstractionVersion)
 	}
+	if err := rejectNullAbstraction(raw.Abstraction, "abstraction"); err != nil {
+		return err
+	}
 	for i, e := range raw.Elements {
+		if err := rejectNullAbstraction(e.Abstraction, fmt.Sprintf("elements[%d].abstraction", i)); err != nil {
+			return err
+		}
 		if bytes.Equal(bytes.TrimSpace(e.Abstraction), []byte("null")) {
 			return fmt.Errorf("elements[%d].abstraction must be an object, not null", i)
 		}
 	}
 	return nil
+}
+
+// Nulls have no meaning in this additive extension. Refuse them rather than
+// decoding them into zero values and silently dropping authored metadata.
+func rejectNullAbstraction(raw json.RawMessage, path string) error {
+	if len(raw) == 0 {
+		return nil
+	}
+	var value any
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return err
+	}
+	var visit func(any, string) error
+	visit = func(v any, p string) error {
+		switch x := v.(type) {
+		case nil:
+			return fmt.Errorf("%s: null is unsupported; omit optional metadata instead", p)
+		case map[string]any:
+			keys := make([]string, 0, len(x))
+			for key := range x {
+				keys = append(keys, key)
+			}
+			sort.Strings(keys)
+			for _, key := range keys {
+				if err := visit(x[key], p+"."+key); err != nil {
+					return err
+				}
+			}
+		case []any:
+			for i, item := range x {
+				if err := visit(item, fmt.Sprintf("%s[%d]", p, i)); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	return visit(value, path)
 }
 
 // Unlike finite geometry, anchors need not be below the canvas coordinate cap.
@@ -104,6 +149,9 @@ func validateAbstraction(d Document, add func(string, ...any)) {
 		}
 		if i > 0 && level.Zoom <= a.Levels[i-1].Zoom {
 			add("%s.zoom must strictly increase", field)
+		}
+		if i > 0 && positiveFinite(level.Zoom) && positiveFinite(a.Levels[i-1].Zoom) && d.AbstractionReferenceWidth()/level.Zoom >= d.AbstractionReferenceWidth()/a.Levels[i-1].Zoom {
+			add("%s.zoom: derived camera widths must strictly decrease; anchors are indistinguishable or reversed", field)
 		}
 		if !positiveFinite(d.AbstractionReferenceWidth() / level.Zoom) {
 			add("%s.zoom produces an unsafe nonfinite or zero camera width", field)
