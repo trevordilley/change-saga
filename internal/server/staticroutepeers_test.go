@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/requirements"
 )
 
 func TestStaticRouteAcceptedDeprecationQueryEquivalenceIsExplicit(t *testing.T) {
@@ -45,13 +46,26 @@ func TestStaticRouteAcceptedDeprecationQueryEquivalenceIsExplicit(t *testing.T) 
 }
 
 func TestStaticRouteActualDeprecationPanelsAndVisualOwnersAfterCleanup(t *testing.T) {
-	root, repo, head, target := deprecationReadFixture(t)
+	// A plain whiteboard has no inventory visual expectations. Use an actual
+	// structured inventory alongside the board so native child health consumes
+	// a deferred visual check, then create the annotation through its native owner.
+	root, repo, _ := historyChecksFixture(t)
+	target := "urn:change-saga:test:whiteboard:checks"
+	targets := requirements.DeprecationTargets{Root: root, SagaID: "test"}
+	pin, err := targets.Pin(target, "n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = requirements.AddDeprecation(root, "test", requirements.AddDeprecationInput{ID: "content", RevisionID: "r1", EventID: "active", DeprecationDefinition: requirements.DeprecationDefinition{Reason: "Move this node", Scope: "content", Target: pin}}); err != nil {
+		t.Fatal(err)
+	}
+	head := commitServerDocumentation(t, root)
 	selection := deprecationSelection(root, head)
 	selection.SourceRepository = repo
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	owner := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
 	var captured *CapturedStaticRoutes
-	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+	err = ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
 		var err error
 		captured, err = CaptureStaticRoutes(ctx, selected, staticOriginalNativeFacts(t, owner, selected.View))
 		return err
