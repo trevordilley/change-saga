@@ -10,6 +10,7 @@ import (
 	"go/parser"
 	"go/token"
 	"html"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -24,7 +25,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/requirements"
-	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/testfixture"
 )
@@ -351,9 +351,50 @@ func TestStaticRouteSelectedAssembly(t *testing.T) {
 	}
 	commitServerDocumentation(t, root)
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	original := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
+	originalRelated := original.relatedReviews(context.Background())
+	nativeShells := map[string]PageShellData{}
+	nativeMux := newMux(original)
 	e := ReadSelectedSnapshot(context.Background(), technicalPreparedSelection(root), func(ctx context.Context, s SelectedSnapshot) error {
-		facts := StaticCaptureFacts{View: s.View, Landing: reviewLandingForTest(s, map[string]reviewstate.State{}), RelatedReviews: &relatedReviewIndex{byRecord: map[string][]relatedReviewView{}}, Shell: func(_ context.Context, v CapturedViewContext, r SurfaceRequest) (PageShellData, error) {
-			return PageShellData{SagaID: "test", SagaTitle: "Assessments", ShellVersion: "selected", PageTitle: r.LogicalPath}, nil
+		facts := StaticCaptureFacts{View: s.View, RelatedReviews: originalRelated, Shell: func(_ context.Context, _ CapturedViewContext, r SurfaceRequest) (PageShellData, error) {
+			logical, err := NativeStaticRequest(r)
+			if err != nil {
+				return PageShellData{}, err
+			}
+			key, err := logical.Key()
+			if err != nil {
+				return PageShellData{}, err
+			}
+			if shell, ok := nativeShells[key]; ok {
+				return shell, nil
+			}
+			raw := logical.Path
+			if query := logical.Query.Encode(); query != "" {
+				raw += "?" + query
+			}
+			// The original native owner reads its own original root/context. Only the
+			// already captured shell fields cross into selected capture.
+			nativeRequest := httptest.NewRequest("GET", raw, nil)
+			_, pattern := nativeMux.Handler(nativeRequest)
+			if pattern == "" {
+				return PageShellData{}, fmt.Errorf("native page route is missing: %s", raw)
+			}
+			var data *pageData
+			// Let ServeMux populate exactly the native route's PathValue fields,
+			// without rendering a whole response just to obtain shell facts.
+			shellMux := http.NewServeMux()
+			shellMux.HandleFunc(pattern, func(_ http.ResponseWriter, request *http.Request) {
+				data, err = original.shell(request)
+			})
+			shellMux.ServeHTTP(httptest.NewRecorder(), nativeRequest)
+			if err != nil {
+				return PageShellData{}, err
+			}
+			shell, err := CapturePageShell(data, original.sagaTheme())
+			if err == nil {
+				nativeShells[key] = shell
+			}
+			return shell, err
 		}}
 		manifest, e := CaptureAndPrepareStaticRoutes(ctx, s, facts)
 		if e != nil {

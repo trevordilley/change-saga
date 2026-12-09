@@ -68,9 +68,9 @@ func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) er
 		if !ok {
 			return fmt.Errorf("missing native page owner %s", args.Page.Kind)
 		}
-		family = StaticNativeFamily{Producer: producer, Request: NativeStaticRequest}
+		family = StaticNativeFamily{Producer: producer, Kinds: []SurfaceKind{SurfacePageShell}, Request: NativeStaticRequest}
 	} else if shell, ok := c.pages[request.Kind]; ok {
-		family = StaticNativeFamily{Producer: staticCorePageProducer{shell}}
+		family = StaticNativeFamily{Producer: staticCorePageProducer{shell}, Kinds: []SurfaceKind{request.Kind}}
 	} else {
 		var ok bool
 		family, ok = c.owners[request.Kind]
@@ -81,11 +81,13 @@ func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) er
 	if family.Producer == nil {
 		return fmt.Errorf("missing owning native producer")
 	}
-	spec, e := family.Producer.DescribeSurface(ctx, c.selected.View, request)
-	if e != nil {
+	if e := family.Validate(); e != nil {
 		return e
 	}
-	spec, e = settleStaticSpec(ctx, spec)
+	if !staticKindIn(request.Kind, family.Kinds) {
+		return fmt.Errorf("native family does not own kind %s", request.Kind)
+	}
+	spec, e := describeStaticNative(ctx, c.selected.View, family.Producer, request)
 	if e != nil {
 		return e
 	}
@@ -133,10 +135,22 @@ func settleStaticSpec(ctx context.Context, spec SurfaceSpec) (SurfaceSpec, error
 			readiness = input.readiness
 		}
 	}
+	if input, ok := spec.OwnedInputs.(CoverageSurfaceInputs); ok && input.Pending && readiness == nil {
+		return SurfaceSpec{}, ErrSurfaceNotCompleted
+	}
+	if input, ok := spec.OwnedInputs.(HistorySurfaceInputs); ok && input.Pending && readiness == nil {
+		return SurfaceSpec{}, ErrSurfaceNotCompleted
+	}
 	if readiness != nil {
 		stable, e := readiness.AwaitSurface(ctx)
 		if e != nil {
 			return SurfaceSpec{}, e
+		}
+		if input, ok := stable.OwnedInputs.(CoverageSurfaceInputs); ok && input.Pending {
+			return SurfaceSpec{}, ErrSurfaceNotCompleted
+		}
+		if input, ok := stable.OwnedInputs.(HistorySurfaceInputs); ok && input.Pending {
+			return SurfaceSpec{}, ErrSurfaceNotCompleted
 		}
 		return stable, ctx.Err()
 	}
@@ -188,9 +202,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	if !reflect.DeepEqual(facts.View, selected.View) || facts.Shell == nil {
 		return StaticManifest{}, fmt.Errorf("static assembly requires original native facts for the exact selected view")
 	}
-	if facts.RelatedReviews == nil || facts.RelatedReviews.incomplete {
-		return StaticManifest{}, fmt.Errorf("static assembly requires complete native relatedReviewIndex")
-	}
+
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return StaticManifest{}, err
 	}
@@ -201,8 +213,15 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	if !v.Valid {
 		return StaticManifest{}, fmt.Errorf("invalid selected static narrative")
 	}
-	if e = facts.Landing.validate(selected, doc); e != nil {
-		return StaticManifest{}, e
+	landing := facts.Landing
+	if len(doc.Reviews) > 0 {
+		if e = landing.validate(selected, doc); e != nil {
+			return StaticManifest{}, e
+		}
+	} else {
+		// No landing decision is consumed by an empty native review index. Supply
+		// only the exact identity receipt required by that family, with no states.
+		landing = ReviewLandingMetadata{SagaCommit: selected.View.SagaGitSource.Commit, SourceCommit: selected.View.SourceCommit, ReviewRanges: append([]CapturedRange{}, selected.View.ReviewRanges...)}
 	}
 	rng := gitdiff.Range{Head: selected.View.SourceCommit}
 	if selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison {
@@ -230,7 +249,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 		return StaticManifest{}, e
 	}
 	coverage := NewSelectedCoverageSurfaceProducer(selected, doc, tmpl)
-	reviews, e := CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: doc, Landing: facts.Landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
+	reviews, e := CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: doc, Landing: landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
 	if e != nil {
 		return StaticManifest{}, e
 	}
@@ -385,8 +404,11 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	}
 	// Inspector catalog includes pinned code panels. Register through its actual
 	// owner directly, then retain the generic pin producer for other dependencies.
-	addCatalog := func(catalog ReadSurfaceCatalog, producer SurfaceProducer, adapter func(SurfaceRequest) (StaticRequest, error)) error {
+	addCatalog := func(catalog ReadSurfaceCatalog, producer SurfaceProducer, adapter func(SurfaceRequest) (StaticRequest, error), allowed ...SurfaceKind) error {
 		return catalog.EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error {
+			if !staticKindIn(s.Request.Kind, allowed) {
+				return fmt.Errorf("native catalog %T yielded unowned/unreviewed kind %s", catalog, s.Request.Kind)
+			}
 			if s.Use != ReadSurfaceUtility {
 				return fmt.Errorf("required catalog contains unavailable read %s", s.Request.LogicalPath)
 			}
@@ -405,14 +427,11 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 					return nil
 				}
 			}
-			spec, e := producer.DescribeSurface(ctx, selected.View, s.Request)
+			spec, e := describeStaticNative(ctx, selected.View, producer, s.Request)
 			if e != nil {
 				return e
 			}
-			spec, e = settleStaticSpec(ctx, spec)
-			if e != nil {
-				return e
-			}
+
 			if c.nativeAbsence(spec) {
 				return nil
 			}
@@ -450,8 +469,8 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 		return StaticManifest{}, e
 	}
 	for _, f := range append(families, facts.Families...) {
-		if f.Producer == nil {
-			return StaticManifest{}, fmt.Errorf("nil native family")
+		if err := f.Validate(); err != nil {
+			return StaticManifest{}, err
 		}
 		for _, kind := range f.Kinds {
 			if _, ok := c.owners[kind]; ok {
@@ -460,14 +479,21 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			c.owners[kind] = f
 		}
 		if f.Catalog != nil {
-			if e = addCatalog(f.Catalog, f.Producer, f.Request); e != nil {
+			allowed := append([]SurfaceKind{}, f.Kinds...)
+			switch f.Producer.(type) {
+			case *HistorySurfaceProducer, PinnedCodeSurfaceProducer:
+				allowed = append(allowed, SurfaceAsset)
+			case reviewReadProducer:
+				allowed = append(allowed, SurfaceReviewPage)
+			}
+			if e = addCatalog(f.Catalog, f.Producer, f.Request, allowed...); e != nil {
 				return StaticManifest{}, e
 			}
 		}
 	}
 	inspectorProducer := inspectors.Producer()
-	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspectorProducer}
-	if e = addCatalog(inspectors, inspectorProducer, nil); e != nil {
+	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspectorProducer, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+	if e = addCatalog(inspectors, inspectorProducer, nil, SurfaceTechnicalInspector, SurfacePinnedCode); e != nil {
 		return StaticManifest{}, e
 	}
 	for _, inventory := range []interface {
@@ -522,11 +548,11 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			continue
 		}
 		producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{asset}}}
-		if e = addCatalog(producer, producer, nil); e != nil {
+		if e = addCatalog(producer, producer, nil, SurfaceAsset, SurfaceVisual); e != nil {
 			return StaticManifest{}, e
 		}
 	}
-	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: AssetSurfaceProducer{Inventory: assets}}
+	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: AssetSurfaceProducer{Inventory: assets}, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
 	c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
 	for _, catalog := range []ReadSurfaceCatalog{directories, technical, product, plans, ReviewPageCatalog{Dataset: reviews}} {
 		if e = (PageShellCatalog{Pages: catalog, Capability: PageStaticReadOnly}).EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error { return c.register(ctx, s.Request) }); e != nil {
@@ -563,18 +589,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			return StaticManifest{}, e
 		}
 	}
-	// Finish every declared/discovered read while selected source capture lives.
-	c.registry.captureMissing = func(request SurfaceRequest) error { return c.register(ctx, request) }
-	store, e := fragmentcache.Default(selected.View.Owner)
-	if e != nil {
-		return StaticManifest{}, e
-	}
-	manifest, e := c.registry.Prepare(ctx, selected.View, SurfacePreparer{Store: store, ValidateContext: selected.ValidateSourceInputs})
-	manifest.ExternalLinks = assets.ExternalLinks
-	c.registry.captureMissing = nil
-	if e != nil {
-		return StaticManifest{}, e
-	}
+	var redirects []StaticRecordRedirect
 	targets, err := changeview.HistoryTargetsWithChecks(ctx, selected.SagaRoot, doc, nil, selected.View.SagaGitSource)
 	if err != nil {
 		return StaticManifest{}, err
@@ -582,7 +597,7 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	reader := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot}
 	for _, target := range targets {
 		if href := reader.recordPage(ctx, doc, target); href != "" {
-			manifest.RecordRedirects = append(manifest.RecordRedirects, StaticRecordRedirect{Path: recordLinkPrefix + url.PathEscape(target), Target: href, Status: 302})
+			redirects = append(redirects, StaticRecordRedirect{Path: recordLinkPrefix + url.PathEscape(target), Target: href, Status: 302})
 		}
 	}
 	for _, child := range doc.Section.Children {
@@ -595,9 +610,25 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 				destination = featureHref(feature.ID) + "#" + domID(child.Target)
 			}
 		}
-		manifest.RecordRedirects = append(manifest.RecordRedirects, StaticRecordRedirect{Path: "/chapters/" + url.PathEscape(child.ID), Target: destination, Status: 302, HXStatus: 204, HXRedirect: true})
+		redirects = append(redirects, StaticRecordRedirect{Path: "/chapters/" + url.PathEscape(child.ID), Target: destination, Status: 302, HXStatus: 204, HXRedirect: true})
 	}
-	return manifest, ctx.Err()
+	// Finish every declared/discovered read while selected source capture lives.
+	c.registry.captureMissing = func(request SurfaceRequest) error { return c.register(ctx, request) }
+	store, e := fragmentcache.Default(selected.View.Owner)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	manifest, e := c.registry.Prepare(ctx, selected.View, SurfacePreparer{Store: store, ValidateContext: selected.ValidateSourceInputs})
+	c.registry.captureMissing = nil
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	manifest.ExternalLinks = assets.ExternalLinks
+	manifest.RecordRedirects = redirects
+	if err := ctx.Err(); err != nil {
+		return StaticManifest{}, err
+	}
+	return manifest, nil
 }
 
 // Page selections referenced by other producers remain normal internal core

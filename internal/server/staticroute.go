@@ -134,6 +134,9 @@ func NewStaticRouteRegistry() *StaticRouteRegistry {
 }
 
 func (r *StaticRouteRegistry) Register(spec SurfaceSpec, producer SurfaceProducer) error {
+	if err := validateStaticOwnedSpec(spec); err != nil {
+		return err
+	}
 	canonical, err := spec.SurfaceRequest.canonical()
 	if err != nil {
 		return err
@@ -349,6 +352,11 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	if err := ctx.Err(); err != nil {
 		return StaticManifest{}, err
 	}
+	if preparer.ValidateContext != nil {
+		if err := preparer.ValidateContext(ctx); err != nil {
+			return StaticManifest{}, err
+		}
+	}
 	anchorIndex, err := cloneStaticAnchorIndex(r.anchors)
 	if err != nil {
 		return StaticManifest{}, err
@@ -360,22 +368,32 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	preparer.Producer = r
 	manifest := StaticManifest{AnchorIndex: anchorIndex, AnchorOwnerSuffix: r.anchors != nil, Version: 1, Context: key, Objects: []StaticManifestObject{}, Routes: []StaticManifestRoute{}, Unavailable: StaticUnavailableRoutes()}
 	selectors := append([]string{}, r.registered...)
-	captured := len(r.registered)
 	sort.Strings(selectors)
+	ready := map[string]PrepareResult{}
+	objects := map[string]StaticManifestObject{}
+	processed := map[string]int{}
+	queued := map[string]bool{}
+	for _, selector := range selectors {
+		queued[selector] = true
+	}
 	for index := 0; index < len(selectors); index++ {
+		if index >= 100000 {
+			return StaticManifest{}, fmt.Errorf("native registration closure exceeds finite bound")
+		}
 		selector := selectors[index]
-		spec := r.specs[selector].spec
+		delete(queued, selector)
+		registration := r.specs[selector]
+		processed[selector] = len(registration.discoveries)
+		spec := registration.spec
 		result, e := preparer.PrepareSurface(ctx, spec)
 		if e != nil {
 			return StaticManifest{}, fmt.Errorf("prepare %s: %w", selector, e)
 		}
-		result, e = preparer.EnsurePersist(ctx, key, result)
-		if e != nil {
-			return StaticManifest{}, e
+		if result.Completion != SurfaceCompleted || result.descriptor == nil {
+			return StaticManifest{}, ErrSurfaceNotCompleted
 		}
-		if input, ok := spec.OwnedInputs.(staticNativeInputs); ok && spec.LogicalPath == "/decks" {
-			manifest.Adaptations = append(manifest.Adaptations, StaticResponseAdaptation{Selector: selector, Policy: input.DeckDelivery})
-		}
+		ready[selector] = result
+
 		object := StaticManifestObject{Selector: selector, Descriptor: *result.descriptor, Dependencies: []string{}, Asset: result.Asset}
 		for _, dependency := range result.Dependencies {
 			canonical, e := dependency.canonical()
@@ -397,15 +415,31 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 		}
 		sort.Strings(object.Dependencies)
 		object.Dependencies = compactStaticStrings(object.Dependencies)
+		objects[selector] = object
+		// A later dependency capture may register another equivalent provider
+		// for an already prepared selector. Recheck that provider's entire read
+		// contract before publishing; an earlier result cannot certify it.
+		var dirty []string
+		for _, candidate := range r.registered {
+			if processed[candidate] != len(r.specs[candidate].discoveries) && !queued[candidate] {
+				dirty = append(dirty, candidate)
+				queued[candidate] = true
+			}
+		}
+		sort.Strings(dirty)
+		selectors = append(selectors, dirty...)
+	}
+	for _, object := range objects {
 		manifest.Objects = append(manifest.Objects, object)
-		added := append([]string{}, r.registered[captured:]...)
-		captured = len(r.registered)
-		sort.Strings(added)
-		selectors = append(selectors, added...)
+		spec := r.specs[object.Selector].spec
+		if input, ok := spec.OwnedInputs.(staticNativeInputs); ok && spec.LogicalPath == "/decks" {
+			manifest.Adaptations = append(manifest.Adaptations, StaticResponseAdaptation{Selector: object.Selector, Policy: input.DeckDelivery})
+		}
 	}
 	for _, absence := range r.absences {
 		manifest.NativeAbsences = append(manifest.NativeAbsences, absence)
 	}
+	sort.Slice(manifest.Adaptations, func(i, j int) bool { return manifest.Adaptations[i].Selector < manifest.Adaptations[j].Selector })
 	sort.Slice(manifest.NativeAbsences, func(i, j int) bool { return manifest.NativeAbsences[i].Selector < manifest.NativeAbsences[j].Selector })
 	sort.Slice(manifest.Objects, func(i, j int) bool { return manifest.Objects[i].Selector < manifest.Objects[j].Selector })
 	keys := make([]string, 0, len(r.routes))
@@ -422,8 +456,20 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	if err := manifest.Validate(); err != nil {
 		return StaticManifest{}, err
 	}
-	// Capturing a newly discovered dependency can outlive the last individual
-	// publication. Only a still-valid selection may produce a complete manifest.
+	// No native entry/object is published until every owning input, declared and
+	// discovered read, response contract and selected context has been checked.
+	if preparer.ValidateContext != nil {
+		if err := preparer.ValidateContext(ctx); err != nil {
+			return StaticManifest{}, err
+		}
+	}
+	for _, object := range manifest.Objects {
+		if _, err := preparer.EnsurePersist(ctx, key, ready[object.Selector]); err != nil {
+			return StaticManifest{}, err
+		}
+	}
+	// Publication can outlive the last individual context check. Valid normal
+	// cache warming remains useful, but only a current selection yields a manifest.
 	if preparer.ValidateContext != nil {
 		if err := preparer.ValidateContext(ctx); err != nil {
 			return StaticManifest{}, err
