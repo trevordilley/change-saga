@@ -770,6 +770,56 @@ citation. An exception declares an axis inapplicable to a criterion, and there i
 criterion/axis. There is no exception from exact changed-source accounting: documentation-only work still
 ends at its documentation diff.
 
+#### Quality execution documentation, selection and E2E omissions
+
+A feature may author optional `___quality/execution.json` conforming to
+`v5/quality-execution.schema.json`. Its stable target is
+`urn:change-saga:<saga>:quality-execution:<feature>`; blocks keep stable IDs. This
+is current Git-owned documentation, independent of execution records. Ordered
+blocks have `kind` (`instructions`, `setup`, `invocation`, `cleanup`), Markdown
+`prose`, optional inert POSIX `shell`, source-relative per-block subshell `cwd`,
+optional exact source `code` dependencies, and optional `needs` naming earlier
+blocks. Invocation `tests` explicitly map canonical `test_case` and exact
+`test_revision` content pins. Suite/label commands may map several cases; no
+per-test-function catalog is required. Readers never run commands or refresh pins.
+The native route `/quality/execution/<feature>` opens Quality → Execution.
+
+`quality execution set --feature ID --from FILE|- [--dry-run] [--json]` authors it;
+`query quality-execution` pages documents with definition-pin issues and explicitly
+unassessed source currency. `quality list` and `quality exec` take exactly one of
+`--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`, or
+`--all`. Explicit comparisons are exact Git ranges, including releases; named
+reviews adapt their existing range resolution. Selection reuses review test-plan's
+recorded dependency traversal and conservatively selects whole stories. JSON
+returns cases, reasons, story/criterion links, source evidence, ordered invocation
+mappings and gaps. `exec --format sh` emits only, with clean stdout and shared
+setup once; dependency closure preserves authored order and cwd semantics.
+Documents have isolated shell sessions. One mapped block appears once for several
+selected cases; distinct authored contexts remain distinct. Exit 3 means partial;
+partial scripts retain available instructions and gap comments, leaving completeness policy to callers. No tests are executed.
+
+Quality staleness includes definitions/criterion pins, exact test implementation
+and implementation-under-test source pins, and relevant execution mappings and
+block dependencies. Existing source currency/remapping applies. Unrelated source
+changes do not stale an unchanged selected dependency. Stale candidates stay
+visible but cannot establish CURRENT coverage. Reassessment never happens on read.
+
+`quality coverage [--feature ID|URN] [--repo PATH] [--head REV] [--json]` counts all
+current criteria of accepted stories in non-archived features (built and planned,
+including zero-test stories). It separately reports definition presence, CURRENT
+implemented E2E coverage and execution instruction availability. Optional test
+`level` is explicitly `unit`, `integration` or `e2e`; absence means unclassified.
+E2E needs current verifies/step mappings, current proposed/active automated or
+hybrid definition and relevant exact test implementation evidence. Relevant stale
+product-code evidence blocks current E2E coverage. Definition counts remain
+separate from required-kind policy coverage (`check --covers quality`). Only all
+qualifying criteria make a fully covered story; partial/uncovered stories and
+missing criteria include IDs and reasons. Retired/deprecated cases, superseded or
+stale relationships never establish current coverage. No run result is consulted.
+
+See [execution authoring and emission](docs/quality-execution.md) for complete
+block/session semantics and examples across Node, .NET, Java and custom scripts.
+
 ### V5 relation matrix
 
 Every v5 relation carries `scope`. `self` applies only to the named source;
@@ -1716,10 +1766,13 @@ The `change-saga.test-plan/v1` JSON report includes `snapshot`, `review`,
 `range`, `strategy`, `stories` (with evidence-owner paths), `tests`, deduplicated
 `commands`, `gaps`, and `complete`. Each selected test includes its revision,
 automation mode, selection reasons, linked stories/criteria, test-implementation
-code resolved at the review head, and the newest recorded command for that exact
-test revision with its run provenance. Commands are returned as recorded, never
-inferred from file extensions or executed. A previous result does not exempt a
-test from rerunning. A single command may run a broader suite than its case.
+code resolved at the review head, exact source provenance and authored execution
+mappings. When execution documentation exists, ordered `execution` blocks supply
+invocations and context. For old Sagas with no execution documents, this review
+adapter retains the newest inert legacy command for that exact test revision with
+run provenance. New `quality list`/`exec` never consult legacy commands. Commands
+are never inferred from file extensions or executed. A single authored command
+may run a broader suite than its case.
 
 Unmapped changes, missing tests for stories or criteria, manual steps, missing
 test code or commands, stale links/evidence, and unresolved heads are explicit

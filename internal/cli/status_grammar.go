@@ -650,7 +650,7 @@ func livingSpec() map[string]any {
 			"exceptions":          "a cited, revision-pinned decision that one axis does not apply to one criterion; never excuses changed-source accounting",
 			"changed_source":      "every changed atom must be owned by some target; transitivity proves criteria reach code but cannot prove nothing else changed",
 			"review_coverage":     "every changed line of a review's own range must be covered by its deck's Items; reported per review with next actions, never part of the exit status or the documentation's coverage",
-			"staleness":           "derived only from pins (story/test/prototype revisions, content digests, diff selectors, run source identity), never from Git history",
+			"staleness":           "Staleness derives from explicit content/relation/source pins and selectors; source movement is remapped through existing currency machinery. Quality staleness includes test-definition and criterion relation pins, exact test_implementation and implementation_under_test source pins, and relevant execution block/test mappings. Uses existing content and source currency; unchanged selected dependencies remain current after unrelated edits. Stale mappings/evidence cannot establish CURRENT E2E coverage. Never silently refresh pins; Git owns documentation history.",
 			"no_reducing_numbers": true,
 		},
 		"coverage_report": map[string]any{

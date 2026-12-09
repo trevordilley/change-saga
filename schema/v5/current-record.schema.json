@@ -2423,6 +2423,14 @@
         "expected_result": {
           "type": "string",
           "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "unit",
+            "integration",
+            "e2e"
+          ],
+          "description": "Explicit classification; absence is unclassified. Automated never implies E2E."
         }
       },
       "$defs": {

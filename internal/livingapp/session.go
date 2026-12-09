@@ -158,6 +158,8 @@ func (s *session) Query(_ context.Context, query Query) (Result, error) {
 	var rows any
 	var key string
 	switch query.Operation {
+	case "quality-execution":
+		return s.executionResult(query)
 	case "quality", "quality-runs":
 		return s.qualityResult(query)
 	case "personas":

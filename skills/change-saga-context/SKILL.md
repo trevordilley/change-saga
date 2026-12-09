@@ -71,6 +71,8 @@ authoring boundary; use the schema, Git and judgment, then validate and render.
 | How does this part work? | `change-saga diagram describe --slide TARGET PATH`, or `query fragment` for design prose |
 | How does this technical design fit together? | Read the technical-design approach essay and supporting pages, then `change-saga whiteboard describe --id ID --format json PATH` for `data-model`, `infrastructure`, and `data-flows`; add `--focus INSTANCE_PATH` for a section and use `query history --node URN` or a real Git commit view for saved history |
 | What intent and evidence relate to this code? | `query traceability --ref LOCATION`; discover its supported location format from help |
+| Which cases and runnable instructions relate to a diff/story? | `quality list --against BASE --head HEAD --json PATH` or `--story ID`; `quality exec --format sh` emits authored instructions, never executes them |
+| Which acceptance criteria lack current implemented E2E coverage? | `quality coverage --json PATH`; explicit E2E classification, current mappings and exact implementation evidence, independent of runs |
 | Which automated tests should run for a review? | `change-saga review test-plan --review ID --json PATH` returns tests, recorded commands, affected stories and gaps |
 | Why did the documented intent change? | `query citations` for provenance and `query history --node URN` for actual Git commits touching the selected record |
 

@@ -24,6 +24,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/prototypes"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/qualityid"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -353,6 +354,18 @@ func (b *inventoryBuilder) app(inputs livingapp.StatusInputs) {
 		}
 		b.add(node)
 	}
+	for _, execution := range inputs.Quality.Executions {
+		node := &Node{URN: quality.ExecutionTarget(b.sagaID, execution.Feature), Kind: "quality_execution", Title: execution.Title, Feature: execution.Feature, Files: []string{quality.ExecutionPath(execution.Feature)}, Text: execution.Title}
+		for _, block := range execution.Blocks {
+			node.Text += "\n\n" + block.ID + "\n" + block.Prose + "\n" + block.Shell
+			node.Code = append(node.Code, block.Code...)
+			for _, mapping := range block.Tests {
+				node.Links = append(node.Links, mapping.TestCase)
+			}
+		}
+		b.add(node)
+	}
+
 }
 
 // report indexes the report tree: the app overview and design system, and

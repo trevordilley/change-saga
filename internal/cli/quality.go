@@ -17,12 +17,12 @@ import (
 
 var qualityOperations = []string{
 	"test-case add", "test-case revise", "test-case set-state", "test-case remove",
-	"policy set", "evidence add", "run record",
+	"policy set", "evidence add", "run record", "execution set", "list", "exec", "coverage",
 }
 
-// Quality exposes the v5 quality writers: test-case definitions and lifecycle,
-// per-criterion kind policies, exact evidence, and immutable runs. Every
-// record is append-only; the command never computes a score or percentage.
+// Quality authors current verification definitions and execution documentation,
+// selects runnable instructions, and reports coverage omissions. Legacy run
+// history remains separate; no operation executes authored test commands.
 func Quality(ctx context.Context, args []string, out io.Writer) error {
 	ctx, endGit := gitexec.Begin(ctx)
 	defer endGit()
@@ -32,6 +32,9 @@ func Quality(ctx context.Context, args []string, out io.Writer) error {
 func qualityCommand(ctx context.Context, args []string, out io.Writer, stdin io.Reader) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		return livingFamilyHelp("quality", qualityOperations, out)
+	}
+	if args[0] == "list" || args[0] == "exec" || args[0] == "coverage" {
+		return qualityRead(ctx, args[0], args[1:], out)
 	}
 	resource := args[0]
 	if resource == "test" {
@@ -47,6 +50,8 @@ func qualityCommand(ctx context.Context, args []string, out io.Writer, stdin io.
 	operation := "quality " + resource + " " + args[1]
 	var err error
 	switch operation {
+	case "quality execution set":
+		err = qualityExecutionSet(args[2:], out, stdin)
 	case "quality test-case add", "quality test-case revise":
 		err = qualityTestCaseDefine(operation, args[2:], out, stdin)
 	case "quality test-case set-state":
@@ -89,6 +94,7 @@ type qualityTestCaseRequest struct {
 	Title          string                 `json:"title,omitempty"`
 	CoverageKinds  []quality.CoverageKind `json:"coverage_kinds,omitempty"`
 	Automation     quality.Automation     `json:"automation,omitempty"`
+	Level          *string                `json:"level,omitempty"`
 	Preconditions  []string               `json:"preconditions,omitempty"`
 	Steps          []quality.Step         `json:"steps,omitempty"`
 	ExpectedResult string                 `json:"expected_result,omitempty"`
@@ -105,6 +111,7 @@ func qualityTestCaseDefine(name string, args []string, out io.Writer, stdin io.R
 	event := new(string)
 	title := flags.String("title", "", "test-case title")
 	automation := flags.String("automation", "", "manual, automated, or hybrid")
+	level := flags.String("level", "", "explicit test level: unit, integration, e2e; empty clears classification")
 	expected := flags.String("expected-result", "", "overall expected result")
 	from := flags.String("from", "", "read a structured request from a JSON file, or - for stdin")
 	requestID := flags.String("request-id", "", "idempotency key")
@@ -139,6 +146,7 @@ func qualityTestCaseDefine(name string, args []string, out io.Writer, stdin io.R
 		"id": func() { request.ID = *id }, "test": func() { request.TestCase = *testCase },
 		"test-case": func() { request.TestCase = *testCase }, "revision": func() { request.Revision = *revision },
 		"event": func() { request.Event = *event }, "parent": func() { request.Parents = parents },
+		"level": func() { request.Level = level },
 		"title": func() { request.Title = *title }, "automation": func() { request.Automation = quality.Automation(*automation) },
 		"expected-result": func() { request.ExpectedResult = *expected }, "request-id": func() { request.RequestID = *requestID },
 		"kind": func() { request.CoverageKinds = coverageKinds(kinds) }, "precondition": func() { request.Preconditions = preconditions },
@@ -202,6 +210,9 @@ func singleParentDefinition(root, testCaseURN string, parents []string) (quality
 }
 
 func requestDefinition(base quality.Definition, request qualityTestCaseRequest) quality.Definition {
+	if request.Level != nil {
+		base.Level = *request.Level
+	}
 	if request.Title != "" {
 		base.Title = request.Title
 	}

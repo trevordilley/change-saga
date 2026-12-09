@@ -53,6 +53,8 @@ func currentCommand(command Command) Command {
 		command.Summary = "Edit current " + strings.Split(command.Name, " ")[0] + " documentation; Git records its history."
 	}
 	switch command.Name {
+	case "quality test-case add", "quality test-case revise":
+		command.Summary = "Edit current canonical verification documentation with stable steps, coverage purposes and optional explicit level unit/integration/e2e. A case can map to suite commands without enumerating test functions. Reassess definition/criterion pins, exact implementation source and relevant execution mappings after changes; never silently refresh pins. Git owns history; no execution result is implied."
 	case "story add":
 		command.Summary = "Add a sourced story with its current acceptance-criteria. It may precede a prototype or evolve alongside one; leave unknown criteria unauthored. Git records earlier content."
 	case "story revise":

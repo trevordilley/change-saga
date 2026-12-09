@@ -25,6 +25,7 @@
       "uniqueItems": true,
       "items": { "enum": ["positive", "negative", "edge"] }
     },
+    "level": {"enum": ["unit", "integration", "e2e"], "description": "Explicit test level; absence is unclassified. Automation never implies E2E."},
     "automation": { "enum": ["manual", "automated", "hybrid"] },
     "preconditions": {
       "type": "array",

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
@@ -129,7 +130,18 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 					inputs.QualityCode[reference.Key()] = coverage.ResolvedCode{Reason: "no source repository is available to resolve the reference"}
 					continue
 				}
-				inputs.QualityCode[reference.Key()] = coverage.Resolve(ctx, reference, options.Changes, options.Resolver)
+				inputs.QualityCode[reference.Key()] = resolveQualitySource(ctx, reference, options.Changes.HeadOID, options.Resolver)
+			}
+		}
+	}
+	for _, e := range inputs.Quality.Executions {
+		for _, b := range e.Blocks {
+			for _, ref := range b.Code {
+				if options.Resolver == nil {
+					inputs.QualityCode[ref.Key()] = coverage.ResolvedCode{Reason: "no source repository is available"}
+				} else {
+					inputs.QualityCode[ref.Key()] = resolveQualitySource(ctx, ref, options.Changes.HeadOID, options.Resolver)
+				}
 			}
 		}
 	}
@@ -419,4 +431,18 @@ func validateCoverageException(record coverageExceptionRecord, sagaID, expectedI
 		return errors.New(strings.Join(problems, "; "))
 	}
 	return nil
+}
+
+// Quality describes current verification. A current base-side reference may
+// still select a case, but cannot establish the head's implementation currency.
+func resolveQualitySource(ctx context.Context, ref coderef.Reference, head string, resolver coverage.Resolver) coverage.ResolvedCode {
+	at := resolver.Resolve(ctx, ref, head)
+	if at.Current() && !at.Provisional {
+		return coverage.ResolvedCode{Current: []coderef.Location{at.Location}}
+	}
+	reason := at.Reason
+	if reason == "" {
+		reason = "source pin could not be verified at the viewed head"
+	}
+	return coverage.ResolvedCode{Reason: reason}
 }

@@ -55,6 +55,10 @@ func repeatable(name, value, description string, isRequired bool) Flag {
 // are byte-identical to the CLI's own usage lines; a CLI test enforces that
 // and that every declared flag is accepted by the real flag set.
 var commands = []Command{
+	{Name: "quality execution set", Status: StatusImplemented, Mutates: true, Writes: []string{"quality-execution"}, Usage: "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>", Summary: "Author ordered Markdown and POSIX shell execution documentation; suite invocations explicitly map multiple canonical test-case pins. Never executes or records results.", Positionals: []string{"<saga>"}, Flags: []Flag{required("feature", "ID", "owning feature"), required("from", "FILE|-", "complete execution document"), boolean("dry-run", "validate without publishing"), boolean("json", "machine readable")}},
+	{Name: "quality list", Status: StatusImplemented, Usage: "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--json] <saga>", Summary: "Recorded dependency traversal with explicit whole-story selection, invocation mappings and gaps; never executes tests or reads results.", Positionals: []string{"<saga>"}, Flags: qualitySelectionFlags(false)},
+	{Name: "quality exec", Status: StatusImplemented, Usage: "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--format text|json|sh] [--json] <saga>", Summary: "Emit authored ordered execution instructions, never execute. Stale mappings and source evidence remain explicit. Partial scripts retain gap comments; CLI exit 3 leaves completeness policy with the caller.", Positionals: []string{"<saga>"}, Flags: qualitySelectionFlags(true)},
+	{Name: "quality coverage", Status: StatusImplemented, Usage: "change-saga quality coverage [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>", Summary: "Accepted criteria denominator including zero-test stories; distinguish current definitions, implemented explicit E2E cases, and execution availability. No run result dependency.", Positionals: []string{"<saga>"}, Flags: []Flag{optional("feature", "ID|URN", "optional feature scope"), optional("head", "REV", "source view; default HEAD"), optional("repo", "PATH", "source checkout"), boolean("json", "machine readable")}},
 	{
 		Name: "apply-slide", Status: StatusImplemented, Mutates: true,
 		Writes:  []string{"slide-transaction", "slide-asset", "diagram-source", "item", "code-evidence", "criterion-link"},
@@ -838,7 +842,7 @@ var commands = []Command{
 		Summary: "create a test case with its initial complete revision (ordered steps, coverage kinds, automation) and proposed event; link it with a verifies relation",
 		Flags: []Flag{featureCreateFlag,
 			required("id", "ID", "stable test-case id"), optional("revision", "ID", "initial revision id; defaults to r1"), optional("event", "ID", "initial proposed-event id"),
-			required("title", "TEXT", "test-case title"), repeatable("kind", "KIND", "positive (valid behavior), negative (rejection/recovery), or edge (boundaries); usually one purpose per case", true), required("automation", "MODE", "manual, automated, or hybrid"),
+			required("title", "TEXT", "test-case title"), repeatable("kind", "KIND", "positive (valid behavior), negative (rejection/recovery), or edge (boundaries); usually one purpose per case", true), required("automation", "MODE", "manual, automated, or hybrid"), optional("level", "unit|integration|e2e", "explicit test level; absent is unclassified"),
 			repeatable("step", "JSON", `ordered step {"id","action","expected_result","criteria"?:[criterion URN,...]}`, true), required("expected-result", "TEXT", "overall expected result"),
 			repeatable("precondition", "TEXT", "ordered precondition", false), fromFileFlag, requestIDFlag, jsonFlag,
 		},
@@ -850,7 +854,7 @@ var commands = []Command{
 		Summary: "append a complete test-case revision; implementation evidence and verifies relations pinned to the parent become stale",
 		Flags: []Flag{featureIDFlag,
 			required("test", "URN", "canonical test-case URN"), repeatable("parent", "URN", "current revision head URN", true), required("revision", "ID", "new revision id"),
-			optional("title", "TEXT", "revised title"), repeatable("kind", "KIND", "positive, negative, or edge", false), optional("automation", "MODE", "manual, automated, or hybrid"),
+			optional("title", "TEXT", "revised title"), repeatable("kind", "KIND", "positive, negative, or edge", false), optional("level", "unit|integration|e2e", "explicit level; absent is unclassified"), optional("automation", "MODE", "manual, automated, or hybrid"),
 			repeatable("step", "JSON", "ordered step", false), optional("expected-result", "TEXT", "overall expected result"), repeatable("precondition", "TEXT", "ordered precondition", false),
 			fromFileFlag, requestIDFlag, jsonFlag,
 		},
@@ -926,3 +930,13 @@ var commands = []Command{
 		Positionals: sagaOnly,
 	},
 }
+
+func qualitySelectionFlags(script bool) []Flag {
+	flags := []Flag{optional("against", "REV", "exact Git base; release ranges use the same comparison"), optional("head", "REV", "explicit comparison head; default HEAD"), optional("story", "ID|URN", "whole-story selection"), optional("criterion", "URN", "whole-story selection from criterion"), optional("review", "ID", "optional review range adapter"), boolean("all", "all current cases"), optional("repo", "PATH", "source checkout"), boolean("json", "machine readable")}
+	if script {
+		flags = append(flags, optional("format", "text|json|sh", "emit only; never execute"))
+	}
+	return flags
+}
+
+func boolean(name, description string) Flag { return Flag{Name: name, Description: description} }

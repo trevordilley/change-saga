@@ -357,6 +357,14 @@ work whose whole lifecycle is requested, begin with personas and stories,
 develop relevant design and quality, and connect exact implementation evidence
 as it is built. Never manufacture product intent to make coverage complete.
 
+For diff-based runnable instructions use `quality list` and `quality exec`; author
+optional execution documents mapping suite commands to exact canonical case pins.
+Use `quality coverage` for explicit CURRENT implemented E2E counts, independent
+of definition presence and execution instruction availability. Quality staleness
+includes definitions/criterion pins, exact test/product source evidence and
+relevant execution mappings; never silently refresh them. See
+[Quality definitions](references/quality.md) for the authoring contract.
+
 Quality defines HOW each criterion is verified and where that verification is
 implemented. It never reports pass/fail, and CI failures never change Saga
 Quality status. On a Roadmap feature, author the same canonical case used after

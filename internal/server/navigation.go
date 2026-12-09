@@ -59,6 +59,7 @@ type productNavSources struct {
 	dataFlows []*navNodeView
 	// testCases is the feature's test cases, each opening its page.
 	testCases      []*navNodeView
+	execution      *navNodeView
 	implementation []*navNodeView
 }
 
@@ -108,10 +109,15 @@ func makeProductNavTree(sources productNavSources) []*navNodeView {
 	if technical := makeTechnicalPlace(prefix, sources.implementation, technicalChildren); technical != nil {
 		navigation = append(navigation, technical)
 	}
-	if len(sources.testCases) > 0 {
-		navigation = append(navigation, place("Quality", prefix+"-quality", "quality", "#feature-quality", []*navNodeView{
-			navPlace("Test Cases", prefix+"-test-cases", "quality", sources.testCases),
-		}))
+	if len(sources.testCases) > 0 || sources.execution != nil {
+		children := []*navNodeView{}
+		if len(sources.testCases) > 0 {
+			children = append(children, navPlace("Test Cases", prefix+"-test-cases", "quality", sources.testCases))
+		}
+		if sources.execution != nil {
+			children = append(children, sources.execution)
+		}
+		navigation = append(navigation, place("Quality", prefix+"-quality", "quality", "#feature-quality", children))
 	}
 	for _, node := range navigation {
 		revealActive(node)

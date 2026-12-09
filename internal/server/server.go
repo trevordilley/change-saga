@@ -140,6 +140,7 @@ type pageData struct {
 	// is set.
 	Persona         *personaPageView
 	Feature         *featurePageView
+	Execution       *executionPageView
 	TestCase        *testCasePageView
 	Prototype       *prototypePageView
 	Features        *directoryView
@@ -536,6 +537,7 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /features", application.page)
 	page("GET /roadmap", application.page)
 	page("GET /tests/{test}", application.page)
+	page("GET /quality/execution/{feature}", application.page)
 	page("GET /prototypes/{prototype}", application.page)
 	page("GET /", application.page)
 	page("GET /plans", application.planIndex)
@@ -1040,7 +1042,7 @@ func newPageTemplateFor(rng gitdiff.Range) (*template.Template, error) {
 }
 
 // pageTemplateSource is every template the reviewer renders with.
-var pageTemplateSource = essayTemplates + deprecationTemplates + deprecationDiscoveryTemplates + pageTemplate + elementNoteTemplates + directoryTemplates + documentationTemplates + technicalTemplates + whiteboardTemplates + diagramAnnotationTemplates + technicalERDTemplates + technicalSelectionTemplates
+var pageTemplateSource = executionTemplates + essayTemplates + deprecationTemplates + deprecationDiscoveryTemplates + pageTemplate + elementNoteTemplates + directoryTemplates + documentationTemplates + technicalTemplates + whiteboardTemplates + diagramAnnotationTemplates + technicalERDTemplates + technicalSelectionTemplates
 
 // templateFuncs is shared by the server and its rendering tests so a new
 // presentation helper cannot be wired into one and forgotten in the other.
@@ -1259,6 +1261,8 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "roadmap"}, true
 	case path == "/features":
 		return appRoute{kind: "features"}, true
+	case strings.HasPrefix(path, "/quality/execution/") && r.PathValue("feature") != "":
+		return appRoute{kind: "execution", id: r.PathValue("feature")}, true
 	case strings.HasPrefix(path, "/features/") && r.PathValue("feature") != "":
 		return appRoute{kind: "feature", id: r.PathValue("feature")}, true
 	case strings.HasPrefix(path, "/tests/") && r.PathValue("test") != "":
@@ -1454,6 +1458,10 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		if data.Feature, err = graph.featurePage(route.id); err != nil {
 			return nil, err
 		}
+	case "execution":
+		if data.Execution, err = a.executionPage(r.Context(), graph, route.id); err != nil {
+			return nil, err
+		}
 	case "test":
 		if data.TestCase, err = a.testCasePage(r.Context(), graph, route.id); err != nil {
 			return nil, err
@@ -1599,6 +1607,8 @@ func pageTitle(data *pageData) string {
 		return data.Persona.Name
 	case data.Feature != nil:
 		return data.Feature.Title
+	case data.Execution != nil:
+		return data.Execution.Title
 	case data.TestCase != nil:
 		return data.TestCase.Title
 	case data.Prototype != nil:

@@ -218,6 +218,7 @@ var queryOperations = []string{
 	"relations",
 	"traceability",
 	"quality",
+	"quality-execution",
 	"quality-runs",
 	"readiness",
 	"audit",
@@ -276,6 +277,7 @@ var queryPurpose = map[string]string{
 	"citations":            "immutable requirement provenance records",
 	"relations":            "typed current, stale, and superseded living-Saga relations",
 	"traceability":         "current story-to-design/task/review/code/test paths (design that addresses the whole story is also listed as broad), and reverse lookup by a code location at any revision (remapped as staleness is) or by pinned commit",
+	"quality-execution":    "ordered execution documentation, canonical test mappings and pin issues; source currency is assessed by quality list/exec/coverage and status",
 	"quality":              "verification definitions, criterion-to-step mappings, and implementation evidence; no run results",
 	"quality-runs":         "recorded executions including deprecated legacy_runs; inert metadata only",
 	"readiness":            "independent requirement, plan, and delivery coverage axes; only immutable delivery evidence gates peer-review readiness",
@@ -323,6 +325,7 @@ var queryUsage = map[string]string{
 	"citations":            "change-saga query citations --saga PATH [--citation ID|URN] [--requirement ID|URN] [--cursor TOKEN] [--limit N] [--against REV [--head REV]]",
 	"relations":            "change-saga query relations --saga PATH [--relation ID|URN] [--type TYPE] [--from URN] [--to URN] [--state STATE] [--cursor TOKEN] [--limit N] [--against REV [--head REV]]",
 	"traceability":         "change-saga query traceability --saga PATH [--requirement ID|URN] [--criterion ID|URN] [--ref LOCATION | --commit OID] [--cursor TOKEN] [--limit N] [--repo PATH] [--against REV [--head REV]]",
+	"quality-execution":    "change-saga query quality-execution --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]",
 	"quality":              "change-saga query quality --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]",
 	"quality-runs":         "change-saga query quality-runs --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]",
 	"readiness":            "change-saga query readiness --saga PATH [--requirement ID|URN] [--status ready|blocked] [--cursor TOKEN] [--limit N] [--against REV [--head REV]]",
@@ -589,7 +592,8 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"citations":            {"data.citations"},
 		"relations":            {"data.relations"},
 		"traceability":         {"data.criteria", "data.unlinked_code_evidence"},
-		"quality":              {"data.test_cases"},
+		"quality-execution":    {"data.execution", "data.execution[].blocks[].mapping_issues", "data.execution[].blocks[].source_currency"},
+		"quality":              {"data.test_cases", "data.test_cases[].content.level", "data.test_cases[].verifies", "data.test_cases[].evidence"},
 		"quality-runs":         {"data.test_cases"},
 		"readiness":            {"data.summary", "data.requirements"},
 		"audit":                {"data.feature", "data.status", "data.complete", "data.ready", "data.exit_code", "data.summary", "data.findings", "data.exceptions", "data.intentional_risks", "data.unresolved_conflicts"},
@@ -630,6 +634,7 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"citations":            "data.citations",
 		"relations":            "data.relations",
 		"traceability":         "data.criteria",
+		"quality-execution":    "data.execution",
 		"quality":              "data.test_cases",
 		"quality-runs":         "data.test_cases",
 		"readiness":            "data.requirements",
@@ -779,7 +784,7 @@ func parseQuery(operation string, args []string) (any, queryOpenOptions, bool, e
 		flags.StringVar(&commit, "commit", "", "optional Git commit; selects evidence pinned at it")
 		flags.StringVar(&cursor, "cursor", "", "pagination cursor")
 		flags.Var(&limit, "limit", "page size")
-	case "quality", "quality-runs":
+	case "quality", "quality-runs", "quality-execution":
 		flags.StringVar(&testCase, "test", "", "optional test-case ID or URN")
 		flags.StringVar(&feature, "feature", "", "optional feature ID or URN")
 		flags.StringVar(&cursor, "cursor", "", "pagination cursor")
@@ -920,12 +925,12 @@ func parseQuery(operation string, args []string) (any, queryOpenOptions, bool, e
 		return claimQuery{Target: target, Status: state, Cursor: cursor, Limit: limit.value}, options, false, nil
 	case "verifications":
 		return verificationQuery{Claim: claim, Status: state, Cursor: cursor, Limit: limit.value}, options, false, nil
-	case "context", "personas", "persona-references", "term-references", "requirements", "requirement-history", "citations", "relations", "traceability", "quality", "quality-runs", "readiness", "audit":
+	case "context", "personas", "persona-references", "term-references", "requirements", "requirement-history", "citations", "relations", "traceability", "quality", "quality-runs", "quality-execution", "readiness", "audit":
 		filters := livingapp.Filters{
 			Feature: feature, Expand: expand, Requirement: requirement, Persona: persona, Term: term, Kind: firstNonempty(kind, criterion), Citation: citation,
 			Relation: relation, From: from, To: to, Ref: ref, Commit: commit,
 		}
-		if operation == "quality" || operation == "quality-runs" {
+		if operation == "quality" || operation == "quality-runs" || operation == "quality-execution" {
 			filters.TestCase = testCase
 		}
 		if operation == "requirements" || operation == "relations" {

@@ -792,6 +792,9 @@ remain separate from documentation inspection pins.
 | Command | What it does |
 | --- | --- |
 | `quality test-case add` / `revise` / `set-state` / `remove` | Test cases with ordered steps, linked to the criteria they verify. |
+| `quality execution set` | Author ordered prose and shell instructions; suite commands explicitly map canonical cases. |
+| `quality list` / `exec` | Select from an exact Git diff, story, criterion, review, or all cases; emit instructions without executing them. |
+| `quality coverage` | Count definition coverage, current implemented E2E coverage, and execution availability separately. |
 | `quality policy set` | Set the test kinds a criterion requires (default positive, negative and edge). |
 | `quality evidence add` | Attach test code, the code under test, or run artifacts to a test case. |
 | `quality run record` | Deprecated: record run history, with no coverage effect. |
@@ -848,3 +851,5 @@ runtime and no hosted service.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+See [Quality execution](docs/quality-execution.md) for diff-based script emission and E2E omission counts.

@@ -187,7 +187,12 @@ var commandUsage = map[string]string{
 	"design-set-fragment-content":   "change-saga design set-fragment-content --target TARGET --source FILE|- [--feature ID] [--json|--quiet] <saga>",
 	"task":                          "change-saga task <add|depend|set|done|remove|list> [flags] <saga>",
 	"plan":                          "change-saga plan <create|list|guide|set|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
-	"quality":                       "change-saga quality <test-case|policy|evidence|run> <operation> [flags] <saga>",
+	"quality":                       "change-saga quality <list|exec|coverage|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
+	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--json] <saga>",
+	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--format text|json|sh] [--json] <saga>",
+	"quality coverage":              "change-saga quality coverage [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>",
+	"quality execution":             "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
+	"quality execution set":         "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
 	"quality test-case":             "change-saga quality test-case <add|revise|set-state|remove> [flags] <saga>",
 	"quality test-case remove":      "change-saga quality test-case remove --test-case URN [--dry-run] [--json] <saga>",
 	"quality test-case add":         "change-saga quality test-case add --feature ID --id ID [--revision r1] [--event proposed] --title TEXT --kind KIND... --automation MODE --step JSON... --expected-result TEXT [--precondition TEXT...] [--from FILE|-] [flags] <saga>",
@@ -453,8 +458,12 @@ var commandDescription = map[string]string{
 	"prototype revise":            "Replace current prototype documentation and explicit source pins. Copied HTML remains content-addressed.",
 	"prototype remove":            "Delete a prototype and its annotations. Records that existed only to link to it are deleted with it; Git keeps the history.\nAnything with content of its own that referenced it is listed with how to adjust it, and\nstatus and check --covers health report it until you do.",
 	"prototype annotate":          "Pin one part of a prototype to the story or criterion it means, with a rationale and an\nelement, text, region, or provider selector. A prototype may stay unlinked while exploration\ncontinues; it simply cannot contribute to readiness until a current annotation connects it.",
-	"quality":                     "Define verification with ordered cases and optional implementation evidence. Planned cases need no code or execution result. Recorded test executions are separate factual evidence.",
+	"quality":                     "Define verification, author suite execution documentation, select from Git diffs or stories, and emit scripts without executing tests. Coverage reports distinguish definitions, current implemented E2E cases and execution availability; no run result is needed.",
 	"quality test-case":           "Define test cases with ordered steps, lifecycle them, and revise them as the behavior they\nverify evolves.",
+	"quality list":                "Select human-readable cases through recorded dependencies. Comparison ranges are exact; criterion selection conservatively includes the whole story. Includes manual cases, source evidence, authored invocation mappings, and explicit gaps. Exit 3 means partial. Never executes commands or reads run results.",
+	"quality exec":                "Emit authored Quality instructions without executing them. --format sh preserves ordered setup, suite invocations, per-block cwd, prose requirements and cleanup. Partial scripts retain gap comments; the CLI returns exit 3 so callers choose completeness policy. Start in the source checkout. No commands are inferred from test names or historical runs.",
+	"quality coverage":            "Count definition coverage, CURRENT implemented E2E coverage, and current execution instruction availability separately over all criteria of accepted stories in non-archived features, including zero-test stories. Explicit --level e2e is required; automated unit/integration tests never implicitly count as E2E. No execution results are consulted.",
+	"quality execution set":       "Replace a feature's optional current execution.json documentation. Ordered blocks contain Markdown prose and inert POSIX shell, per-block cwd, exact test-case content pins, and optional exact source dependencies. A suite or label selector can map several canonical cases; no per-function catalog is required. Preserve stable block IDs; Git owns history. Reads never refresh stale pins.",
 	"quality test-case add":       "Add a test case: immutable identity, a complete first revision with ordered steps and declared\npositive/negative/edge kinds, and a proposed lifecycle root. Link it to criteria with verifies\nrelations; an unlinked test is an orphan and cannot satisfy coverage.",
 	"quality test-case revise":    "Append a complete immutable revision. Name every current head; with one parent, omitted\nfields are inherited, while reconciling several heads requires the complete definition. Step IDs\nremoved earlier cannot be reused. Evidence and verifies relations retain their historical pins.",
 	"quality test-case remove":    "Delete a test case, its evidence, and the relations that named it. Records that existed only to link to it are deleted with it; Git keeps the history.\nAnything with content of its own that referenced it is listed with how to adjust it, and\nstatus and check --covers health report it until you do.",
@@ -2248,6 +2257,19 @@ A Change Saga is one directory whose saga.json declares version 5. It carries
 the whole of a big change: prototypes and user stories under ___requirements,
 UX/UI and technical design under ___design, 
 test cases under ___quality, and the implementation deck under ___slides.
+
+Quality optionally includes per-feature ___quality/execution.json: ordered
+Markdown prose, inert POSIX shell, cwd, earlier-block needs and exact canonical
+test content mappings. quality execution set authors it; quality list selects
+cases from an exact comparison, story, criterion, named review adapter or all
+cases. quality exec --format sh|json emits instructions, never executes them.
+Suite commands may map many cases across any ecosystem. Missing/manual/stale
+mappings remain explicit. quality coverage separately counts definition presence,
+CURRENT implemented E2E coverage (explicit level=e2e and current exact test code),
+and execution availability across accepted criteria, including zero-test stories.
+Quality staleness includes definition/criterion pins, exact test and product
+source evidence and relevant execution mappings. Reads never refresh pins;
+Git owns history and coverage never means tests passed.
 
 The implementation deck is a set of independently mergeable bundles under
 ___slides/<id>.deck/. Compact prefixes group decks (10-d), slides (20-s), Items

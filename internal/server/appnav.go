@@ -401,6 +401,7 @@ func makeFeatureNav(sources appNavSources, feature *saga.Feature, deckRows map[s
 		uxDecks:        uxDecks,
 		technical:      technical,
 		testCases:      testCaseNav(sources.quality, feature.ID),
+		execution:      executionNav(sources.quality, feature.ID),
 		implementation: implementation,
 	})
 	// The feature row opens the feature's page; its places disclose beneath it.
@@ -537,6 +538,8 @@ func pageFeature(route appRoute, page *requirementsPageView, tests quality.Docum
 		if page != nil && page.Story != nil {
 			return page.Story.Feature
 		}
+	case "execution":
+		return route.id
 	case "test":
 		for _, testCase := range tests.TestCases {
 			if testCase.Identity.ID == route.id {

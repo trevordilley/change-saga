@@ -617,6 +617,8 @@ type testCasePageView struct {
 	Feature        traceLink
 	Lifecycle      string
 	Automation     string
+	Level          string
+	Execution      []traceLink
 	CoverageKinds  []string
 	Preconditions  []string
 	Steps          []testStepView
@@ -657,6 +659,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 	}
 	if revision := testCase.CurrentRevision; revision != nil {
 		view.Title, view.Automation = revision.Title, string(revision.Automation)
+		view.Level = revision.Level
 		for _, kind := range revision.CoverageKinds {
 			view.CoverageKinds = append(view.CoverageKinds, string(kind))
 		}
@@ -678,6 +681,21 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 				row.CriteriaLinks = append(row.CriteriaLinks, link)
 			}
 			view.Steps = append(view.Steps, row)
+		}
+	}
+	for _, e := range graph.quality.Executions {
+		currency := a.executionCurrency(ctx, graph, e)
+		for _, b := range e.Blocks {
+			for _, m := range b.Tests {
+				if m.TestCase != urn {
+					continue
+				}
+				note := "Current execution mapping"
+				if why := currency[b.ID][urn]; len(why) > 0 {
+					note = "Stale execution mapping: " + strings.Join(why, "; ")
+				}
+				view.Execution = append(view.Execution, traceLink{Title: e.Title + " / " + b.ID, Href: executionHref(e.Feature) + "#" + b.ID, Target: quality.ExecutionTarget(graph.quality.SagaID, e.Feature), Note: note})
+			}
 		}
 	}
 	view.Definition = strings.ReplaceAll(quality.DefinitionStage(*testCase), "_", " ")

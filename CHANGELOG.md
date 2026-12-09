@@ -12,6 +12,16 @@ tool, and what they have to do about it.
 
 ### Added
 
+- **Quality:** Author reusable execution documentation under Quality → Execution,
+  map suite or custom shell commands to canonical cases, and use `quality list`
+  or `quality exec` to select from exact Git ranges, stories, criteria, reviews
+  or all cases. Emission never runs tests. `quality coverage` separately counts
+  definitions, current implemented explicitly classified E2E cases, and execution
+  instruction availability, including uncovered and partially covered stories.
+  Quality source and execution staleness stays explicit. Old Sagas need no
+  migration; upgrade strict readers before authoring execution documents or
+  the optional test `level` field.
+
 - **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
   prototypes by exact content digest. Technical Design whiteboards show lightweight
   portable previews, automatically run visible supported HTML in the canvas, and open the full

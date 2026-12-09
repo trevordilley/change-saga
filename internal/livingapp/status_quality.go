@@ -80,6 +80,24 @@ func (a *assembler) indexQuality() {
 			}
 		}
 	}
+	for _, e := range a.in.Quality.Executions {
+		currency := quality.ExecutionCurrency(a.in.Quality, e, func(ref coderef.Reference) bool { return len(a.in.QualityCode[ref.Key()].Current) > 0 })
+		for _, b := range e.Blocks {
+			issues := currency[b.ID]
+			reasons := append([]string{}, issues[""]...)
+			targets := []string{}
+			for _, m := range b.Tests {
+				if len(issues[m.TestCase]) > 0 {
+					reasons = append(reasons, m.TestCase+": "+joinReasons(issues[m.TestCase]))
+					targets = append(targets, m.TestCase)
+				}
+			}
+			if len(reasons) > 0 {
+				a.markStale(quality.ExecutionTarget(a.in.SagaID, e.Feature)+"#"+b.ID, "quality_execution", historyReview, uniqueSorted(reasons), nil, targets)
+			}
+		}
+	}
+
 }
 
 // testOwnedAtoms returns the changed atoms owned by current test-code evidence.

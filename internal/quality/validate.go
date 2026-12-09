@@ -54,6 +54,9 @@ func validateRevision(value Revision, sagaID, testCaseID string) error {
 	if strings.TrimSpace(value.Title) == "" {
 		problems.add("title is required")
 	}
+	if value.Level != "" && value.Level != "unit" && value.Level != "integration" && value.Level != "e2e" {
+		problems.add("level must be unit, integration, or e2e when specified")
+	}
 	if !validAutomation(value.Automation) {
 		problems.add("automation must be manual, automated, or hybrid")
 	}

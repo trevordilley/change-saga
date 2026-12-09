@@ -88,6 +88,7 @@ func DerivedEdges() []DerivedEdge { return append([]DerivedEdge(nil), derivedEdg
 func AxisRules() []AxisRule { return append([]AxisRule(nil), axisRules...) }
 
 var resources = []Resource{
+	{Kind: "quality-execution", URN: "urn:change-saga:<saga>:quality-execution:<feature>", Storage: "___features/<feature>.feature/___quality/execution.json", Schema: schemaBase + "v5/quality-execution.schema.json", Versions: []int{5}, History: "current authored documentation; Git owns history", Writers: []string{"quality execution set"}, Notes: "Ordered prose/setup/invocation/cleanup blocks; stable IDs; each invocation explicitly maps test cases with content pins. Relevant block dependencies use exact source pins. Stale mappings cannot establish current execution availability; never silently refresh pins. Test level is explicit unit/integration/e2e, never inferred from automation or paths."},
 	{
 		Kind: "feature", URN: "urn:change-saga:<saga>:feature:<feature>", Storage: "___features/<feature>.feature/feature.json",
 		Schema: schemaBase + "v5/feature.schema.json", Versions: []int{5}, History: "immutable identity of a durable product domain",

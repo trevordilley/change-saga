@@ -328,7 +328,7 @@ func TestQuerySchemaDescribesEveryResponseWithoutOpeningSession(t *testing.T) {
 		"gaps": "data.gaps", "mappings": "data.mappings", "claims": "data.claims", "verifications": "data.verifications",
 		"context": "data.stories", "requirements": "data.requirements", "citations": "data.citations",
 		"relations": "data.relations", "traceability": "data.criteria",
-		"quality": "data.test_cases", "quality-runs": "data.test_cases", "readiness": "data.requirements", "audit": "data.findings",
+		"quality": "data.test_cases", "quality-execution": "data.execution", "quality-runs": "data.test_cases", "readiness": "data.requirements", "audit": "data.findings",
 	}
 	for operation, wantPath := range wantCountedPaths {
 		t.Run(operation, func(t *testing.T) {

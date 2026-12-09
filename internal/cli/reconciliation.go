@@ -627,6 +627,11 @@ func reconciliationRoute(root, repo, head string, mismatch bool, document *saga.
 	case "term":
 		task.Inspect = append(task.Inspect, query("query terms", grammar.V("term", resource)))
 		task.Repair = append(task.Repair, reconciliationInvoke("term revise", root, repo, mismatch, grammar.V("term", resource)))
+	case "quality_execution":
+		feature := strings.Split(strings.TrimPrefix(resource, "urn:change-saga:"+document.Manifest.ID+":quality-execution:"), "#")[0]
+		task.Inspect = append(task.Inspect, query("query quality-execution", grammar.V("feature", feature)))
+		task.Repair = append(task.Repair, grammar.MustInvoke("quality execution set", root, grammar.V("feature", feature), grammar.V("from", ""), grammar.V("dry-run", "true")))
+		task.Guidance = "Read affected execution blocks, canonical test definitions and exact source dependencies. Reassess only relevant mappings; preserve stable IDs and stale pins until explicitly reviewed. Emit with quality exec; never run arbitrary authored instructions automatically."
 	case "quality_evidence", "test_case":
 		test := strings.Split(resource, ":evidence:")[0]
 		context := tests[test]

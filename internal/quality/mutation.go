@@ -38,6 +38,7 @@ type Definition struct {
 	Title          string
 	CoverageKinds  []CoverageKind
 	Automation     Automation
+	Level          string
 	Preconditions  []string
 	Steps          []Step
 	ExpectedResult string
@@ -630,7 +631,7 @@ func newRevision(id, testCase string, parents []string, definition Definition, c
 	return Revision{
 		Schema: RevisionSchemaURL, Version: Version, ID: id, TestCase: testCase, Parents: parents,
 		Title: strings.TrimSpace(definition.Title), CoverageKinds: sortedKinds(definition.CoverageKinds),
-		Automation: definition.Automation, Preconditions: preconditions, Steps: steps,
+		Level: definition.Level, Automation: definition.Automation, Preconditions: preconditions, Steps: steps,
 		ExpectedResult: strings.TrimSpace(definition.ExpectedResult), CreatedAt: createdAt, RequestID: requestID,
 	}
 }
@@ -644,7 +645,7 @@ func DefinitionOf(revision Revision) Definition {
 	}
 	return Definition{
 		Title: revision.Title, CoverageKinds: append([]CoverageKind{}, revision.CoverageKinds...),
-		Automation: revision.Automation, Preconditions: copyStrings(revision.Preconditions),
+		Level: revision.Level, Automation: revision.Automation, Preconditions: copyStrings(revision.Preconditions),
 		Steps: steps, ExpectedResult: revision.ExpectedResult,
 	}
 }

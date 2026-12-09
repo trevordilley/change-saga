@@ -65,3 +65,50 @@ Never execute a recorded command or use CI results to mark Saga documents
 passed/failed, gate readiness, or claim delivery. Execution artifacts do not
 supply definition implementation evidence. Old files require no migration;
 strict older readers need upgrading before reading new step fields.
+
+
+## Execution documentation and runnable selection
+
+Use `quality execution set --feature ID --from FILE|-` for optional per-feature
+`___quality/execution.json` (`quality-execution.schema.json`). Ordered blocks have
+stable IDs, kind instructions/setup/invocation/cleanup, Markdown prose, optional
+POSIX shell, per-block source-relative cwd, earlier-block needs and optional exact
+code dependencies. Invocation tests explicitly map test_case and test_revision
+content pins. Read actual identities/digests with query quality; never guess pins.
+One suite/package/label/custom script command can map many canonical cases. Do not
+mirror every unit-test function in the case catalog. Any ecosystem can use shell
+or a wrapper (dotnet, Java, Node, etc.); the CLI does not infer runner semantics.
+Setup is shared once per selected document; blocks retain order. A cwd block is a
+subshell; other shell state persists within the document. Declare prerequisites
+with needs or shared setup. Separate documents are isolated shell sessions.
+Preserve stable IDs, exact evidence and Git-owned history. Never create fake runs.
+
+`quality list` and `quality exec` take --against REV [--head REV] (exact comparison,
+including releases), --story ID|URN, --criterion URN, --review ID, or --all.
+Selection reuses recorded dependencies and explicitly selects whole stories;
+unknown/unmapped changes remain gaps. `exec --format sh|json` EMITS instructions,
+never executes them. JSON keeps ordered execution blocks and source provenance.
+Partial output exits 3; shell output retains available instructions and gap comments.
+The caller chooses completeness policy.
+Do not automatically run emitted arbitrary instructions while implementing or in
+CI. The user chooses whether to use the emitted script. Prose-only/manual portions,
+missing/stale commands and broken links must remain explicit.
+
+Use `query quality-execution` for document/mapping discovery, then `quality list`
+or `status` with source access for currency. Quality staleness covers definitions,
+criterion relation pins, exact test_implementation and implementation_under_test
+source evidence, and relevant execution mappings/block dependencies. Read affected
+changes and explicitly reassess pins; never silently refresh them. Unchanged exact
+dependencies stay current after irrelevant changes. Stale candidates cannot
+establish CURRENT coverage.
+
+`quality coverage --json` separately counts definition presence, CURRENT
+implemented E2E coverage and authored execution availability across all current
+criteria of accepted stories in non-archived features (planned and built). It
+includes zero-test stories/criteria and names fully/partially/uncovered stories
+and missing criteria with reasons. Definition presence is distinct from the
+required-kind policy check. Only explicit --level e2e cases with current
+criterion/step mappings and exact test implementation evidence satisfy E2E;
+unit/integration or unclassified automation never implies E2E. Missing/stale
+implementation and inactive definitions remain distinct. No run result is needed,
+and coverage never says tests passed.
