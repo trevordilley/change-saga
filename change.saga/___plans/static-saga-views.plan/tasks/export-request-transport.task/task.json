@@ -30,6 +30,7 @@
     "within_two_days": true,
     "reason": "0.5–1 day for typed manifest resolution and Response-compatible helper; caller/htmx/navigation integration is excluded."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted validated manifest/object resolution and native Response transport through e6bd2857; manager combined race31.003s and actual directory mapper/browser race11.133s. Concrete object digest/status/header, prefix, abort and failure behavior verified. No whole-server/bundle certification; gates unchanged.",
   "created_at": "2026-12-08T07:27:05.092094Z"
 }

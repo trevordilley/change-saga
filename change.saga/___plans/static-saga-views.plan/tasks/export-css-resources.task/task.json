@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "0.5–1 day for targeted font URL embedding and native isolated SVG/style asset integration; CSS imports/images otherwise keep native paths."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted exact native-source-bound CSS/SVG font adaptation and sealed document composition through7bc21b3b; manager combined race31.003s with actual Chrome font metrics, opaque isolation and native asset probes. Native objects unchanged; package/command acceptance remains in peer Tasks. Human gates unchanged.",
   "created_at": "2026-12-08T07:15:27.223174Z"
 }
