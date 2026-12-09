@@ -23,7 +23,12 @@ const server=createServer(async(request,response)=>{
  }catch{response.writeHead(404);response.end('Missing concrete export file');}
 });
 let browser,browserServer;
-const watchdog=setTimeout(()=>{console.error('actual export browser timed out');void browserServer?.kill();server.closeAllConnections();server.close();process.exitCode=1;},60000);
+async function bounded(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error(label)),ms))]);}finally{clearTimeout(timer);}}
+const watchdog=setTimeout(()=>{
+ console.error('actual export browser timed out during '+(evidence.phase||'checks'));
+ void browserServer?.kill().catch(()=>{});server.closeAllConnections();server.close();
+ setTimeout(()=>process.exit(1),1000);
+},60000);
 try{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -67,8 +72,10 @@ try{
  console.log(JSON.stringify({browser:evidence.browser,checks:evidence.checks.length,requests:evidence.requests.length,passed:true}));
 }catch(error){evidence.passed=false;evidence.failure=error.stack;throw error;}
 finally{
- clearTimeout(watchdog);
+ evidence.phase='cleanup';
  await writeFile(join(output,'actual-export-browser-evidence.json'),JSON.stringify(evidence,null,2));
- await browser?.close().catch(()=>{});await browserServer?.close().catch(()=>{});
- server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+ await bounded(browser?.close(),5000,'Browser disconnect timed out').catch(()=>{});
+ if(browserServer)await bounded(browserServer.close(),5000,'Owned browser close timed out').catch(()=>bounded(browserServer.kill(),5000,'Owned browser kill timed out'));
+ server.closeAllConnections();await bounded(new Promise(resolve=>server.close(resolve)),5000,'Owned fixture server close timed out');
+ clearTimeout(watchdog);
 }
