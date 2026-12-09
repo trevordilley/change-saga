@@ -461,23 +461,38 @@ func TestStaticRouteSelectedAssembly(t *testing.T) {
 }
 
 func TestStaticRouteEntryStubsAndPrefixIdentity(t *testing.T) {
-	shell := shellTestCapture()
-	counts := &shellTestCounts{}
-	content := shellTestContent{Raw: "Selected **page**", Counts: counts}
-	producer := shellTestProducer(&shell, &content)
-	request := PageShellRequest(shellTestPage(), RepresentationFull, PageStaticReadOnly)
-	p := SurfacePreparer{Producer: producer}
+	sources := planSurfaceFixture(t)
+	dataset := mustPlanDataset(t, sources)
+	producer := dataset.PageProducer(PageShellData{SagaID: "app", ShellVersion: "native-entry", SagaTitle: sources.Document.Manifest.Title})
+	request := PageShellRequest(PlanPageRequest(PlanPageArgs{Plan: "work", Section: "assumptions"}), RepresentationFull, PageStaticReadOnly)
+	store, e := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: sources.Document.Root})
+	if e != nil {
+		t.Fatal(e)
+	}
+	p := SurfacePreparer{Producer: producer, Store: store}
 	spec, e := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
 	if e != nil {
 		t.Fatal(e)
 	}
-	result, e := p.PrepareSurface(context.Background(), spec)
+	registry := NewStaticRouteRegistry()
+	if e = registry.Register(spec, producer); e != nil {
+		t.Fatal(e)
+	}
+	logical, e := NativeStaticRequest(request)
 	if e != nil {
 		t.Fatal(e)
 	}
-	selector := spec.canonicalRequest
-	manifest := StaticManifest{Objects: []StaticManifestObject{{Selector: selector, Descriptor: *result.descriptor}}, Routes: []StaticManifestRoute{{Request: StaticRequest{Path: request.LogicalPath, Representation: RepresentationFull}, Selector: selector}}}
-	redirects := []StaticRecordRedirect{staticNativeRedirect("/records/urn:change-saga:shell:plan:example", "/plans/example#saved", false)}
+	if e = registry.Bind(logical, request); e != nil {
+		t.Fatal(e)
+	}
+	snapshot := surfaceContext("native-entries")
+	snapshot.SagaID = "app"
+	manifest, e := registry.Prepare(context.Background(), CapturedViewContext{Snapshot: snapshot}, p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	assumption := sources.Document.Plans[0].AssumptionRecords()[0]
+	redirects := []StaticRecordRedirect{staticNativeRedirect(recordLinkPrefix+url.PathEscape(assumption.Target), planAssumptionHref("work", assumption.Target), false)}
 	entries, e := StaticEntries(manifest, "/project", redirects, func(d fragmentcache.Descriptor) (string, error) { return "/project/objects/page.html", nil })
 	if e != nil {
 		t.Fatal(e)
@@ -503,7 +518,7 @@ func TestStaticRouteEntryStubsAndPrefixIdentity(t *testing.T) {
 			t.Fatal("stub requires rewrite server", string(body))
 		}
 	}
-	if !bytes.Contains(entries[len(entries)-1].Body, []byte("index.html#saved")) {
+	if !bytes.Contains(entries[len(entries)-1].Body, []byte("index.html#"+domID(assumption.Target))) {
 		t.Fatal("record anchor lost")
 	}
 	other, e := StaticEntries(manifest, "/other", redirects, func(d fragmentcache.Descriptor) (string, error) { return "/other/objects/page.html", nil })
@@ -520,6 +535,12 @@ func TestStaticRouteEntryStubsAndPrefixIdentity(t *testing.T) {
 		if _, e = StaticEntries(manifest, prefix, nil, func(fragmentcache.Descriptor) (string, error) { return "/page.html", nil }); e == nil {
 			t.Fatal("invalid prefix", prefix)
 		}
+	}
+	broken := manifest
+	broken.Objects = append([]StaticManifestObject{}, manifest.Objects...)
+	broken.Objects[0].Dependencies = []string{"uncaptured-owned-read"}
+	if partial, err := StaticEntries(broken, "/project", redirects, func(fragmentcache.Descriptor) (string, error) { return "/project/objects/page.html", nil }); err == nil || len(partial) != 0 {
+		t.Fatal("unclosed graph produced a successful entry set", err)
 	}
 	escape := StaticEntry{File: "../outside", Body: []byte("x"), Output: fragmentcache.DigestOutput([]byte("x"))}
 	if e = WriteStaticEntries(root, []StaticEntry{escape}); e == nil {

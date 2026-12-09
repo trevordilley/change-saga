@@ -140,6 +140,9 @@ var staticEntryTemplate = template.Must(template.New("entry").Parse(`<!doctype h
 // objectURL is the later packager's actual full-page object placement. It must
 // be under this prefix. Transport/bootstrap remains a separately visible Task.
 func StaticEntries(manifest StaticManifest, prefix string, redirects []StaticRecordRedirect, objectURL func(fragmentcache.Descriptor) (string, error)) ([]StaticEntry, error) {
+	if err := manifest.Validate(); err != nil {
+		return nil, err
+	}
 	prefix, e := staticPrefix(prefix)
 	if e != nil {
 		return nil, e

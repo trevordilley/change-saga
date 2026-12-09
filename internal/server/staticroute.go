@@ -340,8 +340,9 @@ type StaticManifestObject struct {
 	Asset                *AssetMetadata              `json:"asset,omitempty"`
 }
 type StaticManifestRoute struct {
-	Request  StaticRequest `json:"request"`
-	Selector string        `json:"selector"`
+	Response StaticRouteResponse `json:"response"`
+	Request  StaticRequest       `json:"request"`
+	Selector string              `json:"selector"`
 }
 type StaticNativeAbsence struct {
 	Mode          fragmentcache.ComparisonKind `json:"mode"`
@@ -475,7 +476,11 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		manifest.Routes = append(manifest.Routes, StaticManifestRoute{r.requests[k], r.routes[k]})
+		response, err := staticNativeHTTPResponse(r.routes[k], objects[r.routes[k]].Descriptor)
+		if err != nil {
+			return StaticManifest{}, err
+		}
+		manifest.Routes = append(manifest.Routes, StaticManifestRoute{Request: r.requests[k], Selector: r.routes[k], Response: response})
 	}
 	public := map[string]bool{}
 	for _, route := range manifest.Routes {
@@ -542,6 +547,7 @@ func (m StaticManifest) Validate() error {
 		}
 	}
 	expected := map[string]bool{}
+	ownedObjects := map[string]StaticManifestObject{}
 	for _, object := range m.Objects {
 		if object.Use != StaticInternalInput && object.Use != StaticPublicRead {
 			return fmt.Errorf("native object lacks explicit public/internal use")
@@ -550,6 +556,7 @@ func (m StaticManifest) Validate() error {
 			return fmt.Errorf("duplicate/empty static object selector")
 		}
 		expected[object.Selector] = true
+		ownedObjects[object.Selector] = object
 		if err := object.Descriptor.Validate(); err != nil {
 			return err
 		}
@@ -595,6 +602,14 @@ func (m StaticManifest) Validate() error {
 		}
 		if route.Request.Path == "/api/locate" && m.AnchorIndex == nil {
 			return fmt.Errorf("native locate route lacks fixed anchor index and suffix rule")
+		}
+		object, ok := ownedObjects[route.Selector]
+		if !ok {
+			return fmt.Errorf("normal native route lacks an owned descriptor")
+		}
+		expectedResponse, err := staticNativeHTTPResponse(route.Selector, object.Descriptor)
+		if err != nil || !reflect.DeepEqual(route.Response, expectedResponse) {
+			return fmt.Errorf("route differs from its finite native HTTP envelope")
 		}
 		request, err := parseStaticSelector(route.Selector)
 		if err != nil {

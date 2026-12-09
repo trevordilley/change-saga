@@ -66,7 +66,7 @@ func StaticNativeRouteAudit() []StaticRouteAudit {
 		{"GET /reviews/{id}/line-threads", StaticPrepared, "Finite native typed selectors; exact pins, windows and response metadata"},
 		{"GET /assets/{hash}/{name}", StaticPrepared, "Native asset inventory; exact source, provenance and saga_scheme"},
 		{"GET /records/{urn}", StaticAdapted, "Native semantic record redirect; concrete prefixed index.html entry"},
-		{"GET /decks", StaticPrepared, "Native page selection; full, HX kept/replaced shell and core variants"},
+		{"GET /decks", StaticAdapted, "Native async deck-viewer HTML; explicit static full200/no-cache policy omits live ETag/conditional304"},
 		{"GET /app.js", StaticPrepared, "Native asset inventory; exact source, provenance and saga_scheme"},
 		{"GET /theme.js", StaticPrepared, "Native asset inventory; exact source, provenance and saga_scheme"},
 		{"GET /theme.css", StaticPrepared, "Native asset inventory; exact source, provenance and saga_scheme"},
@@ -91,7 +91,7 @@ func StaticNativeRouteAudit() []StaticRouteAudit {
 		{"GET /api/target-code", StaticPrepared, "Finite native typed selectors; exact pins, windows and response metadata"},
 		{"GET /api/file-owners", StaticPrepared, "Finite native typed selectors; exact pins, windows and response metadata"},
 		{"GET /api/section", StaticPrepared, "Finite native typed selectors; exact pins, windows and response metadata"},
-		{"GET /api/fragment", StaticPrepared, "Finite native typed selectors; exact pins, windows and response metadata"},
+		{"GET /api/fragment", StaticPrepared, "Native core HTML: legacy ordinary narrative plus owned nonordinary wrapper; fixed HTTP no-store envelope"},
 		{"GET /api/locate", StaticPrepared, "anchor; native JSON location with owner--detail fallback"},
 		{"GET /api/runtime", StaticOptional, "Optional live diagnostic; disclosed unavailable"},
 		{"GET /f/{id}/{path...}", StaticPrepared, "Native asset inventory; exact source, provenance and saga_scheme"},
@@ -121,7 +121,7 @@ func StaticUnavailableRoutes() []StaticRouteAudit {
 
 func staticPreparedGET(logical string) bool {
 	for _, route := range StaticNativeRouteAudit() {
-		if route.Disposition != StaticPrepared {
+		if route.Disposition != StaticPrepared && !(route.Disposition == StaticAdapted && route.Pattern == "GET /decks") {
 			continue
 		}
 		pattern := strings.TrimPrefix(route.Pattern, "GET ")
