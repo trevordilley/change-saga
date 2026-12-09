@@ -561,6 +561,36 @@ func TestComparisonSurfaceSelectedFailureAndLocalDeclaredIdentity(t *testing.T) 
 		if spec.OwnedInputs.(ComparisonSurfaceInputs).Catalog.Repository != local {
 			return fmt.Errorf("declared local source replaced by temporary URI")
 		}
+		temporary := (&url.URL{Scheme: "file", Path: selected.SourceRoot}).String()
+		unrelated := (&url.URL{Scheme: "file", Path: t.TempDir()}).String()
+		for _, check := range []struct {
+			name, repository, declared string
+			ctx                        context.Context
+			matches                    bool
+		}{
+			{"paired original", selected.SourceRoot, local, ctx, true},
+			{"paired temporary mismatch", selected.SourceRoot, temporary, ctx, false},
+			{"paired unrelated mismatch", selected.SourceRoot, unrelated, ctx, false},
+			{"unbound original", f.repo, local, context.Background(), true},
+			{"unbound original mismatch", f.repo, temporary, context.Background(), false},
+			{"unbound selected mismatch", selected.SourceRoot, local, context.Background(), false},
+			{"unbound selected local", selected.SourceRoot, temporary, context.Background(), true},
+		} {
+			verifyErr := gitdiff.VerifyRepository(check.ctx, check.repository, check.declared)
+			if check.matches && verifyErr != nil {
+				return fmt.Errorf("%s lost native verification: %w", check.name, verifyErr)
+			}
+			if !check.matches && (verifyErr == nil || !strings.Contains(verifyErr.Error(), "does not match declared repository")) {
+				return fmt.Errorf("%s accepted a different declared file identity: %v", check.name, verifyErr)
+			}
+		}
+		changed := *producer.Document
+		changed.Manifest.Source.Repository = temporary
+		wrongProducer := producer
+		wrongProducer.Document = &changed
+		if _, err := wrongProducer.DescribeSurface(ctx, selected.View, ComparisonSurfaceRequest("/api/file-diff", ComparisonArgs{File: "queue.go"})); err == nil || !strings.Contains(err.Error(), "does not match declared repository") {
+			return fmt.Errorf("selected producer accepted temporary URI instead of original declaration: %v", err)
+		}
 		producer.afterCapture = func() { serverGit(t, f.repo, "config", "diff.custom.binary", "true") }
 		if _, err = producer.DescribeSurface(ctx, selected.View, ComparisonSurfaceRequest("/api/file-diff", ComparisonArgs{File: "queue.go"})); !errors.Is(err, errComparisonProvisional) {
 			return fmt.Errorf("selected in-build drift did not fail: %v", err)
