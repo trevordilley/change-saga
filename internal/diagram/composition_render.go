@@ -54,7 +54,7 @@ func (r *renderer) compositionMetadata(e Element, g *node) {
 		g.set("data-about", i.About)
 	}
 }
-func (r *renderer) compositionFrame(e Element, style Style, g *node) error {
+func (r *renderer) compositionFrame(e Element, style Style, g *node, childrenInto *node) error {
 	i := r.instance(e)
 	source := r.composition.sources[i.Path]
 	threshold := e.DetailScale
@@ -69,9 +69,15 @@ func (r *renderer) compositionFrame(e Element, style Style, g *node) error {
 	border := g.add("rect", "width", num(e.Width), "height", num(e.Height), "rx", "8")
 	paint(border, style)
 	scale, dx, dy := frameFit(e, source)
-	detail := g.add("g", "data-frame-detail", i.Path, "transform", fmt.Sprintf("translate(%s %s) scale(%s)", num(dx), num(dy), num(scale)))
+	detail := childrenInto.add("g", "data-frame-detail", i.Path, "transform", fmt.Sprintf("translate(%s %s) scale(%s)", num(dx), num(dy), num(scale)))
+	if r.fixedDetail || source.Document != nil && source.Document.Abstraction != nil {
+		detail.set("data-abstraction-fixed-detail", "true")
+	}
 	if source.Document != nil {
-		child, err := renderTree(*source.Document, Options{Title: e.Label, Description: e.Summary}, r.composition, i.Path)
+		childOptions := r.options
+		childOptions.Title = e.Label
+		childOptions.Description = e.Summary
+		child, err := renderTree(*source.Document, childOptions, r.composition, i.Path)
 		if err != nil {
 			return err
 		}
@@ -81,6 +87,16 @@ func (r *renderer) compositionFrame(e Element, style Style, g *node) error {
 		namespaceSVG(child, "instance-"+base64.RawURLEncoding.EncodeToString([]byte(i.Path))+"-")
 		detail.children = append(detail.children, child)
 	} else {
+		if r.fixedDetail {
+			detail.set("data-abstraction-source", i.Path)
+			if p, ok := r.options.projection[i.Path]; ok {
+				detail.set("opacity", num(p.Opacity))
+				if !p.Interactive {
+					detail.set("aria-hidden", "true")
+					detail.set("pointer-events", "none")
+				}
+			}
+		}
 		detail.add("image", "role", "img", "width", num(source.Width), "height", num(source.Height), "preserveAspectRatio", "none", "href", "data:image/svg+xml;base64,"+base64.StdEncoding.EncodeToString(source.SVG), "aria-label", e.Label)
 		// Invisible but inspectable binding regions carry provenance and focus boxes.
 		for _, b := range source.Bindings {
@@ -92,6 +108,9 @@ func (r *renderer) compositionFrame(e Element, style Style, g *node) error {
 				bg.add("rect", "x", num(box.X-source.originX), "y", num(box.Y-source.originY), "width", num(box.Width), "height", num(box.Height), "fill", "transparent")
 			}
 		}
+	}
+	if r.fixedDetail {
+		return nil
 	}
 	overview := g.add("g", "data-frame-overview", i.Path, "style", "display:none")
 	title := e.Label
@@ -207,6 +226,9 @@ func (r *renderer) compositionConnection(e Element, style Style, g *node) error 
 		edge.Points = append(edge.Points, e.Bends...)
 		edge.Points = append(edge.Points, i.Transform.local(boxBoundary(b.Bounds, endToward)))
 		return r.edge(edge, style, group)
+	}
+	if r.fixedDetail {
+		return draw(from, to, g, "-detail")
 	}
 	if err := draw(from, to, g.add("g", "data-connection-detail", i.Path), "-detail"); err != nil {
 		return err

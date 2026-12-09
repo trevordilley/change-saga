@@ -124,7 +124,9 @@ const whiteboardJavaScript = `
       // detail at the current camera or focus, unless the reader overrides it.
       let detailMode = 'auto';
       const detailPresentations = [];
+      const fixedDetail = node => Boolean(node.closest('[data-abstraction-fixed-detail="true"]'));
       function registerDetail(node, summary = false) {
+        if (fixedDetail(node)) return;
         const entity = node.closest('[data-instance-path]');
         const path = entity?.dataset.instancePath || '';
         detailPresentations.push({node, summary, path,
@@ -134,12 +136,15 @@ const whiteboardJavaScript = `
           field:node.hasAttribute('data-field'), shown:undefined});
       }
       for (const field of qa('[data-field]', svg)) {
+        if (fixedDetail(field)) continue;
         field.style.display = 'none'; field.setAttribute('aria-hidden','true');
       }
       for (const node of qa('[data-diagram-detail="entity"]', svg)) {
+        if (fixedDetail(node)) continue;
         node.style.display = 'none'; node.setAttribute('aria-hidden','true');
       }
       for (const node of qa('[data-diagram-summary="entity"]', svg)) {
+        if (fixedDetail(node)) continue;
         node.style.display = ''; node.setAttribute('aria-hidden','false');
       }
       const select = q('[data-whiteboard-focus]', board);
@@ -154,7 +159,7 @@ const whiteboardJavaScript = `
       // exact authored children. Endpoints and source identity never move.
       function prepareEntitySummaries(path) {
       for (const entry of entityEntries) {
-        if (entry.owner !== path || entry.ready) continue;
+        if (entry.owner !== path || entry.ready || fixedDetail(entry.entity)) continue;
         entry.ready = true;
         const {entity,box} = entry;
         if (!(box.width > 0 && box.height > 0)) continue;
@@ -218,18 +223,18 @@ const whiteboardJavaScript = `
         // Include outlying structured annotations and nested frames even when
         // their authored detail visibility is initially off.
         for (const [child,item] of geometry) if (child.startsWith(path+'/')) extent = union(extent,item.bounds);
-        return {frame,path,detail,summary,extent,contentBox,scale:Math.abs((meta?.transform.scale_x || 1)*(matrix?.a || 1)),threshold:Number(frame.dataset.detailScale || .6)};
+        return {frame,path,detail,summary,extent,contentBox,fixed:fixedDetail(frame),scale:Math.abs((meta?.transform.scale_x || 1)*(matrix?.a || 1)),threshold:Number(frame.dataset.detailScale || .6)};
       });
       const byFrame = new Map(frameStates.map(state => [state.path,state]));
       // Cache native entity/section extents with the existing decoration visibility
       // states. Camera updates only compare boxes and update changed visibility.
-      const decorations = qa('[data-diagram-kind="prototype"], [data-diagram-kind="node"], [data-diagram-kind="group"], [data-visibility], [data-diagram-kind="annotation"], [data-diagram-kind="sticky"], [data-diagram-kind="text"], [data-diagram-kind="code"], [data-diagram-kind="graphic"]',svg).map(node => {
+      const decorations = qa('[data-diagram-kind="prototype"], [data-diagram-kind="node"], [data-diagram-kind="group"], [data-visibility], [data-diagram-kind="annotation"], [data-diagram-kind="sticky"], [data-diagram-kind="text"], [data-diagram-kind="code"], [data-diagram-kind="graphic"]',svg).filter(node => !fixedDetail(node)).map(node => {
         const meta = geometry.get(node.dataset.instancePath);
         let extent = union(meta?.bounds,worldBox(node.getBBox(),meta?.transform));
         if (node.dataset.diagramKind === 'group') for (const [path,item] of geometry) if (path.startsWith(node.dataset.instancePath+'/')) extent = union(extent,item.bounds);
         return {node,owner:byFrame.get(node.parentElement?.closest('[data-frame-path]')?.dataset.framePath),visibility:node.dataset.visibility,bounds:extent};
       });
-      const connections = qa('[data-instance-path][data-from][data-to]', svg).map(node => ({node,detail:q('[data-connection-detail]',node),overview:q('[data-connection-overview]',node),meta:geometry.get(node.dataset.instancePath),line:q('[data-connection-detail] > path',node)}));
+      const connections = qa('[data-instance-path][data-from][data-to]', svg).filter(node => !fixedDetail(node)).map(node => ({node,detail:q('[data-connection-detail]',node),overview:q('[data-connection-overview]',node),meta:geometry.get(node.dataset.instancePath),line:q('[data-connection-detail] > path',node)}));
       const revealNodes = qa('[data-reveal-step]',svg);
       const revealPaths = revealNodes.map(node => node.closest('[data-instance-path]')?.dataset.instancePath);
       const mode = q('[data-whiteboard-mode]',board), replay = q('[data-whiteboard-replay]',board), fitButton = q('[data-whiteboard-fit]',board);
@@ -271,6 +276,7 @@ const whiteboardJavaScript = `
         const collapsed = [];
         for (const state of frameStates) {
           const {frame,path,detail,summary} = state;
+          if (state.fixed) { state.detailed = true; state.culled = false; continue; }
           if (!detail) continue;
           const detailed = Boolean(focused && (focused === path || focused.startsWith(path+'/'))) || scale*state.scale >= state.threshold;
           const culled = !intersects(state.extent);

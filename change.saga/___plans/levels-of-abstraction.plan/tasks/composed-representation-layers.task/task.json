@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded split responsibility; see the essay."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Integrated independent frame-shell/imported paint, fixed detailed nested sources and exact connection endpoints. Named whiteboards and Plan Data Model now deliver the same compiled interactive scene. SVG allowlists and legacy browser scale policies honor fixed-detail scopes; opaque sources remain whole imports. Focused Go 1.26.6 diagram/server abstraction/composition/whiteboard/PlanModel tests passed.",
   "created_at": "2026-12-08T21:47:40.491137Z"
 }

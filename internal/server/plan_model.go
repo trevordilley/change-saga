@@ -91,7 +91,7 @@ func makePlanModelView(plan *saga.Plan, resolvers ...func(diagram.SourceReferenc
 	if err != nil {
 		return nil, err
 	}
-	data, err := composition.Render(diagram.Options{Title: plan.Title + " — Data Model", Description: model.Summary})
+	data, err := composition.Render(diagram.Options{Title: plan.Title + " — Data Model", Description: model.Summary, Interactive: true})
 	if err != nil {
 		return nil, err
 	}
@@ -124,6 +124,7 @@ func makePlanModelView(plan *saga.Plan, resolvers ...func(diagram.SourceReferenc
 	}
 	metadata, _ := json.Marshal(geometry)
 	board.Metadata = string(metadata)
+	board.Abstraction = whiteboardAbstractionMetadata(*model.Diagram, composition)
 	byElement := map[string][]saga.PlanDataRelationChange{}
 	for _, binding := range model.Bindings {
 		byElement[binding.Element] = append(byElement[binding.Element], changes[binding.Change])

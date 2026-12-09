@@ -115,3 +115,71 @@ func TestAbstractionFixedPrimitiveDetail(t *testing.T) {
 		t.Fatal("ordinary legacy presentation changed")
 	}
 }
+
+func TestAbstractionComposedRepresentationLayers(t *testing.T) {
+	h, c := mappedFixture()
+	h.Abstraction.InitialLevel = "detail"
+	comp, err := ResolveComposition(h, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &c}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	svg, err := comp.Render(Options{Interactive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(svg), "data-frame-overview") || strings.Contains(string(svg), "data-connection-overview") {
+		t.Fatal("fixed composition emitted legacy scale alternatives")
+	}
+	// Imported content is a sibling of frame shell paint, so an inherited frame
+	// gate is applied once by projection instead of multiplying nested opacity.
+	decoder := xml.NewDecoder(strings.NewReader(string(svg)))
+	frames := []bool{}
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch e := token.(type) {
+		case xml.StartElement:
+			shell := false
+			for _, a := range e.Attr {
+				if a.Name.Local == "data-frame-path" && a.Value == "mapped" {
+					shell = true
+				}
+				if a.Name.Local == "data-frame-detail" && a.Value == "mapped" {
+					for _, ancestor := range frames {
+						if ancestor {
+							t.Fatal("imported detail nested under frame shell paint")
+						}
+					}
+				}
+			}
+			frames = append(frames, shell)
+		case xml.EndElement:
+			frames = frames[:len(frames)-1]
+		}
+	}
+	for _, want := range []string{`data-abstraction-representation="mapped/inner"`, `data-abstraction-representation="frozen/inner"`, `data-abstraction-frame="mapped"`} {
+		if !strings.Contains(string(svg), want) {
+			t.Fatal("missing composed metadata", want)
+		}
+	}
+	// Legacy sources inherit fixed detailed paint while their exact source stays pinned.
+	c.Abstraction = nil
+	c.Elements = []Element{{ID: "detail", Kind: "node", Shape: "entity", Label: "Entity", Width: 200, Height: 100, Style: "normal", Summary: "Old summary", Fields: Fields{{Name: "id"}}, Visibility: "detail"}}
+	h.Elements = h.Elements[2:]
+	comp, err = ResolveComposition(h, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &c}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	svg, err = comp.Render(Options{Interactive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(svg), `data-diagram-summary="entity"`) {
+		t.Fatal("legacy source reintroduced summary switching")
+	}
+}

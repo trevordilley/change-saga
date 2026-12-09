@@ -22,6 +22,7 @@ type whiteboardView struct {
 	Role                  string
 	DeprecationTarget     string
 	Metadata              string
+	Abstraction           string
 	Viewport              string
 	Visual                template.HTML
 	Name, Revision        string
@@ -125,6 +126,7 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 	}
 	geometryJSON, _ := json.Marshal(geometry)
 	view.Metadata = string(geometryJSON)
+	view.Abstraction = whiteboardAbstractionMetadata(resolved.Revision.Document, resolved.Composition)
 	for _, item := range description.Elements {
 		if item.Element.Kind == "group" && item.Element.Shape == "section" && item.Bounds != nil {
 			title := item.Element.Label
@@ -167,7 +169,7 @@ var diagramPaintStyle = regexp.MustCompile(`^(?:(?:fill|stroke|flood-color|color
 
 var diagramMetadata = func() map[string]bool {
 	result := map[string]bool{}
-	for _, name := range strings.Fields("data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
+	for _, name := range strings.Fields("pointer-events data-abstraction-transform data-abstraction-frame data-abstraction-representation data-abstraction-fixed-detail data-abstraction-interactive data-abstraction-membership data-abstraction-scope data-abstraction-source data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
 		result[name] = true
 	}
 	return result
@@ -298,7 +300,7 @@ const whiteboardTemplates = `
 {{define "plan-whiteboard"}}{{with .Whiteboard}}{{template "whiteboard-start" .}}<p>{{.Description}}</p>{{template "whiteboard-end" .}}{{end}}{{end}}
 {{define "whiteboard-start"}}
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
-<div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}">{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
+<div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}"{{if .Abstraction}} data-whiteboard-abstraction="{{.Abstraction}}"{{end}}>{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
 <div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}" aria-label="{{.Title}} prototype" hidden>
 <header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button><a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
 {{if .Notice}}<p class="whiteboard-prototype-notice" role="status">{{.Notice}}</p>{{end}}
@@ -423,3 +425,21 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-sources{bottom:136px;right:12px;max-width:calc(100% - 24px)}
 }
 `
+
+// The canvas receives the same compiled scene on both rendering paths. These
+// values are runtime metadata, never a replacement for the authored document.
+func whiteboardAbstractionMetadata(doc diagram.Document, c *diagram.Composition) string {
+	scene := c.Abstraction()
+	if scene == nil {
+		return ""
+	}
+	value := struct {
+		Width       float64                   `json:"width"`
+		Height      float64                   `json:"height"`
+		Viewport    *diagram.Box              `json:"viewport,omitempty"`
+		Abstraction *diagram.Abstraction      `json:"abstraction,omitempty"`
+		Scene       *diagram.AbstractionScene `json:"scene"`
+	}{doc.Width, doc.Height, doc.Viewport, doc.Abstraction, scene}
+	data, _ := json.Marshal(value)
+	return string(data)
+}

@@ -165,6 +165,9 @@ func (r *renderer) element(e Element, into *node) error {
 		wrapper.set("transform", fmt.Sprintf("translate(%s %s)", num(e.X), num(e.Y)))
 		g = wrapper.add("g", "id", e.ID, "data-diagram-kind", e.Kind)
 		childrenInto = wrapper
+		if e.Kind == "frame" {
+			wrapper.set("data-abstraction-frame", joinInstance(r.scope, elementPath(r.doc, e)))
+		}
 	}
 	r.revealStep(e, g)
 	if r.composition != nil {
@@ -196,7 +199,7 @@ func (r *renderer) element(e Element, into *node) error {
 	case "prototype":
 		return r.prototypePreview(e, style, g)
 	case "frame":
-		return r.compositionFrame(e, style, g)
+		return r.compositionFrame(e, style, g, childrenInto)
 	case "connection":
 		return r.compositionConnection(e, style, g)
 	case "group":
