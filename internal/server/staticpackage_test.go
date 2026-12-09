@@ -15,6 +15,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/diagram"
@@ -716,5 +717,65 @@ func TestStaticPackagesSVGNativeAliasesUseExactCapturedBase(t *testing.T) {
 		if payload.Documents[entry.ActiveOpenPath].BaseURL != entry.Path {
 			t.Fatal("SVG alias selected a different captured resource base")
 		}
+	}
+}
+
+func TestStaticPackagesActualFlatDiagramSidecarIsInternal(t *testing.T) {
+	fixture := newServerReviewFixture(t)
+	deck := saga.ReviewDeckTarget("app", "pr-7", "pr-7")
+	slide := saga.ReviewSlideTarget("app", "pr-7", "sidecar")
+	dir := filepath.Join(saga.ReviewDir(fixture.root, "pr-7"), saga.ReviewDeckDir)
+	visual := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20"/></svg>`)
+	asset, err := saga.SlideAssetFilename(visual, ".svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := json.Marshal(diagram.Document{Version: 1, Width: 20, Height: 20, Elements: []diagram.Element{{ID: "node", Kind: "node", Shape: "rect", X: 1, Y: 1, Width: 10, Height: 10, Style: "normal"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceName, err := saga.SlideAssetFilename(source, ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := saga.SlideTransactionRevision{ParentSnapshots: []string{}, RequestID: "static-package-sidecar", CreatedAt: time.Now().UTC(), Asset: asset, AssetDigest: coderef.DigestBytes(visual), Slide: saga.SlideManifest{Version: saga.DeckRecordVersion, ID: "sidecar", DeckID: "pr-7", Title: "Sidecar", Intent: "explain", Layout: "diagram", MediaType: "image/svg+xml", Entrypoint: asset, Takeaway: "Retain native source-only input without publishing a route."}, Items: []saga.TransactionItem{}, Diagram: &saga.DiagramSource{Source: sourceName, SourceDigest: coderef.DigestBytes(source), Renderer: diagram.Renderer}}
+	revision.Snapshot, err = saga.SlideRevisionSnapshot(revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeServerJSON(t, filepath.Join(dir, saga.SlideTransactionFilename(deck, slide)), saga.SlideTransactionRecord{Version: saga.SlideTransactionVersion, DeckID: "pr-7", SlideID: "sidecar", Current: revision.Snapshot, Revisions: []saga.SlideTransactionRevision{revision}})
+	writeServerFile(t, filepath.Join(dir, asset), string(visual))
+	writeServerFile(t, filepath.Join(dir, sourceName), string(source))
+	inventory, err := CaptureAssetInventory(context.Background(), SelectedSnapshot{SagaRoot: fixture.root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := prepareStaticPackageNative(t, inventory)
+	got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), inventory, native, StaticPackageOptions{BasePath: "/org/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, internal := range got.InternalResources {
+		if internal.Asset.Provenance != AssetDiagramSource {
+			continue
+		}
+		found = true
+		if internal.Asset.ResourceURL != "" || internal.Asset.Selection.File != sourceName || internal.Asset.Source.Digest != coderef.DigestBytes(source) || internal.NativeOutput != fragmentcache.DigestOutput(source) {
+			t.Fatal("lost actual native source-only sidecar receipt")
+		}
+		for _, entry := range got.Resources {
+			if entry.Asset.Selection == internal.Asset.Selection {
+				t.Fatal("internal sidecar promoted to public resource")
+			}
+		}
+		for _, artifact := range got.Artifacts {
+			if strings.HasSuffix(artifact.Path, "/"+sourceName) {
+				t.Fatal("sidecar implementation identity invented a public file URL")
+			}
+		}
+	}
+	if !found || !bytes.Contains(got.Manifest.Body, []byte(`"provenance":"authored-diagram-source"`)) {
+		t.Fatal("source-only native sidecar discarded from manifest")
 	}
 }

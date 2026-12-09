@@ -138,7 +138,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 			return fail(fmt.Errorf("completed native receipt differs from captured package member %+v", args))
 		}
 		resource := asset.ResourceURL
-		if resource == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil) {
+		if resource == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil || asset.Inputs.Provenance == AssetDiagramSource) {
 			internal = append(internal, StaticPackageInternalResource{NativeInput: result.descriptor.Input, NativeOutput: result.OutputDigest, NativeSurface: result.descriptor.Surface, Asset: *result.Asset})
 			continue
 		}
