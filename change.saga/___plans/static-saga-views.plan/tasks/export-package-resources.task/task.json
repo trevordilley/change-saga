@@ -39,6 +39,7 @@
     "within_two_days": true,
     "reason": "1–1.5 days for contained package copying, typed entry classification and wrapper routing; no general HTML/CSS/runtime transformation engine."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted native contained package projections through 1bd9b250: exact public paths/aliases and internal receipts, same-URL HTML isolation, passive/interactive SVG representations, sealed selected font composition and actual-content envelope keys. Operator integrated pinned Go1.26.6 focused race PASS22.326s with Chrome159 headerless package/font/native-geometry evidence; same-store reuse, unsafe/missing inputs and receipt conflicts covered. Intrinsic nested SVG resampling is recorded; no full bundle/prefix/shared-host or human gate claim.",
   "created_at": "2026-12-08T06:58:58.40899Z"
 }
