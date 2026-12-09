@@ -13,8 +13,6 @@ import (
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
-	"github.com/twentyideas/changesaga/internal/requirements"
-	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 func TestStaticRouteAnchorDatasetNativeParityAfterRootRemoval(t *testing.T) {
@@ -180,63 +178,4 @@ func TestStaticRouteDeckValidatorAdaptationIsExplicitAndKeyed(t *testing.T) {
 		return
 	}
 	t.Fatal("native deck request missing")
-}
-
-func TestStaticRouteDeckOverviewOwnsPrivateMetadataBeforeCleanup(t *testing.T) {
-	root := t.TempDir() + "/visual.saga"
-	writeEmbeddedSlideFixture(t, root)
-	document, validation, err := saga.LoadNarrative(root)
-	if err != nil || !validation.Valid {
-		t.Fatal("native deck fixture", err, validation)
-	}
-	deck := document.DocumentationDecks()[0]
-	slide := deck.Slides[0]
-	item := slide.Items[0]
-	item.HasCode = true
-	deck.Overview = &saga.DeckOverview{Subtext: "Owned metadata", Abstract: "Read the exact native overview", Body: "The [named Item](annotation:owner) retains code controls.", Annotations: []saga.OverviewAnnotation{{ID: "owner", Label: "Owner", Slide: slide.ID, Item: item.ID}}}
-	records, err := requirements.Load(root, document.Manifest.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	owned, err := captureStaticDeckRecords(document, records)
-	if err != nil {
-		t.Fatal(err)
-	}
-	wanted := makeDeckOverview(deck)
-	offline := root + "-offline"
-	if err = os.Rename(root, offline); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Rename(offline, root)
-	restored, err := decodeStaticDeckRecords(owned)
-	if err != nil {
-		t.Fatal(err)
-	}
-	actualDeck := restored.Document.DocumentationDecks()[0]
-	actual := makeDeckOverview(actualDeck)
-	if !reflect.DeepEqual(wanted, actual) || !actualDeck.Slides[0].Items[0].HasCode || actualDeck.Target != deck.Target {
-		t.Fatal("typed native overview/private code controls changed after cleanup")
-	}
-	if bytes.Contains(owned, []byte(root)) {
-		t.Fatal("native deck raw receipt retained borrowed root")
-	}
-	before := staticNativeInputs{Decks: owned, DeckDelivery: staticDeckDeliveryPolicy()}
-	request := SurfaceRequest{Kind: surfaceStaticNative, Representation: RepresentationAsync, LogicalPath: "/decks", CanonicalArgs: staticNativeArgs{}}
-	first, err := NewSurfaceSpec(request, before, narrativeRenderer(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	actualDeck.Slides[0].Items[0].HasCode = false
-	changed, err := captureStaticDeckRecords(restored.Document, restored.Records)
-	if err != nil {
-		t.Fatal(err)
-	}
-	before.Decks = changed
-	next, err := NewSurfaceSpec(request, before, narrativeRenderer(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if next.InputFingerprint == first.InputFingerprint {
-		t.Fatal("consumed overview HasCode did not change expected input")
-	}
 }

@@ -28,6 +28,14 @@ func parseStaticSelector(selector string) (SurfaceRequest, error) {
 	request := SurfaceRequest{Kind: envelope.Kind, Representation: envelope.Representation, LogicalPath: envelope.LogicalPath}
 	var err error
 	switch envelope.Kind {
+	case SurfaceFragmentWrapper:
+		request.CanonicalArgs, err = decodeStaticArgs[FragmentWrapperArgs](envelope.Args)
+	case SurfaceDeprecationRead:
+		var args DeprecationReadArgs
+		err = json.Unmarshal(envelope.Args, &args)
+		if err == nil {
+			request.CanonicalArgs = hydrateStaticDeprecationArgs(args)
+		}
 	case SurfaceNarrative:
 		request.CanonicalArgs, err = decodeStaticArgs[NarrativeArgs](envelope.Args)
 	case SurfacePlanPage:
@@ -90,6 +98,10 @@ func staticNativeSurfaceIdentity(request SurfaceRequest) (fragmentcache.Surface,
 	surface := fragmentcache.Surface{Target: string(canonical), Representation: string(request.Representation), Version: 1}
 	renderer := narrativeRenderer()
 	switch request.Kind {
+	case SurfaceFragmentWrapper:
+		renderer = fragmentWrapperRenderer()
+	case SurfaceDeprecationRead:
+		renderer = deprecationReadRenderer()
 	case SurfaceNarrative:
 		args, ok := request.CanonicalArgs.(NarrativeArgs)
 		if !ok {

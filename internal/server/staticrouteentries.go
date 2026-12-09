@@ -17,7 +17,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
 
-const StaticEntryAdapter = "static-entry-v2"
+const StaticEntryAdapter = "static-entry-v3"
 const StaticEntryRequestParameter = "__saga_static_request"
 
 // The later transport must resolve this native request receipt before mounting
@@ -134,7 +134,7 @@ func staticEntryFile(logical string) (string, error) {
 	return path.Join(strings.TrimPrefix(u.Path, "/"), "index.html"), nil
 }
 
-var staticEntryTemplate = template.Must(template.New("entry").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url={{.Fallback}}"><title>Open Saga</title></head><body data-saga-static-entry="{{.LogicalURL}}" data-saga-static-prefix="{{.Prefix}}" data-saga-static-object="{{.Target}}"><a href="{{.Fallback}}">Open Saga</a><script>` + staticEntryHandoffScript + `</script></body></html>`))
+var staticEntryTemplate = template.Must(template.New("entry").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Open Saga</title></head><body data-saga-static-entry="{{.LogicalURL}}" data-saga-static-prefix="{{.Prefix}}" data-saga-static-object="{{.Target}}"><a href="{{.Fallback}}">Open Saga</a><script>` + staticEntryHandoffScript + `</script></body></html>`))
 
 // StaticEntries emits explicit index.html entry stubs and record redirects.
 // objectURL is the later packager's actual full-page object placement. It must

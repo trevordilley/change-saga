@@ -34,6 +34,20 @@ func NativeStaticRequest(request SurfaceRequest) (StaticRequest, error) {
 		}
 	}
 	switch a := request.CanonicalArgs.(type) {
+	case FragmentWrapperArgs:
+		if request.Kind != SurfaceFragmentWrapper || request.LogicalPath != "/api/fragment" || request.Representation != RepresentationCore {
+			return out, fmt.Errorf("invalid native wrapper request")
+		}
+		set("target", a.Target)
+	case DeprecationReadArgs:
+		if request.Kind != SurfaceDeprecationRead || request.LogicalPath != "/api/deprecations" || request.Representation != RepresentationAsync {
+			return out, fmt.Errorf("invalid native deprecation request")
+		}
+		var err error
+		out.Query, err = canonicalStaticDeprecationQuery(a.query())
+		if err != nil {
+			return out, err
+		}
 	case PageShellArgs:
 		inner, err := NativeStaticRequest(a.Page)
 		if err != nil {

@@ -86,6 +86,12 @@ func (r StaticRequest) Key() (string, error) {
 		}
 		q[k] = append([]string{}, v...)
 	}
+	if canonical == "/api/deprecations" {
+		q, err = canonicalStaticDeprecationQuery(q)
+		if err != nil {
+			return "", err
+		}
+	}
 	q = staticSemanticQuery(canonical, q)
 	if encoded := q.Encode(); encoded != "" {
 		canonical += "?" + encoded

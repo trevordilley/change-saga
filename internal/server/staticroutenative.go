@@ -8,9 +8,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
-	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 const surfaceStaticNative SurfaceKind = "native-reading-index"
@@ -50,7 +48,6 @@ type staticNativeInputs struct {
 	DeckDelivery StaticResponsePolicy
 
 	DeckContent StaticDeckContent `json:"-"`
-	DeckDigests map[string]map[string]string
 	Comparing   bool
 
 	Chapter, Fragment string
@@ -107,44 +104,30 @@ func (staticNativeProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (S
 			return SurfaceResponse{}, err
 		}
 	case "/decks":
-		raw, err := decodeStaticDeckRecords(input.Decks)
-		if err != nil {
+		var document saga.Saga
+		if err := json.Unmarshal(input.Decks, &document); err != nil {
 			return SurfaceResponse{}, err
 		}
-		if len(raw.Document.DocumentationDecks()) > 0 {
-			if input.DeckContent == nil {
-				return SurfaceResponse{}, fmt.Errorf("native deck fragments require owned native projector")
-			}
-			root, err := input.DeckContent.nativeDeckView(ctx, raw.Document)
+		if len(document.DocumentationDecks()) > 0 && input.DeckContent == nil {
+			return SurfaceResponse{}, fmt.Errorf("native deck fragments require owned native projector")
+		}
+		if input.DeckContent != nil {
+			root, err := input.DeckContent.nativeDeckView(ctx, &document)
 			if err != nil {
 				return SurfaceResponse{}, err
 			}
-			stories := &storyLinkDecorator{document: raw.Document, records: raw.Records, digests: map[*saga.Deck]map[string]string{}}
-			for _, deck := range raw.Document.DocumentationDecks() {
-				digests, ok := input.DeckDigests[deck.Target]
-				if !ok {
-					return SurfaceResponse{}, fmt.Errorf("missing owned native deck content digests %s", deck.Target)
+			if root != nil {
+				rng := gitdiff.Range{}
+				if input.Comparing {
+					rng.Against = "HEAD"
 				}
-				stories.digests[deck] = digests
-			}
-			for _, deck := range root.ChildViews {
-				for _, slide := range deck.FragmentViews {
-					if err := stories.decorate(slide); err != nil {
-						return SurfaceResponse{}, err
-					}
+				tmpl, err := newPageTemplateFor(rng)
+				if err != nil {
+					return SurfaceResponse{}, err
 				}
-			}
-			labelDeckRoles(root, raw.Document)
-			rng := gitdiff.Range{}
-			if input.Comparing {
-				rng.Against = "HEAD"
-			}
-			tmpl, err := newPageTemplateFor(rng)
-			if err != nil {
-				return SurfaceResponse{}, err
-			}
-			if err = tmpl.ExecuteTemplate(&body, "deck-viewer", root); err != nil {
-				return SurfaceResponse{}, err
+				if err = tmpl.ExecuteTemplate(&body, "deck-viewer", root); err != nil {
+					return SurfaceResponse{}, err
+				}
 			}
 		}
 	default:
@@ -191,27 +174,21 @@ func captureStaticNative(ctx context.Context, selected SelectedSnapshot, doc *sa
 		out = append(out, spec)
 	}
 
-	records, e := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+	raw, e := fragmentDeckMetadata(doc)
 	if e != nil {
 		return nil, e
 	}
-	if e = semanticgraph.ProjectSlideCriterionLinks(doc, &records); e != nil {
-		return nil, e
-	}
-	raw, e := captureStaticDeckRecords(doc, records)
-	if e != nil {
-		return nil, e
+	if deckContent != nil {
+		owned, ok := deckContent.(FragmentWrapperDeckContent)
+		if !ok || !bytes.Equal(raw, owned.metadata) {
+			return nil, fmt.Errorf("deck content requires exact accepted native metadata owner")
+		}
+		if _, e = owned.canonicalSurfaceInputs(); e != nil {
+			return nil, e
+		}
 	}
 	request := SurfaceRequest{Kind: surfaceStaticNative, Representation: RepresentationAsync, LogicalPath: "/decks", CanonicalArgs: staticNativeArgs{}}
-	digests := map[string]map[string]string{}
-	for _, deck := range doc.DocumentationDecks() {
-		captured, err := saga.CurrentDesignContentDigests(&saga.Saga{Section: &saga.Section{}, Decks: []*saga.Deck{deck}})
-		if err != nil {
-			return nil, err
-		}
-		digests[deck.Target] = captured
-	}
-	spec, e := NewSurfaceSpec(request, staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, DeckDigests: digests, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), productNarrativeReads(doc))
+	spec, e := NewSurfaceSpec(request, staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), nil)
 	if e != nil {
 		return nil, e
 	}

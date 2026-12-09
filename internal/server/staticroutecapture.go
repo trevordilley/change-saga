@@ -44,6 +44,10 @@ type StaticNativeFamily struct {
 }
 
 type staticCapture struct {
+	document            *saga.Saga
+	deprecationInputs   *DeprecationReadDataset
+	deprecationCaptured map[string]bool
+
 	registry *StaticRouteRegistry
 	selected SelectedSnapshot
 	owners   map[SurfaceKind]StaticNativeFamily
@@ -84,6 +88,10 @@ func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) er
 		return fmt.Errorf("native family does not own kind %s", request.Kind)
 	}
 	spec, e := describeStaticNative(ctx, c.selected.View, family.Producer, request)
+	if e != nil {
+		return e
+	}
+	spec, e = c.withPeerReads(ctx, spec)
 	if e != nil {
 		return e
 	}
@@ -191,28 +199,28 @@ func (c *staticCapture) addVisuals(ctx context.Context, visuals []requirements.I
 	return ctx.Err()
 }
 
-// CaptureAndPrepareStaticRoutes must run in ReadSelectedSnapshot's callback.
-// Every native source read uses its exact ctx+SourceRoot. It completes capture,
-// native dependency closure and normal-owner persistence before cleanup.
-func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts) (StaticManifest, error) {
+// CaptureStaticRoutes runs inside ReadSelectedSnapshot and closes every actual
+// typed read before releasing either selected tree. It neither renders nor
+// publishes. Completed owned inputs may later use the normal preparer/store.
+func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts) (*CapturedStaticRoutes, error) {
 	if !reflect.DeepEqual(facts.View, selected.View) || facts.Shell == nil {
-		return StaticManifest{}, fmt.Errorf("static assembly requires original native facts for the exact selected view")
+		return nil, fmt.Errorf("static assembly requires original native facts for the exact selected view")
 	}
 
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
-		return StaticManifest{}, err
+		return nil, err
 	}
 	doc, v, e := saga.LoadNarrative(selected.SagaRoot)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	if !v.Valid {
-		return StaticManifest{}, fmt.Errorf("invalid selected static narrative")
+		return nil, fmt.Errorf("invalid selected static narrative")
 	}
 	landing := facts.Landing
 	if len(doc.Reviews) > 0 {
 		if e = landing.validate(selected, doc); e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 	} else {
 		// No landing decision is consumed by an empty native review index. Supply
@@ -226,38 +234,75 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	}
 	tmpl, e := newPageTemplateFor(rng)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	directories, e := CaptureSelectedDirectories(ctx, selected, facts.Newness)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native directories: %w", e)
 	}
 	technical, e := CaptureSelectedTechnicalPages(ctx, selected, facts.Newness)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native technical pages: %w", e)
 	}
 	product, e := CaptureSelectedProductPages(ctx, selected, directories, facts.RelatedReviews)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native product pages: %w", e)
 	}
 	plans, e := CaptureSelectedPlans(ctx, selected, facts.PlanComparisons...)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native plans: %w", e)
 	}
 	coverage := NewSelectedCoverageSurfaceProducer(selected, doc, tmpl)
-	reviews, e := CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: doc, Landing: landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
+	// The accepted review owner requires full native evidence, unlike prose
+	// metadata families. Read it only when actual saved reviews are consumed.
+	reviewDocument := doc
+	if len(doc.Reviews) > 0 {
+		var validation saga.Validation
+		reviewDocument, validation, e = saga.Load(selected.SagaRoot)
+		if e != nil {
+			return nil, fmt.Errorf("capture native review evidence: %w", e)
+		}
+		if !validation.Valid {
+			return nil, fmt.Errorf("invalid full native review evidence")
+		}
+	}
+	reviews, e := CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: reviewDocument, Landing: landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native reviews: %w", e)
 	}
 	inspectors, e := CaptureSelectedTechnicalInspectors(ctx, selected)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native inspectors: %w", e)
 	}
 	assets, e := captureAssetInventory(ctx, selected, doc)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native assets: %w", e)
 	}
-	c := &staticCapture{registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
+	wrappers, e := CaptureSelectedFragmentWrappers(ctx, selected, assets)
+	if e != nil {
+		return nil, fmt.Errorf("capture native fragment wrappers: %w", e)
+	}
+	c := &staticCapture{document: doc, deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}, registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
+	if facts.FragmentReads == nil {
+		facts.FragmentReads = func(_ context.Context, _ CapturedViewContext, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+			return wrappers.RequestsForNeeds(needs)
+		}
+	}
+	if facts.DeprecationReads == nil {
+		facts.DeprecationReads = func(ctx context.Context, view CapturedViewContext, needs []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+			for _, need := range needs {
+				if _, err := c.ensureDeprecation(ctx, DeprecationReadArgs{Target: need.Target, Reference: need.Reference, Children: need.Children, Compact: true}); err != nil {
+					return nil, err
+				}
+			}
+			return c.deprecationInputs.ReviewReadRequests(ctx, view, needs)
+		}
+	}
+	if facts.DeckContent == nil {
+		facts.DeckContent = func(ctx context.Context, _ CapturedViewContext, document *saga.Saga) (StaticDeckContent, error) {
+			return wrappers.DeckContent(ctx, document)
+		}
+	}
 	shells := func(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (PageShellData, error) {
 		return facts.Shell(ctx, view, request)
 	}
@@ -387,7 +432,18 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 		return fragments(ctx, v, n)
 	}}
 	history := NewSelectedHistorySurfaceProducer(selected, doc, tmpl, coverage)
+	wrapperProducer := wrappers.Producer()
+	wrapperProducer.Template = tmpl
+	wrapperProducer.CaptureReads = func(ctx context.Context, _ CapturedViewContext, args FragmentWrapperArgs) ([]SurfaceRequest, error) {
+		request, err := c.ensureDeprecation(ctx, DeprecationReadArgs{Target: args.Target, Children: true, Compact: true})
+		if err != nil {
+			return nil, err
+		}
+		return []SurfaceRequest{request}, nil
+	}
 	families := []StaticNativeFamily{
+		{c.deprecationInputs, nil, []SurfaceKind{SurfaceDeprecationRead}, nil},
+		{wrapperProducer, wrapperProducer, []SurfaceKind{SurfaceFragmentWrapper}, nil},
 		{NarrativeSurfaceProducer{Document: doc, Template: tmpl}, nil, []SurfaceKind{SurfaceNarrative}, nil},
 		{sections, sections, []SurfaceKind{SurfaceProductSection}, nil},
 		{ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, []SurfaceKind{SurfaceComparison}, nil},
@@ -427,6 +483,10 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			if e != nil {
 				return e
 			}
+			spec, e = c.withPeerReads(ctx, spec)
+			if e != nil {
+				return e
+			}
 
 			if c.nativeAbsence(spec) {
 				return nil
@@ -459,18 +519,18 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	var historical []requirements.InventoryVisualInputs
 	_, e = changeview.HistoryTargetsWithChecks(ctx, selected.SagaRoot, doc, &historical, selected.View.SagaGitSource)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, fmt.Errorf("capture native history catalog: %w", e)
 	}
 	if e = c.addVisuals(ctx, historical); e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	for _, f := range append(families, facts.Families...) {
 		if err := f.Validate(); err != nil {
-			return StaticManifest{}, err
+			return nil, err
 		}
 		for _, kind := range f.Kinds {
 			if _, ok := c.owners[kind]; ok {
-				return StaticManifest{}, fmt.Errorf("duplicate native owner %s", kind)
+				return nil, fmt.Errorf("duplicate native owner %s", kind)
 			}
 			c.owners[kind] = f
 		}
@@ -483,21 +543,21 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 				allowed = append(allowed, SurfaceReviewPage)
 			}
 			if e = addCatalog(f.Catalog, f.Producer, f.Request, allowed...); e != nil {
-				return StaticManifest{}, e
+				return nil, fmt.Errorf("capture native catalog %T: %w", f.Catalog, e)
 			}
 		}
 	}
 	inspectorProducer := inspectors.Producer()
 	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspectorProducer, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
 	if e = addCatalog(inspectors, inspectorProducer, nil, SurfaceTechnicalInspector, SurfacePinnedCode); e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	for _, inventory := range []interface {
 		AssetInventory() (*AssetInventory, error)
-	}{technical, inspectors} {
+	}{technical, inspectors, wrappers} {
 		extra, err := inventory.AssetInventory()
 		if err != nil {
-			return StaticManifest{}, err
+			return nil, err
 		}
 		assets.Assets = append(assets.Assets, extra.Assets...)
 		assets.ExternalLinks = append(assets.ExternalLinks, extra.ExternalLinks...)
@@ -509,20 +569,20 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			expected := InventoryVisualRequest(*asset.Inputs.InventoryVisual)
 			a, err := asset.Request.canonical()
 			if err != nil {
-				return StaticManifest{}, err
+				return nil, err
 			}
 			b, err := expected.canonical()
 			if err != nil {
-				return StaticManifest{}, err
+				return nil, err
 			}
 			if string(a) != string(b) {
-				return StaticManifest{}, fmt.Errorf("inventory visual selector differs from owned expectation")
+				return nil, fmt.Errorf("inventory visual selector differs from owned expectation")
 			}
 			if asset.Inputs.ApplySlideTheme || asset.Inputs.ThemeStylesheet || asset.Inputs.Composition != nil || asset.ResourceURL != "" || asset.Inputs.ResourceURL != "" || len(asset.Inputs.Headers) > 0 || len(asset.Inputs.Bytes) > 0 {
-				return StaticManifest{}, fmt.Errorf("inventory visual requires its native check factory")
+				return nil, fmt.Errorf("inventory visual requires its native check factory")
 			}
 			if e = c.addVisuals(ctx, []requirements.InventoryVisualInputs{*asset.Inputs.InventoryVisual}); e != nil {
-				return StaticManifest{}, e
+				return nil, e
 			}
 			// The peer supplies the complete expected check DTO. Assembly supplies the
 			// native factory's bundled-font dependencies rather than a second variant
@@ -531,64 +591,68 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			registered := c.registry.specs[string(key)]
 			expectedInput := registered.spec.OwnedInputs.(AssetSurfaceInputs)
 			if asset.Inputs.Source != expectedInput.Source || asset.Inputs.Class != expectedInput.Class || asset.Inputs.Provenance != expectedInput.Provenance || asset.Inputs.MediaType != expectedInput.MediaType || asset.Inputs.Theme != nil || len(asset.Inputs.ThemeSource) > 0 || !reflect.DeepEqual(asset.Inputs.Options, expectedInput.Options) {
-				return StaticManifest{}, fmt.Errorf("incompatible expected native visual metadata %s", key)
+				return nil, fmt.Errorf("incompatible expected native visual metadata %s", key)
 			}
 			if len(asset.Inputs.FontDigests) > 0 && !reflect.DeepEqual(asset.Inputs.FontDigests, registered.spec.OwnedInputs.(AssetSurfaceInputs).FontDigests) {
-				return StaticManifest{}, fmt.Errorf("incompatible expected native visual fonts %s", key)
+				return nil, fmt.Errorf("incompatible expected native visual fonts %s", key)
 			}
 			spec := registered.spec
 			spec.Dependencies = asset.Inputs.Dependencies
 			if e = c.registry.Register(spec, registered.producer); e != nil {
-				return StaticManifest{}, e
+				return nil, e
 			}
 			continue
 		}
 		producer := AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{asset}}}
 		if e = addCatalog(producer, producer, nil, SurfaceAsset, SurfaceVisual); e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 	}
 	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: AssetSurfaceProducer{Inventory: assets}, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
 	c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
 	for _, catalog := range []ReadSurfaceCatalog{directories, technical, product, plans, ReviewPageCatalog{Dataset: reviews}} {
 		if e = (PageShellCatalog{Pages: catalog, Capability: PageStaticReadOnly}).EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error { return c.register(ctx, s.Request) }); e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 	}
 	var deckContent StaticDeckContent
 	if facts.DeckContent != nil {
 		deckContent, e = facts.DeckContent(ctx, selected.View, doc)
 		if e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 	}
 	index, e := CaptureStaticAnchorIndex(doc)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	if e = c.registry.SetAnchorIndex(index); e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	native, e := captureStaticNative(ctx, selected, doc, deckContent)
 	if e != nil {
-		return StaticManifest{}, e
+		return nil, e
 	}
 	for _, spec := range native {
+		spec, e = c.withPeerReads(ctx, spec)
+		if e != nil {
+			return nil, e
+		}
 		if e = c.registry.Register(spec, staticNativeProducer{}); e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 		logical, err := NativeStaticRequest(spec.SurfaceRequest)
 		if err != nil {
-			return StaticManifest{}, err
+			return nil, err
 		}
 		if e = c.registry.Bind(logical, spec.SurfaceRequest); e != nil {
-			return StaticManifest{}, e
+			return nil, e
 		}
 	}
 	var redirects []StaticRecordRedirect
 	targets, err := changeview.HistoryTargetsWithChecks(ctx, selected.SagaRoot, doc, nil, selected.View.SagaGitSource)
 	if err != nil {
-		return StaticManifest{}, err
+		return nil, fmt.Errorf("capture native redirect history: %w", err)
 	}
 	reader := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot}
 	for _, target := range targets {
@@ -610,26 +674,16 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 	}
 	for _, redirect := range redirects {
 		if err := redirect.Validate(); err != nil {
-			return StaticManifest{}, err
+			return nil, err
 		}
 	}
-	// Finish every declared/discovered read while selected source capture lives.
-	c.registry.captureMissing = func(request SurfaceRequest) error { return c.register(ctx, request) }
-	store, e := fragmentcache.Default(selected.View.Owner)
-	if e != nil {
-		return StaticManifest{}, e
+	if err := c.closeOwnedReads(ctx); err != nil {
+		return nil, err
 	}
-	manifest, e := c.registry.Prepare(ctx, selected.View, SurfacePreparer{Store: store, ValidateContext: selected.ValidateSourceInputs})
-	c.registry.captureMissing = nil
-	if e != nil {
-		return StaticManifest{}, e
-	}
-	manifest.ExternalLinks = assets.ExternalLinks
-	manifest.RecordRedirects = redirects
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
-		return StaticManifest{}, err
+		return nil, err
 	}
-	return manifest, nil
+	return &CapturedStaticRoutes{Registry: c.registry, View: selected.View, ExternalLinks: assets.ExternalLinks, RecordRedirects: redirects}, nil
 }
 
 // Page selections referenced by other producers remain normal internal core

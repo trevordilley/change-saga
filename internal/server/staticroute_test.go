@@ -499,7 +499,7 @@ func TestStaticRouteEntryStubsAndPrefixIdentity(t *testing.T) {
 		if e != nil || !bytes.Equal(body, entry.Body) {
 			t.Fatal("entry not emitted", entry.File, e)
 		}
-		if entry.File != ".nojekyll" && (!bytes.Contains(body, []byte("/project/")) || !bytes.Contains(body, []byte("http-equiv=\"refresh\""))) {
+		if entry.File != ".nojekyll" && (!bytes.Contains(body, []byte("/project/")) || !bytes.Contains(body, []byte("location.replace(target.href)")) || bytes.Contains(body, []byte("http-equiv=\"refresh\""))) {
 			t.Fatal("stub requires rewrite server", string(body))
 		}
 	}

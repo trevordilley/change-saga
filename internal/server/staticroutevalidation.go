@@ -10,7 +10,7 @@ import (
 // an arbitrary kind/producer pair is not a portable completed-body capability.
 func staticKnownNativeKind(kind SurfaceKind) bool {
 	switch kind {
-	case SurfaceNarrative, SurfacePageShell, SurfacePlanPage, SurfaceProductPage, SurfaceTechnicalPage, SurfaceDirectoryPage, SurfaceReviewPage, SurfaceReviewRead, SurfaceProductSection, SurfacePinnedCode, SurfaceComparison, SurfaceCoverage, SurfaceHistory, SurfaceFeedback, SurfaceTechnicalInspector, SurfaceAsset, SurfaceVisual, surfacePlanTaskEssay, surfaceStaticNative:
+	case SurfaceFragmentWrapper, SurfaceDeprecationRead, SurfaceNarrative, SurfacePageShell, SurfacePlanPage, SurfaceProductPage, SurfaceTechnicalPage, SurfaceDirectoryPage, SurfaceReviewPage, SurfaceReviewRead, SurfaceProductSection, SurfacePinnedCode, SurfaceComparison, SurfaceCoverage, SurfaceHistory, SurfaceFeedback, SurfaceTechnicalInspector, SurfaceAsset, SurfaceVisual, surfacePlanTaskEssay, surfaceStaticNative:
 		return true
 	}
 	return false
@@ -18,6 +18,12 @@ func staticKnownNativeKind(kind SurfaceKind) bool {
 func validateStaticOwnedSpec(spec SurfaceSpec) error {
 	inputs, args := false, false
 	switch spec.Kind {
+	case SurfaceFragmentWrapper:
+		_, inputs = spec.OwnedInputs.(fragmentWrapperInputs)
+		_, args = spec.CanonicalArgs.(FragmentWrapperArgs)
+	case SurfaceDeprecationRead:
+		_, inputs = spec.OwnedInputs.(deprecationReadInputs)
+		_, args = spec.CanonicalArgs.(DeprecationReadArgs)
 	case SurfaceNarrative:
 		_, inputs = spec.OwnedInputs.(NarrativeSurfaceInputs)
 		_, args = spec.CanonicalArgs.(NarrativeArgs)
