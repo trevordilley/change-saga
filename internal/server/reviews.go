@@ -27,6 +27,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitattribution"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/reviewstore"
@@ -313,12 +314,21 @@ func (a *app) reviewReportsCovering(ctx context.Context, document *saga.Saga, re
 	repository := document.Manifest.Source.Repository
 	landings := reviewstate.NewLandings(a.sourceDir).UseLedger(a.ledger)
 	build := func(review *saga.Review) reviewstate.Report {
-		report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: a.sourceDir, SagaRoot: document.Root, Resolver: resolver, Repository: repository, SkipCoverage: true, Landings: landings})
+		report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: a.sourceDir, SagaRoot: document.Root, Resolver: reviewReportResolver(ctx, resolver), Repository: repository, SkipCoverage: true, Landings: landings})
 		if report.Range != nil && resolver != nil && (cover == nil || cover(report)) {
-			if covered, err := a.reviewCoverage(ctx, review, *report.Range, repository, resolver); err != nil {
+			if covered, err := a.reviewCoverageWithResolver(ctx, review, *report.Range, repository, reviewReportResolver(ctx, resolver)); err != nil {
+				report.ReadEligible = false
 				report.Diagnostics = append(report.Diagnostics, "the review's coverage could not be read: "+err.Error())
 			} else {
 				report.Coverage = covered
+				// The native coverage owner returns readable provisional answers
+				// without caching them. Require its settled same-owner receipt;
+				// currency alone cannot establish immutable read eligibility.
+				attributes, identityErr := gitdiff.ComparisonIdentity(ctx, a.sourceDir, report.Range.BaseOID, report.Range.HeadOID)
+				settled, receiptErr := a.cachedReviewCoverageMatches(review, *report.Range, repository, attributes, covered)
+				if identityErr != nil || receiptErr != nil || !settled {
+					report.ReadEligible = false
+				}
 			}
 		}
 		return report
@@ -1121,15 +1131,18 @@ func (a *app) reviewAnnotations(w http.ResponseWriter, r *http.Request) {
 
 // reviewsForHead summarizes the reviews of the compared head for the Change
 // tab, which shows the living layers read-only beside them.
-func (a *app) reviewsForHead(ctx context.Context, document *saga.Saga, headOID string) []reviewSummaryView {
+func (a *app) reviewsForHead(ctx context.Context, document *saga.Saga, headOID string) ([]reviewSummaryView, bool) {
 	var result []reviewSummaryView
+	eligible := true
 	for _, report := range a.reviewReports(ctx, document, document.Reviews) {
+		// Preserve read eligibility BEFORE matching can discard an unread range.
+		eligible = eligible && report.ReadEligible
 		if matchingReview(report, headOID) {
 			result = append(result, reviewSummaryView{Report: report, Href: reviewHref(report.ID), Matches: true})
 		}
 	}
 	sort.SliceStable(result, func(i, j int) bool { return result[i].Report.ID < result[j].Report.ID })
-	return result
+	return result, eligible
 }
 
 func newMutationToken() (string, error) {

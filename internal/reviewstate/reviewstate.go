@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
-	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitattribution"
 	"github.com/twentyideas/changesaga/internal/gitexec"
@@ -106,15 +105,18 @@ func ResolveHead(ctx context.Context, checkout string, review *saga.Review) (str
 
 // Report is one review, slide by slide.
 type Report struct {
-	ID          string            `json:"id"`
-	Title       string            `json:"title"`
-	Target      string            `json:"target"`
-	Path        string            `json:"path"`
-	PullRequest *saga.PullRequest `json:"pull_request,omitempty"`
-	Base        string            `json:"base"`
-	Head        string            `json:"head,omitempty"`
-	Range       *Range            `json:"range,omitempty"`
-	Merged      *saga.ReviewMerge `json:"merged,omitempty"`
+	// ReadEligible is a same-owner, process-local receipt. It is finalized by
+	// Build, never inferred from visible currency, serialized or fingerprinted.
+	ReadEligible bool              `json:"-"`
+	ID           string            `json:"id"`
+	Title        string            `json:"title"`
+	Target       string            `json:"target"`
+	Path         string            `json:"path"`
+	PullRequest  *saga.PullRequest `json:"pull_request,omitempty"`
+	Base         string            `json:"base"`
+	Head         string            `json:"head,omitempty"`
+	Range        *Range            `json:"range,omitempty"`
+	Merged       *saga.ReviewMerge `json:"merged,omitempty"`
 	// State is "open" or "merged", and StateSource how that is known:
 	// "recorded" by repin --onto, "detected" from Git at read time, or
 	// "unknown" when Git cannot tell. LandedIn names the ref a detected
@@ -215,12 +217,17 @@ type Options struct {
 
 // Build reports review. It never fails on a range that cannot be read: the
 // decisions are still reported, with unknown currency and a diagnostic.
-func Build(ctx context.Context, review *saga.Review, options Options) Report {
-	// Preserve the live concrete nil resolver contract at this native seam.
-	if native, ok := options.Resolver.(*coderesolve.Resolver); ok && native == nil {
+func Build(ctx context.Context, review *saga.Review, options Options) (report Report) {
+	reads := &readEligibility{}
+	// Preserve native nil-resolver diagnostics before wrapping a real resolver.
+	if resolverNil(options.Resolver) {
 		options.Resolver = nil
+		reads.failed.Store(true)
+	} else {
+		options.Resolver = &eligibilityResolver{Resolver: options.Resolver, reads: reads}
 	}
-	report := newReport(review)
+	defer func() { report.ReadEligible = !reads.failed.Load() && ctx.Err() == nil }()
+	report = newReport(review)
 	landings := options.Landings
 	if landings == nil {
 		landings = NewLandings(options.Checkout)
@@ -241,6 +248,7 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 		value, rangeErr = ResolveRange(ctx, options.Checkout, review)
 	}
 	if err := rangeErr; err != nil {
+		reads.failed.Store(true)
 		report.Diagnostics = append(report.Diagnostics, err.Error())
 	} else {
 		rng = &value
@@ -250,6 +258,7 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 		}
 		if options.Resolver != nil && !options.SkipCoverage {
 			if covered, err := ReadCoverage(ctx, review, value, options.Checkout, options.Repository, options.Resolver); err != nil {
+				reads.failed.Store(true)
 				report.Diagnostics = append(report.Diagnostics, "the review's coverage could not be read: "+err.Error())
 			} else {
 				report.Coverage = covered
@@ -261,6 +270,9 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 	}
 	report.LineThreads = LineThreads(ctx, review, rng, options.Resolver)
 	for _, thread := range report.LineThreads {
+		if thread.Currency == Unknown {
+			reads.failed.Store(true)
+		}
 		if thread.State == saga.CommentOpen {
 			report.OpenLineThreads++
 		}
@@ -295,6 +307,9 @@ func Build(ctx context.Context, review *saga.Review, options Options) Report {
 				Commit: approval.Commit, Body: approval.Body, CreatedAt: approval.CreatedAt,
 			}
 			decision.Currency, decision.Reasons = currency(ctx, options.Resolver, rng, slide, approval, digest, digestErr)
+			if digestErr != nil || decision.Currency == Unknown {
+				reads.failed.Store(true)
+			}
 			slideReport.Decisions = append(slideReport.Decisions, decision)
 		}
 		for _, thread := range threads {

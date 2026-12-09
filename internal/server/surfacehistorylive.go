@@ -88,9 +88,19 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 			}
 			if request.LogicalPath == "/api/change" {
 				if document, validation, err := saga.Load(a.root); err == nil && validation.Valid {
-					for _, summary := range a.reviewsForHead(ctx, document, in.Layers.HeadOID) {
+					summaries, eligible := a.reviewsForHead(ctx, document, in.Layers.HeadOID)
+					for _, summary := range summaries {
 						in.Reviews = append(in.Reviews, captureFeedbackReport(summary.Report))
 					}
+					if !eligible {
+						in.Provisional = true
+						return SurfaceSpec{}, &historyReadIneligible{Inputs: in}
+					}
+				} else {
+					// Native live output formerly omitted unreadable reviews. Preserve
+					// that readable output, but never label the omission immutable.
+					in.Provisional = true
+					return SurfaceSpec{}, &historyReadIneligible{Inputs: in}
 				}
 			}
 		}
@@ -109,6 +119,18 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 		return SurfaceSpec{}, err
 	}
 	return NewSurfaceSpec(request, owned, narrativeRenderer(), nil)
+}
+
+// This is a same-request live fallback, not a second report/cache or a portable
+// spec. Immutable intake stops before key/lookup; the handler can still render
+// the already captured native diagnostics without recomputing/filtering them.
+type historyReadIneligible struct{ Inputs HistorySurfaceInputs }
+
+func (*historyReadIneligible) Error() string {
+	return "required review reads are not eligible for immutable history"
+}
+func (e *historyReadIneligible) liveSpec(request SurfaceRequest) SurfaceSpec {
+	return SurfaceSpec{SurfaceRequest: request, OwnedInputs: e.Inputs}
 }
 
 type liveHistoryReadiness struct {
@@ -144,23 +166,30 @@ func (a *app) writeHistorySurface(w http.ResponseWriter, r *http.Request, reques
 	p := &HistorySurfaceProducer{Template: a.template, native: a}
 	preparer := SurfacePreparer{Producer: p, Cache: a.narratives.cache}
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, request)
-	if err != nil {
-		status := 500
-		if selected, ok := err.(*selectionError); ok {
-			status = selected.status
-		}
-		http.Error(w, err.Error(), status)
-		return
-	}
 	var ready PrepareResult
-	if spec.OwnedInputs.(HistorySurfaceInputs).Provisional {
-		ready.SurfaceResponse, err = p.RenderSurface(r.Context(), spec)
-		// Native live bytes remain readable, without a descriptor or lookup.
+	if ineligible, ok := err.(*historyReadIneligible); ok {
+		ready.SurfaceResponse, err = p.RenderSurface(r.Context(), ineligible.liveSpec(request))
 		if len(ready.Body) > 0 && r.Context().Err() == nil {
 			err = nil
 		}
 	} else {
-		ready, err = preparer.PrepareSurface(r.Context(), spec)
+		if err != nil {
+			status := 500
+			if selected, ok := err.(*selectionError); ok {
+				status = selected.status
+			}
+			http.Error(w, err.Error(), status)
+			return
+		}
+		if spec.OwnedInputs.(HistorySurfaceInputs).Provisional {
+			ready.SurfaceResponse, err = p.RenderSurface(r.Context(), spec)
+			// Native live bytes remain readable, without a descriptor or lookup.
+			if len(ready.Body) > 0 && r.Context().Err() == nil {
+				err = nil
+			}
+		} else {
+			ready, err = preparer.PrepareSurface(r.Context(), spec)
+		}
 	}
 	if err != nil {
 		message := "The history could not be rendered."

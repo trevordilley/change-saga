@@ -205,9 +205,12 @@ func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, do
 	// native state to avoid detecting refs that no response consumes; the
 	// owned report DTO excludes all three overall landing fields.
 	state := reviewstate.State{}
-	report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: selected.SourceRoot, SagaRoot: selected.SagaRoot, Repository: document.Manifest.Source.Repository, Resolver: resolver, SkipCoverage: true, CapturedRange: &rng, CapturedState: &state, Authors: authors})
+	report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: selected.SourceRoot, SagaRoot: selected.SagaRoot, Repository: document.Manifest.Source.Repository, Resolver: reviewReportResolver(ctx, resolver), SkipCoverage: true, CapturedRange: &rng, CapturedState: &state, Authors: authors})
 	if err := ctx.Err(); err != nil {
 		return reviewstate.Report{}, nil, err
+	}
+	if !report.ReadEligible {
+		return reviewstate.Report{}, nil, fmt.Errorf("required saved review reads are not eligible for immutable capture")
 	}
 	for _, line := range report.LineThreads {
 		if line.Currency == reviewstate.Unknown {
