@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"reflect"
@@ -89,24 +88,6 @@ func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) er
 	spec, e = settleStaticSpec(ctx, spec)
 	if e != nil {
 		return e
-	}
-	if shell, ok := spec.OwnedInputs.(pageShellInputs); ok {
-		if content, ok := shell.content.(PlanPageContent); ok && content.preparesSurfaceInputs() {
-			var raw planPageInputs
-			if err := json.Unmarshal(content.raw, &raw); err != nil {
-				return err
-			}
-			units, err := describePlanTaskEssays(ctx, raw.Plan)
-			if err != nil {
-				return err
-			}
-			for _, unit := range units {
-				if err = c.registry.Register(unit.Spec, unit.Producer); err != nil {
-					return err
-				}
-				spec.Dependencies = append(spec.Dependencies, unit.Spec.SurfaceRequest)
-			}
-		}
 	}
 	if c.nativeAbsence(spec) {
 		return nil

@@ -415,6 +415,13 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 	if err := manifest.Validate(); err != nil {
 		return StaticManifest{}, err
 	}
+	// Capturing a newly discovered dependency can outlive the last individual
+	// publication. Only a still-valid selection may produce a complete manifest.
+	if preparer.ValidateContext != nil {
+		if err := preparer.ValidateContext(ctx); err != nil {
+			return StaticManifest{}, err
+		}
+	}
 	return manifest, nil
 }
 func compactStaticStrings(values []string) []string {
@@ -437,6 +444,7 @@ func (m StaticManifest) Validate() error {
 		return err
 	}
 	expected := map[string]bool{}
+	selections := map[string]staticManifestSelection{}
 	for _, object := range m.Objects {
 		if object.Selector == "" || expected[object.Selector] {
 			return fmt.Errorf("duplicate/empty static object selector")
@@ -445,6 +453,11 @@ func (m StaticManifest) Validate() error {
 		if err := object.Descriptor.Validate(); err != nil {
 			return err
 		}
+		selection, err := validateStaticManifestObject(object)
+		if err != nil {
+			return err
+		}
+		selections[object.Selector] = selection
 	}
 	for _, absence := range m.NativeAbsences {
 		if expected[absence.Selector] || absence.Selector == "" || absence.Status != 404 || absence.Request.Path != "/api/change" || absence.Reason == "" {
@@ -470,6 +483,11 @@ func (m StaticManifest) Validate() error {
 		}
 		if routes[key] || !expected[route.Selector] {
 			return fmt.Errorf("ambiguous/unowned static route %s", key)
+		}
+		if selection, ok := selections[route.Selector]; ok {
+			if route.Request.Path != selection.LogicalPath || !staticManifestRepresentationMatches(route.Request.Representation, selection) {
+				return fmt.Errorf("static route differs from its owning descriptor: %s", key)
+			}
 		}
 		routes[key] = true
 	}
