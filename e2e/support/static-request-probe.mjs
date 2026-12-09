@@ -47,6 +47,22 @@ try {
   assert.equal(successful.cache,'no-store');assert.equal(successful.media,'text/html; charset=utf-8');
   assert(successful.url.startsWith(origin+'/org/repo/api/fragment'));
   samples.push({case:'native-narrative-envelope',...successful});
+  await page.addScriptTag({content:fixture.directories});
+  const directory=fixture.config.entries.find(e=>e.request.path==='/plans'&&e.request.representation==='read-only-core');
+  assert(directory,'actual native directory entry missing');
+  const mappedDirectory=await page.evaluate(async()=>{
+    const mapped=api.createTransport(fixture.config,{mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest});
+    const request={url:'/org/repo/plans?q=caf%C3%A9&q=ignored&archived=show#kept',representation:'read-only-core'};
+    const response=await mapped.preparedFetch(request);
+    let detailRefused=false;
+    try {mapped.resolvePreparedRequest({url:'/plans/work?q=not-a-directory',representation:'read-only-core'});}catch{detailRefused=true;}
+    return {text:await response.text(),url:response.url,mapped:response.preparedRequest.mappedRequest,detailRefused};
+  });
+  assert.equal(mappedDirectory.text,Buffer.from(fixture.files[directory.object_url].body,'base64').toString());
+  assert(mappedDirectory.url.endsWith('/org/repo/plans?q=caf%C3%A9&q=ignored&archived=show#kept'));
+  assert.deepEqual(mappedDirectory.mapped.query,{});
+  assert.equal(mappedDirectory.detailRefused,true,'local filtering must not alias a detail page');
+  samples.push({case:'actual-directory-mapper',...mappedDirectory});
 
   const keys=await page.evaluate(()=>{
     const cfg=structuredClone(fixture.config);Object.assign(cfg.query_names,fixture.query_names);

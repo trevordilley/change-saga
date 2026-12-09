@@ -55,6 +55,8 @@ func staticRequestFixture(t *testing.T) (StaticManifest, map[string]staticReques
 		s, r := planPrepared(t, producer, PlanPageArgs{Plan: "work"}, rep)
 		add(s, r)
 	}
+	indexSpec, indexResult := planPrepared(t, producer, PlanPageArgs{}, RepresentationCore)
+	add(indexSpec, indexResult)
 	// Encoded/Unicode native assets use actual owned asset producer results.
 	for _, name := range []string{"café %2e !'()*+,;=@$.txt", "encoded/slash.txt"} {
 		r, s := staticDocumentAsset(t, name, "text/plain; charset=utf-8", []byte("native asset "+name))
@@ -276,6 +278,10 @@ func TestStaticRequestsHeaderlessBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	directories, err := (SurfacePreparer{}).PrepareStaticDirectories(context.Background(), m, options.BasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, a := range []StaticRequestArtifact{projection.Initializer, projection.Bootstrap} {
 		files[a.Path] = staticRequestFile{Body: a.Result.Body, MediaType: a.Result.MediaType}
 	}
@@ -329,7 +335,8 @@ func TestStaticRequestsHeaderlessBrowser(t *testing.T) {
 		Bootstrap   string                       `json:"bootstrap"`
 		Cases       []canonicalCase              `json:"cases"`
 		QueryNames  map[string][]string          `json:"query_names"`
-	}{projection.Config, files, projection.Initializer.Path, projection.Bootstrap.Path, cases, queryNames}
+		Directories string                       `json:"directories"`
+	}{projection.Config, files, projection.Initializer.Path, projection.Bootstrap.Path, cases, queryNames, string(directories.Result.Body)}
 	data, err := json.Marshal(fixture)
 	if err != nil {
 		t.Fatal(err)
