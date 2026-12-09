@@ -11,9 +11,14 @@
   const prefix = config.base_path.slice(0,-1);
   const entries = globalThis.__changeSagaStaticRequests.entries;
   const placements = new Map(entries.filter(e => e.request.representation === 'asset').map(e => [e.object_url,e]));
-  const packages = new Map((config.resources || []).map(resource => [prefix + resource.resource_url, resource]));
+  const packages = new Map();
+  for (const resource of config.resources || []) {
+    const path = prefix + resource.resource_url;
+    if (!packages.has(path)) packages.set(path, []);
+    packages.get(path).push(resource);
+  }
   const delivered = new Map();
-  for (const resource of packages.values()) {
+  for (const resource of config.resources || []) {
     const entry = entries.find(entry => entry.request.representation === 'asset' && entry.expected_input === resource.native_input);
     if (!entry) fail('package resource lacks native owner');
     delivered.set(resource.path,{resource,entry});
@@ -53,15 +58,17 @@
     if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
     const url = new URL(logical,location.href), path = rawPath(logical);
     const delivery = delivered.get(path);
-    const packaged = packages.get(path) || delivery?.resource;
+    const candidates = packages.get(path) || (delivery && packages.get(prefix + delivery.resource.resource_url));
+    const packaged = candidates?.[0];
     if (packaged) {
       // Validate original logical resource selection through the shared native
       // resolver; physical wrappers are only aliases of that captured owner.
       const native = packaged.resource_url + url.search + url.hash;
       const resolved = requests.resolvePreparedRequest({path:native,representation:'asset'});
       if (resolved?.kind !== 'object') fail('missing captured package resource '+value);
-      if (resolved.entry.expected_input !== packaged.native_input) fail('package delivery does not match the requested native variant');
-      return {url:location.origin+(active && packaged.active_open_path || packaged.path)+url.search+url.hash,entry:resolved.entry,output:packaged.output};
+      const selected = candidates.find(candidate => candidate.native_input === resolved.entry.expected_input);
+      if (!selected) fail('package delivery does not match the requested native variant');
+      return {url:location.origin+(active && selected.active_open_path || selected.path)+url.search+url.hash,sourceURL:location.origin+prefix+selected.resource_url+url.search+url.hash,entry:resolved.entry,output:selected.output};
     }
     const placed = placements.get(path);
     if (placed) return {url:logical,entry:placed};
@@ -82,7 +89,8 @@
     if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
     const nativePath = value.startsWith('/') && !value.startsWith('//');
     const placement = rawPath(logicalURL(value));
-    const placed = placements.get(placement) || delivered.get(placement)?.entry;
+    const delivery = packages.has(placement) || delivered.has(placement) ? resource(value) : null;
+    const placed = delivery?.entry || placements.get(placement);
     if (placed) { const query=new URLSearchParams(); for (const [name,values] of Object.entries(placed.request.query||{})) for (const value of values) query.append(name,value); value=placed.request.path+(query.size?'?'+query:''); representation ||= 'asset'; }
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
     let candidates;
@@ -182,7 +190,7 @@
       });
     } catch (error) { showError(error); }
   }
-  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:value=>resource(value,true).url,fullDocumentURL,fetch:fetchNative,mount,notice,launch});
+  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:(value,active=true)=>resource(value,active).url,resourceSourceURL:value=>resource(value).sourceURL||logicalURL(value),fullDocumentURL,fetch:fetchNative,mount,notice,launch});
   document.addEventListener('submit',event=>{
     if ((event.target.getAttribute?.('method') || 'get').toLowerCase() === 'get') return;
     event.preventDefault(); event.stopImmediatePropagation();

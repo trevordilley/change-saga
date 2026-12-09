@@ -113,7 +113,7 @@ func TestStaticPackagesEnvelopeKeysOnlyActualSourceAndGeometry(t *testing.T) {
 		t.Fatalf("consumed geometry missing from input identity: %v", err)
 	}
 	expected := fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v2/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 2}
-	if staticPackageRenderer("svg-image-envelope") != expected || staticPackageRenderer("resource-manifest") != (fragmentcache.Renderer{ID: "static-packages/resource-manifest-v3", FormatVersion: 3}) {
+	if staticPackageRenderer("svg-image-envelope") != expected || staticPackageRenderer("resource-manifest") != (fragmentcache.Renderer{ID: "static-packages/resource-manifest-v4", FormatVersion: 4}) {
 		t.Fatal("package renderer depends on something outside explicit adapter contracts")
 	}
 }

@@ -47,10 +47,11 @@ func staticPackageProjectionBinding(projection StaticPackageProjection) (fragmen
 	}
 	data, err := json.Marshal(struct {
 		Resources []StaticPackageResource
+		Variants  []StaticPackageResource
 		Internal  []StaticPackageInternalResource
 		External  []ExternalAssetLink
 		Receipts  []receipt
-	}{projection.Resources, projection.InternalResources, projection.ExternalLinks, receipts})
+	}{projection.Resources, projection.SchemeVariants, projection.InternalResources, projection.ExternalLinks, receipts})
 	if err != nil {
 		return "", err
 	}
@@ -66,7 +67,7 @@ func staticNavigationPackageResources(requests StaticRequestConfig, projection *
 		return nil, fmt.Errorf("navigation requires the sealed completed package projection")
 	}
 	base := requests.BasePath
-	inputs := staticPackageInputs{Kind: "resource-manifest", BasePath: base, Resources: projection.Resources, InternalResources: projection.InternalResources, ExternalLinks: projection.ExternalLinks}
+	inputs := staticPackageInputs{Kind: "resource-manifest", BasePath: base, Resources: projection.Resources, SchemeVariants: projection.SchemeVariants, InternalResources: projection.InternalResources, ExternalLinks: projection.ExternalLinks}
 	spec, err := NewSurfaceSpec(SurfaceRequest{Kind: "static-package-projection", Representation: RepresentationJSON, LogicalPath: base + staticPackageNamespace + "resources.json", CanonicalArgs: staticPackageArgs{Kind: "resource-manifest"}}, inputs, staticPackageRenderer("resource-manifest"), nil)
 	if err != nil || spec.InputFingerprint != projection.Manifest.descriptor.Input || spec.Surface != projection.Manifest.descriptor.Surface || spec.Renderer != projection.Manifest.descriptor.Renderer {
 		return nil, fmt.Errorf("navigation package prefix or manifest differs")
@@ -80,9 +81,10 @@ func staticNavigationPackageResources(requests StaticRequestConfig, projection *
 		}
 		artifacts[artifact.Path] = artifact
 	}
-	resources := make([]StaticNavigationResource, 0, len(projection.Resources))
-	for _, resource := range projection.Resources {
-		if resource.Path != base+strings.TrimPrefix(resource.Asset.ResourceURL, "/") {
+	deliveries := append(append([]StaticPackageResource{}, projection.Resources...), projection.SchemeVariants...)
+	resources := make([]StaticNavigationResource, 0, len(deliveries))
+	for _, resource := range deliveries {
+		if resource.Path != base+strings.TrimPrefix(resource.Asset.ResourceURL, "/") && (resource.Kind != StaticPackageSVGPreview || resource.Path != staticPackageVariantPath(base, &resource.Asset)) {
 			return nil, fmt.Errorf("package resource lacks exact native delivery URL")
 		}
 		found := false

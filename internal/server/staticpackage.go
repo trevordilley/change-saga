@@ -24,6 +24,9 @@ type StaticPackageOptions struct {
 	// Select an existing native light/dark variant when present, otherwise the
 	// unthemed selection. Every captured variant must still have a completed receipt.
 	Scheme string `json:"scheme,omitempty"`
+	// Additional exact native selections for themed resources. Nil preserves the
+	// single-selection API; empty scheme means the native OS-following rendition.
+	SchemeVariants []string `json:"scheme_variants,omitempty"`
 	// Sealed adaptations from the font owner. Containment facts and generation
 	// stay with that caller; this adapter never infers package roots from aliases.
 	Fonts []StaticFontResource `json:"-"`
@@ -81,6 +84,7 @@ type StaticPackageInternalResource struct {
 type StaticPackageProjection struct {
 	Artifacts         []StaticPackageArtifact
 	Resources         []StaticPackageResource
+	SchemeVariants    []StaticPackageResource
 	InternalResources []StaticPackageInternalResource
 	ExternalLinks     []ExternalAssetLink
 	// Selected, validated projections. Persist their Results through the same
@@ -107,6 +111,13 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 	if inventory == nil || !staticDocumentBasePath(options.BasePath) || options.Scheme != "" && options.Scheme != "light" && options.Scheme != "dark" {
 		return fail(fmt.Errorf("static packages require a captured inventory, canonical base directory and native scheme"))
 	}
+	requestedSchemes := map[string]bool{}
+	for _, scheme := range options.SchemeVariants {
+		if scheme != "" && scheme != "light" && scheme != "dark" || requestedSchemes[scheme] {
+			return fail(fmt.Errorf("scheme variants require unique finite native schemes"))
+		}
+		requestedSchemes[scheme] = true
+	}
 	if len(completed) != len(inventory.Assets) {
 		return fail(fmt.Errorf("every captured package member requires exactly one completed native receipt"))
 	}
@@ -125,6 +136,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		results[key] = result
 	}
 	groups := map[string][]PrepareResult{}
+	themedResources := map[string]bool{}
 	internal := []StaticPackageInternalResource{}
 	seen := map[string]bool{}
 	for _, asset := range inventory.Assets {
@@ -169,6 +181,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 			}
 		}
 		groups[resource] = append(groups[resource], result)
+		themedResources[resource] = themedResources[resource] || asset.Inputs.ApplySlideTheme
 	}
 	fontContent, fontReceipts, err := validateStaticPackageFonts(completed, options.Fonts, options.BasePath)
 	if err != nil {
@@ -181,6 +194,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 	sort.Strings(paths)
 	sort.Slice(internal, func(i, j int) bool { return internal[i].NativeSurface.Target < internal[j].NativeSurface.Target })
 	selected := make([]PrepareResult, 0, len(paths))
+	var deliveries []StaticPackageResource
 	projection := StaticPackageProjection{Resources: []StaticPackageResource{}, Artifacts: []StaticPackageArtifact{}, InternalResources: internal}
 	// Detach external provider policy as well as strings; these remain link-outs.
 	external, err := json.Marshal(inventory.ExternalLinks)
@@ -195,8 +209,13 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		variants := groups[resource]
 		base := variants[0].Asset.Selection
 		var chosen *PrepareResult
+		seenSchemes := map[string]bool{}
 		for i := range variants {
 			args := variants[i].Asset.Selection
+			if seenSchemes[args.Scheme] {
+				return fail(fmt.Errorf("duplicate native scheme owner at %s", resource))
+			}
+			seenSchemes[args.Scheme] = true
 			if args.Package != base.Package || args.File != base.File {
 				return fail(fmt.Errorf("different native resource owners collide at %s", resource))
 			}
@@ -214,58 +233,103 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		if chosen == nil {
 			return fail(fmt.Errorf("resource %s has no selected native scheme variant", resource))
 		}
-		raw := cloneStaticPackageResult(*chosen)
-		selected = append(selected, raw)
-		entry := StaticPackageResource{NativeInput: raw.descriptor.Input, NativeOutput: raw.OutputDigest, Asset: *raw.Asset, Path: options.BasePath + strings.TrimPrefix(resource, "/"), Kind: StaticPackagePassive}
-		media, _, err := mime.ParseMediaType(raw.MediaType)
-		if err != nil {
-			return fail(err)
-		}
-		if receipt, ok := fontReceipts[raw.descriptor.Surface.Target]; ok {
-			if media != "text/css" && media != "image/svg+xml" {
-				return fail(fmt.Errorf("unsupported font adaptation source media %s", media))
+		choices := []PrepareResult{*chosen}
+		variantSelections := []AssetArgs{}
+		if themedResources[resource] {
+			for _, scheme := range []string{"", "light", "dark"} {
+				if !requestedSchemes[scheme] || scheme == chosen.Asset.Selection.Scheme {
+					continue
+				}
+				var found *PrepareResult
+				for i := range variants {
+					if variants[i].Asset.Selection.Scheme == scheme {
+						found = &variants[i]
+					}
+				}
+				if found == nil {
+					return fail(fmt.Errorf("resource %s lacks required native scheme %q", resource, scheme))
+				}
+				choices = append(choices, *found)
+				variantSelections = append(variantSelections, found.Asset.Selection)
 			}
-			projection.Fonts = append(projection.Fonts, receipt)
-			documents.Fonts = append(documents.Fonts, receipt)
-			entry.FontAdaptation = &StaticPackageFontAdaptation{Input: receipt.Result.descriptor.Input, Output: receipt.Result.OutputDigest, Surface: receipt.Result.descriptor.Surface, Renderer: receipt.Result.descriptor.Renderer}
-			if media == "text/css" {
-				entry.Kind = StaticPackageFontCSS
-			}
 		}
-		switch media {
-		case "text/html":
-			if _, err := staticDocumentEncoding(raw); err != nil {
+		for choiceIndex, choice := range choices {
+			raw := cloneStaticPackageResult(choice)
+			selected = append(selected, raw)
+			entry := StaticPackageResource{NativeInput: raw.descriptor.Input, NativeOutput: raw.OutputDigest, Asset: *raw.Asset, Path: options.BasePath + strings.TrimPrefix(resource, "/"), Kind: StaticPackagePassive}
+			media, _, err := mime.ParseMediaType(raw.MediaType)
+			if err != nil {
 				return fail(err)
 			}
-			entry.Kind, entry.ActiveOpenPath = StaticPackageDocument, entry.Path
-			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: resource, BaseURL: resource})
-		case "image/svg+xml":
-			if _, err := staticPackageSVGGeometry(raw); err != nil {
-				return fail(err)
+			if receipt, ok := fontReceipts[raw.descriptor.Surface.Target]; ok {
+				if media != "text/css" && media != "image/svg+xml" {
+					return fail(fmt.Errorf("unsupported font adaptation source media %s", media))
+				}
+				projection.Fonts = append(projection.Fonts, receipt)
+				documents.Fonts = append(documents.Fonts, receipt)
+				entry.FontAdaptation = &StaticPackageFontAdaptation{Input: receipt.Result.descriptor.Input, Output: receipt.Result.OutputDigest, Surface: receipt.Result.descriptor.Surface, Renderer: receipt.Result.descriptor.Renderer}
+				if media == "text/css" {
+					entry.Kind = StaticPackageFontCSS
+				}
 			}
-			entry.Kind, entry.PassivePreviewPath = StaticPackageSVGPreview, entry.Path
-			entry.PreviewLabel, entry.ActiveOpenLabel = "Passive image preview", "Open interactive visual"
-			identity, _ := json.Marshal(struct {
-				Asset       AssetArgs `json:"asset"`
-				ResourceURL string    `json:"resource_url"`
-			}{raw.Asset.Selection, resource})
-			active := "/" + staticPackageNamespace + staticDocumentHash(identity) + ".html"
-			entry.ActiveOpenPath = options.BasePath + strings.TrimPrefix(active, "/")
-			documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: active, BaseURL: resource})
-		default:
-			if raw.Asset.Class == AssetActive || authoredClass(raw.MediaType) == AssetActive {
-				return fail(fmt.Errorf("unsupported active package document %s (%s)", resource, media))
+			switch media {
+			case "text/html":
+				if _, err := staticDocumentEncoding(raw); err != nil {
+					return fail(err)
+				}
+				entry.Kind, entry.ActiveOpenPath = StaticPackageDocument, entry.Path
+				if choiceIndex == 0 {
+					documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: resource, BaseURL: resource, Variants: variantSelections})
+				}
+			case "image/svg+xml":
+				if _, err := staticPackageSVGGeometry(raw); err != nil {
+					return fail(err)
+				}
+				entry.Kind, entry.PassivePreviewPath = StaticPackageSVGPreview, entry.Path
+				entry.PreviewLabel, entry.ActiveOpenLabel = "Passive image preview", "Open interactive visual"
+				identity, _ := json.Marshal(struct {
+					Asset       AssetArgs `json:"asset"`
+					ResourceURL string    `json:"resource_url"`
+				}{chosen.Asset.Selection, resource})
+				active := "/" + staticPackageNamespace + staticDocumentHash(identity) + ".html"
+				entry.ActiveOpenPath = options.BasePath + strings.TrimPrefix(active, "/")
+				if choiceIndex == 0 {
+					documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: active, BaseURL: resource, Variants: variantSelections})
+				}
+				if choiceIndex > 0 {
+					entry.Path = staticPackageVariantPath(options.BasePath, raw.Asset)
+					entry.PassivePreviewPath = entry.Path
+				}
+			default:
+				if raw.Asset.Class == AssetActive || authoredClass(raw.MediaType) == AssetActive {
+					return fail(fmt.Errorf("unsupported active package document %s (%s)", resource, media))
+				}
 			}
+			if choiceIndex == 0 {
+				projection.Resources = append(projection.Resources, entry)
+			} else {
+				projection.SchemeVariants = append(projection.SchemeVariants, entry)
+			}
+			deliveries = append(deliveries, entry)
 		}
-		projection.Resources = append(projection.Resources, entry)
 	}
 	// Check decoded path topology, not merely escaped string prefixes. A literal
 	// percent remains literal after this single decoding, like transport lookup.
 	publishPaths := []string{}
-	for _, entry := range projection.Resources {
-		publishPaths = append(publishPaths, entry.Path)
-		if entry.ActiveOpenPath != "" && entry.ActiveOpenPath != entry.Path {
-			publishPaths = append(publishPaths, entry.ActiveOpenPath)
+	pathOwners := map[string]string{}
+	for _, entry := range deliveries {
+		for _, name := range []string{entry.Path, entry.ActiveOpenPath} {
+			if name == "" {
+				continue
+			}
+			if owner, exists := pathOwners[name]; exists {
+				if owner != entry.Asset.ResourceURL {
+					return fail(fmt.Errorf("package delivery path has different native owners"))
+				}
+				continue
+			}
+			pathOwners[name] = entry.Asset.ResourceURL
+			publishPaths = append(publishPaths, name)
 		}
 	}
 	if err := staticPackagePaths(publishPaths); err != nil {
@@ -281,7 +345,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		}
 	}
 	for i, raw := range selected {
-		entry := projection.Resources[i]
+		entry := deliveries[i]
 		if entry.Kind == StaticPackageDocument {
 			continue
 		}
@@ -311,7 +375,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 	if err := staticPackagePaths(publishPaths); err != nil {
 		return fail(err)
 	}
-	projection.Manifest, err = p.prepareStaticPackage(ctx, options.BasePath+staticPackageNamespace+"resources.json", staticPackageInputs{Kind: "resource-manifest", BasePath: options.BasePath, Resources: projection.Resources, InternalResources: projection.InternalResources, ExternalLinks: projection.ExternalLinks})
+	projection.Manifest, err = p.prepareStaticPackage(ctx, options.BasePath+staticPackageNamespace+"resources.json", staticPackageInputs{Kind: "resource-manifest", BasePath: options.BasePath, Resources: projection.Resources, SchemeVariants: projection.SchemeVariants, InternalResources: projection.InternalResources, ExternalLinks: projection.ExternalLinks})
 	if err != nil {
 		return fail(err)
 	}
@@ -362,4 +426,14 @@ func cloneStaticPackageResult(result PrepareResult) PrepareResult {
 		result.descriptor = &descriptor
 	}
 	return result
+}
+
+// Extra passive images need distinct concrete paths on a query-insensitive host.
+// Their names bind the exact native selection; changed bytes enter envelope keys.
+func staticPackageVariantPath(base string, asset *AssetMetadata) string {
+	identity, _ := json.Marshal(struct {
+		Asset       AssetArgs
+		ResourceURL string
+	}{asset.Selection, asset.ResourceURL})
+	return base + staticPackageNamespace + staticDocumentHash(identity) + ".svg"
 }

@@ -150,6 +150,7 @@ type staticPackageInputs struct {
 	MediaType         string                          `json:"media_type,omitempty"`
 	Geometry          staticPackageGeometry           `json:"geometry"`
 	Resources         []StaticPackageResource         `json:"resources,omitempty"`
+	SchemeVariants    []StaticPackageResource         `json:"scheme_variants,omitempty"`
 	InternalResources []StaticPackageInternalResource `json:"internal_checks,omitempty"`
 	ExternalLinks     []ExternalAssetLink             `json:"external_links,omitempty"`
 }
@@ -170,7 +171,7 @@ func (i staticPackageInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValu
 }
 func staticPackageRenderer(kind string) fragmentcache.Renderer {
 	if kind == "resource-manifest" {
-		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v3", FormatVersion: 3}
+		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v4", FormatVersion: 4}
 	}
 	return fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v2/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 2}
 }
@@ -214,9 +215,10 @@ func (staticPackageProducer) RenderSurface(ctx context.Context, spec SurfaceSpec
 		var err error
 		body, err = json.Marshal(struct {
 			Resources         []StaticPackageResource         `json:"resources"`
+			SchemeVariants    []StaticPackageResource         `json:"scheme_variants,omitempty"`
 			InternalResources []StaticPackageInternalResource `json:"internal_checks"`
 			ExternalLinks     []ExternalAssetLink             `json:"external_linkouts"`
-		}{inputs.Resources, inputs.InternalResources, inputs.ExternalLinks})
+		}{inputs.Resources, inputs.SchemeVariants, inputs.InternalResources, inputs.ExternalLinks})
 		if err != nil {
 			return SurfaceResponse{}, err
 		}

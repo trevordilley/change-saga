@@ -47,6 +47,8 @@ type StaticDocumentSelection struct {
 	Asset        AssetArgs `json:"asset"`
 	DocumentPath string    `json:"document_path"`
 	BaseURL      string    `json:"base_url,omitempty"`
+	// Exact same-owner native scheme renditions; no runtime transformation.
+	Variants []AssetArgs `json:"variants,omitempty"`
 }
 
 type StaticDocumentOptions struct {
@@ -79,11 +81,12 @@ type StaticDocumentProjection struct {
 }
 
 type staticDocumentData struct {
-	Asset     AssetMetadata `json:"asset"`
-	MediaType string        `json:"media_type"`
-	BaseURL   string        `json:"base_url"`
-	Encoding  string        `json:"encoding"`
-	Bytes     []byte        `json:"bytes"` // JSON serializer emits base64, never script syntax.
+	Asset     AssetMetadata                 `json:"asset"`
+	MediaType string                        `json:"media_type"`
+	BaseURL   string                        `json:"base_url"`
+	Encoding  string                        `json:"encoding"`
+	Bytes     []byte                        `json:"bytes"` // JSON serializer emits base64, never script syntax.
+	Variants  map[string]staticDocumentData `json:"variants,omitempty"`
 }
 
 type staticDocumentPayload struct {
@@ -222,8 +225,16 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if descendant < len(resourcePaths) && strings.HasPrefix(resourcePaths[descendant], route+"/") {
 			return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource subtree", route)
 		}
+		allowedOwners := map[AssetArgs]bool{selection.Asset: true}
+		for _, variant := range selection.Variants {
+			allowedOwners[variant] = true
+		}
 		if owners := resourceOwners[route]; len(owners) != 0 {
-			if media != "text/html" || result.Asset.Class != AssetActive || len(owners) != 1 || owners[0] != selection.Asset {
+			validOwners := len(owners) == len(allowedOwners)
+			for _, owner := range owners {
+				validOwners = validOwners && allowedOwners[owner]
+			}
+			if media != "text/html" || result.Asset.Class != AssetActive || !validOwners {
 				return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource", route)
 			}
 		}
@@ -233,7 +244,45 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 				body = adapted
 			}
 		}
-		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: body}
+		data := staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: body}
+		if len(selection.Variants) > 0 {
+			data.Variants = map[string]staticDocumentData{}
+			seenSchemes := map[string]bool{selection.Asset.Scheme: true}
+			// Include the primary selection too: query-free native requests choose
+			// the captured OS-following body when that variant was requested.
+			data.Variants[selection.Asset.Scheme] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: body}
+			for _, variant := range selection.Variants {
+				if variant.Package != selection.Asset.Package || variant.File != selection.Asset.File || seenSchemes[variant.Scheme] {
+					return StaticDocumentProjection{}, fmt.Errorf("document variants require unique same-owner native schemes")
+				}
+				seenSchemes[variant.Scheme] = true
+				matches := []PrepareResult{}
+				for _, candidate := range assets[variant] {
+					if candidate.Asset.ResourceURL == resourceURL {
+						matches = append(matches, candidate)
+					}
+				}
+				if len(matches) != 1 {
+					return StaticDocumentProjection{}, fmt.Errorf("missing exact native document scheme rendition")
+				}
+				native := matches[0]
+				if native.MediaType != result.MediaType {
+					return StaticDocumentProjection{}, fmt.Errorf("native document scheme media differs")
+				}
+				variantEncoding, err := staticDocumentEncoding(native)
+				if err != nil {
+					return StaticDocumentProjection{}, err
+				}
+				variantBody := native.Body
+				if media == "image/svg+xml" {
+					if adapted, ok := fontContent[native.descriptor.Surface.Target]; ok {
+						variantBody = adapted
+					}
+				}
+				data.Variants[variant.Scheme] = staticDocumentData{Asset: *native.Asset, MediaType: native.MediaType, BaseURL: base, Encoding: variantEncoding, Bytes: variantBody}
+			}
+		}
+		payload.Documents[u.Path] = data
 		routes = append(routes, route)
 	}
 	sort.Strings(routes)
@@ -429,7 +478,7 @@ func staticDocumentInitializer(inertJSON []byte) []byte {
 
 func staticDocumentRenderer() fragmentcache.Renderer {
 	code := append(bytes.Clone(staticDocumentBootstrap), []byte("\x00"+staticDocumentWrapperTemplate+"\x00"+staticDocumentInitializerTemplate)...)
-	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 1}
+	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 2}
 }
 
 type staticDocumentArgs struct {

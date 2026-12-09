@@ -21,10 +21,12 @@ const slideSchemeBoot = `;
 (()=>{const r=document.documentElement,os=matchMedia('(prefers-color-scheme:dark)'),param='` + slideSchemeParam + `';
 const wanted=()=>{const t=r.dataset.theme;return t&&t!==(os.matches?'dark':'light')?t:''};
 const point=(value,scheme)=>{const url=new URL(value,location.href);if((url.searchParams.get(param)||'')===scheme)return value;
-if(scheme)url.searchParams.set(param,scheme);else url.searchParams.delete(param);return url.origin===location.origin?url.pathname+url.search+url.hash:url.href};
+if(scheme)url.searchParams.set(param,scheme);else url.searchParams.delete(param);if(globalThis.ChangeSagaStaticNavigation)return url.href;return url.origin===location.origin?url.pathname+url.search+url.hash:url.href};
 const sync=el=>{if(el.hasAttribute('data-slide-paper'))return;const scheme=wanted();
-for(const name of ['src','data-frame-src']){const value=el.getAttribute(name);if(value){const next=point(value,scheme);if(next!==value)el.setAttribute(name,next)}}
-if(el.dataset.landmarkBase)el.dataset.landmarkBase=point(el.dataset.landmarkBase,scheme)};
+const nav=globalThis.ChangeSagaStaticNavigation;
+for(const name of ['src','data-frame-src']){const value=el.getAttribute(name);if(value){const source=nav?point(nav.resourceSourceURL(value),scheme):value;const next=nav?(name==='data-frame-src'?nav.resourceSourceURL(source):nav.resourceURL(source,el.matches('iframe,object'))):point(value,scheme);if(next!==value)el.setAttribute(name,next)}}
+if(nav&&el.dataset.sagaLogicalSrc)el.dataset.sagaLogicalSrc=point(nav.resourceSourceURL(el.dataset.sagaLogicalSrc),scheme);
+if(el.dataset.landmarkBase)el.dataset.landmarkBase=point(nav?nav.resourceSourceURL(el.dataset.landmarkBase):el.dataset.landmarkBase,scheme)};
 const all=()=>document.querySelectorAll('[data-slide-visual]').forEach(sync);
 new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes){if(node.nodeType!==1)continue;
 if(node.matches('[data-slide-visual]'))sync(node);node.querySelectorAll('[data-slide-visual]').forEach(sync)}}).observe(r,{childList:true,subtree:true});

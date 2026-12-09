@@ -29,7 +29,13 @@
   if (!payload || !Object.prototype.hasOwnProperty.call(payload.documents, key)) {
     throw new Error("Missing isolated document payload");
   }
-  const entry = payload.documents[key];
+  const selected = payload.documents[key];
+  const requestedScheme = new URLSearchParams(location.search).get('saga_scheme');
+  const scheme = requestedScheme === 'light' || requestedScheme === 'dark' ? requestedScheme : '';
+  // Selection happens only in the actual opaque authored installation target.
+  // Every body is an exact captured native rendition, never browser-restyled XML.
+  const entry = selected.variants && Object.prototype.hasOwnProperty.call(selected.variants, scheme)
+    ? selected.variants[scheme] : selected;
   const binary = atob(entry.bytes);
   const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
   const source = new TextDecoder(entry.encoding).decode(bytes);
