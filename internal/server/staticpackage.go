@@ -24,6 +24,9 @@ type StaticPackageOptions struct {
 	// Select an existing native light/dark variant when present, otherwise the
 	// unthemed selection. Every captured variant must still have a completed receipt.
 	Scheme string `json:"scheme,omitempty"`
+	// Sealed adaptations from the font owner. Containment facts and generation
+	// stay with that caller; this adapter never infers package roots from aliases.
+	Fonts []StaticFontResource `json:"-"`
 }
 
 type StaticPackageArtifactKind string
@@ -32,6 +35,7 @@ const (
 	StaticPackagePassive    StaticPackageArtifactKind = "captured-passive-resource"
 	StaticPackageSVGPreview StaticPackageArtifactKind = "trusted-svg-image-envelope"
 	StaticPackageDocument   StaticPackageArtifactKind = "isolated-document-artifact"
+	StaticPackageFontCSS    StaticPackageArtifactKind = "font-adapted-stylesheet"
 )
 
 type StaticPackageArtifact struct {
@@ -45,15 +49,23 @@ type StaticPackageArtifact struct {
 // selection, provenance and exact source pin. ActiveOpenPath is isolated HTML;
 // PassivePreviewPath uses image mode and intentionally has no SVG interaction.
 type StaticPackageResource struct {
-	NativeInput        fragmentcache.InputKey     `json:"native_input"`
-	NativeOutput       fragmentcache.OutputDigest `json:"native_output"`
-	Asset              AssetMetadata              `json:"asset"`
-	Path               string                     `json:"path"`
-	Kind               StaticPackageArtifactKind  `json:"kind"`
-	PassivePreviewPath string                     `json:"passive_preview_path,omitempty"`
-	ActiveOpenPath     string                     `json:"active_open_path,omitempty"`
-	PreviewLabel       string                     `json:"preview_label,omitempty"`
-	ActiveOpenLabel    string                     `json:"active_open_label,omitempty"`
+	NativeInput        fragmentcache.InputKey       `json:"native_input"`
+	NativeOutput       fragmentcache.OutputDigest   `json:"native_output"`
+	Asset              AssetMetadata                `json:"asset"`
+	Path               string                       `json:"path"`
+	Kind               StaticPackageArtifactKind    `json:"kind"`
+	PassivePreviewPath string                       `json:"passive_preview_path,omitempty"`
+	ActiveOpenPath     string                       `json:"active_open_path,omitempty"`
+	PreviewLabel       string                       `json:"preview_label,omitempty"`
+	ActiveOpenLabel    string                       `json:"active_open_label,omitempty"`
+	FontAdaptation     *StaticPackageFontAdaptation `json:"font_adaptation,omitempty"`
+}
+
+type StaticPackageFontAdaptation struct {
+	Input    fragmentcache.InputKey     `json:"input"`
+	Output   fragmentcache.OutputDigest `json:"output"`
+	Surface  fragmentcache.Surface      `json:"surface"`
+	Renderer fragmentcache.Renderer     `json:"renderer"`
 }
 
 // Internal checks have native implementation identities and owned completed
@@ -71,6 +83,9 @@ type StaticPackageProjection struct {
 	Resources         []StaticPackageResource
 	InternalResources []StaticPackageInternalResource
 	ExternalLinks     []ExternalAssetLink
+	// Selected, validated projections. Persist their Results through the same
+	// normal owner/store; SVG adaptation Results are not public raw SVG routes.
+	Fonts []StaticFontResource
 	// Payload is cached inert data, never a route to copy. Documents.Artifacts
 	// also occur in Artifacts for transport's single collision-checked file table.
 	Documents StaticDocumentProjection
@@ -153,6 +168,10 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		}
 		groups[resource] = append(groups[resource], result)
 	}
+	fontContent, fontReceipts, err := validateStaticPackageFonts(completed, options.Fonts, options.BasePath)
+	if err != nil {
+		return fail(err)
+	}
 	paths := make([]string, 0, len(groups))
 	for resource := range groups {
 		paths = append(paths, resource)
@@ -199,6 +218,17 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		media, _, err := mime.ParseMediaType(raw.MediaType)
 		if err != nil {
 			return fail(err)
+		}
+		if receipt, ok := fontReceipts[raw.descriptor.Surface.Target]; ok {
+			if media != "text/css" && media != "image/svg+xml" {
+				return fail(fmt.Errorf("unsupported font adaptation source media %s", media))
+			}
+			projection.Fonts = append(projection.Fonts, receipt)
+			documents.Fonts = append(documents.Fonts, receipt)
+			entry.FontAdaptation = &StaticPackageFontAdaptation{Input: receipt.Result.descriptor.Input, Output: receipt.Result.OutputDigest, Surface: receipt.Result.descriptor.Surface, Renderer: receipt.Result.descriptor.Renderer}
+			if media == "text/css" {
+				entry.Kind = StaticPackageFontCSS
+			}
 		}
 		switch media {
 		case "text/html":
@@ -254,9 +284,16 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 			continue
 		}
 		result := raw
+		if entry.Kind == StaticPackageFontCSS {
+			result = cloneStaticPackageResult(fontReceipts[raw.descriptor.Surface.Target].Result)
+		}
 		if entry.Kind == StaticPackageSVGPreview {
 			geometry, _ := staticPackageSVGGeometry(raw)
-			inputs := staticPackageInputs{Kind: "svg-image-envelope", BasePath: options.BasePath, Resource: &entry, Source: raw.Body, Geometry: geometry, MediaType: raw.MediaType}
+			content := raw.Body
+			if adapted, ok := fontContent[raw.descriptor.Surface.Target]; ok {
+				content = adapted
+			}
+			inputs := staticPackageInputs{Kind: "svg-image-envelope", BasePath: options.BasePath, Resource: &entry, Source: content, Geometry: geometry, MediaType: raw.MediaType}
 			result, err = p.prepareStaticPackage(ctx, entry.Path, inputs)
 			if err != nil {
 				return fail(err)
@@ -306,16 +343,16 @@ func staticPackagePaths(paths []string) error {
 
 func cloneStaticPackageResult(result PrepareResult) PrepareResult {
 	result.Body = append([]byte{}, result.Body...)
-	result.Headers = append([]fragmentcache.Header(nil), result.Headers...)
-	result.Dependencies = append([]SurfaceRequest(nil), result.Dependencies...)
+	result.Headers = slices.Clone(result.Headers)
+	result.Dependencies = slices.Clone(result.Dependencies)
 	if result.Asset != nil {
 		metadata := *result.Asset
 		result.Asset = &metadata
 	}
 	if result.descriptor != nil {
 		descriptor := *result.descriptor
-		descriptor.Headers = append([]fragmentcache.Header(nil), descriptor.Headers...)
-		descriptor.Dependencies = append([]fragmentcache.OutputDigest{}, descriptor.Dependencies...)
+		descriptor.Headers = slices.Clone(descriptor.Headers)
+		descriptor.Dependencies = slices.Clone(descriptor.Dependencies)
 		result.descriptor = &descriptor
 	}
 	return result

@@ -155,14 +155,24 @@ type staticPackageInputs struct {
 }
 
 func (i staticPackageInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
+	if i.Kind == "svg-image-envelope" {
+		// Native receipts were validated by the package adapter. This body uses
+		// only actual image bytes and safe geometry, independent of provenance,
+		// page chrome, build identity and other publication metadata.
+		data, err := json.Marshal(struct {
+			Source   []byte                `json:"source"`
+			Geometry staticPackageGeometry `json:"geometry"`
+		}{i.Source, i.Geometry})
+		return []fragmentcache.InputValue{{Name: "static-svg-image-envelope", Value: data}}, err
+	}
 	data, err := json.Marshal(i)
 	return []fragmentcache.InputValue{{Name: "static-package-projection", Value: data}}, err
 }
 func staticPackageRenderer(kind string) fragmentcache.Renderer {
 	if kind == "resource-manifest" {
-		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v2/" + rendererIdentity, FormatVersion: 2}
+		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v3", FormatVersion: 3}
 	}
-	return fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v1/" + rendererIdentity + "/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 1}
+	return fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v2/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 2}
 }
 func (p SurfacePreparer) prepareStaticPackage(ctx context.Context, logical string, inputs staticPackageInputs) (PrepareResult, error) {
 	request := SurfaceRequest{Kind: "static-package-projection", Representation: RepresentationAsset, LogicalPath: logical, CanonicalArgs: staticPackageArgs{Kind: inputs.Kind}}

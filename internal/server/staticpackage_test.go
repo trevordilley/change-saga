@@ -84,6 +84,9 @@ func prepareStaticPackageNative(t *testing.T, inventory *AssetInventory) []Prepa
 
 func staticPackageResults(projection StaticPackageProjection) []PrepareResult {
 	results := []PrepareResult{projection.Manifest}
+	for _, receipt := range projection.Fonts {
+		results = append(results, receipt.Result)
+	}
 	if projection.Documents.Payload.descriptor != nil {
 		results = append(results, projection.Documents.Payload)
 	}
