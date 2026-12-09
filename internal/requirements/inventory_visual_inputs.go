@@ -36,17 +36,36 @@ type InventoryCapture struct {
 	Visuals   []InventoryVisualInputs
 }
 
+// InventoryCaptureError identifies which existing native read failed, without
+// changing its diagnostic or error chain. A target-health reader can preserve
+// authored metadata validation health while refusing a missing required visual
+// closure; every other caller remains strict on either error.
+type InventoryCapturePhase string
+
+const (
+	InventoryCaptureMetadata      InventoryCapturePhase = "metadata"
+	InventoryCaptureVisualClosure InventoryCapturePhase = "visual-closure"
+)
+
+type InventoryCaptureError struct {
+	Phase InventoryCapturePhase
+	Err   error
+}
+
+func (e *InventoryCaptureError) Error() string { return e.Err.Error() }
+func (e *InventoryCaptureError) Unwrap() error { return e.Err }
+
 // CaptureInventory uses the native loader once without SVG rendering, then
 // captures its complete finite consistency closure. Consumers must keep Visuals
 // with their metadata projection for post-key rendering or asset dependencies.
 func CaptureInventory(root, sagaID string, sources ...currentrecord.GitSource) (InventoryCapture, error) {
 	inventory, err := loadInventory(root, sagaID, false, sources...)
 	if err != nil {
-		return InventoryCapture{}, err
+		return InventoryCapture{}, &InventoryCaptureError{Phase: InventoryCaptureMetadata, Err: err}
 	}
 	visuals, err := captureInventoryVisuals(root, &inventory)
 	if err != nil {
-		return InventoryCapture{}, err
+		return InventoryCapture{}, &InventoryCaptureError{Phase: InventoryCaptureVisualClosure, Err: err}
 	}
 	return InventoryCapture{Inventory: inventory, Visuals: visuals}, nil
 }

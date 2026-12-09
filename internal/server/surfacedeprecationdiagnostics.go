@@ -13,6 +13,9 @@ func deprecationNativeDiagnostics(i *deprecationReadInputs, s SelectedSnapshot) 
 		}
 		return message
 	}
+	for f := range i.TargetReadFailures {
+		i.TargetReadFailures[f].Reason = replace(i.TargetReadFailures[f].Reason)
+	}
 	for r := range i.Facts.Records {
 		row := &i.Facts.Records[r]
 		for a := range row.Assertions {

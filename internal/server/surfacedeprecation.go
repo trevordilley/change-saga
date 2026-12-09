@@ -147,6 +147,7 @@ type deprecationReadInputs struct {
 	Code, EmptyPlan, Full bool
 	Visuals               []requirements.InventoryVisualInputs
 	Compositions          []diagram.CompositionInputs
+	TargetReadFailures    []requirements.DeprecationTargetReadFailure
 }
 
 func (i deprecationReadInputs) document() requirements.Document {

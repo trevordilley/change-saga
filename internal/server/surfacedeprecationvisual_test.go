@@ -418,3 +418,41 @@ func TestPreparedDeprecationOwnsActualLegacyCompositionPins(t *testing.T) {
 		}
 	}
 }
+
+func TestPreparedDeprecationPreservesNativeUnresolvedAuthoredHealth(t *testing.T) {
+	root, repo, _, _ := deprecationReadFixture(t)
+	// The native metadata loader rejects authored inventory shape before any
+	// visual closure is consumed. Its unresolved assertion health stays readable.
+	writeServerFile(t, filepath.Join(root, requirements.InventoryDir, "unknown"), "authored invalid inventory entry")
+	head := commitServerDocumentation(t, root)
+	args := DeprecationReadArgs{Deprecation: "code"}
+	expected := nativeDeprecationResponse(t, &app{root: root, sourceDir: repo, template: serverTemplate(t)}, args)
+	if !bytes.Contains(expected.Body.Bytes(), []byte(`data-target-health="unresolved"`)) {
+		t.Fatal("native fixture did not produce unresolved health")
+	}
+	var dataset *DeprecationReadDataset
+	e := ReadSelectedSnapshot(context.Background(), deprecationSelection(root, head), func(ctx context.Context, s SelectedSnapshot) error {
+		var e error
+		dataset, e = CaptureSelectedDeprecationReads(ctx, s, mustSelectedDocument(t, s.SagaRoot), []DeprecationReadArgs{args})
+		return e
+	})
+	if e != nil {
+		t.Fatal("stable authored health became a failed selected read", e)
+	}
+	spec, e := dataset.DescribeSurface(context.Background(), CapturedViewContext{}, DeprecationReadRequest(args))
+	if e != nil {
+		t.Fatal(e)
+	}
+	inputs := spec.OwnedInputs.(deprecationReadInputs)
+	if len(inputs.TargetReadFailures) == 0 || len(inputs.Visuals) != 0 {
+		t.Fatal("native failure receipt was lost or replaced by fabricated metadata/checks")
+	}
+	if e = os.RemoveAll(repo); e != nil {
+		t.Fatal(e)
+	}
+	ready, e := (SurfacePreparer{Producer: dataset}).PrepareSurface(context.Background(), spec)
+	if e != nil {
+		t.Fatal(e)
+	}
+	assertNativeDeprecationResponse(t, ready.SurfaceResponse, expected)
+}

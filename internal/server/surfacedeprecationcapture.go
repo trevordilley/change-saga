@@ -162,7 +162,7 @@ func captureSelectedDeprecationRead(ctx context.Context, selected SelectedSnapsh
 				}
 			}
 		}
-		targets := requirements.NewDeprecationTargetCapture(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+		targets := requirements.NewDeprecationTargetCaptureContext(ctx, selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
 		input.Facts = deprecationview.CaptureInputs(ctx, doc, head, resolver, filter, targets)
 		observed, e := targets.Inputs()
 		if e != nil {
@@ -170,6 +170,7 @@ func captureSelectedDeprecationRead(ctx context.Context, selected SelectedSnapsh
 		}
 		input.Visuals = append(input.Visuals, observed.Visuals...)
 		input.Compositions = append(input.Compositions, observed.Compositions...)
+		input.TargetReadFailures = append(input.TargetReadFailures, observed.Failures...)
 		if settled, ok := resolver.(*settledResolver); ok && settled.provisional.Load() {
 			return input, nil, fmt.Errorf("required deprecation evidence resolution is provisional")
 		}

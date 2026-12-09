@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -93,6 +92,9 @@ type DeprecationTargetHealth struct {
 }
 
 func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHealth {
+	if e := r.beginCaptureRead(); e != nil {
+		return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
+	}
 	current := DeprecationTarget{Target: pin.Target, Element: pin.Element}
 	result := DeprecationTargetHealth{Status: "current"}
 	kind, err := DeprecationTargetKind(r.SagaID, pin.Target)
@@ -102,7 +104,7 @@ func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHea
 	switch {
 	case kind == "whiteboard":
 		id := strings.TrimPrefix(pin.Target, "urn:change-saga:"+r.SagaID+":whiteboard:")
-		revisions, heads, e := whiteboardHistory(r.Root, r.SagaID, id)
+		revisions, heads, e := r.currentWhiteboardHistory(id)
 		if e != nil {
 			return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
 		}
@@ -141,7 +143,7 @@ func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHea
 		}
 	default:
 		if r.narrative == nil {
-			doc, validation, e := saga.LoadNarrative(r.Root)
+			doc, validation, e := r.readNarrative()
 			if e != nil {
 				return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
 			}
@@ -166,11 +168,7 @@ func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHea
 	// Normalize a legacy source only for comparison; observations never write.
 	if current.Revision != "" && (deprecationDigest.MatchString(pin.Revision) || pin.ContentDigest != "") {
 		if !deprecationDigest.MatchString(current.Revision) {
-			pins, e := currentrecord.AuditPins(r.Root)
-			if e != nil {
-				return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
-			}
-			digest, e := pins.Resolve(current.Revision)
+			digest, e := r.currentPinDigest(current.Revision)
 			if e != nil {
 				return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
 			}
@@ -220,6 +218,9 @@ func ValidateDeprecationPins(root, sagaID string, revision DeprecationRevision) 
 // RelatedCode returns direct evidence on a target, without containment or link
 // expansion. These references explain content; none asserts code deprecation.
 func (r *DeprecationTargets) RelatedCode(target string) ([]saga.CodeFile, error) {
+	if e := r.beginCaptureRead(); e != nil {
+		return nil, e
+	}
 	kind, err := DeprecationTargetKind(r.SagaID, target)
 	if err != nil {
 		return nil, err
@@ -246,7 +247,7 @@ func (r *DeprecationTargets) RelatedCode(target string) ([]saga.CodeFile, error)
 		return nil, nil
 	}
 	if r.narrative == nil {
-		doc, _, e := saga.LoadNarrative(r.Root)
+		doc, _, e := r.readNarrative()
 		if e != nil {
 			return nil, e
 		}
@@ -271,10 +272,13 @@ func (r *DeprecationTargets) RelatedCode(target string) ([]saga.CodeFile, error)
 	}
 	code, validation, err := saga.LoadTargetCode(index, target)
 	if err != nil {
-		return nil, err
+		return nil, r.readFailure("evidence", err)
+	}
+	if e := r.captureContext(); e != nil {
+		return nil, e
 	}
 	if !validation.Valid {
-		return nil, fmt.Errorf("target evidence is invalid")
+		return nil, r.readFailure("evidence", fmt.Errorf("target evidence is invalid"))
 	}
 	return code, nil
 }
