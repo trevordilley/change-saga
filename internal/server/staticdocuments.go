@@ -37,7 +37,8 @@ const staticDocumentWrapperTemplate = "<!doctype html><html><head><meta charset=
 
 // StaticDocumentSelection selects an exact completed native asset. Paths are
 // canonical escaped, root-relative logical URLs BEFORE Options.BasePath. Both
-// HTML and SVG require an explicitly selected .html/.htm document route. BaseURL
+// HTML retains its exact native resource route, including extensionless paths.
+// SVG requires an explicitly selected .html/.htm document route. BaseURL
 // is optional: it is derived from the selected captured ResourceURL, or must
 // match that URL exactly if supplied. It never accepts an authored <base>.
 // Current query/hash are preserved at runtime. SVG can therefore open at
@@ -99,7 +100,8 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		return StaticDocumentProjection{}, fmt.Errorf("static documents require a canonical base directory and document selections")
 	}
 	namespace := options.BasePath + staticDocumentNamespace
-	assets := map[AssetArgs]PrepareResult{}
+	assets := map[AssetArgs][]PrepareResult{}
+	requests := map[string]bool{}
 	resourceOwners := map[string][]AssetArgs{}
 	resourcePaths := []string{}
 	for _, result := range completed {
@@ -128,14 +130,18 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if staticDocumentCollision("/"+metadata.Selection.File, "/"+staticDocumentNamespace) {
 			return StaticDocumentProjection{}, fmt.Errorf("package member occupies trusted static-document namespace")
 		}
-		if _, exists := assets[metadata.Selection]; exists {
-			return StaticDocumentProjection{}, fmt.Errorf("duplicate completed asset selection %+v", metadata.Selection)
+		// Native shell assets have both short and hashed URL aliases with the
+		// same package/file identity. Keep exact request receipts for all of them.
+		request := result.descriptor.Surface.Target
+		if requests[request] {
+			return StaticDocumentProjection{}, fmt.Errorf("duplicate completed native asset request %s", request)
 		}
+		requests[request] = true
 		// A valid empty source is base64 "", never JSON null (atob(null) would
 		// decode the string "null" into unrelated bytes).
 		result.Body = append([]byte{}, result.Body...)
 		result.Asset = &metadata
-		assets[metadata.Selection] = result
+		assets[metadata.Selection] = append(assets[metadata.Selection], result)
 	}
 	sort.Strings(resourcePaths)
 	payload := staticDocumentPayload{Documents: map[string]staticDocumentData{}}
@@ -147,10 +153,6 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if !staticDocumentPath(selection.DocumentPath) {
 			return StaticDocumentProjection{}, fmt.Errorf("document route must be a canonical escaped path")
 		}
-		ext := strings.ToLower(path.Ext(selection.DocumentPath))
-		if ext != ".html" && ext != ".htm" {
-			return StaticDocumentProjection{}, fmt.Errorf("active document requires an HTML route, not %q", selection.DocumentPath)
-		}
 		route := options.BasePath + strings.TrimPrefix(selection.DocumentPath, "/")
 		if staticDocumentCollision(route, namespace) {
 			return StaticDocumentProjection{}, fmt.Errorf("document occupies trusted static-document namespace")
@@ -161,10 +163,24 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		if _, exists := payload.Documents[u.Path]; exists {
 			return StaticDocumentProjection{}, fmt.Errorf("duplicate static document route %s", route)
 		}
-		result, ok := assets[selection.Asset]
-		if !ok {
+		candidates := assets[selection.Asset]
+		if len(candidates) == 0 {
 			return StaticDocumentProjection{}, fmt.Errorf("required completed document asset is missing: %+v", selection.Asset)
 		}
+		if len(candidates) > 1 {
+			matching := []PrepareResult{}
+			for _, candidate := range candidates {
+				media, _, _ := mime.ParseMediaType(candidate.MediaType)
+				if selection.BaseURL != "" && selection.BaseURL == candidate.Asset.ResourceURL || selection.BaseURL == "" && media == "text/html" && selection.DocumentPath == candidate.Asset.ResourceURL {
+					matching = append(matching, candidate)
+				}
+			}
+			candidates = matching
+		}
+		if len(candidates) != 1 {
+			return StaticDocumentProjection{}, fmt.Errorf("active document selection requires one exact native resource URL: %+v", selection.Asset)
+		}
+		result := candidates[0]
 		resourceURL := result.Asset.ResourceURL
 		if resourceURL == "" {
 			return StaticDocumentProjection{}, fmt.Errorf("document %s lacks a captured resource URL for trusted base resolution", route)
@@ -180,6 +196,12 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		media, _, _ := mime.ParseMediaType(result.MediaType)
 		if media == "text/html" && selection.DocumentPath != resourceURL {
 			return StaticDocumentProjection{}, fmt.Errorf("HTML wrapper must retain selected captured document URL %s", resourceURL)
+		}
+		if media != "text/html" {
+			ext := strings.ToLower(path.Ext(selection.DocumentPath))
+			if ext != ".html" && ext != ".htm" {
+				return StaticDocumentProjection{}, fmt.Errorf("active SVG requires a separate HTML route, not %q", selection.DocumentPath)
+			}
 		}
 		// Only the matching active HTML source can be replaced at its own URL.
 		// An SVG's separate HTML route must be free of ALL provided resources,
