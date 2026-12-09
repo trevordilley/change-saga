@@ -16,7 +16,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/prototypes"
-	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/testfixture"
@@ -684,25 +683,7 @@ func TestPreparedTechnicalActualBrokenBoardCapturePreservesDirectoryGap(t *testi
 		if err != nil {
 			return err
 		}
-		document, _, err := saga.LoadNarrative(selected.SagaRoot)
-		if err != nil {
-			return err
-		}
-		records, err := requirements.LoadWithOptions(selected.SagaRoot, "test", requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
-		if err != nil {
-			return err
-		}
-		captured, err := requirements.CaptureInventory(selected.SagaRoot, "test", selected.View.SagaGitSource)
-		if err != nil {
-			return err
-		}
-		metadata, err := requirements.LoadWhiteboardMetadata(selected.SagaRoot, "test")
-		if err != nil {
-			return err
-		}
-		// Native discovery represents the broken optional document by identity and
-		// note; it never removes the still-readable technical directory.
-		directories, err = CaptureDirectoryDataset(ctx, DirectoryPageSources{Document: document, Records: records, Quality: quality.Document{SagaID: "test"}, Inventory: captured.Inventory, InventoryVisuals: captured.Visuals, WhiteboardMetadata: metadata, Whiteboards: []DirectoryWhiteboard{{ID: "data-model", Name: "data-model", Note: "This whiteboard could not be opened."}}})
+		directories, err = CaptureSelectedDirectories(ctx, selected)
 		return err
 	})
 	if err != nil {
@@ -731,6 +712,17 @@ func TestPreparedTechnicalActualBrokenBoardCapturePreservesDirectoryGap(t *testi
 	}
 	if strings.Contains(model.Whiteboard.Note, repo) || strings.Contains(model.Whiteboard.Note, "/tmp/") {
 		t.Fatal("borrowed diagnostic locator escaped")
+	}
+	alias, err := pages.Content(TechnicalPageRequest(TechnicalPageArgs{Kind: DirectoryWhiteboardDetail, ID: "data-model"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliasPage, err := alias.pageContent(context.Background(), PageStaticReadOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aliasPage.Technical.DataModel.Whiteboard == nil || aliasPage.Technical.DataModel.Whiteboard.Visual != "" || aliasPage.Technical.DataModel.Whiteboard.Note != model.Whiteboard.Note || aliasPage.Technical.DataModel.Entities == nil {
+		t.Fatal("native technical alias lost the selected diagnostic directory")
 	}
 }
 
