@@ -96,7 +96,7 @@ func (v *staticClosureVerifier) parseHTML(source, logical string, body []byte, n
 			}
 			attrs := closureAttrs(n)
 			for _, a := range n.Attr {
-				isURL := a.Key == "href" || a.Key == "src" || a.Key == "poster" || a.Key == "hx-get" || strings.HasPrefix(a.Key, "data-") && (strings.HasSuffix(a.Key, "-href") || strings.HasSuffix(a.Key, "-url") || a.Key == "data-frame-src")
+				isURL := a.Key == "href" || a.Key == "src" || a.Key == "poster" || a.Key == "hx-get" || strings.HasPrefix(a.Key, "data-") && (strings.HasSuffix(a.Key, "-href") || strings.HasSuffix(a.Key, "-url") || a.Key == "data-frame-src" || a.Key == "data-deprecation-detail")
 				if isURL {
 					v.reference(source, logical, a.Val, a.Key, n.Data, native)
 				}

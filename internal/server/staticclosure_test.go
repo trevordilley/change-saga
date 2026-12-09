@@ -919,6 +919,36 @@ func TestStaticClosureWhiteboardActionsRequireExactLazySelection(t *testing.T) {
 	}
 }
 
+func TestStaticClosureDeprecationDetailRequiresExactRead(t *testing.T) {
+	const pin = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	request, err := NativeStaticRequest(DeprecationReadRequest(DeprecationReadArgs{Deprecation: "legacy", ContentDigest: pin}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := request.Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	url := request.Path + "?" + request.Query.Encode()
+	body := []byte(`<div hidden><button data-deprecation-detail="` + strings.ReplaceAll(url, "&", "&amp;") + `">Read exact saved deprecation</button></div>`)
+	v := &staticClosureVerifier{ctx: t.Context(), p: staticExportPublication{BasePath: "/published/"}, entries: map[string]StaticRequestEntry{}, files: map[string][]byte{}, external: map[string]bool{}}
+	v.parseHTML("native-deprecation", "/deprecations", body, true)
+	if len(v.report.Issues) != 1 || v.report.Issues[0].Reference != url {
+		t.Fatal("literal deprecation detail was not required", v.report)
+	}
+	v.report = StaticClosureReport{}
+	v.entries[key] = StaticRequestEntry{Key: key, Request: request}
+	v.parseHTML("native-deprecation", "/deprecations", body, true)
+	if len(v.report.Issues) != 0 || v.report.ParsedReads != 1 {
+		t.Fatal("exact declared deprecation detail rejected", v.report)
+	}
+	v.report = StaticClosureReport{}
+	v.parseHTML("native-deprecation", "/deprecations", bytes.ReplaceAll(body, []byte(strings.Repeat("a", 64)), []byte(strings.Repeat("b", 64))), true)
+	if len(v.report.Issues) != 1 {
+		t.Fatal("different deprecation pin silently substituted", v.report)
+	}
+}
+
 func TestStaticClosureHistoryGuidanceKeepsOriginalInertLocator(t *testing.T) {
 	f := savedHistoryFixture(t)
 	output := closureExport(t, f.selection)
