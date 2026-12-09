@@ -30,6 +30,14 @@ func HistoryTargetsWithChecks(ctx context.Context, root string, document *saga.S
 	var inventory requirements.Inventory
 	if snapshot.capturedInventory != nil {
 		inventory = *snapshot.capturedInventory
+	} else if checks != nil {
+		var raw requirements.InventoryCapture
+		raw, err = requirements.CaptureInventory(root, document.Manifest.ID, sources...)
+		if err != nil {
+			return nil, err
+		}
+		inventory = raw.Inventory
+		*checks = append(*checks, raw.Visuals...)
 	} else {
 		inventory, err = requirements.LoadInventory(root, document.Manifest.ID, sources...)
 		if err != nil {

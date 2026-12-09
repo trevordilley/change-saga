@@ -66,6 +66,20 @@ func LoadStatus(ctx context.Context, options StatusOptions) (Status, error) {
 
 // LoadStatusInputs loads the records Assemble reads.
 func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs, error) {
+	return loadStatusInputs(ctx, options, nil)
+}
+
+// CaptureStatusInputs uses the same native status path and captures inventory
+// only if WhiteboardItems consumes it. The returned nonnil capture pairs raw
+// metadata with every owned visual check; callers must retain those checks.
+// A preborrowed inventory cannot supply that pair through this helper.
+func CaptureStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs, *requirements.InventoryCapture, error) {
+	var captured *requirements.InventoryCapture
+	inputs, err := loadStatusInputs(ctx, options, &captured)
+	return inputs, captured, err
+}
+
+func loadStatusInputs(ctx context.Context, options StatusOptions, capture **requirements.InventoryCapture) (StatusInputs, error) {
 	root, err := filepath.Abs(options.SagaRoot)
 	if err != nil {
 		return StatusInputs{}, err
@@ -94,10 +108,20 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 	if len(inputs.WhiteboardItems) > 0 {
 		var inventory requirements.Inventory
 		if options.CapturedInventory != nil {
+			if capture != nil {
+				return StatusInputs{}, fmt.Errorf("status capture requires its owned inventory/check pair, not borrowed metadata")
+			}
 			if options.CapturedInventory.SagaID != doc.Manifest.ID {
 				return StatusInputs{}, fmt.Errorf("captured inventory belongs to another Saga")
 			}
 			inventory = *options.CapturedInventory
+		} else if capture != nil {
+			var raw requirements.InventoryCapture
+			raw, err = requirements.CaptureInventory(root, doc.Manifest.ID, options.InventorySources...)
+			if err == nil {
+				inventory = raw.Inventory
+				*capture = &raw
+			}
 		} else {
 			inventory, err = requirements.LoadInventory(root, doc.Manifest.ID, options.InventorySources...)
 		}

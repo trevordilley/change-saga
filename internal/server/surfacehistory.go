@@ -168,6 +168,9 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return SurfaceSpec{}, err
 	}
+	if _, err := historyInventoryVisualRequests(input.Visuals); err != nil {
+		return SurfaceSpec{}, err
+	}
 	// Native values may refer to document slices; detach them before returning.
 	data, err := json.Marshal(input)
 	if err != nil {
@@ -264,11 +267,10 @@ func (p *HistorySurfaceProducer) DiscoverReadDependencies(ctx context.Context, s
 	if !ok {
 		return nil, fmt.Errorf("history requires owned native checks")
 	}
-	var reads []SurfaceRequest
-	for _, visual := range in.Visuals {
-		reads = append(reads, InventoryVisualRequest(visual))
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	return reads, ctx.Err()
+	return historyInventoryVisualRequests(in.Visuals)
 }
 func (p *HistorySurfaceProducer) EnumerateReadSurfaces(ctx context.Context, view CapturedViewContext, yield func(CatalogSurface) error) error {
 	if p == nil || p.Document == nil || yield == nil {
@@ -290,8 +292,12 @@ func (p *HistorySurfaceProducer) EnumerateReadSurfaces(ctx context.Context, view
 	if err != nil {
 		return err
 	}
-	for _, visual := range checks {
-		if err := yield(CatalogSurface{Request: InventoryVisualRequest(visual), Use: ReadSurfaceUtility}); err != nil {
+	requests, err := historyInventoryVisualRequests(checks)
+	if err != nil {
+		return err
+	}
+	for _, request := range requests {
+		if err := yield(CatalogSurface{Request: request, Use: ReadSurfaceUtility}); err != nil {
 			return err
 		}
 	}

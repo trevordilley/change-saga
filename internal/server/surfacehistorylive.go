@@ -97,6 +97,9 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 	default:
 		return SurfaceSpec{}, fmt.Errorf("unsupported history route")
 	}
+	if _, err := historyInventoryVisualRequests(in.Visuals); err != nil {
+		return SurfaceSpec{}, err
+	}
 	data, err := json.Marshal(in)
 	if err != nil {
 		return SurfaceSpec{}, err

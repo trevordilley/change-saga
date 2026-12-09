@@ -373,15 +373,19 @@ func loadSnapshotWithChecks(ctx context.Context, root string, document *saga.Sag
 		document = loaded
 	}
 	var captured *requirements.Inventory
-	if checks != nil {
-		raw, err := requirements.CaptureInventory(root, document.Manifest.ID, sources...)
-		if err != nil {
-			return nil, err
+	var inputs livingapp.StatusInputs
+	var err error
+	options := livingapp.StatusOptions{SagaRoot: root, Document: document, InventorySources: sources}
+	if checks == nil {
+		inputs, err = livingapp.LoadStatusInputs(ctx, options)
+	} else {
+		var raw *requirements.InventoryCapture
+		inputs, raw, err = livingapp.CaptureStatusInputs(ctx, options)
+		if raw != nil {
+			captured = &raw.Inventory
+			*checks = append(*checks, raw.Visuals...)
 		}
-		captured = &raw.Inventory
-		*checks = append(*checks, raw.Visuals...)
 	}
-	inputs, err := livingapp.LoadStatusInputs(ctx, livingapp.StatusOptions{SagaRoot: root, Document: document, InventorySources: sources, CapturedInventory: captured})
 	if err != nil {
 		return nil, err
 	}

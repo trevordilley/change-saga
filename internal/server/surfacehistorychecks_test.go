@@ -65,14 +65,21 @@ func historyCheckDependencies(spec SurfaceSpec, ready PrepareResult) error {
 	if len(in.Visuals) == 0 {
 		return fmt.Errorf("consumed inventory checks omitted from history inputs")
 	}
-	if len(ready.Dependencies) != len(in.Visuals) {
-		return fmt.Errorf("checks were discarded: have%d need%d", len(ready.Dependencies), len(in.Visuals))
+	seen := map[string]bool{}
+	for _, dependency := range ready.Dependencies {
+		canonical, err := dependency.canonical()
+		if err != nil {
+			return err
+		}
+		if seen[string(canonical)] {
+			return fmt.Errorf("duplicate canonical native check request")
+		}
+		seen[string(canonical)] = true
 	}
-	for i, v := range in.Visuals {
-		expected, _ := InventoryVisualRequest(v).canonical()
-		actual, _ := ready.Dependencies[i].canonical()
-		if !bytes.Equal(expected, actual) {
-			return fmt.Errorf("native typed check dependency changed")
+	for _, visual := range in.Visuals {
+		expected, _ := InventoryVisualRequest(visual).canonical()
+		if !seen[string(expected)] {
+			return fmt.Errorf("consumed native expectation lost its check dependency")
 		}
 	}
 	return nil
@@ -164,8 +171,8 @@ func TestHistoryDefersAndRetainsEveryNativeVisualCheck(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if len(dependencies) != len(spec.OwnedInputs.(HistorySurfaceInputs).Visuals) {
-				return fmt.Errorf("failed miss lost typed checks")
+			if err := historyCheckDependencies(spec, PrepareResult{Dependencies: dependencies}); err != nil {
+				return err
 			}
 		}
 		// Default native wrappers continue to validate rather than accepting a raw
