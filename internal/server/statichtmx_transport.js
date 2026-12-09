@@ -1,0 +1,229 @@
+/* Static-only htmx 2.0.11 hooks. No fetch/XHR replacement and no renderer. */
+(function () {
+  'use strict';
+  const fail = message => { throw new TypeError('Static htmx: ' + message); };
+  const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
+  // beforeOnLoad is synchronous. Verify UTF-8 native HTML before allowing htmx
+  // to continue its OWN response handling, history choice, OOB and swap code.
+  // WebCrypto cannot suspend this cancelable event; it remains used by the
+  // separate preparedFetch transport, never by replacing htmx's real XHR.
+  function sha256(text) {
+    const bytes = new TextEncoder().encode(text), length = bytes.length;
+    const data = new Uint8Array(((length + 9 + 63) >> 6) << 6);
+    data.set(bytes); data[length] = 128;
+    const view = new DataView(data.buffer);
+    view.setUint32(data.length - 8, Math.floor(length / 0x20000000));
+    view.setUint32(data.length - 4, length * 8);
+    const constants = [], initial = [];
+    for (let candidate = 2; constants.length < 64; candidate++) {
+      let prime = true;
+      for (let divisor = 2; divisor * divisor <= candidate; divisor++) if (candidate % divisor === 0) { prime = false; break; }
+      if (!prime) continue;
+      if (initial.length < 8) initial.push((Math.sqrt(candidate) % 1 * 0x100000000) | 0);
+      constants.push((Math.cbrt(candidate) % 1 * 0x100000000) | 0);
+    }
+    const rotate = (x, n) => (x >>> n) | (x << (32 - n));
+    const words = new Int32Array(64), hash = initial.slice();
+    for (let offset = 0; offset < data.length; offset += 64) {
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) words[i] = view.getInt32(offset + i * 4);
+        else {
+          const x = words[i-15], y = words[i-2];
+          words[i] = words[i-16] + (rotate(x,7)^rotate(x,18)^(x>>>3)) + words[i-7] + (rotate(y,17)^rotate(y,19)^(y>>>10));
+        }
+      }
+      let [a,b,c,d,e,f,g,h] = hash;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rotate(e,6)^rotate(e,11)^rotate(e,25)) + ((e&f)^(~e&g)) + constants[i] + words[i]) | 0;
+        const t2 = ((rotate(a,2)^rotate(a,13)^rotate(a,22)) + ((a&b)^(a&c)^(b&c))) | 0;
+        h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+      }
+      [a,b,c,d,e,f,g,h].forEach((value,i) => { hash[i] = (hash[i] + value)|0; });
+    }
+    return 'sha256:' + hash.map(value => (value>>>0).toString(16).padStart(8,'0')).join('');
+  }
+  function createTransport(source, options = {}) {
+    const live = source == null, handlers = [], records = new WeakMap();
+    let config, requests, configError, installed = false;
+    const shells = new Map();
+    try {
+      if (Object.keys(options).some(name => !['requests','mapLogicalRequest'].includes(name)) || options.requests && options.mapLogicalRequest) fail('ambiguous resolver options');
+      if (!live) {
+        config = freeze(JSON.parse(JSON.stringify(source)));
+        if (config.adapter !== 'static-htmx-v1' || !Array.isArray(config.shells) || !globalThis.ChangeSagaStaticRequests) fail('missing typed configuration/request transport');
+        requests = options.requests || ChangeSagaStaticRequests.createTransport(config.requests, options.mapLogicalRequest ? {mapLogicalRequest:options.mapLogicalRequest} : {});
+        if (typeof requests.resolvePreparedRequest !== 'function') fail('missing prepared request resolver');
+        for (const shell of config.shells) {
+          const entry = config.requests.entries.find(entry => entry.key === shell.key);
+          if (!entry || !['native-hx-kept-shell','native-hx-replacement-shell'].includes(entry.request.representation) || shell.input !== entry.expected_input || shell.output !== entry.descriptor.output || typeof shell.version !== 'string' || entry.request.representation === 'native-hx-kept-shell' && !shell.version || shells.has(shell.key)) fail('invalid exact shell receipt');
+          shells.set(shell.key,shell);
+        }
+        for (const entry of config.requests.entries) if (['native-hx-kept-shell','native-hx-replacement-shell'].includes(entry.request.representation) && !shells.has(entry.key)) fail('missing exact shell receipt');
+      }
+    } catch (error) { configError = error; }
+    function metadata(detail) { return records.get(detail?.requestConfig || detail) || null; }
+    function logicalURL(detail) { return metadata(detail)?.logicalURL || detail?.pathInfo?.requestPath || detail?.path; }
+    function responseHeader(detail, name) {
+      const record = metadata(detail);
+      if (!record) return detail?.xhr?.getResponseHeader(name) ?? null;
+      if (name.toLowerCase() === 'content-type') return record.resolved.response.media_type;
+      return record.resolved.response.headers.find(header => header.name.toLowerCase() === name.toLowerCase())?.value ?? null;
+    }
+    function resolve(url, representation, boosted = false) {
+      if (configError) throw configError;
+      return requests.resolvePreparedRequest({url,representation,hxBoosted:boosted});
+    }
+    function follow(url, representation, boosted = false) {
+      const visited = new Set();
+      for (let count = 0; count < 16; count++) {
+        if (visited.has(url)) fail('native redirect cycle');
+        visited.add(url);
+        let resolved;
+        // Alias receipts own only native-hx/native-full, not a fabricated body
+        // in a kept/replacement shell representation.
+        if (representation !== 'native-full') {
+          try { resolved = resolve(url,'native-hx',boosted); } catch (_) { /* exact body representation follows */ }
+        }
+        resolved ||= resolve(url,representation,boosted);
+        if (!resolved) fail('URL is outside the native static request contract');
+        if (resolved.kind !== 'native-redirect') return resolved;
+        // A boosted record alias's HX-Redirect can point back to itself. The
+        // validated receipt's target is the native final destination, not a
+        // reason to issue the forbidden alias XHR or invent a 204 response.
+        const target = new URL(resolved.entry.target,location.origin);
+        if (!target.hash) target.hash = new URL(resolved.logicalURL).hash;
+        url = target.pathname + target.search + target.hash;
+      }
+      fail('native redirect chain exceeds bound');
+    }
+    function documentURL(url) {
+      const resolved = follow(url,'native-full');
+      if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type)) fail('no completed full-document fallback');
+      const logical = new URL(resolved.logicalURL), concrete = new URL(resolved.objectURL,location.href);
+      // The next bootstrap owns consuming this existing entry-v3 handoff.
+      // Append without URLSearchParams re-encoding the native query bytes.
+      concrete.search = logical.search + (logical.search ? '&' : '?') +
+        '__saga_static_request=' + encodeURIComponent(logical.pathname + logical.search + logical.hash);
+      concrete.hash = logical.hash;
+      return concrete.href;
+    }
+    function showError(error, url, target) {
+      const host = target?.isConnected ? target : document.body;
+      const box = document.createElement('div');
+      box.setAttribute('role','alert'); box.dataset.sagaStaticError = '';
+      const text = document.createElement('p'); text.textContent = 'This prepared view could not be loaded. ' + error.message;
+      box.append(text);
+      let fallback = null;
+      try { fallback = documentURL(url); } catch (_) { /* no fake logical route */ }
+      if (fallback) {
+        const link = document.createElement('a'); link.href = fallback; link.setAttribute('hx-boost','false'); link.textContent = 'Open the full prepared page'; box.append(link);
+      }
+      host.append(box);
+      document.dispatchEvent(new CustomEvent('saga:staticRequestError',{detail:{error,logicalURL:url,fallback}}));
+    }
+    function preservePaths(detail) {
+      const record = metadata(detail);
+      if (!record || !detail.pathInfo) return;
+      detail.pathInfo.requestPath = record.logicalURL;
+      detail.pathInfo.finalRequestPath = record.logicalURL;
+      detail.pathInfo.responsePath = record.logicalURL;
+      detail.pathInfo.anchor = new URL(record.logicalURL).hash.slice(1);
+    }
+    function configure(event) {
+      if (live) return;
+      const detail = event.detail;
+      let url = detail.path;
+      try {
+        if (configError) throw configError;
+        if (detail.verb.toLowerCase() !== 'get' || !detail.useUrlParams) fail('only native read-only GET requests can be prepared');
+        const logical = new URL(detail.path,location.href);
+        // Match pinned htmx's GET serialization of configRequest.parameters.
+        // Preserve path query and ordered repeated values; every cleared value
+        // is first included in the explicit logical request sent to resolver.
+        const query = Object.create(null), encoded = [];
+        const fields = detail.parameters instanceof FormData ? [...detail.parameters] :
+          Object.entries(detail.parameters).flatMap(([name,value]) => (Array.isArray(value) ? value : [value]).map(item => [name,item]));
+        for (const [name,item] of fields) {
+          if (typeof item !== 'string') fail('non-text GET parameter');
+          encoded.push(encodeURIComponent(name) + '=' + encodeURIComponent(item));
+          (query[name] ||= []).push(item);
+        }
+        // htmx uses encodeURIComponent (%20), not URLSearchParams (+), and
+        // appends without re-encoding an existing native URL's raw query.
+        if (encoded.length) logical.search += (logical.search ? '&' : '?') + encoded.join('&');
+        url = logical.href;
+        let resolved, representation;
+        const page = detail.target?.id === 'page' || detail.headers['HX-History-Restore-Request'] === 'true';
+        if (page) {
+          resolved = follow(url,'native-hx-replacement-shell',!!detail.boosted);
+          const shell = shells.get(resolved.key);
+          if (!shell) fail('page has no captured replacement-shell receipt');
+          const version = document.querySelector('#changed-files-panel')?.dataset.sagaShell;
+          detail.headers['X-Saga-Shell'] = version ?? '';
+          if (shell.version && version === shell.version) {
+            resolved = follow(url,'native-hx-kept-shell',!!detail.boosted);
+            if (shells.get(resolved.key)?.version !== version) fail('kept shell differs from captured target shell');
+          }
+          representation = resolved.mappedRequest.representation;
+        } else {
+          // The completed catalog owns lazy HTML representations. An explicit
+          // attribute can disambiguate a caller, never add an unprepared route.
+          const explicit = detail.elt?.getAttribute('data-saga-static-representation');
+          const candidates = explicit ? [explicit] : [...new Set(config.requests.entries.filter(entry => !['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(entry.request.representation)).map(entry => entry.request.representation))];
+          const matches = [];
+          for (const candidate of candidates) { try { const match = follow(url,candidate,!!detail.boosted); if (match?.kind === 'object' && /^text\/html(?:;|$)/i.test(match.response.media_type)) matches.push(match); } catch (_) {} }
+          if (matches.length !== 1) fail('missing or ambiguous prepared lazy HTML variant');
+          resolved = matches[0]; representation = resolved.mappedRequest.representation;
+        }
+        if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html;\s*charset=utf-8$/i.test(resolved.response.media_type)) fail('htmx requires completed native UTF-8 HTML');
+        const record = Object.freeze({originalPath:detail.path,parameters:freeze(query),representation,logicalURL:resolved.logicalURL,resolved});
+        records.set(detail,record);
+        detail.path = resolved.objectURL;
+        detail.parameters = {};
+      } catch (error) { event.preventDefault(); showError(error,url,detail.target); }
+    }
+    function beforeLoad(event) {
+      if (live) return;
+      preservePaths(event.detail);
+      const record = metadata(event.detail);
+      if (!record) return;
+      try {
+        const xhr = event.detail.xhr;
+        if (xhr.status !== 200 || new URL(xhr.responseURL).href !== new URL(record.resolved.objectURL,location.href).href) fail('immutable object request failed or redirected');
+        if (sha256(xhr.responseText) !== record.resolved.entry.descriptor.output) fail('immutable HTML digest mismatch');
+      } catch (error) { event.preventDefault(); showError(error,record.logicalURL,event.detail.target); }
+    }
+    function restoreHistory(event) {
+      if (live) return false;
+      event.preventDefault();
+      const url = new URL(event.detail.path,location.href);
+      if (!url.hash) url.hash = location.hash;
+      try { location.assign(documentURL(url.href)); }
+      catch (error) { showError(error,url.href,event.detail.historyElt); }
+      return true;
+    }
+    function install() {
+      if (installed || live) return;
+      installed = true;
+      const on = (name,handler) => { document.addEventListener(name,handler); handlers.push([name,handler]); };
+      on('htmx:configRequest',configure);
+      on('htmx:beforeRequest',event => preservePaths(event.detail));
+      on('htmx:beforeOnLoad',beforeLoad);
+      on('htmx:beforeHistoryUpdate',event => { const record = metadata(event.detail); if (record) event.detail.history.path = record.logicalURL; });
+      on('htmx:historyCacheMiss',restoreHistory);
+      // Stop the native app's live direct-error navigation only for our mapped
+      // requests; the visible error provides a validated full-document link.
+      for (const name of ['htmx:sendError','htmx:responseError','htmx:timeout']) on(name,event => {
+        const record = metadata(event.detail);
+        if (!record) return;
+        preservePaths(event.detail); event.preventDefault(); event.stopImmediatePropagation();
+        showError(new Error('The prepared object request failed.'),record.logicalURL,event.detail.target);
+      });
+    }
+    function uninstall() { for (const [name,handler] of handlers) document.removeEventListener(name,handler); handlers.length = 0; installed = false; }
+    return Object.freeze({metadata,logicalURL,responseHeader,documentURL,restoreHistory,install,uninstall});
+  }
+  const adapter = createTransport(globalThis.__changeSagaStaticHTMX, globalThis.SagaStaticDirectories ? {mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest} : {});
+  globalThis.ChangeSagaStaticHTMX = Object.freeze({...adapter,createTransport});
+  adapter.install();
+})();
