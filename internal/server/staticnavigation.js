@@ -129,7 +129,9 @@
       if (node.hasAttribute('data-whiteboard-url') && !node.hasAttribute('data-saga-native-whiteboard-url')) node.setAttribute('data-saga-native-whiteboard-url',node.getAttribute('data-whiteboard-url'));
       for (const attr of lazyAttributes) if (node.hasAttribute(attr)) node.setAttribute(attr,logicalURL(node.getAttribute(attr)));
       if (node.matches('a[href],area[href]')) {
-        const value = node.getAttribute('href'), logical = logicalURL(value), path = rawPath(logical);
+        const value = node.getAttribute('href');
+        if (node.matches('[data-feature-group-control] a') && !node.hasAttribute('data-saga-native-group-href')) node.setAttribute('data-saga-native-group-href',value);
+        const logical = logicalURL(value), path = rawPath(logical);
         const isPackage = packages.has(path) || delivered.has(path);
         node.setAttribute('href',isPackage ? resource(value,true).url : logical);
         if (isPackage) node.setAttribute('hx-boost','false');

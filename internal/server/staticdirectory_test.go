@@ -275,7 +275,7 @@ func TestStaticDirectoriesHeaderlessBrowser(t *testing.T) {
 		t.Fatal("native directory function boundary missing")
 	}
 	// Execute the exact native function, not a test reimplementation of matching.
-	bindings := "const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],within=(r,s)=>[...r.querySelectorAll(s)];\n" + appJavaScript[start:end] + "\nglobalThis.nativeDirectoryPrepare=prepareDirectories;"
+	bindings := "const staticNavigation=null,q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],within=(r,s)=>[...r.querySelectorAll(s)];\n" + appJavaScript[start:end] + "\nglobalThis.nativeDirectoryPrepare=prepareDirectories;"
 	fixture := struct {
 		Pages    map[string]string            `json:"pages"`
 		Cases    []staticDirectoryBrowserCase `json:"cases"`

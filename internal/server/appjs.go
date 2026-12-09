@@ -1170,9 +1170,14 @@ const appJavaScript = `(() => {
       q('[data-directory-submit]', directory)?.setAttribute('hidden', '');
     });
     // The optional static adapter reuses this exact native row comparison.
-    // Live pages do not install it; the static bootstrap explicitly activates
-    // it with the original logical URL after choosing a prepared page.
-    globalThis.SagaStaticDirectories?.mount(root, filterDirectory);
+    // Live pages do not install it. Activate each prepared page with its
+    // original logical URL before applying the native row comparison.
+    const directories = globalThis.SagaStaticDirectories;
+    if (directories && staticNavigation) {
+      const url = new URL(staticNavigation.unprefix(location.href));
+      directories.activate({logicalURL:url.pathname + url.search + url.hash, representation:'native-full', root});
+    }
+    directories?.mount(root, filterDirectory);
   }
 
   function filterTree() {

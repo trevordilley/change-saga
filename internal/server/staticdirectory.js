@@ -106,7 +106,7 @@ function(config) {
     // Native grouping stays native markup; carry local filter state to the
     // selected prepared grouping rather than resetting the user's search.
     for (const link of (root.ownerDocument || root).querySelectorAll('[data-feature-group-control] a')) {
-      if (!nativeGroupLinks.has(link)) nativeGroupLinks.set(link, link.getAttribute('href'));
+      if (!nativeGroupLinks.has(link)) nativeGroupLinks.set(link, link.getAttribute('data-saga-native-group-href') || link.getAttribute('href'));
       const target = logicalURL(nativeGroupLinks.get(link));
       if (target.pathname !== url.pathname) continue;
       for (const key of ['q', 'archived']) {
