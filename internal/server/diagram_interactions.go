@@ -120,6 +120,7 @@ const diagramInteractionsJavaScript = `
   // used by implementation slides. No camera loop calls this helper.
   const diagramAffordanceOwners = new WeakMap();
   const diagramAffordanceLifetimes = new WeakMap();
+  let diagramAffordanceSerial=0;
   function diagramAffordanceActionIsCurrent(node) {
     const bar = node?.closest?.('[data-diagram-affordance]');
     if (!bar) return () => true;
@@ -142,6 +143,8 @@ const diagramInteractionsJavaScript = `
     document.body.append(bar);
     const cache = new Map(), inflight = new Map();
     let owner = null, hideTimer = 0, pending = 0, touch = false, quietFocus = false, dismissed = null;
+    const membershipID='diagram-membership-'+(++diagramAffordanceSerial);
+    let describedBy=null;
     const viewport = root.closest('[data-whiteboard-viewport]');
     const inside = target => target instanceof Node && (owner?.contains(target) || bar.contains(target) || notePopover?.contains(target));
     function clear(focusTarget = null) {
@@ -149,6 +152,10 @@ const diagramInteractionsJavaScript = `
       const ownsNote = noteOwner && bar.contains(noteOwner);
       const losesFocus = bar.contains(document.activeElement) || (ownsNote && notePopover?.contains(document.activeElement));
       if (ownsNote) hideNote();
+      if (owner&&describedBy!==null) {
+        if (describedBy) owner.setAttribute('aria-describedby',describedBy);else owner.removeAttribute('aria-describedby');
+      }
+      describedBy=null;
       bar.hidden = true; bar.replaceChildren(); owner = null;
       diagramAffordanceOwners.delete(bar); diagramAffordanceLifetimes.delete(bar);
       const destination = focusTarget || (losesFocus ? viewport : null);
@@ -221,6 +228,8 @@ const diagramInteractionsJavaScript = `
       const membership=diagramMemberships.get(node);
       if (membership) {
         const body=document.createElement('div');body.className='diagram-level-membership';body.dataset.abstractionMembershipInfo='';
+        body.id=membershipID;describedBy=node.getAttribute('aria-describedby')||'';
+        node.setAttribute('aria-describedby',[describedBy,membershipID].filter(Boolean).join(' '));
         for (const [i,line] of membership.entries()) { const part=document.createElement(i===0?'strong':'p');part.textContent=line;body.append(part); }
         bar.append(body);
       }

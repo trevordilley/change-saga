@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { test, expect, waitForSettledSaga } from "../support/test.js";
+import { test, expect, waitForSettledSaga, expectNoSeriousAccessibilityViolations } from "../support/test.js";
 import { authorAbstractionFixture, abstractionBoardIDs } from "../support/abstraction-fixture.js";
 import { startSagaServer, stopSagaServer } from "../support/fixture-builder.js";
 
@@ -215,6 +215,62 @@ test('abstraction gauge is read-only and separate named navigation follows the c
     const sole=page.locator('[data-abstraction-gauge]');await expect(sole).toContainText('One level');await expect(sole.locator('[data-abstraction-marker],[role="meter"]')).toHaveCount(0);
     await page.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1120);
     await page.locator('[data-abstraction-level-go]').click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});
+
+test('abstraction interaction transfers focus at the midpoint, announces each level once and retains persistent iframe state',async({page,sagaRepositories:saga,browserEvents})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'no-preference'});
+  try{
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]'),svg=viewport.locator(':scope > svg');
+    const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]'),status=board.locator('[data-abstraction-announcement]');
+    await expect(node('mapped/rich-detail')).toHaveAttribute('inert','');await expect(node('mapped/rich-detail')).toHaveAttribute('tabindex','-1');
+    await node('mapped/child-summary').focus();await expect(page.locator('[data-abstraction-membership-info]')).toContainText('Child overview');
+    await status.evaluate(n=>{(window as any).levelAnnouncements=[];new MutationObserver(()=>{(window as any).levelAnnouncements.push(n.textContent)}).observe(n,{childList:true,subtree:true,characterData:true})});
+    const wheelToDepth=async(delta:number)=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width*.45,r.y+r.height*.3);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*delta/.002);await page.keyboard.up('Control')};
+    await wheelToDepth(.50001);await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('inert','');await expect(viewport).toBeFocused();
+    await expect(node('mapped/child-summary')).toHaveAttribute('tabindex','-1');await expect(node('mapped/rich-detail')).toHaveAttribute('tabindex','0');await expect(status).toHaveText('Level: Services');
+    await node('mapped/child-summary').dispatchEvent('click');await expect(page.locator('[data-abstraction-membership-info]')).toHaveCount(0);
+    await wheelToDepth(.03);await expect.poll(async()=>Number(await board.getAttribute('data-abstraction-depth'))).toBeGreaterThan(1.52);
+    expect(await page.evaluate(()=>(window as any).levelAnnouncements)).toEqual(['Level: Services']);
+    await page.emulateMedia({reducedMotion:'reduce'});await expect(node('mapped/child-summary')).toHaveAttribute('opacity','0');await expect(node('mapped/rich-detail')).toHaveAttribute('opacity','1');
+    await board.locator('[data-whiteboard-focus]').selectOption('counter');
+    const panel=board.locator('[data-whiteboard-prototype="counter"]'),counter=panel.frameLocator('iframe');await expect(panel.locator('iframe')).toHaveCount(1);
+    await panel.locator('header strong').focus();await expect(page.locator('[data-abstraction-membership-info]')).toContainText('Authored levels: Landscape, Systems, Services, Internals.');
+    await expect(panel.locator('header strong')).toHaveAttribute('aria-describedby',await page.locator('[data-abstraction-membership-info]').getAttribute('id') as string);
+    await panel.locator('[data-prototype-focus]').click();await expect(viewport).toBeFocused();
+    await counter.getByRole('button',{name:'Count: 0'}).click();await expect(counter.getByRole('button')).toHaveText('Count: 1');const original=await panel.locator('iframe').elementHandle();
+    for(const id of ['services','internals','systems','landscape','systems','internals','systems']){
+      await jumpLevel(page,id);await expect(board).toHaveAttribute('data-abstraction-level',id);await expect(panel.locator('iframe')).toHaveCount(1);expect(await original!.evaluate(n=>n.isConnected)).toBe(true);await expect(counter.getByRole('button')).toHaveText('Count: 1');
+    }
+    const before=await cameraView(page);await counter.locator('body').hover();await page.mouse.wheel(0,-80);expect(await cameraView(page)).toEqual(before);
+    const navigation=board.locator('[data-prototype-navigation]');await navigation.click();await expect(panel.locator('iframe')).toHaveAttribute('inert','');
+    const surface=(await panel.locator('[data-prototype-body]').boundingBox())!;await page.mouse.move(surface.x+surface.width/2,surface.y+surface.height/2);await page.keyboard.down('Control');await page.mouse.wheel(0,-50);await page.keyboard.up('Control');await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(before.width);
+    expect(await original!.evaluate(n=>n.isConnected)).toBe(true);await navigation.click();await expect(panel.locator('iframe')).not.toHaveAttribute('inert','');await expect(counter.getByRole('button')).toHaveText('Count: 1');
+    await expectNoSeriousAccessibilityViolations(page,'[data-whiteboard-view]');
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});
+
+test('abstraction prototype source gates preserve positive-opacity sessions and release inactive appearances',async({page,sagaRepositories:saga,browserEvents})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
+  try{
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    const board=page.locator('[data-whiteboard-view]'),mapped=board.locator('[data-whiteboard-prototype="mapped/child-counter"]');
+    await expect(mapped).toBeHidden();await expect(mapped.locator('iframe')).toHaveCount(0);
+    await board.locator('[data-whiteboard-focus]').selectOption('mapped');await jumpLevel(page,'services');await expect(mapped.locator('iframe')).toHaveCount(1);
+    const counter=mapped.frameLocator('iframe');await counter.getByRole('button',{name:'Count: 0'}).click();await expect(counter.getByRole('button')).toHaveText('Count: 1');const original=await mapped.locator('iframe').elementHandle();
+    await jumpLevel(page,'internals');await expect(board).toHaveAttribute('data-abstraction-level','internals');expect(await original!.evaluate(n=>n.isConnected)).toBe(true);await expect(counter.getByRole('button')).toHaveText('Count: 1');
+    await jumpLevel(page,'services');await page.emulateMedia({reducedMotion:'no-preference'});
+    // Fade toward Systems without reaching zero opacity. The outgoing iframe
+    // remains mounted but loses all input ownership after the midpoint.
+    const viewport=board.locator('[data-whiteboard-viewport]'),r=(await viewport.boundingBox())!;await counter.getByRole('button').focus();
+    await page.mouse.move(r.x+r.width*.1,r.y+r.height*.4);await page.keyboard.down('Control');await page.mouse.wheel(0,Math.log(2)*.6/.002);await page.keyboard.up('Control');
+    await expect(mapped).toHaveAttribute('inert','');await expect(viewport).toBeFocused();expect(await original!.evaluate(n=>n.isConnected)).toBe(true);await expect.poll(async()=>Number(await mapped.evaluate(n=>getComputedStyle(n).opacity))).toBeGreaterThan(0);
+    const navigation=board.locator('[data-prototype-navigation]');await navigation.click();await navigation.click();await expect(mapped.locator('iframe')).toHaveAttribute('inert','');
+    await jumpLevel(page,'services');await expect(mapped).not.toHaveAttribute('inert','');await expect(counter.getByRole('button')).toHaveText('Count: 1');
+    await counter.getByRole('button').focus();await jumpLevel(page,'landscape');await expect(mapped).toBeHidden();await expect(mapped.locator('iframe')).toHaveCount(0);await expect(viewport).toBeFocused();expect(await original!.evaluate(n=>n.isConnected)).toBe(false);
     expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
   }finally{await stopSagaServer(server)}
 });

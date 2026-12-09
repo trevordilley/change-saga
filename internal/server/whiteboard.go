@@ -328,7 +328,7 @@ const whiteboardTemplates = `
 {{if gt (len .Levels) 1}}<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track"><i data-abstraction-marker></i></div><span>concrete</span></div>
 <div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{len .Levels}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
 {{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}
-</aside>{{end}}
+</aside><p class="sr-only" role="status" aria-live="polite" data-abstraction-announcement></p>{{end}}
 <div class="whiteboard-toolbar whiteboard-overlay" role="toolbar" aria-label="Whiteboard navigation" hidden data-whiteboard-toolbar>
 <button type="button" data-whiteboard-zoom="-1" aria-label="Zoom out whiteboard" title="Zoom out (-)">−</button>
 <output data-whiteboard-level aria-live="polite"></output>
@@ -357,6 +357,7 @@ const whiteboardTemplates = `
 `
 
 const whiteboardStyles = `
+.whiteboard-viewport [data-abstraction-interactive="false"],.whiteboard-viewport [data-abstraction-interactive="false"] *{pointer-events:none!important}
 .whiteboard-abstraction-gauge{top:80px;right:20px;width:124px;padding:10px;pointer-events:none;font-size:11px;line-height:1.4}
 .whiteboard-abstraction-gauge strong{display:block;font-size:12px}
 .whiteboard-abstraction-gauge [data-abstraction-level-name]{display:block;margin:7px 0 0;overflow-wrap:anywhere;font-weight:600}
@@ -367,7 +368,8 @@ const whiteboardStyles = `
 @media(max-width:760px){.whiteboard-abstraction-gauge{top:96px;right:12px;width:116px;padding:8px}.whiteboard:has([data-abstraction-gauge]) .whiteboard-sources{top:96px;bottom:auto;left:12px;right:auto;max-width:calc(100% - 152px)}}
 .diagram-level-membership{max-width:min(300px,calc(100vw - 32px));font-size:12px;line-height:1.45;padding:4px 6px;color:var(--ink)}
 .diagram-level-membership p{margin:3px 0 0}
-.diagram-affordance:has(.diagram-level-membership){flex-wrap:wrap;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 4px 18px #0002}
+.diagram-affordance:has(.diagram-level-membership){flex-wrap:wrap;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 4px 18px #0002;pointer-events:none}
+.diagram-affordance:has(.diagram-level-membership) :is(button,a,.landmark-affordance){pointer-events:auto}
 .diagram-affordance .diagram-level-membership{flex:1 1 100%}
 .whiteboard-viewport [data-prototype-badge]{fill:var(--ink);font:600 18px var(--ui);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .whiteboard-prototype-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -375,6 +377,8 @@ const whiteboardStyles = `
 .whiteboard-prototype[hidden]{display:none}
 .whiteboard-prototype header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .whiteboard-prototype header strong{font-size:20px}
+.whiteboard-prototype header strong[role="button"]{pointer-events:auto;cursor:help}
+.whiteboard-prototype header strong[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .whiteboard-prototype-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .whiteboard-prototype button,.whiteboard-prototype a{pointer-events:auto;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:3px;text-decoration:none;cursor:pointer}
 .whiteboard-prototype button:hover,.whiteboard-prototype a:hover{border-color:var(--accent)}

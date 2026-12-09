@@ -35,21 +35,22 @@ export function authorAbstractionFixture(saga: SagaRepositories) {
   ] };
   run("erd", "add", "--id", "abstraction-leaf", "--from", file("leaf", { name: "Legacy leaf", explanation: "An exact legacy source, fixed to detail inside an opted-in appearance.", directory: [entity], diagram: legacy }), "--repo", saga.sourceRepo, saga.sagaRoot);
   const leaf = pin("erd", "abstraction-leaf");
-  const rich = { version: 1, width: 600, height: 400, abstraction: { version: 1, initial_level: "child-detail", levels: [
+  const prototype = join(saga.root, "abstraction-counter"); mkdirSync(prototype);
+  writeFileSync(join(prototype, "index.html"), '<!doctype html><meta name="viewport" content="width=device-width"><style>body{font:20px system-ui;padding:24px}button{font:inherit;padding:12px}</style><h1>Persistent counter</h1><button id="increment">Count: 0</button><script>let n=0;document.querySelector("button").onclick=e=>e.target.textContent="Count: "+(++n)</script>');
+  run("prototype", "add-html", "--feature", "wave-one", "--id", "abstraction-counter", "--title", "Persistent counter", "--state", "ready", "--source", prototype, saga.sagaRoot);
+  const counter = JSON.parse(run("query", "prototype", "--saga", saga.sagaRoot, "--prototype", "abstraction-counter")).data.prototype;
+  const rich = { version: 1, width: 900, height: 600, abstraction: { version: 1, initial_level: "child-detail", levels: [
     { id: "child-overview", name: "Child overview", zoom: 1 }, { id: "child-detail", name: "Child detail", zoom: 2 }
   ] }, elements: [
-    { id: "child-summary", kind: "node", shape: "rect", label: "Child summary", x: 0, y: 0, width: 600, height: 400, style: "normal", abstraction: { through: "child-overview" } },
+    { id: "child-summary", kind: "node", shape: "rect", label: "Child summary", x: 0, y: 0, width: 900, height: 600, style: "normal", abstraction: { through: "child-overview" } },
     { id: "rich-detail", kind: "node", shape: "rect", label: "Rich detail", x: 20, y: 30, width: 220, height: 200, style: "normal", abstraction: { from: "child-detail", expands: "child-summary" } },
+    { id: "child-counter", kind: "prototype", label: "Child counter", x: 600, y: 40, width: 280, height: 500, style: "primary", source: { target: counter.target, revision: counter.content_digest }, abstraction: { from: "child-detail", expands: "child-summary" } },
     { id: "nested", kind: "frame", label: "Legacy leaf", x: 280, y: 120, width: 300, height: 180, style: "normal", source: leaf, detail_scale: 99, abstraction: { from: "child-detail", expands: "child-summary" } },
     { id: "local-link", kind: "connection", from: "rich-detail", to: "nested/leaf-record", x: 0, y: 0, style: "normal", abstraction: { from: "child-detail" } },
     { id: "shared", kind: "node", shape: "rect", label: "Shared local context", x: 20, y: 330, width: 300, height: 60, style: "normal" }
   ] };
   run("erd", "add", "--id", "abstraction-rich", "--from", file("rich", { name: "Rich source", explanation: "Two local levels with a nested pinned legacy frame.", directory: [entity], diagram: rich }), "--repo", saga.sourceRepo, saga.sagaRoot);
   const source = pin("erd", "abstraction-rich");
-  const prototype = join(saga.root, "abstraction-counter"); mkdirSync(prototype);
-  writeFileSync(join(prototype, "index.html"), '<!doctype html><meta name="viewport" content="width=device-width"><style>body{font:20px system-ui;padding:24px}button{font:inherit;padding:12px}</style><h1>Persistent counter</h1><button id="increment">Count: 0</button><script>let n=0;document.querySelector("button").onclick=e=>e.target.textContent="Count: "+(++n)</script>');
-  run("prototype", "add-html", "--feature", "wave-one", "--id", "abstraction-counter", "--title", "Persistent counter", "--state", "ready", "--source", prototype, saga.sagaRoot);
-  const counter = JSON.parse(run("query", "prototype", "--saga", saga.sagaRoot, "--prototype", "abstraction-counter")).data.prototype;
   const boards = {
     ordinary: { version: 1, width: 1600, height: 1000, elements: [
       { id: "ordinary-frame", kind: "frame", label: "Ordinary frame", x: 100, y: 100, width: 900, height: 540, style: "normal", source: leaf },
@@ -59,7 +60,7 @@ export function authorAbstractionFixture(saga: SagaRepositories) {
       { id: "frozen-one", kind: "frame", label: "Frozen rich source", x: 100, y: 100, width: 900, height: 600, style: "normal", source },
       { id: "one-plain", kind: "node", shape: "rect", label: "One level still zooms", x: 100, y: 800, width: 600, height: 150, style: "normal" }
     ] },
-    many: { version: 1, width: 3200, height: 2000, viewport: { x: 300, y: 100, width: 2200, height: 1700 }, abstraction: { version: 1, initial_level: "systems", levels: abstractionLevels }, elements: [
+    many: { version: 1, width: 3200, height: 2000, viewport: { x: 300, y: 100, width: 2200, height: 1700 }, abstraction: { version: 1, initial_level: "systems", levels: abstractionLevels.map(level=>({...level})) }, elements: [
       { id: "checkout-summary", kind: "node", shape: "rect", label: "Checkout summary", x: 400, y: 200, width: 900, height: 600, style: "normal", abstraction: { through: "landscape" } },
       { id: "mapped", kind: "frame", label: "Mapped checkout", x: 400, y: 200, width: 900, height: 600, style: "normal", source, detail_scale: 99, abstraction: { from: "systems", expands: "checkout-summary", level_map: { "child-overview": "systems", "child-detail": "services" } } },
       { id: "frozen", kind: "frame", label: "Frozen checkout", x: 1550, y: 200, width: 900, height: 600, style: "normal", source },

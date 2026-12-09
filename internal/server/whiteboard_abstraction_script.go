@@ -11,12 +11,17 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     const name=q('[data-abstraction-level-name]',gauge), meter=q('[data-abstraction-meter]',gauge);
     const select=q('[data-abstraction-level-request]',board);
     meter?.setAttribute('aria-valuemax',String(levels.length-1));
+    const announcement=q('[data-abstraction-announcement]',board);
+    q('[data-whiteboard-level]',board).removeAttribute('aria-live');
+    let lastLevel=null;
     const request=()=>board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:select.value}}));
     select.addEventListener('change',request,{signal});
     q('[data-abstraction-level-go]',board).addEventListener('click',request,{signal});
     board.addEventListener('whiteboard:depth',event=>{
       const {depth,level}=event.detail;if (!level) return;
       if (name.textContent!==level.name) name.textContent=level.name;
+      if (lastLevel!==null&&lastLevel!==level.id) announcement.textContent='Level: '+level.name;
+      lastLevel=level.id;
       select.value=level.id;
       if (meter) {
         gauge.style.setProperty('--abstraction-position',String(depth/(levels.length-1)*100)+'%');
@@ -59,6 +64,7 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
           const state = states.get(path); if (!state) continue;
           const opacity = String(state.opacity), active = String(state.interactive);
           if (node.getAttribute('opacity')!==opacity) node.setAttribute('opacity',opacity);
+          if (node.hasAttribute('inert')===state.interactive) node.toggleAttribute('inert',!state.interactive);
           if (node.dataset.abstractionInteractive!==active) {
             changed = true;
             if (!state.interactive && node.contains(document.activeElement)) q('[data-whiteboard-viewport]',board).focus({preventScroll:true});

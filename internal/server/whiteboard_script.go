@@ -10,7 +10,7 @@ const whiteboardJavaScript = `
     const states = qa('[data-whiteboard-prototype]', board).map(panel => ({
       panel, box:geometry.get(panel.dataset.whiteboardPrototype)?.bounds,
       preview:[...q('[data-prototype-body]',panel).childNodes],
-      visible:false, version:0, request:null, frame:null, failed:false
+      visible:false, interactive:true, version:0, request:null, frame:null, failed:false
     }));
     const navigation = q('[data-prototype-navigation]',board);
     let navigating = false;
@@ -19,8 +19,8 @@ const whiteboardJavaScript = `
       board.dataset.prototypeNavigation = String(value);
       navigation?.setAttribute('aria-pressed',String(value));
       for (const state of states) if (state.frame) {
-        state.frame.inert = value;
-        state.frame.tabIndex = value ? -1 : 0;
+        state.frame.inert = value || !state.interactive;
+        state.frame.tabIndex = value || !state.interactive ? -1 : 0;
       }
     }
     function unmount(state) {
@@ -56,7 +56,7 @@ const whiteboardJavaScript = `
         }
         const frame = document.createElement('iframe');
         frame.setAttribute('sandbox','allow-scripts'); frame.title = state.panel.getAttribute('aria-label');
-        frame.inert = navigating; frame.tabIndex = navigating ? -1 : 0;
+        frame.inert = navigating || !state.interactive; frame.tabIndex = navigating || !state.interactive ? -1 : 0;
         frame.src = state.panel.dataset.prototypeFrameUrl;
         frame.addEventListener('load',()=>{if(state.frame === frame) state.panel.dataset.prototypeLoaded = 'true';},{once:true});
         q('[data-prototype-load-error]',state.panel)?.remove();
@@ -81,10 +81,17 @@ const whiteboardJavaScript = `
     },{capture:true,signal});
     setNavigation(false);
     return {
-      paint(view, rect, scale) {
+      paint(view, rect, scale, projection) {
         for (const state of states) {
           const {panel,box} = state;
-          const show = box && box.x+box.width > view.x && box.x < view.x+view.width && box.y+box.height > view.y && box.y < view.y+view.height;
+          const semantic=projection?.get(panel.dataset.whiteboardPrototype);
+          state.interactive=semantic?.interactive ?? true;
+          panel.style.opacity=String(semantic?.opacity ?? 1);
+          panel.inert=!state.interactive;
+          panel.setAttribute('aria-hidden',String(!state.interactive));
+          if (!state.interactive && panel.contains(document.activeElement)) viewport.focus({preventScroll:true});
+          if (state.frame) {state.frame.inert=navigating||!state.interactive;state.frame.tabIndex=state.frame.inert?-1:0;}
+          const show = (!semantic||semantic.opacity>0) && box && box.x+box.width > view.x && box.x < view.x+view.width && box.y+box.height > view.y && box.y < view.y+view.height;
           if (!show) {
             if (state.visible) unmount(state);
             state.visible = false; panel.hidden = true;
@@ -118,9 +125,19 @@ const whiteboardJavaScript = `
       const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
       const scene=prepareAbstractionScene(board,svg,abstractionData);
       prepareAbstractionGauge(board,abstractionData,pageScope.signal);
+      // Host labels expose membership without taking input away from the app.
+      for (const panel of qa('[data-whiteboard-prototype]',board)) if (scene?.membership.has(panel.dataset.whiteboardPrototype)) {
+        const label=q('header strong',panel);label.dataset.instancePath=panel.dataset.whiteboardPrototype;
+        label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Inspect '+label.textContent);
+        label.addEventListener('keydown',event=>{
+          if (event.key!=='Enter'&&event.key!==' ') return;
+          event.preventDefault();event.stopPropagation();label.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+        },{signal:pageScope.signal});
+      }
       const A=ChangeSagaAbstraction;
       let view = {...bounds}, focused = '', fitted = false, atStart = true, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
+      let viewportAvailable=viewportRect.width>0&&viewportRect.height>0;
       const frameRows = qa('[data-whiteboard-frame]', board);
       const geometry = new Map(JSON.parse(q('[data-whiteboard-metadata]', board).dataset.whiteboardMetadata).map(item => [item.path,item]));
       const prototypeView = prepareWhiteboardPrototypes(board, viewport, geometry, focus);
@@ -272,7 +289,7 @@ const whiteboardJavaScript = `
         });
       }
       function renderScene() {
-        if (!(viewportRect.width > 0 && viewportRect.height > 0)) { prototypeView.dispose(); return; }
+        if (!viewportAvailable) { prototypeView.dispose(); return; }
         attribute(svg,'viewBox',[view.x,view.y,view.width,view.height].join(' '));
         if (scene?.paint(view)) controlsDirty=true;
         const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
@@ -373,7 +390,7 @@ const whiteboardJavaScript = `
           }
           controlsDirty = false;
         }
-        prototypeView.paint(view, viewportRect, scale);
+        prototypeView.paint(view, viewportRect, scale,scene?.states);
         const sourceRow = rowFor(focused);
         if (evidence.hidden === Boolean(sourceRow)) evidence.hidden = !sourceRow;
         if (sourceRow) {
@@ -570,7 +587,7 @@ const whiteboardJavaScript = `
         const frame = byFrame.get(node.closest('[data-frame-path]')?.dataset.framePath);
         if (frame?.contentBox) annotationBounds.set(node.dataset.instancePath,{x:frame.contentBox.x+box.x*frame.scale,y:frame.contentBox.y+box.y*frame.scale,width:box.width*frame.scale,height:box.height*frame.scale});
       }
-      const affordance = prepareDiagramAffordance(svg, {signal:pageScope.signal, position:node => {
+      const affordance = prepareDiagramAffordance(viewport, {signal:pageScope.signal, position:node => {
         let box = annotationBounds.get(node.dataset.instancePath);
         if (!box && node.dataset.from && node.dataset.to) {
           const from = annotationBounds.get(node.dataset.from), to = annotationBounds.get(node.dataset.to);
@@ -584,10 +601,17 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(svg, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
+      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
       const resize = new ResizeObserver(() => {
-        const next=viewport.getBoundingClientRect();if (!(next.width>0&&next.height>0))return;
-        stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;viewportRect=next;paint();
+        const next=viewport.getBoundingClientRect();
+        if (!(next.width>0&&next.height>0)) {viewportAvailable=false;prototypeView.dispose();return;}
+        viewportAvailable=true;
+        // Overlay labels can wrap during a focus flight. Only an actual
+        // viewport resize cancels that flight and normalizes its world view.
+        if (next.width!==viewportRect.width||next.height!==viewportRect.height) {
+          stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;
+        }
+        viewportRect=next;paint();
       });
       resize.observe(viewport);
       // Fitting reserves space for these overlays. Their labels can wrap
