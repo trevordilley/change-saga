@@ -411,7 +411,7 @@ func closureRejectPublication(t *testing.T, output string, p staticExportPublica
 }
 
 func TestStaticClosureSavedPrototypePinsAndNestedSections(t *testing.T) {
-	selection, repo, _ := selectedAssetsFixture(t)
+	selection, repo, pin := selectedAssetsFixture(t)
 	serverGit(t, repo, "remote", "add", "origin", "https://example.test/app.git")
 	nested := filepath.Join(serverFeatureDir(selection.SagaRoot), "outer.chapter", "inner")
 	writeServerFile(t, filepath.Join(filepath.Dir(nested), "chapter.json"), `{"version":2,"id":"outer","title":"Outer"}`)
@@ -584,6 +584,23 @@ func TestStaticClosureSavedPrototypePinsAndNestedSections(t *testing.T) {
 		if strings.Contains(resource.Path, repo) || strings.Contains(resource.ResourceURL, repo) {
 			t.Fatal("runtime borrowed source locator")
 		}
+	}
+	if os.Getenv("STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE") != "" {
+		evidence := os.Getenv("STATIC_CLOSURE_BROWSER_OUTPUT")
+		if evidence == "" {
+			evidence = t.TempDir()
+		} else {
+			evidence = filepath.Join(evidence, "prototypes")
+		}
+		if err := os.MkdirAll(evidence, 0700); err != nil {
+			t.Fatal(err)
+		}
+		command := exec.CommandContext(t.Context(), "node", "staticclosure_prototype_probe.mjs", output, evidence, pin)
+		log, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("actual saved prototype readiness/wrapper: %v\n%s", err, log)
+		}
+		t.Log(string(log))
 	}
 }
 
