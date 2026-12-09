@@ -46,14 +46,15 @@ var Omitted = []string{"geometry", "styles", "decorative_elements", "fragment_ma
 // Description is the single reading projection behind every describe format.
 // It cannot rebuild the drawing and is not an editable syntax.
 type Description struct {
-	Elements   []Summary `json:"elements"`
-	Offset     int       `json:"offset"`
-	Total      int       `json:"total"`
-	NextOffset int       `json:"next_offset"`
-	HasMore    bool      `json:"has_more"`
-	Omitted    []string  `json:"omitted"`
-	Reveal     string    `json:"reveal,omitempty"`
-	Steps      int       `json:"steps,omitempty"`
+	Elements               []Summary               `json:"elements"`
+	Offset                 int                     `json:"offset"`
+	Total                  int                     `json:"total"`
+	NextOffset             int                     `json:"next_offset"`
+	HasMore                bool                    `json:"has_more"`
+	Omitted                []string                `json:"omitted"`
+	Reveal                 string                  `json:"reveal,omitempty"`
+	Steps                  int                     `json:"steps,omitempty"`
+	AbstractionDiagnostics []AbstractionDiagnostic `json:"abstraction_diagnostics,omitempty"`
 }
 
 // Describe projects the semantic (non-decorative) elements of d in document
@@ -76,7 +77,7 @@ func Describe(d Document, offset, limit int) Description {
 	}
 	offset = max(0, min(offset, len(all)))
 	end := min(offset+max(limit, 0), len(all))
-	return Description{Elements: all[offset:end], Offset: offset, Total: len(all), NextOffset: end, HasMore: end < len(all), Omitted: append([]string{}, Omitted...), Reveal: d.Reveal, Steps: reveal.steps}
+	return Description{Elements: all[offset:end], Offset: offset, Total: len(all), NextOffset: end, HasMore: end < len(all), Omitted: append([]string{}, Omitted...), Reveal: d.Reveal, Steps: reveal.steps, AbstractionDiagnostics: d.AbstractionDiagnostics()}
 }
 
 var textSections = []struct{ kind, heading string }{{"prototype", "Prototypes"}, {"frame", "Frames"}, {"connection", "Connections"}, {"section", "Sections"}, {"group", "Groups"}, {"node", "Nodes"}, {"edge", "Edges"}, {"text", "Text"}, {"code", "Code examples"}, {"graphic", "Graphics"}, {"note", "Notes"}}
@@ -84,6 +85,9 @@ var textSections = []struct{ kind, heading string }{{"prototype", "Prototypes"},
 // WriteText renders the elements as compact Graphviz-like reading text in
 // sections, preserving document order within each section.
 func (v Description) WriteText(b *strings.Builder) {
+	for _, diagnostic := range v.AbstractionDiagnostics {
+		fmt.Fprintf(b, "\n%s.%s: %s\n", diagnostic.Element, diagnostic.Field, diagnostic.Message)
+	}
 	if v.Reveal != "" {
 		fmt.Fprintf(b, "\nReveal: %s in %d steps; step=N is when an element appears, equal steps together.\n", v.Reveal, v.Steps)
 	}

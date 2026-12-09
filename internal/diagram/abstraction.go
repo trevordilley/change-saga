@@ -109,6 +109,7 @@ func validateAbstraction(d Document, add func(string, ...any)) {
 			add("%s.zoom produces an unsafe nonfinite or zero camera width", field)
 		}
 	}
+	validateAbstractionGraph(d, add)
 	if a.InitialLevel != "" && !seen[a.InitialLevel] {
 		add("abstraction.initial_level: unknown level %q", a.InitialLevel)
 	}
