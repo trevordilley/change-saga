@@ -516,69 +516,81 @@ func TestStaticClosureSavedPrototypePinsAndNestedSections(t *testing.T) {
 		altered.PackageResources[css].FontAdaptation.Output = fragmentcache.DigestOutput([]byte("unrelated fonts"))
 		closureRejectPublication(t, output, altered, "css-font-output")
 	})
-	t.Run("resealed-native-css-font-bytes", func(t *testing.T) {
-		altered := closureClonePublication(t, p)
-		resource := altered.PackageResources[css]
-		file, ok := staticClosureFile(p.BasePath, resource.Path)
-		if !ok {
-			t.Fatal("nonportable CSS delivery")
-		}
-		body, err := os.ReadFile(filepath.Join(output, filepath.FromSlash(file)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		text, encoding, err := decodeStaticFontText(body, "text/css", false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		text, err = staticCSSReplace(text, func(value string) (string, error) {
-			if strings.HasPrefix(value, "data:font/ttf;base64,") {
-				return "data:font/ttf;base64,AA==", nil
+	for _, mutation := range []struct {
+		name, code string
+		edit       func(string) (string, error)
+	}{
+		{"resealed-native-css-font-bytes", "css-font-bytes", func(text string) (string, error) {
+			return staticCSSReplace(text, func(value string) (string, error) {
+				if strings.HasPrefix(value, "data:font/ttf;base64,") {
+					return "data:font/ttf;base64,AA==", nil
+				}
+				return value, nil
+			})
+		}},
+		{"resealed-native-css-nonfont-bytes", "css-font-transform", func(text string) (string, error) {
+			return text + "\nbody{opacity:.01}\n", nil
+		}},
+	} {
+		t.Run(mutation.name, func(t *testing.T) {
+			altered := closureClonePublication(t, p)
+			resource := altered.PackageResources[css]
+			file, ok := staticClosureFile(p.BasePath, resource.Path)
+			if !ok {
+				t.Fatal("nonportable CSS delivery")
 			}
-			return value, nil
+			body, err := os.ReadFile(filepath.Join(output, filepath.FromSlash(file)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, encoding, err := decodeStaticFontText(body, "text/css", false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err = mutation.edit(text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			changed, err := encoding.encode(text)
+			if err != nil || bytes.Equal(body, changed) {
+				t.Fatal("actual consumed CSS font mutation missing", err)
+			}
+			digest := fragmentcache.DigestOutput(changed)
+			altered.PackageResources[css].FontAdaptation.Output = digest
+			for i := range altered.Navigation.Resources {
+				if altered.Navigation.Resources[i].Path == resource.Path {
+					altered.Navigation.Resources[i].Output = digest
+				}
+			}
+			for i := range altered.Projections {
+				if altered.Projections[i].Path == resource.Path {
+					altered.Projections[i].Descriptor.Output = digest
+				}
+			}
+			for i := range altered.Artifacts {
+				if altered.Artifacts[i].File == file {
+					altered.Artifacts[i].Digest = digest
+				}
+			}
+			// Consistently edited delivery digests cannot waive the exact font
+			// bytes or the allowed transformation of unchanged native CSS inputs.
+			report, err := verifyStaticClosure(t.Context(), altered, func(name string) ([]byte, error) {
+				if name == file {
+					return changed, nil
+				}
+				return os.ReadFile(filepath.Join(output, filepath.FromSlash(name)))
+			})
+			if err == nil || report.Complete {
+				t.Fatal("resealed wrong consumed font accepted")
+			}
+			for _, issue := range report.Issues {
+				if issue.Code == mutation.code {
+					return
+				}
+			}
+			t.Fatal("missing independent CSS transformation diagnostic", mutation.code, report.Issues)
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		changed, err := encoding.encode(text)
-		if err != nil || bytes.Equal(body, changed) {
-			t.Fatal("actual consumed CSS font mutation missing", err)
-		}
-		digest := fragmentcache.DigestOutput(changed)
-		altered.PackageResources[css].FontAdaptation.Output = digest
-		for i := range altered.Navigation.Resources {
-			if altered.Navigation.Resources[i].Path == resource.Path {
-				altered.Navigation.Resources[i].Output = digest
-			}
-		}
-		for i := range altered.Projections {
-			if altered.Projections[i].Path == resource.Path {
-				altered.Projections[i].Descriptor.Output = digest
-			}
-		}
-		for i := range altered.Artifacts {
-			if altered.Artifacts[i].File == file {
-				altered.Artifacts[i].Digest = digest
-			}
-		}
-		// Even consistently edited delivery digests cannot claim different font
-		// bytes came from the unchanged exact native source/font inputs.
-		report, err := verifyStaticClosure(t.Context(), altered, func(name string) ([]byte, error) {
-			if name == file {
-				return changed, nil
-			}
-			return os.ReadFile(filepath.Join(output, filepath.FromSlash(name)))
-		})
-		if err == nil || report.Complete {
-			t.Fatal("resealed wrong consumed font accepted")
-		}
-		for _, issue := range report.Issues {
-			if issue.Code == "css-font-bytes" {
-				return
-			}
-		}
-		t.Fatal("missing independent consumed-font diagnostic", report.Issues)
-	})
+	}
 
 	for _, resource := range p.Navigation.Resources {
 		if strings.Contains(resource.Path, repo) || strings.Contains(resource.ResourceURL, repo) {

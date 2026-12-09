@@ -2,11 +2,27 @@ package server
 
 import (
 	"bytes"
+	"os"
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"golang.org/x/net/html"
 )
+
+// Optional standalone reopening probe: no capture, native rendering, cache or
+// source checkout is involved. Useful when tightening validation of output that
+// an earlier exact producer source already emitted.
+func TestStaticClosureVerifyPreservedPublication(t *testing.T) {
+	output := os.Getenv("STATIC_CLOSURE_VERIFY_OUTPUT")
+	if output == "" {
+		t.Skip("explicit existing standalone publication required")
+	}
+	report, err := VerifyStaticExport(t.Context(), output)
+	if err != nil || !report.Complete {
+		t.Fatalf("unchanged standalone publication rejected: %v %+v", err, report)
+	}
+	t.Logf("strict standalone Verify output=%s complete=%t artifacts=%d nativeReads=%d parsedReads=%d", output, report.Complete, report.Artifacts, report.NativeReads, report.ParsedReads)
+}
 
 // Supplemental parser unit coverage uses the accepted native shell/diagram/font
 // fixture. Actual admitted whiteboards strip standalone styles and use app.css;

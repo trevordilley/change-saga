@@ -137,6 +137,18 @@ func (v *staticClosureVerifier) verifyNativeCSSFonts(resource StaticPackageResou
 	if err != nil || !reflect.DeepEqual(expected, actual) {
 		v.issue("css-font-bytes", resource.Path, "@font-face src", "consumed delivery font URLs differ from exact native font bytes")
 	}
+	if err == nil {
+		// Only src URL value spans may change. Apply the same lexer to both
+		// decoded bodies and erase those values with a CSS-safe marker; every
+		// remaining byte, including token wrappers, must stay exact. This
+		// validates the allowed transformation without rendering a stylesheet.
+		marker := func(string) (string, error) { return "__change_saga_verified_font_src__", nil }
+		originalTokens, originalErr := staticCSSReplace(text, marker)
+		deliveredTokens, deliveredErr := staticCSSReplace(delivered, marker)
+		if originalErr != nil || deliveredErr != nil || originalTokens != deliveredTokens {
+			v.issue("css-font-transform", resource.Path, "@font-face src", "delivered CSS changes bytes outside the allowed font URL value spans")
+		}
+	}
 }
 
 func (v *staticClosureVerifier) nativeFont(resourceURL string) (PrepareResult, bool) {
