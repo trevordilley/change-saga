@@ -361,7 +361,7 @@ func TestStaticPackagesHeaderlessBrowser(t *testing.T) {
 	// This fixture's native producer explicitly owns its URL. Actual native
 	// catalog entries without that receipt remain refused by the separate test.
 	nativeURL := "/native/generated.svg"
-	inv.Assets = append(inv.Assets, CapturedAsset{Request: assetRequest(SurfaceVisual, nativeURL, AssetArgs{Package: "native-renderer-fixture", File: "generated.svg"}), ResourceURL: nativeURL, Inputs: AssetSurfaceInputs{Class: AssetNative, Provenance: AssetNativeRenderer, MediaType: "image/svg+xml", Composition: &owned, ResourceURL: nativeURL}})
+	inv.Assets = append(inv.Assets, CapturedAsset{Request: assetRequest(SurfaceAsset, nativeURL, AssetArgs{Package: "native-renderer-fixture", File: "generated.svg"}), ResourceURL: nativeURL, Inputs: AssetSurfaceInputs{Class: AssetNative, Provenance: AssetNativeRenderer, MediaType: "image/svg+xml", Composition: &owned, ResourceURL: nativeURL}})
 	completed := prepareStaticPackageNative(t, inv)
 	got, err := (SurfacePreparer{}).PrepareStaticPackages(t.Context(), inv, completed, StaticPackageOptions{BasePath: "/org/repo/"})
 	if err != nil {
@@ -423,13 +423,7 @@ func TestStaticPackagesActualPinnedNativeCapture(t *testing.T) {
 	if _, err := os.Stat(extracted); !os.IsNotExist(err) {
 		t.Fatal("selected capture still exists")
 	}
-	packages := &AssetInventory{ExternalLinks: inventory.ExternalLinks}
-	for _, asset := range inventory.Assets {
-		switch asset.Inputs.Provenance {
-		case AssetRepositoryPrototype, AssetHTMLPrototype, AssetAuthoredFragment, AssetNativeShell, AssetNativeFont, AssetNativeTheme:
-			packages.Assets = append(packages.Assets, asset)
-		}
-	}
+	packages := inventory
 	native := prepareStaticPackageNative(t, packages)
 	got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), packages, native, StaticPackageOptions{BasePath: "/selected/", Scheme: "dark"})
 	if err != nil {
@@ -458,11 +452,8 @@ func TestStaticPackagesActualPinnedNativeCapture(t *testing.T) {
 	if !reflect.DeepEqual(before, assetTreeState(t, repo)) {
 		t.Fatal("package projection touched original source/index")
 	}
-	// The full native catalog includes generated inline resources with no native
-	// URL receipt. Do not silently infer one from its logical diagnostic identity.
-	full := prepareStaticPackageNative(t, inventory)
-	if _, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), inventory, full, StaticPackageOptions{BasePath: "/selected/"}); err == nil || !strings.Contains(err.Error(), "producer-owned canonical resource URL") {
-		t.Fatalf("unrouted native visual must fail explicitly: %v", err)
+	if len(got.InternalResources) == 0 {
+		t.Fatal("native generated checks were discarded from internal metadata")
 	}
 }
 
@@ -524,5 +515,92 @@ func TestStaticPackagesPassiveNativeAliasesAndExternalOnly(t *testing.T) {
 	got, err = (SurfacePreparer{}).PrepareStaticPackages(context.Background(), links, nil, StaticPackageOptions{BasePath: "/org/"})
 	if err != nil || len(got.Artifacts) != 0 || !reflect.DeepEqual(got.ExternalLinks, links.ExternalLinks) || got.Manifest.Completion != SurfaceCompleted {
 		t.Fatalf("external prototype must retain labeled linkout without copied bytes: %v", err)
+	}
+}
+
+func TestStaticPackagesActualInternalChecksRemainNonpublic(t *testing.T) {
+	selection, _, _ := selectedAssetsFixture(t)
+	checks := &AssetInventory{}
+	err := ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		inventory, err := CaptureAssetInventory(ctx, selected)
+		if err != nil {
+			return err
+		}
+		for _, asset := range inventory.Assets {
+			if asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil {
+				if asset.ResourceURL != "" || asset.Inputs.ResourceURL != "" {
+					t.Fatal("native check unexpectedly claims a public resource URL")
+				}
+				checks.Assets = append(checks.Assets, asset)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks.Assets) == 0 {
+		t.Fatal("fixture must include actual native generated checks")
+	}
+	completed := prepareStaticPackageNative(t, checks)
+	got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), checks, completed, StaticPackageOptions{BasePath: "/org/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Resources) != 0 || len(got.Artifacts) != 0 || len(got.Documents.Artifacts) != 0 || got.Documents.Payload.descriptor != nil || len(got.InternalResources) != len(completed) {
+		t.Fatal("internal native identities were discarded or promoted to public resources")
+	}
+	for _, entry := range got.InternalResources {
+		found := false
+		for _, native := range completed {
+			if native.descriptor.Surface == entry.NativeSurface {
+				found = true
+				if entry.NativeInput != native.descriptor.Input || entry.NativeOutput != native.OutputDigest || !reflect.DeepEqual(entry.Asset, *native.Asset) {
+					t.Fatal("internal check lost exact completed native receipt")
+				}
+			}
+		}
+		if !found {
+			t.Fatal("internal receipt has no completed native source")
+		}
+	}
+	var manifest struct {
+		Internal []StaticPackageInternalResource `json:"internal_checks"`
+	}
+	if err := json.Unmarshal(got.Manifest.Body, &manifest); err != nil || !reflect.DeepEqual(manifest.Internal, got.InternalResources) {
+		t.Fatalf("manifest lost internal-only classification/receipt: %v", err)
+	}
+	public := staticPackageFixture(t)
+	publicNative := prepareStaticPackageNative(t, public)
+	baseline, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), public, publicNative, StaticPackageOptions{BasePath: "/org/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	combined := &AssetInventory{Assets: append(append([]CapturedAsset{}, public.Assets...), checks.Assets...), ExternalLinks: public.ExternalLinks}
+	withChecks, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), combined, append(append([]PrepareResult{}, publicNative...), completed...), StaticPackageOptions{BasePath: "/org/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(baseline.Artifacts, withChecks.Artifacts) || !reflect.DeepEqual(baseline.Resources, withChecks.Resources) || !reflect.DeepEqual(baseline.Documents, withChecks.Documents) || baseline.Manifest.descriptor.Input == withChecks.Manifest.descriptor.Input {
+		t.Fatal("internal receipt changed public bytes/keys or was absent from manifest identity")
+	}
+	for _, change := range []string{"missing", "pending", "mutated-source", "bytes"} {
+		t.Run(change, func(t *testing.T) {
+			native := prepareStaticPackageNative(t, checks)
+			switch change {
+			case "missing":
+				native = native[1:]
+			case "pending":
+				native[0].Completion = SurfacePending
+			case "mutated-source":
+				native[0].Asset.Source.Digest = "changed"
+			case "bytes":
+				native[0].Body = append(native[0].Body, '!')
+			}
+			got, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), checks, native, StaticPackageOptions{BasePath: "/org/"})
+			if err == nil || !reflect.DeepEqual(got, StaticPackageProjection{}) {
+				t.Fatal("internal-only status bypassed completed native input validation")
+			}
+		})
 	}
 }

@@ -143,21 +143,25 @@ type staticPackageArgs struct {
 func (a staticPackageArgs) canonicalSurfaceArgs() ([]byte, error) { return json.Marshal(a) }
 
 type staticPackageInputs struct {
-	Kind          string                  `json:"kind"`
-	BasePath      string                  `json:"base_path"`
-	Resource      *StaticPackageResource  `json:"resource,omitempty"`
-	Source        []byte                  `json:"source,omitempty"`
-	MediaType     string                  `json:"media_type,omitempty"`
-	Geometry      staticPackageGeometry   `json:"geometry"`
-	Resources     []StaticPackageResource `json:"resources,omitempty"`
-	ExternalLinks []ExternalAssetLink     `json:"external_links,omitempty"`
+	Kind              string                          `json:"kind"`
+	BasePath          string                          `json:"base_path"`
+	Resource          *StaticPackageResource          `json:"resource,omitempty"`
+	Source            []byte                          `json:"source,omitempty"`
+	MediaType         string                          `json:"media_type,omitempty"`
+	Geometry          staticPackageGeometry           `json:"geometry"`
+	Resources         []StaticPackageResource         `json:"resources,omitempty"`
+	InternalResources []StaticPackageInternalResource `json:"internal_checks,omitempty"`
+	ExternalLinks     []ExternalAssetLink             `json:"external_links,omitempty"`
 }
 
 func (i staticPackageInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
 	data, err := json.Marshal(i)
 	return []fragmentcache.InputValue{{Name: "static-package-projection", Value: data}}, err
 }
-func staticPackageRenderer() fragmentcache.Renderer {
+func staticPackageRenderer(kind string) fragmentcache.Renderer {
+	if kind == "resource-manifest" {
+		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v2/" + rendererIdentity, FormatVersion: 2}
+	}
 	return fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v1/" + rendererIdentity + "/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 1}
 }
 func (p SurfacePreparer) prepareStaticPackage(ctx context.Context, logical string, inputs staticPackageInputs) (PrepareResult, error) {
@@ -165,7 +169,7 @@ func (p SurfacePreparer) prepareStaticPackage(ctx context.Context, logical strin
 	if inputs.Kind == "resource-manifest" {
 		request.Representation = RepresentationJSON
 	}
-	spec, err := NewSurfaceSpec(request, inputs, staticPackageRenderer(), nil)
+	spec, err := NewSurfaceSpec(request, inputs, staticPackageRenderer(inputs.Kind), nil)
 	if err != nil {
 		return PrepareResult{}, err
 	}
@@ -199,9 +203,10 @@ func (staticPackageProducer) RenderSurface(ctx context.Context, spec SurfaceSpec
 		media = "application/json"
 		var err error
 		body, err = json.Marshal(struct {
-			Resources     []StaticPackageResource `json:"resources"`
-			ExternalLinks []ExternalAssetLink     `json:"external_linkouts"`
-		}{inputs.Resources, inputs.ExternalLinks})
+			Resources         []StaticPackageResource         `json:"resources"`
+			InternalResources []StaticPackageInternalResource `json:"internal_checks"`
+			ExternalLinks     []ExternalAssetLink             `json:"external_linkouts"`
+		}{inputs.Resources, inputs.InternalResources, inputs.ExternalLinks})
 		if err != nil {
 			return SurfaceResponse{}, err
 		}

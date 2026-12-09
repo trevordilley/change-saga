@@ -56,10 +56,21 @@ type StaticPackageResource struct {
 	ActiveOpenLabel    string                     `json:"active_open_label,omitempty"`
 }
 
+// Internal checks have native implementation identities and owned completed
+// output, but no public resource URL or document route. Keep them in metadata
+// and the normal native store without inventing browser publication authority.
+type StaticPackageInternalResource struct {
+	NativeInput   fragmentcache.InputKey     `json:"native_input"`
+	NativeOutput  fragmentcache.OutputDigest `json:"native_output"`
+	NativeSurface fragmentcache.Surface      `json:"native_surface"`
+	Asset         AssetMetadata              `json:"asset"`
+}
+
 type StaticPackageProjection struct {
-	Artifacts     []StaticPackageArtifact
-	Resources     []StaticPackageResource
-	ExternalLinks []ExternalAssetLink
+	Artifacts         []StaticPackageArtifact
+	Resources         []StaticPackageResource
+	InternalResources []StaticPackageInternalResource
+	ExternalLinks     []ExternalAssetLink
 	// Payload is cached inert data, never a route to copy. Documents.Artifacts
 	// also occur in Artifacts for transport's single collision-checked file table.
 	Documents StaticDocumentProjection
@@ -97,6 +108,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		results[key] = result
 	}
 	groups := map[string][]PrepareResult{}
+	internal := []StaticPackageInternalResource{}
 	seen := map[string]bool{}
 	for _, asset := range inventory.Assets {
 		if err := ctx.Err(); err != nil {
@@ -126,6 +138,10 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 			return fail(fmt.Errorf("completed native receipt differs from captured package member %+v", args))
 		}
 		resource := asset.ResourceURL
+		if resource == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil) {
+			internal = append(internal, StaticPackageInternalResource{NativeInput: result.descriptor.Input, NativeOutput: result.OutputDigest, NativeSurface: result.descriptor.Surface, Asset: *result.Asset})
+			continue
+		}
 		if !staticDocumentPath(resource) || resource == "/" {
 			return fail(fmt.Errorf("package member %+v lacks a producer-owned canonical resource URL", args))
 		}
@@ -142,8 +158,9 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 		paths = append(paths, resource)
 	}
 	sort.Strings(paths)
+	sort.Slice(internal, func(i, j int) bool { return internal[i].NativeSurface.Target < internal[j].NativeSurface.Target })
 	selected := make([]PrepareResult, 0, len(paths))
-	projection := StaticPackageProjection{Resources: []StaticPackageResource{}, Artifacts: []StaticPackageArtifact{}}
+	projection := StaticPackageProjection{Resources: []StaticPackageResource{}, Artifacts: []StaticPackageArtifact{}, InternalResources: internal}
 	// Detach external provider policy as well as strings; these remain link-outs.
 	external, err := json.Marshal(inventory.ExternalLinks)
 	if err != nil {
@@ -255,7 +272,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 	if err := staticPackagePaths(publishPaths); err != nil {
 		return fail(err)
 	}
-	projection.Manifest, err = p.prepareStaticPackage(ctx, options.BasePath+staticPackageNamespace+"resources.json", staticPackageInputs{Kind: "resource-manifest", BasePath: options.BasePath, Resources: projection.Resources, ExternalLinks: projection.ExternalLinks})
+	projection.Manifest, err = p.prepareStaticPackage(ctx, options.BasePath+staticPackageNamespace+"resources.json", staticPackageInputs{Kind: "resource-manifest", BasePath: options.BasePath, Resources: projection.Resources, InternalResources: projection.InternalResources, ExternalLinks: projection.ExternalLinks})
 	if err != nil {
 		return fail(err)
 	}
