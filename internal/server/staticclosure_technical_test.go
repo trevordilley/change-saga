@@ -221,13 +221,16 @@ func TestStaticClosureTechnicalFocusExactOwnersAndFallback(t *testing.T) {
 		}
 	}
 	if os.Getenv("STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE") != "" {
-		output := filepath.Join(t.TempDir(), "publication")
+		output := closureOutput(t)
 		_, err := ExportStatic(t.Context(), technicalPreparedSelection(root), StaticExportOptions{Output: output, BasePath: "/published/", CacheRoot: t.TempDir()})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err = os.RemoveAll(repo); err != nil {
 			t.Fatal(err)
+		}
+		if report, err := VerifyStaticExport(t.Context(), output); err != nil || !report.Complete {
+			t.Fatalf("source-free technical publication: %v %+v", err, report)
 		}
 		evidence := os.Getenv("STATIC_CLOSURE_BROWSER_OUTPUT")
 		if evidence == "" {

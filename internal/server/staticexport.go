@@ -26,6 +26,7 @@ type StaticExportOptions struct {
 }
 
 type StaticExportReport struct {
+	Closure     StaticClosureReport           `json:"closure"`
 	ShellPolicy string                        `json:"shell_policy"`
 	Context     fragmentcache.SnapshotContext `json:"context"`
 	Output      string                        `json:"output"`
@@ -109,7 +110,11 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 		return fail(err)
 	}
 	key := manifest.Context
+	if err = verifyStaticClosureNative(ctx, captured, manifest, ready); err != nil {
+		return fail(err)
+	}
 	files := staticExportFiles{}
+	var projections []staticClosureProjection
 	objectURL := func(d fragmentcache.Descriptor) (string, error) {
 		if err := d.Validate(); err != nil {
 			return "", err
@@ -222,6 +227,7 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 		if err := persist(result); err != nil {
 			return err
 		}
+		projections = append(projections, staticClosureProjection{Path: logical, Descriptor: *result.descriptor})
 		return files.addURL(base, logical, result.Body, result.OutputDigest)
 	}
 	for _, artifact := range packages.Artifacts {
@@ -257,13 +263,22 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	if err = files.verifyRequests(base, requests.Config); err != nil {
 		return fail(err)
 	}
-	publication := struct {
-		Complete    bool                   `json:"complete"`
-		Native      StaticManifest         `json:"native"`
-		BasePath    string                 `json:"base_path"`
-		ShellPolicy string                 `json:"shell_policy"`
-		Artifacts   []staticExportArtifact `json:"artifacts"`
-	}{true, manifest, base, selectedShellReceiptPolicy, files.artifacts()}
+	publication := staticExportPublication{Complete: true, Native: manifest, BasePath: base, ShellPolicy: selectedShellReceiptPolicy,
+		PackageResources: append(append([]StaticPackageResource{}, packages.Resources...), packages.SchemeVariants...),
+		NativeLimits:     staticClosureNativeLimits(captured, ready), Artifacts: files.artifacts(), Requests: requests.Config, HTMX: htmx.Config, Navigation: navigation.Config,
+		Projections: projections, Capabilities: StaticNativeRouteAudit(),
+		RequestInitializer: requests.Initializer.Path, HTMXInitializer: htmx.Initializer.Path, NavigationInitializer: navigation.Initializer.Path}
+	closure, err := verifyStaticClosure(ctx, publication, func(name string) ([]byte, error) {
+		file, ok := files[name]
+		if !ok {
+			return nil, fs.ErrNotExist
+		}
+		return file.body, nil
+	})
+	if err != nil {
+		return fail(err)
+	}
+	publication.Closure = closure
 	data, err := json.MarshalIndent(publication, "", "  ")
 	if err != nil {
 		return fail(err)
@@ -274,7 +289,7 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	if err = files.publish(ctx, output); err != nil {
 		return fail(err)
 	}
-	return StaticExportReport{ShellPolicy: selectedShellReceiptPolicy, Context: captured.View.Snapshot, Output: output, BasePath: base, Prepared: counts.Prepared, Reused: counts.Reused}, nil
+	return StaticExportReport{Closure: closure, ShellPolicy: selectedShellReceiptPolicy, Context: captured.View.Snapshot, Output: output, BasePath: base, Prepared: counts.Prepared, Reused: counts.Reused}, nil
 }
 
 type staticExportCounts struct{ Prepared, Reused int }
