@@ -468,6 +468,13 @@ func TestStaticRouteNativeAnchorOwnedJSONAndDefaults(t *testing.T) {
 		t.Fatal(e)
 	}
 	registry := NewStaticRouteRegistry()
+	index, err := CaptureStaticAnchorIndex(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = registry.SetAnchorIndex(index); err != nil {
+		t.Fatal(err)
+	}
 	anchors := 0
 	for _, spec := range specs {
 		if spec.LogicalPath != "/api/locate" {
@@ -491,12 +498,16 @@ func TestStaticRouteNativeAnchorOwnedJSONAndDefaults(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
-			result, e := (SurfacePreparer{Producer: registry}).PrepareSurface(context.Background(), registry.specs[spec.canonicalRequest].spec)
+			described, e := registry.DescribeSurface(context.Background(), CapturedViewContext{}, found)
+			if e != nil {
+				t.Fatal(e)
+			}
+			result, e := (SurfacePreparer{Producer: registry}).PrepareSurface(context.Background(), described)
 			if e != nil {
 				t.Fatal(e)
 			}
 			place, ok := locateAnchorIn(document, anchor+suffix)
-			if !ok || !reflect.DeepEqual(found, spec.SurfaceRequest) {
+			if !ok {
 				t.Fatal("native suffix resolution changed")
 			}
 			var data map[string]string

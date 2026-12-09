@@ -540,6 +540,13 @@ func CaptureAndPrepareStaticRoutes(ctx context.Context, selected SelectedSnapsho
 			return StaticManifest{}, e
 		}
 	}
+	index, e := CaptureStaticAnchorIndex(doc)
+	if e != nil {
+		return StaticManifest{}, e
+	}
+	if e = c.registry.SetAnchorIndex(index); e != nil {
+		return StaticManifest{}, e
+	}
 	native, e := captureStaticNative(ctx, selected, doc, deckContent)
 	if e != nil {
 		return StaticManifest{}, e

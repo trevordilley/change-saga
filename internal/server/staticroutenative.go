@@ -29,7 +29,26 @@ type StaticDeckContent interface {
 	nativeDeckReads(context.Context) ([]SurfaceRequest, error)
 }
 
+const StaticDeckFullResponseAdapter = "native-deck-full-200-without-live-conditional-validator-v1"
+
+type StaticResponsePolicy struct {
+	Adapter      string `json:"adapter"`
+	Status       int    `json:"status"`
+	CacheControl string `json:"cache_control"`
+	Validator    string `json:"validator"`
+}
+type StaticResponseAdaptation struct {
+	Selector string               `json:"selector"`
+	Policy   StaticResponsePolicy `json:"policy"`
+}
+
+func staticDeckDeliveryPolicy() StaticResponsePolicy {
+	return StaticResponsePolicy{Adapter: StaticDeckFullResponseAdapter, Status: 200, CacheControl: fragmentcache.CacheNoCache, Validator: "full-200-without-live-etag-or-conditional-304"}
+}
+
 type staticNativeInputs struct {
+	DeckDelivery StaticResponsePolicy
+
 	DeckContent StaticDeckContent `json:"-"`
 	DeckDigests map[string]map[string]string
 	Comparing   bool
@@ -88,12 +107,10 @@ func (staticNativeProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (S
 			return SurfaceResponse{}, err
 		}
 	case "/decks":
-		var raw productRaw
-		if err := json.Unmarshal(input.Decks, &raw); err != nil {
+		raw, err := decodeStaticDeckRecords(input.Decks)
+		if err != nil {
 			return SurfaceResponse{}, err
 		}
-		raw.Native.restore(&raw)
-		restoreProductSections(raw.Document, raw.Sections, raw.Fragments)
 		if len(raw.Document.DocumentationDecks()) > 0 {
 			if input.DeckContent == nil {
 				return SurfaceResponse{}, fmt.Errorf("native deck fragments require owned native projector")
@@ -135,7 +152,10 @@ func (staticNativeProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (S
 	}
 	policy := fragmentcache.CacheNoStore
 	if s.LogicalPath == "/decks" {
-		policy = fragmentcache.CacheNoCache
+		if input.DeckDelivery != staticDeckDeliveryPolicy() {
+			return SurfaceResponse{}, fmt.Errorf("native deck delivery requires explicit static validator policy")
+		}
+		policy = input.DeckDelivery.CacheControl
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: media, Body: body.Bytes(), Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: policy}}}, ctx.Err()
 }
@@ -154,15 +174,23 @@ func captureStaticNative(ctx context.Context, selected SelectedSnapshot, doc *sa
 		return nil, fmt.Errorf("required /decks reading endpoint lacks owned native fragment projector")
 	}
 	var out []SurfaceSpec
-	anchors := anchorPlaces(doc)
-	for anchor, place := range anchors {
-		request := SurfaceRequest{Kind: surfaceStaticNative, Representation: RepresentationJSON, LogicalPath: "/api/locate", CanonicalArgs: staticNativeArgs{Anchor: anchor}}
-		spec, e := NewSurfaceSpec(request, staticNativeInputs{Chapter: place.chapter, Fragment: place.fragment}, narrativeRenderer(), nil)
+	index, err := CaptureStaticAnchorIndex(doc)
+	if err != nil {
+		return nil, err
+	}
+	for _, anchor := range index.EmittedAnchors {
+		outcome := index.Locate(anchor)
+		if outcome.Status != 200 {
+			return nil, fmt.Errorf("native emitted anchor missing from captured receipt")
+		}
+
+		spec, e := NewSurfaceSpec(nativeAnchorRequest(anchor), staticNativeInputs{Chapter: outcome.ChapterTarget, Fragment: outcome.FragmentTarget}, narrativeRenderer(), nil)
 		if e != nil {
 			return nil, e
 		}
 		out = append(out, spec)
 	}
+
 	records, e := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
 	if e != nil {
 		return nil, e
@@ -170,15 +198,7 @@ func captureStaticNative(ctx context.Context, selected SelectedSnapshot, doc *sa
 	if e = semanticgraph.ProjectSlideCriterionLinks(doc, &records); e != nil {
 		return nil, e
 	}
-	sections, fragments := captureProductSections(doc)
-	// Strip runtime roots through the established authored DTO codec.
-	r := productRaw{Document: doc, Records: records, Sections: sections, Fragments: fragments}
-	r.Native = captureProductRecords(r)
-	r.Records.Root = ""
-	for i := range r.Records.Features {
-		r.Records.Features[i].Dir = ""
-	}
-	raw, e := json.Marshal(r)
+	raw, e := captureStaticDeckRecords(doc, records)
 	if e != nil {
 		return nil, e
 	}
@@ -191,7 +211,7 @@ func captureStaticNative(ctx context.Context, selected SelectedSnapshot, doc *sa
 		}
 		digests[deck.Target] = captured
 	}
-	spec, e := NewSurfaceSpec(request, staticNativeInputs{Decks: raw, DeckContent: deckContent, DeckDigests: digests, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), productNarrativeReads(doc))
+	spec, e := NewSurfaceSpec(request, staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, DeckDigests: digests, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), productNarrativeReads(doc))
 	if e != nil {
 		return nil, e
 	}

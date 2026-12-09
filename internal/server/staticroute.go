@@ -120,6 +120,7 @@ type staticRegistration struct {
 // StaticRouteRegistry retains normal owned specs, with no second renderer/cache.
 // A selector collision with different expected input is a capture error.
 type StaticRouteRegistry struct {
+	anchors        *StaticAnchorIndex
 	registered     []string
 	specs          map[string]staticRegistration
 	routes         map[string]string
@@ -259,21 +260,15 @@ func (r *StaticRouteRegistry) Resolve(request StaticRequest) (SurfaceRequest, er
 	}
 	request.Path = normalized.EscapedPath()
 	request.Query = normalized.Query()
-	if !ok && request.Path == "/api/locate" && request.Representation == RepresentationJSON && len(request.Query) == 1 && len(request.Query["anchor"]) == 1 {
-		anchor := request.Query.Get("anchor")
-		for cut := strings.LastIndex(anchor, "--"); cut > 0; cut = strings.LastIndex(anchor[:cut], "--") {
-			candidate := request
-			candidate.Query = url.Values{"anchor": {anchor[:cut]}}
-			k, e := candidate.Key()
-			if e != nil {
-				return SurfaceRequest{}, e
-			}
-			if found, exists := r.routes[k]; exists {
-				selector, ok = found, true
-				break
-			}
+	if !ok && request.Path == "/api/locate" && request.Representation == RepresentationJSON && r.anchors != nil && (len(request.Query) == 0 || len(request.Query) == 1 && len(request.Query["anchor"]) == 1) {
+		outcome := r.anchors.Locate(request.Query.Get("anchor"))
+		if outcome.Status != 200 {
+			return SurfaceRequest{}, &StaticAnchorLookupError{Status: outcome.Status, Message: outcome.Message}
 		}
+		selector = outcome.Selector
+		_, ok = r.specs[selector]
 	}
+
 	if !ok {
 		return SurfaceRequest{}, fmt.Errorf("unknown semantic static request %s", key)
 	}
@@ -334,27 +329,36 @@ type StaticNativeAbsence struct {
 	Reason        string                 `json:"reason"`
 }
 type StaticManifest struct {
-	ExternalLinks     []ExternalAssetLink      `json:"external_links"`
-	NativeAbsences    []StaticNativeAbsence    `json:"native_absences"`
-	AnchorOwnerSuffix bool                     `json:"anchor_owner_suffix"`
-	RecordRedirects   []StaticRecordRedirect   `json:"record_redirects"`
-	Version           int                      `json:"version"`
-	Context           fragmentcache.ContextKey `json:"context"`
-	Objects           []StaticManifestObject   `json:"objects"`
-	Routes            []StaticManifestRoute    `json:"routes"`
-	Unavailable       []StaticRouteAudit       `json:"unavailable"`
+	AnchorIndex       *StaticAnchorIndex         `json:"anchor_index,omitempty"`
+	Adaptations       []StaticResponseAdaptation `json:"adaptations,omitempty"`
+	ExternalLinks     []ExternalAssetLink        `json:"external_links"`
+	NativeAbsences    []StaticNativeAbsence      `json:"native_absences"`
+	AnchorOwnerSuffix bool                       `json:"anchor_owner_suffix"`
+	RecordRedirects   []StaticRecordRedirect     `json:"record_redirects"`
+	Version           int                        `json:"version"`
+	Context           fragmentcache.ContextKey   `json:"context"`
+	Objects           []StaticManifestObject     `json:"objects"`
+	Routes            []StaticManifestRoute      `json:"routes"`
+	Unavailable       []StaticRouteAudit         `json:"unavailable"`
 }
 
 // Prepare requires every expected owning DTO to be registered. It walks only
 // explicit native dependencies (including continuations), never HTML or links.
 // Capture must finish before this registry is used after selected-tree cleanup.
 func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewContext, preparer SurfacePreparer) (StaticManifest, error) {
+	if err := ctx.Err(); err != nil {
+		return StaticManifest{}, err
+	}
+	anchorIndex, err := cloneStaticAnchorIndex(r.anchors)
+	if err != nil {
+		return StaticManifest{}, err
+	}
 	key, err := view.Snapshot.Key()
 	if err != nil {
 		return StaticManifest{}, err
 	}
 	preparer.Producer = r
-	manifest := StaticManifest{AnchorOwnerSuffix: true, Version: 1, Context: key, Objects: []StaticManifestObject{}, Routes: []StaticManifestRoute{}, Unavailable: StaticUnavailableRoutes()}
+	manifest := StaticManifest{AnchorIndex: anchorIndex, AnchorOwnerSuffix: r.anchors != nil, Version: 1, Context: key, Objects: []StaticManifestObject{}, Routes: []StaticManifestRoute{}, Unavailable: StaticUnavailableRoutes()}
 	selectors := append([]string{}, r.registered...)
 	captured := len(r.registered)
 	sort.Strings(selectors)
@@ -368,6 +372,9 @@ func (r *StaticRouteRegistry) Prepare(ctx context.Context, view CapturedViewCont
 		result, e = preparer.EnsurePersist(ctx, key, result)
 		if e != nil {
 			return StaticManifest{}, e
+		}
+		if input, ok := spec.OwnedInputs.(staticNativeInputs); ok && spec.LogicalPath == "/decks" {
+			manifest.Adaptations = append(manifest.Adaptations, StaticResponseAdaptation{Selector: selector, Policy: input.DeckDelivery})
 		}
 		object := StaticManifestObject{Selector: selector, Descriptor: *result.descriptor, Dependencies: []string{}, Asset: result.Asset}
 		for _, dependency := range result.Dependencies {
@@ -475,6 +482,16 @@ func (m StaticManifest) Validate() error {
 			}
 		}
 	}
+	if m.AnchorIndex != nil {
+		if err := m.AnchorIndex.Validate(); err != nil {
+			return err
+		}
+		for _, entry := range m.AnchorIndex.Entries {
+			if !expected[entry.Selector] {
+				return fmt.Errorf("native anchor index lacks owning expected object %s", entry.Anchor)
+			}
+		}
+	}
 	routes := map[string]bool{}
 	for _, route := range m.Routes {
 		key, err := route.Request.Key()
@@ -489,7 +506,40 @@ func (m StaticManifest) Validate() error {
 				return fmt.Errorf("static route differs from its owning descriptor: %s", key)
 			}
 		}
+		if route.Request.Path == "/api/locate" && m.AnchorIndex == nil {
+			return fmt.Errorf("native locate route lacks fixed anchor index and suffix rule")
+		}
 		routes[key] = true
+	}
+	if m.AnchorIndex != nil {
+		for _, anchor := range m.AnchorIndex.EmittedAnchors {
+			logical, err := NativeStaticRequest(nativeAnchorRequest(anchor))
+			if err != nil {
+				return err
+			}
+			key, err := logical.Key()
+			if err != nil {
+				return err
+			}
+			if !routes[key] {
+				return fmt.Errorf("native emitted anchor request is missing: %s", anchor)
+			}
+		}
+	}
+	if m.AnchorOwnerSuffix != (m.AnchorIndex != nil) {
+		return fmt.Errorf("anchor suffix rule requires captured finite dataset")
+	}
+	adapted := map[string]bool{}
+	for _, adaptation := range m.Adaptations {
+		if adapted[adaptation.Selector] || !expected[adaptation.Selector] || adaptation.Policy != staticDeckDeliveryPolicy() {
+			return fmt.Errorf("invalid static response adaptation")
+		}
+		adapted[adaptation.Selector] = true
+	}
+	for _, route := range m.Routes {
+		if route.Request.Path == "/decks" && !adapted[route.Selector] {
+			return fmt.Errorf("deck full200 delivery lacks explicit validator adaptation")
+		}
 	}
 	return nil
 }
