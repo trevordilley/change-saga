@@ -39,8 +39,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for a typed route index, manifest representation and entry-stub writer; browser adapter and complete command are separate Tasks."
+    "reason": "1.5–2 days for a typed route index, manifest representation and entry-stub writer; browser adapter and complete command are separate Tasks."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:58:58.406161Z"
 }
