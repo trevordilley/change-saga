@@ -216,30 +216,69 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	f := newServerReviewFixture(t)
 	ctx := context.Background()
 	base := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "main"))
+	writeServerFile(t, filepath.Join(f.repo, "outdated.go"), "package queue\n\nfunc Old() string { return \"before\" }\n")
+	serverGit(t, f.repo, "add", ".")
+	serverGit(t, f.repo, "commit", "-qm", "Source before saved threads")
+	beforeCode := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
 	resolver, err := coderesolve.New(ctx, f.repo)
 	if err != nil {
 		t.Fatal(err)
 	}
-	anchor, err := reviewstate.AuthorCodeLine(ctx, resolver, reviewstate.Range{BaseOID: base, HeadOID: f.head}, "queue.go", "new", 3, 3)
+	anchor, err := reviewstate.AuthorCodeLine(ctx, resolver, reviewstate.Range{BaseOID: base, HeadOID: beforeCode}, "queue.go", "new", 3, 3)
+	if err != nil {
+		resolver.Close()
+		t.Fatal(err)
+	}
+	outdatedAnchor, err := reviewstate.AuthorCodeLine(ctx, resolver, reviewstate.Range{BaseOID: base, HeadOID: beforeCode}, "outdated.go", "new", 3, 3)
 	resolver.Close()
 	if err != nil {
 		t.Fatal(err)
 	}
-	comment, err := reviewstore.Comment(f.root, reviewstore.Remark{Review: "pr-7", Target: "queue/node", Body: "Keep the selected line.", CodeLine: &anchor, Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: f.head})
+	comment, err := reviewstore.Comment(f.root, reviewstore.Remark{Review: "pr-7", Target: "queue/node", Body: "Keep the selected line.", CodeLine: &anchor, Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: beforeCode})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = reviewstore.Decide(f.root, reviewstore.Decision{Review: "pr-7", Slide: "queue", State: saga.ApprovalApproved, Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: f.head}); err != nil {
+	outdatedComment, err := reviewstore.Comment(f.root, reviewstore.Remark{Review: "pr-7", Target: "queue/node", Body: "Saved outdated context.", CodeLine: &outdatedAnchor, Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: beforeCode})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = reviewstore.Decide(f.root, reviewstore.Decision{Review: "pr-7", Slide: "queue", State: saga.ApprovalApproved, Reviewer: saga.ReviewerIdentity{Kind: "human"}, Commit: beforeCode}); err != nil {
 		t.Fatal(err)
 	}
 	// Native filenames containing LF and CR remain selector data, never routes.
 	filename := "renamed\nselected\r.go"
 	serverGit(t, f.repo, "mv", "queue.go", filename)
 	writeServerFile(t, filepath.Join(f.repo, filename), "// selected context\npackage queue\n\nfunc Enqueue() string { return \"postgres\" }\n")
+	writeServerFile(t, filepath.Join(f.repo, "outdated.go"), "package queue\n\nfunc Old() string { return \"after\" }\n")
 	serverGit(t, f.repo, "add", ".")
 	serverGit(t, f.repo, "commit", "-qm", "Selected moved line and saved feedback")
 	selectedHead := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
 	states := nativeSavedReviewStates(t, f.root, f.repo)
+	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: selectedHead, SourceRevision: selectedHead, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: selectedHead, Exact: true}}}
+	requests := []SurfaceRequest{
+		ReviewLineThreadsSurfaceRequest("pr-7", FeedbackArgs{Path: filename, Base: base, Head: selectedHead, Side: "new", Line: 4, End: 4, Thread: comment.ID}),
+		ReviewLineThreadsSurfaceRequest("pr-7", FeedbackArgs{Path: "outdated.go", Base: base, Head: selectedHead, Side: "new", Line: 3, End: 3, Thread: outdatedComment.ID}),
+	}
+	var cleanSpecs []SurfaceSpec
+	var cleanResults []PrepareResult
+	if err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, s SelectedSnapshot) error {
+		p := NewSelectedFeedbackSurfaceProducer(s, mustSelectedDocument(t, s.SagaRoot), states...)
+		for _, request := range requests {
+			spec, err := p.DescribeSurface(ctx, s.View, request)
+			if err != nil {
+				return err
+			}
+			ready, err := (SurfacePreparer{Producer: p}).PrepareSurface(ctx, spec)
+			if err != nil {
+				return err
+			}
+			cleanSpecs = append(cleanSpecs, spec)
+			cleanResults = append(cleanResults, ready)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	// Advance the owning branch, stage binary attrs, and keep a dirty original
 	// source file. These must not control the old selected native remapping.
 	writeServerFile(t, filepath.Join(f.repo, "future.txt"), "future\n")
@@ -249,8 +288,8 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	serverGit(t, f.repo, "add", ".gitattributes")
 	writeServerFile(t, filepath.Join(f.repo, filename), "DIRTY original source\n")
 	before := []string{serverGit(t, f.repo, "status", "--porcelain"), serverGit(t, f.repo, "diff", "--cached"), serverGit(t, f.repo, "diff"), serverGit(t, f.repo, "config", "--list")}
-	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: selectedHead, SourceRevision: selectedHead, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: selectedHead, Exact: true}}}
-	var spec SurfaceSpec
+
+	var specs []SurfaceSpec
 	var wanted reviewstate.LineThread
 	if err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, s SelectedSnapshot) error {
 		document := mustSelectedDocument(t, s.SagaRoot)
@@ -273,32 +312,52 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 		if err != nil {
 			return err
 		}
-		if len(report.LineThreads) != 1 || report.LineThreads[0].Currency != wanted.Currency || report.LineThreads[0].Path != wanted.Path || report.LineThreads[0].Start != wanted.Start {
+		if len(report.LineThreads) != 2 || report.LineThreads[0].Currency != wanted.Currency || report.LineThreads[0].Path != wanted.Path || report.LineThreads[0].Start != wanted.Start || report.LineThreads[1].Currency != reviewstate.Outdated {
 			return fmt.Errorf("saved report used original attrs: %+v", report.LineThreads)
 		}
 		if len(report.Slides[0].Decisions) != 1 || report.Slides[0].Decisions[0].Currency != reviewstate.Current {
 			return fmt.Errorf("decision currency bypassed selected remapping: %+v", report.Slides)
 		}
-		request := ReviewLineThreadsSurfaceRequest("pr-7", FeedbackArgs{Path: filename, Base: base, Head: selectedHead, Side: "new", Line: 4, End: 4, Thread: comment.ID})
-		spec, err = p.DescribeSurface(ctx, s.View, request)
-		if err != nil {
-			return err
+		for index, request := range requests {
+			spec, err := p.DescribeSurface(ctx, s.View, request)
+			if err != nil {
+				return err
+			}
+			lines := spec.OwnedInputs.(FeedbackSurfaceInputs).Lines
+			if len(lines) != 1 {
+				return fmt.Errorf("saved exact selection lost a thread")
+			}
+			wantCurrency, wantLine := reviewstate.Current, 4
+			if index == 1 {
+				wantCurrency, wantLine = reviewstate.Outdated, 3
+			}
+			if lines[0].Line.Currency != wantCurrency || lines[0].Line.Start != wantLine {
+				return fmt.Errorf("saved line status/placement used original attrs")
+			}
+			dirty, err := (SurfacePreparer{Producer: p}).PrepareSurface(ctx, spec)
+			if err != nil {
+				return err
+			}
+			clean := cleanResults[index]
+			if spec.InputFingerprint != cleanSpecs[index].InputFingerprint || !bytes.Equal(dirty.Body, clean.Body) || dirty.MediaType != clean.MediaType || dirty.Status != clean.Status || !reflect.DeepEqual(dirty.Headers, clean.Headers) {
+				return fmt.Errorf("dirty original attrs/advanced HEAD changed selected key/body/status")
+			}
+			specs = append(specs, spec)
 		}
-		lines := spec.OwnedInputs.(FeedbackSurfaceInputs).Lines
-		if len(lines) != 1 || lines[0].Line.Currency != wanted.Currency || lines[0].Line.Path != filename || lines[0].Line.Start != wanted.Start {
-			return fmt.Errorf("saved line selection used original attrs")
-		}
-		var catalogued bool
+		var catalogued, outdatedCatalogued bool
 		if err = p.EnumerateReadSurfaces(ctx, s.View, func(row CatalogSurface) error {
 			args := row.Request.CanonicalArgs.(FeedbackArgs)
 			if args.Path == filename && args.Thread == comment.ID && args.Line == 4 {
 				catalogued = true
 			}
+			if args.Path == "outdated.go" && args.Thread == outdatedComment.ID && args.Line == 3 {
+				outdatedCatalogued = true
+			}
 			return nil
 		}); err != nil {
 			return err
 		}
-		if !catalogued {
+		if !catalogued || !outdatedCatalogued {
 			return fmt.Errorf("finite saved selection omitted LF/CR filename")
 		}
 		return nil
@@ -312,9 +371,17 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	if err = os.RemoveAll(f.repo); err != nil {
 		t.Fatal(err)
 	}
-	ready, err := (SurfacePreparer{Producer: &FeedbackSurfaceProducer{}}).PrepareSurface(ctx, spec)
-	if err != nil || !strings.Contains(string(ready.Body), `data-line-start="4"`) || strings.Contains(string(ready.Body), "DIRTY") {
-		t.Fatalf("owned selected line changed after roots removed: %v %s", err, ready.Body)
+	for index, spec := range specs {
+		ready, err := (SurfacePreparer{Producer: &FeedbackSurfaceProducer{}}).PrepareSurface(ctx, spec)
+		if err != nil || !bytes.Equal(ready.Body, cleanResults[index].Body) || ready.MediaType != cleanResults[index].MediaType || ready.Status != cleanResults[index].Status || !reflect.DeepEqual(ready.Headers, cleanResults[index].Headers) {
+			t.Fatalf("owned selected output changed after roots removed: %v", err)
+		}
+		if index == 1 && (!strings.Contains(string(ready.Body), "Outdated") || !strings.Contains(string(ready.Body), "before")) {
+			t.Fatalf("outdated original source context lost: %s", ready.Body)
+		}
+		if strings.Contains(string(ready.Body), "DIRTY") {
+			t.Fatal("dirty source replaced captured context")
+		}
+		assertSavedReadonly(t, string(ready.Body))
 	}
-	assertSavedReadonly(t, string(ready.Body))
 }
