@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "composed-representation-layers",
+  "title": "Integrate imported representations and both whiteboard render paths",
+  "phase": "composition-markup",
+  "story": "urn:change-saga:change-saga:story:reveal-contained-diagrams",
+  "depends_on": [
+    "representation-layers",
+    "compile-instance-levels"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_render.go",
+      "start": 57,
+      "end": 111,
+      "digest": "sha256:b2297ef41aecb5dfe66ea6567d885700235c092e6243a4a9cb065c491378d99d",
+      "note": "Current nested frame render/options seam."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard.go",
+      "start": 166,
+      "end": 174,
+      "digest": "sha256:30a14befc7c9b84669b6f6952cad49269ae2680f7621515e1e16d756793469ff",
+      "note": "Inline SVG allowlist."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/plan_model.go",
+      "start": 87,
+      "end": 112,
+      "digest": "sha256:5f58ccc4d9e55961de3930cf5a79032b5e9aedf8001f281632becbd47a77c05c",
+      "note": "Plan Data Model independently resolves/renders a composition and constructs a whiteboard."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded split responsibility; see the essay."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T21:47:40.491137Z"
+}

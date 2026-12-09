@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "model",
+      "kind": "node",
+      "shape": "rect",
+      "label": "1 · Domain",
+      "detail": "Metadata, validation, world bounds and projection vectors.",
+      "x": 50,
+      "y": 65,
+      "width": 340,
+      "height": 135,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "projector",
+      "kind": "node",
+      "shape": "rect",
+      "label": "2 · Shared authoring",
+      "detail": "Level/range/expand/map operations; guarded writer and queries.",
+      "x": 470,
+      "y": 65,
+      "width": 340,
+      "height": 135,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "integration",
+      "kind": "node",
+      "shape": "rect",
+      "label": "3 · Markup + fixture",
+      "detail": "Primitive/composed layers, then the real board and browser spec.",
+      "x": 890,
+      "y": 65,
+      "width": 340,
+      "height": 135,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "model-projector",
+      "kind": "edge",
+      "label": "review",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "model",
+      "to": "projector",
+      "points": [
+        {
+          "x": 390,
+          "y": 132
+        },
+        {
+          "x": 470,
+          "y": 132
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 392,
+        "y": 90,
+        "width": 75,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "projector-integration",
+      "kind": "edge",
+      "label": "build",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "projector",
+      "to": "integration",
+      "points": [
+        {
+          "x": 810,
+          "y": 132
+        },
+        {
+          "x": 890,
+          "y": 132
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 815,
+        "y": 90,
+        "width": 70,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "review",
+      "kind": "node",
+      "shape": "rect",
+      "label": "4 · Reader",
+      "detail": "Camera + scene; gauge and all-element membership; live state.",
+      "x": 50,
+      "y": 390,
+      "width": 340,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "verify",
+      "kind": "node",
+      "shape": "rect",
+      "label": "5 · Static output",
+      "detail": "One selected level; wire exports, slides and thumbnails.",
+      "x": 470,
+      "y": 390,
+      "width": 340,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "evidence",
+      "kind": "node",
+      "shape": "rect",
+      "label": "6 · Verification",
+      "detail": "Camera and scene matrices, compatibility, merges and final evidence.",
+      "x": 890,
+      "y": 390,
+      "width": 340,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "review-work",
+      "kind": "edge",
+      "label": "review fixture",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "integration",
+      "to": "review",
+      "points": [
+        {
+          "x": 1060,
+          "y": 200
+        },
+        {
+          "x": 1060,
+          "y": 280
+        },
+        {
+          "x": 220,
+          "y": 280
+        },
+        {
+          "x": 220,
+          "y": 390
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 535,
+        "y": 235,
+        "width": 210,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "gate-verify",
+      "kind": "edge",
+      "label": "review",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "review",
+      "to": "verify",
+      "points": [
+        {
+          "x": 390,
+          "y": 462
+        },
+        {
+          "x": 470,
+          "y": 462
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 392,
+        "y": 415,
+        "width": 75,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "verify-evidence",
+      "kind": "edge",
+      "label": "check",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "verify",
+      "to": "evidence",
+      "points": [
+        {
+          "x": 810,
+          "y": 462
+        },
+        {
+          "x": 890,
+          "y": 462
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 815,
+        "y": 415,
+        "width": 70,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "readiness",
+      "kind": "text",
+      "label": "HUMAN CHECKPOINTS: domain/proposed grammar → authoring + fixture → working zoom experience → final acceptance. None passed. The early fixture exists before reader Tasks; later acceptance extends its coverage.",
+      "x": 65,
+      "y": 615,
+      "width": 1150,
+      "height": 85,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

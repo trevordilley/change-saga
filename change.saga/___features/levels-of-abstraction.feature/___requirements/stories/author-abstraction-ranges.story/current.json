@@ -14,12 +14,17 @@
       {
         "id": "define-connection-range",
         "statement": "An author can assign a connection its own visibility range between diagrams."
+      },
+      {
+        "id": "one-or-many-levels",
+        "statement": "An author can define a whiteboard with exactly one named abstraction level or multiple named levels, without rewriting unrelated diagrams or the containing Saga."
       }
     ],
     "citations": [
-      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request",
+      "urn:change-saga:change-saga:citation:whiteboard-zoom-requirements"
     ],
-    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery. The authoring interface is proposed and is not demonstrated by the current prototype.",
+    "overview": "Proposed requirements refined with the user’s explicit whiteboard-zoom and read-only-gauge clarification. Physical zoom is distinct from abstraction depth: one-level and multi-level boards both zoom normally. The earlier prototype illustrates the original feel; it does not demonstrate the revised gauge, Home/resize contract or production integration. These criteria do not assert delivery.",
     "personas": [
       "urn:change-saga:change-saga:persona:architect"
     ],

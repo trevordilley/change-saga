@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "legacy-adoption-regressions",
+  "title": "Prove old Sagas and gradual adoption remain compatible",
+  "phase": "verification",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "static-consumer-wiring",
+    "accessible-persistent-interaction"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 230,
+      "end": 261,
+      "digest": "sha256:a900bf874e314c74f5a1c2f9168ca5ce312ea854149d699cbcb81740887fd069",
+      "note": "Strict decoding and canonical encoding; omitted optional metadata must remain absent."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_test.go",
+      "start": 184,
+      "end": 235,
+      "digest": "sha256:6af84dbcac546b5edca0c8a56118c0f41e0a1fe022e3a6bb7033fdd2269caf84",
+      "note": "Existing compatibility test to extend with real invariants."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 321,
+      "end": 374,
+      "digest": "sha256:85be03ec85d1e092de054d31cafabbd97ec202aa68f978366aee9effb241ada2",
+      "note": "Publication validates and resolves a board under the Saga lock before writing current content."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:55.000495Z"
+}

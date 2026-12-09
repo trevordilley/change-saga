@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "compact": {
+      "fill": "@diagram-normal-fill",
+      "stroke": "@diagram-secondary-stroke",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 16
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "source",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Existing board source",
+      "detail": "Stable IDs, geometry, source pins and ordinary neighboring boards.",
+      "x": 55,
+      "y": 75,
+      "width": 500,
+      "height": 155,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "edit",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Shared intent operations",
+      "detail": "PROPOSED: whiteboard abstraction edit\nSame level/range/expand/map operations as diagram edit.",
+      "x": 725,
+      "y": 75,
+      "width": 500,
+      "height": 155,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "inspect",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Inspect authored + effective levels",
+      "detail": "get / describe / query\nNamed registry, ranges, expansion, maps and endpoint-limited membership.",
+      "x": 55,
+      "y": 365,
+      "width": 500,
+      "height": 165,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "export",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Export one named level",
+      "detail": "PROPOSED: whiteboard export --level\nOne static anchor; source metadata remains complete.",
+      "x": 725,
+      "y": 365,
+      "width": 500,
+      "height": 165,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "source-edit",
+      "kind": "edge",
+      "label": "edit metadata",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "source",
+      "to": "edit",
+      "points": [
+        {
+          "x": 555,
+          "y": 150
+        },
+        {
+          "x": 725,
+          "y": 150
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 570,
+        "y": 105,
+        "width": 145,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "edit-inspect",
+      "kind": "edge",
+      "label": "validate + write",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "edit",
+      "to": "inspect",
+      "points": [
+        {
+          "x": 975,
+          "y": 230
+        },
+        {
+          "x": 975,
+          "y": 285
+        },
+        {
+          "x": 305,
+          "y": 285
+        },
+        {
+          "x": 305,
+          "y": 365
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 550,
+        "y": 245,
+        "width": 200,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "inspect-export",
+      "kind": "edge",
+      "label": "select level",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "inspect",
+      "to": "export",
+      "points": [
+        {
+          "x": 555,
+          "y": 450
+        },
+        {
+          "x": 725,
+          "y": 450
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 570,
+        "y": 400,
+        "width": 145,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "guide",
+      "kind": "text",
+      "label": "Review the operation grammar before building it. Shared level-add/rename/move/remove and range/expand/map edits preserve IDs. Expected digest + dry run; invalid edits write nothing. Publish tested help/examples.",
+      "x": 65,
+      "y": 590,
+      "width": 1150,
+      "height": 85,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

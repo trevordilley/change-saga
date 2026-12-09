@@ -1,0 +1,49 @@
+# Add a focused abstraction authoring command with atomic validation {#task-overview}
+
+Deliver the existing story `name-abstraction-levels` through the bounded change below. This
+is planned implementation, not a claim that the behavior already exists.
+
+## Starting point and intended change {#current-and-change}
+
+Add proposed whiteboard abstraction edit --id ID --expected-content-digest DIGEST --from FILE|- [--dry-run] [--json], consuming the exact shared operation array used by diagram edit. The intent operations are implemented by the preceding two operation Tasks; this Task owns the writer adapter, concurrency guard and discovery.
+
+Inspected baseline integration points (not proof of future behavior):
+
+- `internal/cli/diagram_whiteboard.go:31-87` — Current command dispatch accepts complete board publication, not focused abstraction edits.
+- `internal/requirements/whiteboard.go:321-374` — Publication validates and resolves a board under the Saga lock before writing current content.
+- `internal/diagram/edit.go:217-243` — Existing element patch semantics preserve IDs and remove explicitly null fields.
+
+## Implementation {#implementation}
+
+1. Publish operation-oriented help and examples, including level-add/rename/move/remove, range-set/clear, expand-set/clear and level-map-set/clear. Keep complete source publication available.
+2. Under one Saga lock, compare the observed digest, clone the board, apply all shared operations, validate the complete composition and persist only the selected board. Dry run performs the same validation and reports changed IDs without writes; avoid nested locks.
+3. Preserve immutable element/level IDs, geometry, endpoints and exact source/evidence pins. Do not re-pin content merely because metadata changed. Test stale digests, batch errors and cancellation with unchanged file hashes.
+
+## Dependencies and human input {#dependencies}
+
+Phase: `authoring`. Dependencies: shared-range-operations, compile-instance-levels.
+Relevant slides: authoring-flow, compatibility, relationships. Applicable human input:
+existing-sagas, ai-mergeable-sagas, discoverable-cli. Preserve the human statements and keep them
+unverified until actual observations support or refute them. Checkpoints in the
+Plan gate execution; this document passes none. General app/sidebar UX remains
+outside scope.
+
+## Verification and completion {#verification}
+
+Run after implementation with the repository's pinned toolchains and tracked
+execution workflow:
+
+```sh
+go test ./internal/cli ./internal/requirements -run 'Test(WhiteboardAbstraction|SpecWhiteboard)'
+```
+
+The same operations author a slide and board consistently; help is intent-revealing; stale or invalid batches cannot partially write or alter ordinary neighboring boards.
+
+Record real results and inspect the diff/output before reporting done. No command
+listed here is evidence that the proposed implementation has already passed.
+
+## Size {#size}
+
+2 human developer day(s), coding without AI help, for this bounded
+change using the cited existing infrastructure. Dependent work is assigned to
+separate Tasks rather than hidden in this estimate.

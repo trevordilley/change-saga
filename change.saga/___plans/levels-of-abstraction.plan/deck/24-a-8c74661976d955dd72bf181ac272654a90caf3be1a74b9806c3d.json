@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "compact": {
+      "fill": "@diagram-normal-fill",
+      "stroke": "@diagram-secondary-stroke",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 16
+    },
+    "compact-selected": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 16
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "board",
+      "kind": "group",
+      "shape": "section",
+      "label": "Working whiteboard",
+      "x": 40,
+      "y": 45,
+      "width": 1200,
+      "height": 540,
+      "style": "boundary",
+      "color": "blue"
+    },
+    {
+      "id": "checkout",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Checkout",
+      "detail": "Visible at Systems; children replace it deeper.",
+      "x": 135,
+      "y": 145,
+      "width": 340,
+      "height": 135,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "identity",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Identity \u0026 access",
+      "detail": "One authored identity across all four levels.",
+      "x": 135,
+      "y": 355,
+      "width": 340,
+      "height": 135,
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "policy",
+      "kind": "edge",
+      "label": "policy",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "checkout",
+      "to": "identity",
+      "points": [
+        {
+          "x": 305,
+          "y": 280
+        },
+        {
+          "x": 305,
+          "y": 355
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 325,
+        "y": 300,
+        "width": 105,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "membership",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Identity \u0026 access · Levels",
+      "detail": "Landscape · Systems\nServices · Internals",
+      "x": 565,
+      "y": 355,
+      "width": 405,
+      "height": 135,
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "hover",
+      "kind": "edge",
+      "label": "hover",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "identity",
+      "to": "membership",
+      "points": [
+        {
+          "x": 475,
+          "y": 425
+        },
+        {
+          "x": 565,
+          "y": 425
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 480,
+        "y": 315,
+        "width": 80,
+        "height": 32
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "widget",
+      "kind": "node",
+      "shape": "rect",
+      "x": 990,
+      "y": 110,
+      "width": 205,
+      "height": 405,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "widget-title",
+      "kind": "text",
+      "label": "Levels of abstraction",
+      "x": 1002,
+      "y": 118,
+      "width": 180,
+      "height": 50,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "abstract",
+      "kind": "text",
+      "label": "abstract",
+      "x": 1040,
+      "y": 165,
+      "width": 140,
+      "height": 30,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "level-0",
+      "kind": "text",
+      "label": "Landscape",
+      "x": 1040,
+      "y": 215,
+      "width": 145,
+      "height": 32,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "level-1",
+      "kind": "text",
+      "label": "Systems · current",
+      "x": 1035,
+      "y": 272,
+      "width": 155,
+      "height": 32,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "level-2",
+      "kind": "text",
+      "label": "Services",
+      "x": 1040,
+      "y": 331,
+      "width": 145,
+      "height": 32,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "level-3",
+      "kind": "text",
+      "label": "Internals",
+      "x": 1040,
+      "y": 389,
+      "width": 145,
+      "height": 32,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "concrete",
+      "kind": "text",
+      "label": "concrete",
+      "x": 1040,
+      "y": 465,
+      "width": 140,
+      "height": 30,
+      "style": "compact",
+      "wrap": true
+    },
+    {
+      "id": "constraint",
+      "kind": "text",
+      "label": "READ-ONLY DEPTH GAUGE: normal mouse/touchpad zoom drives depth. No slider, draggable thumb or clickable stops. Hover, focus or touch inspection shows named membership. Rename preserves stable level IDs.",
+      "x": 65,
+      "y": 615,
+      "width": 1150,
+      "height": 80,
+      "style": "body",
+      "wrap": true
+    },
+    {
+      "id": "gauge-axis",
+      "kind": "graphic",
+      "x": 1010,
+      "y": 210,
+      "width": 12,
+      "height": 205,
+      "style": "normal",
+      "fragment": "\u003cpath d=\"M6 0V205 M2 0H10 M2 68H10 M2 136H10 M2 205H10\" fill=\"none\" stroke=\"#7a8b90\" stroke-width=\"2\"/\u003e\u003ccircle cx=\"6\" cy=\"68\" r=\"5\" fill=\"#569b7c\"/\u003e",
+      "decorative": true
+    }
+  ]
+}

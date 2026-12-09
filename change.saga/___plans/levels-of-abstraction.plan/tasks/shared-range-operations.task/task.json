@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-range-operations",
+  "title": "Add shared range, expansion and frame-map operations",
+  "phase": "authoring-ranges",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "shared-level-operations",
+    "compile-instance-levels"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/edit.go",
+      "start": 217,
+      "end": 255,
+      "digest": "sha256:5444a3a025244e53a5c5d8bb340043970c1903d6667bccf92ba0d0574d820f94",
+      "note": "Existing immutable identity and strict element patch behavior."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram.go",
+      "start": 126,
+      "end": 168,
+      "digest": "sha256:f22a51b6297b07a6e3d4624f9bffc0df0e30626bff424af53e0e5924e8a2573a",
+      "note": "Existing diagram edit already runs the shared operation engine and complete transaction validation."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded split responsibility; see the essay."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T21:47:37.795961Z"
+}

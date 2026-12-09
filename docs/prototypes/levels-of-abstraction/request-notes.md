@@ -20,3 +20,10 @@ prototype's four levels, sample names, exact thresholds, zoom percentages, and
 example architecture do not establish production requirements. Authoring depth
 intervals is a proposed author-facing counterpart to the requested experience;
 the current prototype does not demonstrate an authoring interface for it.
+
+Subsequent compatibility clarification from the user: existing Sagas should work
+without being fully rewritten, since the new capability is largely a different
+form of metadata. The user explicitly asked that the Change Saga design record
+make this strategy clear. The design therefore requires optional metadata and
+incremental adoption while distinguishing new-reader/old-data compatibility
+from an older reader's ability to consume newly annotated diagrams.

@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "summary",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Host summary",
+      "detail": "Landscape only; known world bounds.",
+      "x": 50,
+      "y": 65,
+      "width": 360,
+      "height": 135,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "frame",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Incoming pinned frame",
+      "detail": "Systems through Internals; expands the host summary in the same region.",
+      "x": 570,
+      "y": 65,
+      "width": 650,
+      "height": 135,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "replace",
+      "kind": "edge",
+      "label": "replace",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "summary",
+      "to": "frame",
+      "points": [
+        {
+          "x": 410,
+          "y": 132
+        },
+        {
+          "x": 570,
+          "y": 132
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 440,
+        "y": 90,
+        "width": 115,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "mapped",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Explicit complete map",
+      "detail": "Child overview → Systems\nChild detail → Services",
+      "x": 600,
+      "y": 310,
+      "width": 350,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "clamp",
+      "kind": "node",
+      "shape": "rect",
+      "label": "At host Internals",
+      "detail": "Keep child detail.\nNo empty frame.",
+      "x": 1000,
+      "y": 310,
+      "width": 230,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "holds",
+      "kind": "edge",
+      "label": "clamp",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "mapped",
+      "to": "clamp",
+      "points": [
+        {
+          "x": 950,
+          "y": 382
+        },
+        {
+          "x": 1000,
+          "y": 382
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 920,
+        "y": 270,
+        "width": 110,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "frozen",
+      "kind": "node",
+      "shape": "rect",
+      "label": "No map: freeze child opening level",
+      "detail": "A one-level host can contain a richer pinned source without inventing host levels.",
+      "x": 50,
+      "y": 370,
+      "width": 440,
+      "height": 165,
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "bounds",
+      "kind": "text",
+      "label": "VALIDATE: first map anchor = frame start; every child level mapped in order within the frame range. Summary/frame ranges are adjacent and incoming world bounds stay in the summary region.",
+      "x": 65,
+      "y": 600,
+      "width": 1150,
+      "height": 85,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

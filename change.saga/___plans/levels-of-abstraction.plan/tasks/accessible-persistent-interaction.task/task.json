@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "accessible-persistent-interaction",
+  "title": "Preserve focus and live prototype state across abstraction changes",
+  "phase": "reader-accessibility",
+  "story": "urn:change-saga:change-saga:story:retain-diagrams-across-depths",
+  "depends_on": [
+    "compact-widget-membership",
+    "element-level-membership",
+    "scene-visibility-runtime"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 8,
+      "end": 36,
+      "digest": "sha256:bc6761f656f487f5b706f6eed2a2dbae749139df50d9d3ee57c7a470b735048d",
+      "note": "Existing prototype state and unmount/focus lifecycle."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 350,
+      "end": 363,
+      "digest": "sha256:66c44154eb8c9a2bffffb1cd345984402bde2071cd7e58eaeb0b3e87b5837e84",
+      "note": "Current visibility-derived tab order and prototype paint integration."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-prototypes.spec.ts",
+      "start": 47,
+      "end": 104,
+      "digest": "sha256:457b8468eefb8e4c9b1508086a5f05734c2c93d80fbb519d5081138c33b4c0b8",
+      "note": "Existing browser coverage checks live iframe identity, state, camera alignment and accessible navigation."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:50.061821Z"
+}

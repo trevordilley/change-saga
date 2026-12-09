@@ -1,0 +1,52 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "representation-layers",
+  "title": "Render abstraction representations without hiding child transforms",
+  "phase": "representation",
+  "story": "urn:change-saga:change-saga:story:reveal-contained-diagrams",
+  "depends_on": [
+    "compile-instance-levels",
+    "project-depth-and-opacity"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/render.go",
+      "start": 120,
+      "end": 164,
+      "digest": "sha256:fe04f5588664bd2264482fc3e794811ea407af97a8299f2e61a509e84035a9c2",
+      "note": "Recursive group rendering currently combines transform ownership with painted content."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_render.go",
+      "start": 57,
+      "end": 111,
+      "digest": "sha256:b2297ef41aecb5dfe66ea6567d885700235c092e6243a4a9cb065c491378d99d",
+      "note": "Pinned frames render a transform-bearing detail group and a separate summary."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard.go",
+      "start": 79,
+      "end": 117,
+      "digest": "sha256:db7432e8c125984e3a5f7703c8cfb67f2e6b5fc1659ab132b46c7618629881d9",
+      "note": "Named whiteboards resolve SVG, enhance exact source controls and retain their opening viewport."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard.go",
+      "start": 166,
+      "end": 174,
+      "digest": "sha256:30a14befc7c9b84669b6f6952cad49269ae2680f7621515e1e16d756793469ff",
+      "note": "The inline SVG attribute allowlist currently has no abstraction attributes."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:43.139948Z"
+}

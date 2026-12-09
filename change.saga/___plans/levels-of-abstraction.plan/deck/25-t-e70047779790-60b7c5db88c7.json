@@ -1,0 +1,189 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "authoring-flow",
+  "content": {
+    "asset": "24-a-4986d311a483af9c61e4c64f26f1c598780221e5ac301b0a1bc3.svg",
+    "asset_digest": "sha256:4986d311a483af9c61e4c64f26f1c598780221e5ac301b0a1bc36238d7dc1faf",
+    "diagram": {
+      "source": "24-a-ba26143f9af6a0c62b82929360cd1869dc526f58844ad7241861.json",
+      "source_digest": "sha256:ba26143f9af6a0c62b82929360cd1869dc526f58844ad7241861fd64f376caee",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "source",
+          "slide": "authoring-flow",
+          "rank": 10,
+          "kind": "node",
+          "label": "Existing board source",
+          "description": "Stable IDs, geometry, source pins and ordinary neighboring boards.",
+          "selector": {
+            "type": "element",
+            "element_id": "source"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:metadata-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "edit",
+          "slide": "authoring-flow",
+          "rank": 20,
+          "kind": "node",
+          "label": "Shared intent operations",
+          "description": "PROPOSED: whiteboard abstraction edit\nSame level/range/expand/map operations as diagram edit.",
+          "selector": {
+            "type": "element",
+            "element_id": "edit"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:author-abstraction-cli"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "inspect",
+          "slide": "authoring-flow",
+          "rank": 30,
+          "kind": "node",
+          "label": "Inspect authored + effective levels",
+          "description": "get / describe / query\nNamed registry, ranges, expansion, maps and endpoint-limited membership.",
+          "selector": {
+            "type": "element",
+            "element_id": "inspect"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:inspect-abstraction-metadata"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "export",
+          "slide": "authoring-flow",
+          "rank": 40,
+          "kind": "node",
+          "label": "Export one named level",
+          "description": "PROPOSED: whiteboard export --level\nOne static anchor; source metadata remains complete.",
+          "selector": {
+            "type": "element",
+            "element_id": "export"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:static-consumer-wiring"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "source-edit",
+          "slide": "authoring-flow",
+          "rank": 50,
+          "kind": "edge",
+          "label": "edit metadata",
+          "description": "edit metadata",
+          "selector": {
+            "type": "element",
+            "element_id": "source-edit"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:shared-level-operations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "edit-inspect",
+          "slide": "authoring-flow",
+          "rank": 60,
+          "kind": "edge",
+          "label": "validate + write",
+          "description": "validate + write",
+          "selector": {
+            "type": "element",
+            "element_id": "edit-inspect"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:shared-range-operations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "inspect-export",
+          "slide": "authoring-flow",
+          "rank": 70,
+          "kind": "edge",
+          "label": "select level",
+          "description": "select level",
+          "selector": {
+            "type": "element",
+            "element_id": "inspect-export"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "guide",
+          "slide": "authoring-flow",
+          "rank": 80,
+          "kind": "statement",
+          "label": "Guide",
+          "description": "Review the operation grammar before building it. Shared level-add/rename/move/remove and range/expand/map edits preserve IDs. Expected digest + dry run; invalid edits write nothing. Publish tested help/examples.",
+          "selector": {
+            "type": "element",
+            "element_id": "guide"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:authoring-guide-examples"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Add whiteboard abstraction set with digest protection and dry run.",
+        "Keep complete source publication and extend read-only descriptions.",
+        "Add selected-level export; these are proposed commands, not installed behavior."
+      ],
+      "version": 4,
+      "id": "authoring-flow",
+      "deck": "levels-of-abstraction",
+      "title": "Author one board, inspect the result, export one level",
+      "rank": 25,
+      "section": "Authoring",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-4986d311a483af9c61e4c64f26f1c598780221e5ac301b0a1bc3.svg",
+      "takeaway": "The proposed focused command edits only abstraction metadata, validates the whole result atomically, and leaves geometry and exact evidence alone.",
+      "reading_order": [
+        "source",
+        "edit",
+        "inspect",
+        "export",
+        "source-edit",
+        "edit-inspect",
+        "inspect-export",
+        "guide"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

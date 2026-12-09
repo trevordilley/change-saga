@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "inspect-abstraction-metadata",
+  "title": "Expose authored levels and effective membership in queries",
+  "phase": "authoring",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "compile-instance-levels"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/describe.go",
+      "start": 46,
+      "end": 79,
+      "digest": "sha256:eaa93478f4b1b3abe683971e0cd772f8f742da7ec38147ecdc8fd9aca6added8",
+      "note": "Bounded semantic description currently omits abstraction metadata."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition.go",
+      "start": 420,
+      "end": 455,
+      "digest": "sha256:74c1829051af18651f909f4abb02d6d012d213a7797ed478b120172dbae1e3e7",
+      "note": "Current composition description projection."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 121,
+      "end": 158,
+      "digest": "sha256:2d95b55647750c6420279c9cf32f0789d6328d61fda33a9cdeafbb7c28f3cba0",
+      "note": "Existing text/JSON board description paths."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:41.534458Z"
+}

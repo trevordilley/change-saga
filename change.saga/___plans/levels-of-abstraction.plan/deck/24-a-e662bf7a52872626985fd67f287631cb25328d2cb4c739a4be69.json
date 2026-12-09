@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "reference",
+      "kind": "text",
+      "label": "ONE REFERENCE: R = authored viewport width, otherwise document width. Depth uses R / normalized camera world width.",
+      "x": 55,
+      "y": 35,
+      "width": 1170,
+      "height": 65,
+      "style": "body",
+      "wrap": true
+    },
+    {
+      "id": "one",
+      "kind": "node",
+      "shape": "rect",
+      "label": "One named level",
+      "detail": "Geometry zooms.\nAbstraction depth is constant.\nNo replacement or phantom level.",
+      "x": 50,
+      "y": 150,
+      "width": 340,
+      "height": 185,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "many",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Many named levels",
+      "detail": "Geometry zooms.\nCross authored anchors to reveal detail; reverse the same boundaries.",
+      "x": 470,
+      "y": 150,
+      "width": 340,
+      "height": 185,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "ordinary",
+      "kind": "node",
+      "shape": "rect",
+      "label": "No saved level metadata",
+      "detail": "Physical camera still works.\nNo registry is inferred or written.\nLegacy presentation remains usable.",
+      "x": 890,
+      "y": 150,
+      "width": 340,
+      "height": 185,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "home",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Home",
+      "detail": "Exact authored initial anchor and opening center. Separate from Fit.",
+      "x": 50,
+      "y": 430,
+      "width": 340,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "fit",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Fit",
+      "detail": "Explicitly fit the whole board. Update depth from the resulting camera.",
+      "x": 470,
+      "y": 430,
+      "width": 340,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "resize",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Resize",
+      "detail": "Keep center and world width. Update aspect; never invoke Home/Fit.",
+      "x": 890,
+      "y": 430,
+      "width": 340,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "checks",
+      "kind": "text",
+      "label": "CHECKS: wide/tall views, non-first initial level, resize at Home/Fit, smooth zoom from a wide Fit, pointer anchoring, pan and physical zoom past semantic endpoints.",
+      "x": 65,
+      "y": 625,
+      "width": 1150,
+      "height": 70,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

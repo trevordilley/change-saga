@@ -1,0 +1,190 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "zoom-contract",
+  "content": {
+    "asset": "24-a-e90e7c79c2a6b41f7defa7423d5b3e5631ebe9a62ed5184697d4.svg",
+    "asset_digest": "sha256:e90e7c79c2a6b41f7defa7423d5b3e5631ebe9a62ed5184697d471183adac19a",
+    "diagram": {
+      "source": "24-a-e662bf7a52872626985fd67f287631cb25328d2cb4c739a4be69.json",
+      "source_digest": "sha256:e662bf7a52872626985fd67f287631cb25328d2cb4c739a4be6903d9002aead1",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "reference",
+          "slide": "zoom-contract",
+          "rank": 10,
+          "kind": "statement",
+          "label": "Reference",
+          "description": "ONE REFERENCE: R = authored viewport width, otherwise document width. Depth uses R / normalized camera world width.",
+          "selector": {
+            "type": "element",
+            "element_id": "reference"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:reader-fixture"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "one",
+          "slide": "zoom-contract",
+          "rank": 20,
+          "kind": "node",
+          "label": "One named level",
+          "description": "Geometry zooms.\nAbstraction depth is constant.\nNo replacement or phantom level.",
+          "selector": {
+            "type": "element",
+            "element_id": "one"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:project-depth-and-opacity"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "many",
+          "slide": "zoom-contract",
+          "rank": 30,
+          "kind": "node",
+          "label": "Many named levels",
+          "description": "Geometry zooms.\nCross authored anchors to reveal detail; reverse the same boundaries.",
+          "selector": {
+            "type": "element",
+            "element_id": "many"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:browser-zoom-acceptance"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "ordinary",
+          "slide": "zoom-contract",
+          "rank": 40,
+          "kind": "node",
+          "label": "No saved level metadata",
+          "description": "Physical camera still works.\nNo registry is inferred or written.\nLegacy presentation remains usable.",
+          "selector": {
+            "type": "element",
+            "element_id": "ordinary"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:legacy-adoption-regressions"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "home",
+          "slide": "zoom-contract",
+          "rank": 50,
+          "kind": "node",
+          "label": "Home",
+          "description": "Exact authored initial anchor and opening center. Separate from Fit.",
+          "selector": {
+            "type": "element",
+            "element_id": "home"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "fit",
+          "slide": "zoom-contract",
+          "rank": 60,
+          "kind": "node",
+          "label": "Fit",
+          "description": "Explicitly fit the whole board. Update depth from the resulting camera.",
+          "selector": {
+            "type": "element",
+            "element_id": "fit"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "resize",
+          "slide": "zoom-contract",
+          "rank": 70,
+          "kind": "node",
+          "label": "Resize",
+          "description": "Keep center and world width. Update aspect; never invoke Home/Fit.",
+          "selector": {
+            "type": "element",
+            "element_id": "resize"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "checks",
+          "slide": "zoom-contract",
+          "rank": 80,
+          "kind": "statement",
+          "label": "Checks",
+          "description": "CHECKS: wide/tall views, non-first initial level, resize at Home/Fit, smooth zoom from a wide Fit, pointer anchoring, pan and physical zoom past semantic endpoints.",
+          "selector": {
+            "type": "element",
+            "element_id": "checks"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:browser-zoom-acceptance"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "One level keeps its content while geometry zooms normally.",
+        "Home opens the authored initial level; Fit fits the whole board.",
+        "Resize preserves center/world zoom; the gauge only reads depth."
+      ],
+      "version": 4,
+      "id": "zoom-contract",
+      "deck": "levels-of-abstraction",
+      "title": "Physical zoom works with one level or many",
+      "rank": 42,
+      "section": "Whiteboard zoom contract",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-e90e7c79c2a6b41f7defa7423d5b3e5631ebe9a62ed5184697d4.svg",
+      "takeaway": "Physical camera zoom always works; abstraction depth changes only when the board has authored level boundaries. Home, Fit and resize use one explicit contract.",
+      "reading_order": [
+        "reference",
+        "one",
+        "many",
+        "ordinary",
+        "home",
+        "fit",
+        "resize",
+        "checks"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

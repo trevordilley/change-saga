@@ -1,0 +1,51 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "compile-instance-levels",
+  "title": "Compile level ranges and frame mappings for resolved instances",
+  "phase": "projection",
+  "story": "urn:change-saga:change-saga:story:retain-diagrams-across-depths",
+  "depends_on": [
+    "validate-abstraction-graph"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition.go",
+      "start": 210,
+      "end": 248,
+      "digest": "sha256:533ef6f50f0e882a0e3960713518227f91f391c3c6c092ebd94e9653c7ebeb61",
+      "note": "Composition clones source documents and builds canonical instances and world transforms."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition.go",
+      "start": 359,
+      "end": 382,
+      "digest": "sha256:79d03fa020b563116a9f9bc5f492184b4fe4e9f883487db38fe5a1e23c3beb98",
+      "note": "Endpoint references resolve after the instance index is populated."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition.go",
+      "start": 66,
+      "end": 100,
+      "digest": "sha256:3876c607c01f32cdc58d3540ef03296fe9ccf1816534d70bec891ba789a0b7b3",
+      "note": "Instance identity and existing composition limits."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_test.go",
+      "start": 184,
+      "end": 235,
+      "digest": "sha256:6af84dbcac546b5edca0c8a56118c0f41e0a1fe022e3a6bb7033fdd2269caf84",
+      "note": "Existing compatibility, recursive-source and round-trip checks."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:36.701044Z"
+}

@@ -9,7 +9,7 @@
       },
       {
         "id": "show-authored-names",
-        "statement": "The level choices and current-level indicator display the authored name for that level."
+        "statement": "Named-level navigation outside the gauge, the current-level readout and element membership feedback display the authored level names."
       },
       {
         "id": "rename-preserves-structure",
@@ -17,9 +17,10 @@
       }
     ],
     "citations": [
-      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request",
+      "urn:change-saga:change-saga:citation:whiteboard-zoom-requirements"
     ],
-    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery.",
+    "overview": "Proposed requirements refined with the user’s explicit whiteboard-zoom and read-only-gauge clarification. Physical zoom is distinct from abstraction depth: one-level and multi-level boards both zoom normally. The earlier prototype illustrates the original feel; it does not demonstrate the revised gauge, Home/resize contract or production integration. These criteria do not assert delivery.",
     "personas": [
       "urn:change-saga:change-saga:persona:architect"
     ],

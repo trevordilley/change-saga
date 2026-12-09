@@ -1,0 +1,9 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "whiteboard-zoom-requirements",
+  "kind": "document",
+  "title": "User clarification: whiteboard zoom, one or many levels, and read-only gauge",
+  "reference": "docs/design/levels-of-abstraction/zoom-requirements-request.md",
+  "created_at": "2026-12-08T21:40:20.226314Z"
+}

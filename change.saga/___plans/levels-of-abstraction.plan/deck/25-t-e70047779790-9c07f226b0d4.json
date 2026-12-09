@@ -1,0 +1,228 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "compatibility",
+  "content": {
+    "asset": "24-a-fb21f33e4bc6b00b2af68c72a3d459ced792db3162de8aec7995.svg",
+    "asset_digest": "sha256:fb21f33e4bc6b00b2af68c72a3d459ced792db3162de8aec79953b649e83e9fd",
+    "diagram": {
+      "source": "24-a-fecd0d515871d110014e0672d54e0609371fc7e968cf8e2cd867.json",
+      "source_digest": "sha256:fecd0d515871d110014e0672d54e0609371fc7e968cf8e2cd8679532201cdc56",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "document",
+          "slide": "compatibility",
+          "rank": 10,
+          "kind": "node",
+          "label": "Authored drawing",
+          "description": "New optional levels/ranges; existing sources and IDs.",
+          "selector": {
+            "type": "element",
+            "element_id": "document"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:metadata-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "validate",
+          "slide": "compatibility",
+          "rank": 20,
+          "kind": "node",
+          "label": "Validate",
+          "description": "Check IDs and ranges.",
+          "selector": {
+            "type": "element",
+            "element_id": "validate"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:validate-abstraction-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "interactive",
+          "slide": "compatibility",
+          "rank": 30,
+          "kind": "node",
+          "label": "Interactive projection",
+          "description": "Same source and range rules; continuous depth.",
+          "selector": {
+            "type": "element",
+            "element_id": "interactive"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:composed-representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "static",
+          "slide": "compatibility",
+          "rank": 40,
+          "kind": "node",
+          "label": "Static renderer",
+          "description": "Select the authored opening level or an explicit level.",
+          "selector": {
+            "type": "element",
+            "element_id": "static"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:selected-level-svg"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "invalid",
+          "slide": "compatibility",
+          "rank": 50,
+          "kind": "node",
+          "label": "Actionable error",
+          "description": "Missing level, reversed range, cycle, bad map, or unsupported version.",
+          "selector": {
+            "type": "element",
+            "element_id": "invalid"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:legacy-adoption-regressions"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "validate-document",
+          "slide": "compatibility",
+          "rank": 60,
+          "kind": "edge",
+          "label": "check",
+          "description": "check",
+          "selector": {
+            "type": "element",
+            "element_id": "validate-document"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:author-abstraction-cli"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "interactive-out",
+          "slide": "compatibility",
+          "rank": 70,
+          "kind": "edge",
+          "label": "valid",
+          "description": "valid",
+          "selector": {
+            "type": "element",
+            "element_id": "interactive-out"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:browser-story-fixture"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "static-out",
+          "slide": "compatibility",
+          "rank": 80,
+          "kind": "edge",
+          "label": "valid",
+          "description": "valid",
+          "selector": {
+            "type": "element",
+            "element_id": "static-out"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:static-consumer-wiring"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "error-out",
+          "slide": "compatibility",
+          "rank": 90,
+          "kind": "edge",
+          "label": "reject",
+          "description": "reject",
+          "selector": {
+            "type": "element",
+            "element_id": "error-out"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:merge-reconciliation-fixtures"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "gate",
+          "slide": "compatibility",
+          "rank": 100,
+          "kind": "statement",
+          "label": "Gate",
+          "description": "Old data needs no rewrite. Shared camera corrections apply without changing saved content. In abstraction mode, fixed detailed presentation replaces legacy visibility/detail_scale automation; static output uses the same rule.",
+          "selector": {
+            "type": "element",
+            "element_id": "gate"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:legacy-adoption-regressions"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Existing supported Sagas open unchanged in the upgraded reader; no rewrite or migration.",
+        "Opt in per drawing; omitted ranges mean all levels and endpoints still constrain connections.",
+        "Unsupported new metadata must fail clearly, never silently flatten or disappear on save."
+      ],
+      "version": 4,
+      "id": "compatibility",
+      "deck": "levels-of-abstraction",
+      "title": "Adopt levels one drawing at a time; preserve existing Sagas",
+      "rank": 50,
+      "section": "Authoring and compatibility",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-fb21f33e4bc6b00b2af68c72a3d459ced792db3162de8aec7995.svg",
+      "takeaway": "Optional metadata enables gradual adoption: existing Sagas keep their behavior, reads never migrate, and older strict readers may reject newly annotated content.",
+      "reading_order": [
+        "document",
+        "validate",
+        "interactive",
+        "static",
+        "invalid",
+        "validate-document",
+        "interactive-out",
+        "static-out",
+        "error-out",
+        "gate"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

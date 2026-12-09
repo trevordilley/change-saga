@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "scene-visibility-runtime",
+  "title": "Project diagram and connection visibility in the browser",
+  "phase": "reader",
+  "story": "urn:change-saga:change-saga:story:follow-depth-specific-connections",
+  "depends_on": [
+    "reader-fixture",
+    "composed-representation-layers",
+    "project-depth-and-opacity"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 263,
+      "end": 310,
+      "digest": "sha256:818d31911ebe5fda09c79b438c53df3b94b0f04560aa6437cbcbbc80015e34ef",
+      "note": "Current scale/focus detail selection and group visibility can hide descendants during expansion."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_render.go",
+      "start": 181,
+      "end": 216,
+      "digest": "sha256:52a38082a087c841354762e04c1d825e1371903bb6d6b8cb7618dcd8effbe377",
+      "note": "Current connection overview promotion must be bypassed for explicit abstraction representations."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 348,
+      "end": 354,
+      "digest": "sha256:65b15ca812717d9025403f19cdce4603b0846e169277d43bd3a96684e127774b",
+      "note": "Existing overview/detail decoration scale gate must be disabled in abstraction mode."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:46.407793Z"
+}

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "levels",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Named level registry",
+      "detail": "One or many named levels. IDs remain stable when names change.",
+      "x": 55,
+      "y": 60,
+      "width": 520,
+      "height": 155,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "ranges",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Visibility ranges",
+      "detail": "Identity: landscape…internals\nCheckout: landscape…systems",
+      "x": 705,
+      "y": 60,
+      "width": 520,
+      "height": 155,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "level-refs",
+      "kind": "edge",
+      "label": "level IDs",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "ranges",
+      "to": "levels",
+      "points": [
+        {
+          "x": 705,
+          "y": 135
+        },
+        {
+          "x": 575,
+          "y": 135
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 585,
+        "y": 88,
+        "width": 115,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "wrapper",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Geometric region",
+      "detail": "Existing parent coordinates and world transforms remain active.",
+      "x": 55,
+      "y": 335,
+      "width": 520,
+      "height": 150,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "expands",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Semantic expansion",
+      "detail": "Validate and Payments expand Checkout in its original region.",
+      "x": 705,
+      "y": 335,
+      "width": 520,
+      "height": 150,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "independent",
+      "kind": "text",
+      "label": "Parent controls geometry. Frame range gates its imported source. A separate host summary can be replaced by an incoming frame; validate adjacent ranges and contained world bounds.",
+      "x": 65,
+      "y": 550,
+      "width": 1130,
+      "height": 110,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

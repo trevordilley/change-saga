@@ -1,0 +1,50 @@
+# Add optional abstraction metadata to the drawing contract {#task-overview}
+
+Deliver the existing story `author-abstraction-ranges` through the bounded change below. This
+is planned implementation, not a claim that the behavior already exists.
+
+## Starting point and intended change {#current-and-change}
+
+Add optional version-1 abstraction objects to Document/Element, keep drawing v1 and Saga v5, allow one named level as well as many (proposed cap 32), and preserve omitted fields. Include the fixed-detailed precedence rule for legacy visibility/detail_scale inside abstraction mode. Old stored content remains usable without migration; the shared camera reconciliation is an intentional navigation improvement, not a promise of identical old Home/resize behavior.
+
+Inspected baseline integration points (not proof of future behavior):
+
+- `internal/diagram/model.go:104-179` — Existing element and document fields to extend without changing their identities.
+- `internal/diagram/model.go:230-261` — Strict decoding and canonical encoding; omitted optional metadata must remain absent.
+- `schema/v5/diagram.schema.json:1-76` — Existing version-1 document schema rejects unknown properties.
+- `internal/diagram/schema_test.go:38-61` — Existing positive and negative schema contract checks.
+
+## Implementation {#implementation}
+
+1. Align Go types, strict JSON schema, Contract, SPEC and example.proposal.json on abstraction.version:1, level IDs/names/anchors, ranges, expands and optional level_map.
+2. Document zero metadata versus one-level versus many-level behavior and frozen child opening-level default. Do not persist inferred registries, compiled indices or camera state.
+3. Ship the complete format/spec/runtime/tests/Format changelog and two-direction compatibility note together; this Task alone is not a releasable partially supported format.
+
+## Dependencies and human input {#dependencies}
+
+Phase: `contract`. Dependencies: none.
+Relevant slides: authoring-flow, compatibility, execution, outcome, relationships. Applicable human input:
+existing-sagas, ai-mergeable-sagas, discoverable-cli. Preserve the human statements and keep them
+unverified until actual observations support or refute them. Checkpoints in the
+Plan gate execution; this document passes none. General app/sidebar UX remains
+outside scope.
+
+## Verification and completion {#verification}
+
+Run after implementation with the repository's pinned toolchains and tracked
+execution workflow:
+
+```sh
+go test ./internal/diagram -run 'Test(Abstraction|Schema|Contract|Decode)'
+```
+
+Old fixtures encode without injected metadata; one-level and multi-level shapes are accepted; unknown fields/metadata versions fail clearly. Contract, schema and example agree.
+
+Record real results and inspect the diff/output before reporting done. No command
+listed here is evidence that the proposed implementation has already passed.
+
+## Size {#size}
+
+2 human developer day(s), coding without AI help, for this bounded
+change using the cited existing infrastructure. Dependent work is assigned to
+separate Tasks rather than hidden in this estimate.

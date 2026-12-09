@@ -1,0 +1,52 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "selected-level-svg",
+  "title": "Render one selected abstraction level in deterministic SVG",
+  "phase": "static-output",
+  "story": "urn:change-saga:change-saga:story:follow-depth-specific-connections",
+  "depends_on": [
+    "composed-representation-layers",
+    "project-depth-and-opacity"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/render.go",
+      "start": 20,
+      "end": 23,
+      "digest": "sha256:452673448a4308295366fe50d38038e1ed77e60da9a2af19848a743436fbc913",
+      "note": "Existing render Options to extend."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/render.go",
+      "start": 120,
+      "end": 164,
+      "digest": "sha256:fe04f5588664bd2264482fc3e794811ea407af97a8299f2e61a509e84035a9c2",
+      "note": "Recursive group rendering currently combines transform ownership with painted content."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_render.go",
+      "start": 57,
+      "end": 111,
+      "digest": "sha256:b2297ef41aecb5dfe66ea6567d885700235c092e6243a4a9cb065c491378d99d",
+      "note": "Pinned frames render a transform-bearing detail group and a separate summary."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition_render.go",
+      "start": 11,
+      "end": 20,
+      "digest": "sha256:c75bf3c936d85a914a0e7a62d46349fbffc9f51623b234e1e8f2d6325cba98bc",
+      "note": "Composition render currently draws the same tree without a level option."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:51.898113Z"
+}

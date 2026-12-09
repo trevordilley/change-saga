@@ -1,0 +1,39 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "completion-evidence",
+  "title": "Assemble story and assumption evidence for final human review",
+  "phase": "handoff",
+  "story": "urn:change-saga:change-saga:story:see-and-select-abstraction-level",
+  "depends_on": [
+    "legacy-adoption-regressions",
+    "merge-reconciliation-fixtures",
+    "browser-story-fixture",
+    "browser-zoom-acceptance",
+    "authoring-guide-examples"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "CONTRIBUTING.md",
+      "start": 93,
+      "end": 108,
+      "digest": "sha256:67822b8053ad8beba02eb9970b63627ef8a5a3dc856ad70fcae57a44aece395f",
+      "note": "A format change requires spec/schema/code/tests and a compatibility note together."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-prototypes.spec.ts",
+      "start": 47,
+      "end": 104,
+      "digest": "sha256:457b8468eefb8e4c9b1508086a5f05734c2c93d80fbb519d5081138c33b4c0b8",
+      "note": "Existing browser coverage checks live iframe identity, state, camera alignment and accessible navigation."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:51:02.221544Z"
+}

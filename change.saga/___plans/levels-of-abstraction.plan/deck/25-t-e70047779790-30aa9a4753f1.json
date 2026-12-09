@@ -1,0 +1,207 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "outcome",
+  "content": {
+    "asset": "24-a-c533d4c9481a46b7c48d5f19d830519774baee32ba3a869ccacf.svg",
+    "asset_digest": "sha256:c533d4c9481a46b7c48d5f19d830519774baee32ba3a869ccacfa2e3b2a62ce6",
+    "diagram": {
+      "source": "24-a-b0915fc0b544442dec962a6b66084ed342e7053d290cdba4a0b4.json",
+      "source_digest": "sha256:b0915fc0b544442dec962a6b66084ed342e7053d290cdba4a0b4301045af75ba",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "scope",
+          "slide": "outcome",
+          "rank": 10,
+          "kind": "statement",
+          "label": "LEVELS OF ABSTRACTION · implementation draft",
+          "description": "LEVELS OF ABSTRACTION · implementation draft",
+          "selector": {
+            "type": "element",
+            "element_id": "scope"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "source",
+          "slide": "outcome",
+          "rank": 20,
+          "kind": "node",
+          "label": "One drawing document",
+          "description": "Existing geometry, stable element IDs and exact source pins.",
+          "selector": {
+            "type": "element",
+            "element_id": "source"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:metadata-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "projection",
+          "slide": "outcome",
+          "rank": 30,
+          "kind": "node",
+          "label": "Level-aware projection",
+          "description": "New range metadata selects representations and connections.",
+          "selector": {
+            "type": "element",
+            "element_id": "projection"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "reader",
+          "slide": "outcome",
+          "rank": 40,
+          "kind": "node",
+          "label": "Normal zoom + depth gauge",
+          "description": "One camera works with one or many levels; the gauge is read-only.",
+          "selector": {
+            "type": "element",
+            "element_id": "reader"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "resolve",
+          "slide": "outcome",
+          "rank": 50,
+          "kind": "edge",
+          "label": "resolve",
+          "description": "resolve",
+          "selector": {
+            "type": "element",
+            "element_id": "resolve"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "render",
+          "slide": "outcome",
+          "rank": 60,
+          "kind": "edge",
+          "label": "paint",
+          "description": "paint",
+          "selector": {
+            "type": "element",
+            "element_id": "render"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "identity",
+          "slide": "outcome",
+          "rank": 70,
+          "kind": "node",
+          "label": "Identity \u0026 access",
+          "description": "Same authored diagram at every depth; its connections evolve.",
+          "selector": {
+            "type": "element",
+            "element_id": "identity"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:accessible-persistent-interaction"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "persistent",
+          "slide": "outcome",
+          "rank": 80,
+          "kind": "edge",
+          "label": "retains identity",
+          "description": "retains identity",
+          "selector": {
+            "type": "element",
+            "element_id": "persistent"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:project-depth-and-opacity"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "baseline",
+          "slide": "outcome",
+          "rank": 90,
+          "kind": "statement",
+          "label": "Baseline",
+          "description": "BASELINE: diagram.Document and Element define explicit geometry; Composition resolves instance paths; whiteboard_script.go owns the camera. Proposed metadata is not supported yet.",
+          "selector": {
+            "type": "element",
+            "element_id": "baseline"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Zoom from overview into detail using the existing camera.",
+        "Containers reveal children; shared diagrams retain their identity.",
+        "This draft excludes sidebar and general application UX changes."
+      ],
+      "version": 4,
+      "id": "outcome",
+      "deck": "levels-of-abstraction",
+      "title": "Explore one architecture at several depths",
+      "rank": 10,
+      "section": "Outcome and baseline",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-c533d4c9481a46b7c48d5f19d830519774baee32ba3a869ccacf.svg",
+      "takeaway": "Stable diagram identities survive while named levels choose which representations and connections are visible.",
+      "reading_order": [
+        "scope",
+        "source",
+        "projection",
+        "reader",
+        "resolve",
+        "render",
+        "identity",
+        "persistent",
+        "baseline"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

@@ -1,0 +1,914 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/plan.schema.json",
+  "version": 5,
+  "id": "levels-of-abstraction",
+  "title": "Levels of abstraction",
+  "phases": [
+    {
+      "id": "contract",
+      "title": "Define the drawing data contract"
+    },
+    {
+      "id": "validation",
+      "title": "Validate abstraction references"
+    },
+    {
+      "id": "projection",
+      "title": "Project abstraction depth and visibility"
+    },
+    {
+      "id": "contract-review",
+      "title": "Review the domain and proposed command contract",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "compatible-contract",
+            "statement": "The optional metadata schema and runtime validation agree; pre-feature fixtures still load without abstraction fields, and nested map/range errors identify exact affected references."
+          },
+          {
+            "id": "discoverable-authoring",
+            "statement": "The shared level/range/expand/map operation shapes, names and examples have been reviewed as a proposal before the authoring-operation and CLI Tasks begin; complete source authoring remains supported."
+          }
+        ]
+      }
+    },
+    {
+      "id": "authoring-levels",
+      "title": "Implement shared level operations"
+    },
+    {
+      "id": "authoring-ranges",
+      "title": "Implement shared range and expansion operations"
+    },
+    {
+      "id": "authoring",
+      "title": "Author and inspect abstraction metadata"
+    },
+    {
+      "id": "representation",
+      "title": "Prepare representation layers"
+    },
+    {
+      "id": "composition-markup",
+      "title": "Integrate composed representation layers"
+    },
+    {
+      "id": "reader-fixture",
+      "title": "Prepare the production reader fixture"
+    },
+    {
+      "id": "reader-readiness",
+      "title": "Review authoring and the reader fixture",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "shared-authoring",
+            "statement": "The same intent-named operations work through slide and whiteboard editing; digest protection, dry run, validation and semantic descriptions preserve IDs and exact pins."
+          },
+          {
+            "id": "fixture-ready",
+            "statement": "The representative zero/one/many-level board, nested mapped/frozen sources and initial browser spec exist and load before camera/runtime implementation starts."
+          }
+        ]
+      }
+    },
+    {
+      "id": "reader",
+      "title": "Integrate the whiteboard experience"
+    },
+    {
+      "id": "reader-controls",
+      "title": "Add the depth gauge and all-element membership"
+    },
+    {
+      "id": "reader-accessibility",
+      "title": "Preserve accessible and live interaction"
+    },
+    {
+      "id": "experience-review",
+      "title": "Review the working experience",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "one-projection",
+            "statement": "The camera, named-level control, representation visibility, and connection visibility use the same resolved level/range contract in the working whiteboard."
+          },
+          {
+            "id": "preserve-context",
+            "statement": "The representative fixture shows reversible containment transitions and persistent diagram/prototype identity without losing state solely because depth changes."
+          }
+        ]
+      }
+    },
+    {
+      "id": "static-output",
+      "title": "Render selected levels on static surfaces"
+    },
+    {
+      "id": "static-consumers",
+      "title": "Integrate selected-level consumers"
+    },
+    {
+      "id": "verification",
+      "title": "Verify and document the feature"
+    },
+    {
+      "id": "handoff",
+      "title": "Assemble completion evidence"
+    },
+    {
+      "id": "acceptance",
+      "title": "Review the complete delivery",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "verified-compatibility",
+            "statement": "Focused tests and selected-level snapshots demonstrate supported new documents and unchanged behavior for legacy documents across the agreed delivery surfaces."
+          },
+          {
+            "id": "checked-outcomes",
+            "statement": "The combined behavior has been reviewed against the seven stories and the human-supplied Expectations, with actual evidence and remaining limitations recorded."
+          }
+        ]
+      }
+    }
+  ],
+  "prototypes": [
+    "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth"
+  ],
+  "data_model": {
+    "summary": "Proposed embedded abstraction relationships; no SQL tables or relationship deletions. Zero saved levels means no opt-in, while an opted-in board supports one or many named levels. Frame ranges gate source appearances; geometric parents only transform. Maps are optional: absent freezes child opening level; present covers every child level with last-level clamping. Preserve stable identity and exact source pins.",
+    "changes": [
+      {
+        "id": "named-levels",
+        "operation": "create",
+        "relation": "Document owns named abstraction levels",
+        "after": "One opted-in drawing document owns an ordered registry of 1–32 stable level IDs, display names, and strictly increasing zoom anchors. A legacy document owns none.",
+        "rationale": "A shared registry makes names editable without changing identity or range references."
+      },
+      {
+        "id": "visibility-ranges",
+        "operation": "create",
+        "relation": "A diagram representation selects a contiguous level range",
+        "after": "One representation owns zero or one range over its registry. Omission spans all levels. A geometric group gates only its own paint; a frame range gates the complete imported appearance.",
+        "rationale": "A diagram can persist across multiple depths without cloning its content or code/story references."
+      },
+      {
+        "id": "semantic-expansion",
+        "operation": "create",
+        "relation": "A representation reveals the contents of another representation",
+        "after": "A representation names zero or one same-scope expansion target; one target has many revealing children. Require acyclic adjacent ranges and contained world bounds. An incoming frame can expand a separate host summary.",
+        "rationale": "Retaining geometry wrappers allows a container summary to fade while its children remain visible in the same region."
+      },
+      {
+        "id": "connection-ranges",
+        "operation": "create",
+        "relation": "Connections have independently authored level ranges",
+        "after": "An existing edge/connection owns zero or one range while retaining its existing endpoint identities. Runtime visibility intersects its range with both endpoint representations.",
+        "rationale": "High-level and detailed connections can coexist as authored edges without guessing replacement endpoints."
+      },
+      {
+        "id": "frame-level-maps",
+        "operation": "create",
+        "relation": "A pinned frame appearance maps child levels to host levels",
+        "after": "A frame optionally maps every child level once to increasing host levels inside its active range, beginning at frame.from; clamp after the last mapped anchor. Without a map, freeze the pinned source opening level. Repeated appearances are independent.",
+        "rationale": "A one-level host can reuse a richer source without a map; mapped imports remain filled at deeper host levels and keep exact source identity."
+      }
+    ],
+    "diagram": {
+      "version": 1,
+      "width": 1780,
+      "height": 1250,
+      "styles": {
+        "body": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@diagram-normal-ink",
+          "stroke_width": 1,
+          "font_size": 20
+        },
+        "entity": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "new": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "runtime": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        }
+      },
+      "elements": [
+        {
+          "id": "title",
+          "kind": "text",
+          "label": "Plan data model: create abstraction relationships",
+          "x": 55,
+          "y": 30,
+          "width": 1660,
+          "height": 65,
+          "style": "title",
+          "wrap": true
+        },
+        {
+          "id": "intro",
+          "kind": "text",
+          "label": "Proposed embedded relationships. Blue = existing types extended; green = new definitions. Geometric parent and endpoint identity stay unchanged. No relationship deletion.",
+          "x": 55,
+          "y": 105,
+          "width": 1660,
+          "height": 65,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "document",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Diagram document",
+          "x": 70,
+          "y": 220,
+          "width": 385,
+          "height": 134,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "identity",
+              "type": "existing stable owner",
+              "key": "pk"
+            },
+            {
+              "name": "abstraction.levels",
+              "type": "ordered Level[]"
+            },
+            {
+              "name": "initial_level",
+              "type": "optional Level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "level",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Abstraction level",
+          "x": 690,
+          "y": 220,
+          "width": 385,
+          "height": 134,
+          "style": "new",
+          "fields": [
+            {
+              "name": "id",
+              "type": "stable within document",
+              "key": "pk"
+            },
+            {
+              "name": "name",
+              "type": "editable display text"
+            },
+            {
+              "name": "zoom",
+              "type": "positive, increasing anchor"
+            }
+          ]
+        },
+        {
+          "id": "element",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Diagram element",
+          "x": 1280,
+          "y": 220,
+          "width": 420,
+          "height": 162,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "id",
+              "type": "existing local identity",
+              "key": "pk"
+            },
+            {
+              "name": "parent",
+              "type": "geometry-only group ID",
+              "key": "fk"
+            },
+            {
+              "name": "expands",
+              "type": "optional semantic target ID",
+              "key": "fk"
+            },
+            {
+              "name": "abstraction",
+              "type": "optional VisibilityRange"
+            }
+          ]
+        },
+        {
+          "id": "mapping",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Frame level mapping",
+          "x": 70,
+          "y": 670,
+          "width": 385,
+          "height": 134,
+          "style": "new",
+          "fields": [
+            {
+              "name": "frame",
+              "type": "existing instance owner",
+              "key": "fk"
+            },
+            {
+              "name": "source_level",
+              "type": "pinned child level ID",
+              "key": "fk"
+            },
+            {
+              "name": "host_level",
+              "type": "host document level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "range",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Visibility range",
+          "x": 690,
+          "y": 670,
+          "width": 385,
+          "height": 134,
+          "style": "new",
+          "fields": [
+            {
+              "name": "owner",
+              "type": "one element or connection",
+              "key": "fk"
+            },
+            {
+              "name": "from",
+              "type": "first Level ID",
+              "key": "fk"
+            },
+            {
+              "name": "through",
+              "type": "last Level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "connection",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Connection element",
+          "x": 1280,
+          "y": 670,
+          "width": 420,
+          "height": 162,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "id",
+              "type": "same element record",
+              "key": "pk"
+            },
+            {
+              "name": "from",
+              "type": "existing endpoint identity",
+              "key": "fk"
+            },
+            {
+              "name": "to",
+              "type": "existing endpoint identity",
+              "key": "fk"
+            },
+            {
+              "name": "abstraction",
+              "type": "optional VisibilityRange"
+            }
+          ]
+        },
+        {
+          "id": "owns-levels",
+          "kind": "edge",
+          "label": "0, or 1–32",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "document",
+          "to": "level",
+          "points": [
+            {
+              "x": 455,
+              "y": 265
+            },
+            {
+              "x": 690,
+              "y": 265
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 480,
+            "y": 220,
+            "width": 190,
+            "height": 40
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "owns-elements",
+          "kind": "edge",
+          "label": "owns elements",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "document",
+          "to": "element",
+          "points": [
+            {
+              "x": 260,
+              "y": 220
+            },
+            {
+              "x": 260,
+              "y": 185
+            },
+            {
+              "x": 1490,
+              "y": 185
+            },
+            {
+              "x": 1490,
+              "y": 220
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 765,
+            "y": 158,
+            "width": 210,
+            "height": 28
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "element-range",
+          "kind": "edge",
+          "label": "one optional range",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "element",
+          "to": "range",
+          "points": [
+            {
+              "x": 1280,
+              "y": 335
+            },
+            {
+              "x": 1190,
+              "y": 335
+            },
+            {
+              "x": 1190,
+              "y": 570
+            },
+            {
+              "x": 880,
+              "y": 570
+            },
+            {
+              "x": 880,
+              "y": 670
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 950,
+            "y": 525,
+            "width": 250,
+            "height": 35
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "level-bounds",
+          "kind": "edge",
+          "label": "each bound refers to one level",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "level",
+          "to": "range",
+          "points": [
+            {
+              "x": 880,
+              "y": 354
+            },
+            {
+              "x": 880,
+              "y": 670
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 620,
+            "y": 470,
+            "width": 260,
+            "height": 60
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "connection-range",
+          "kind": "edge",
+          "label": "one optional range",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "connection",
+          "to": "range",
+          "points": [
+            {
+              "x": 1280,
+              "y": 748
+            },
+            {
+              "x": 1075,
+              "y": 748
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 1080,
+            "y": 687,
+            "width": 195,
+            "height": 52
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "frame-mappings",
+          "kind": "edge",
+          "label": "frame owner",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "mapping",
+          "to": "element",
+          "points": [
+            {
+              "x": 455,
+              "y": 738
+            },
+            {
+              "x": 550,
+              "y": 738
+            },
+            {
+              "x": 550,
+              "y": 865
+            },
+            {
+              "x": 1755,
+              "y": 865
+            },
+            {
+              "x": 1755,
+              "y": 310
+            },
+            {
+              "x": 1700,
+              "y": 310
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 580,
+            "y": 820,
+            "width": 200,
+            "height": 35
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "endpoints",
+          "kind": "edge",
+          "label": "each endpoint",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "connection",
+          "to": "element",
+          "points": [
+            {
+              "x": 1510,
+              "y": 670
+            },
+            {
+              "x": 1510,
+              "y": 382
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 1530,
+            "y": 460,
+            "width": 200,
+            "height": 40
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "expands",
+          "kind": "edge",
+          "label": "reveals contents of",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "element",
+          "to": "element",
+          "points": [
+            {
+              "x": 1700,
+              "y": 280
+            },
+            {
+              "x": 1730,
+              "y": 280
+            },
+            {
+              "x": 1730,
+              "y": 420
+            },
+            {
+              "x": 1600,
+              "y": 420
+            },
+            {
+              "x": 1600,
+              "y": 382
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 1310,
+            "y": 405,
+            "width": 270,
+            "height": 35
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "range-key",
+          "kind": "text",
+          "label": "RANGE RULE\nOmitted range spans all levels. Frame range gates its entire source appearance. Geometric parent does not gate child paint.",
+          "x": 65,
+          "y": 920,
+          "width": 510,
+          "height": 150,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "expansion-key",
+          "kind": "text",
+          "label": "EXPANSION RULE\nSummary and incoming diagrams share one world region. Ranges are adjacent; no cycles. A frame can expand a separate host summary.",
+          "x": 635,
+          "y": 920,
+          "width": 510,
+          "height": 165,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "mapping-key",
+          "kind": "text",
+          "label": "COMPOSITION RULE\nNo map: freeze child opening level. A map covers every child level in order; clamp after its last anchor. Each frame appearance is independent.",
+          "x": 1205,
+          "y": 920,
+          "width": 510,
+          "height": 165,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "boundary",
+          "kind": "text",
+          "label": "No metadata: 0 saved levels. Opted in: 1–32 named levels. One level still zooms normally. Preserve IDs and exact pins; reads never migrate.",
+          "x": 65,
+          "y": 1130,
+          "width": 1640,
+          "height": 65,
+          "style": "caption",
+          "wrap": true
+        }
+      ]
+    },
+    "bindings": [
+      {
+        "change": "named-levels",
+        "element": "document"
+      },
+      {
+        "change": "named-levels",
+        "element": "level"
+      },
+      {
+        "change": "named-levels",
+        "element": "owns-levels"
+      },
+      {
+        "change": "visibility-ranges",
+        "element": "element"
+      },
+      {
+        "change": "visibility-ranges",
+        "element": "range"
+      },
+      {
+        "change": "visibility-ranges",
+        "element": "element-range"
+      },
+      {
+        "change": "visibility-ranges",
+        "element": "level-bounds"
+      },
+      {
+        "change": "semantic-expansion",
+        "element": "element"
+      },
+      {
+        "change": "semantic-expansion",
+        "element": "expands"
+      },
+      {
+        "change": "connection-ranges",
+        "element": "connection"
+      },
+      {
+        "change": "connection-ranges",
+        "element": "connection-range"
+      },
+      {
+        "change": "connection-ranges",
+        "element": "endpoints"
+      },
+      {
+        "change": "frame-level-maps",
+        "element": "mapping"
+      },
+      {
+        "change": "frame-level-maps",
+        "element": "frame-mappings"
+      }
+    ]
+  },
+  "assumptions": {
+    "human_input": "User response in this conversation beginning “Okay so my assumptions are:” supplied these four statements, followed by the explicit widget/hover NOTE. The following user message clarified that the four statements belong in the Plan’s Assumptions section. Statements are preserved as supplied; checks and responses if false are authored planning guidance, not claims of verification. The user subsequently clarified: “We don't need a slider for the actual diesn. Just the depth gauge.”",
+    "initial": [
+      {
+        "id": "existing-sagas",
+        "title": "Use Sagas that predate this feature",
+        "statement": "We'll be able to use change-saga on saga's that predate this addition.",
+        "tasks": [
+          "accessible-persistent-interaction",
+          "author-abstraction-cli",
+          "authoring-guide-examples",
+          "browser-story-fixture",
+          "browser-zoom-acceptance",
+          "camera-depth-navigation",
+          "compile-instance-levels",
+          "completion-evidence",
+          "composed-representation-layers",
+          "inspect-abstraction-metadata",
+          "legacy-adoption-regressions",
+          "merge-reconciliation-fixtures",
+          "metadata-contract",
+          "project-depth-and-opacity",
+          "reader-fixture",
+          "representation-layers",
+          "scene-visibility-runtime",
+          "selected-level-svg",
+          "shared-level-operations",
+          "shared-range-operations",
+          "static-consumer-wiring",
+          "validate-abstraction-graph"
+        ],
+        "check": "Open pre-feature and mixed-adoption fixtures without rewriting authored data. Compare IDs, content, exact pins and legacy presentation to the baseline, and check the explicitly revised camera contract separately: normal physical zoom, one-level behavior, Home/Fit and resize. Reads and unrelated saves must preserve file bytes.",
+        "if_false": "Revisit the metadata defaults and reader compatibility path before depending on abstraction support; preserve existing authored data.",
+        "status": "unverified"
+      },
+      {
+        "id": "intuitive-zoom",
+        "title": "Intuitive zoom",
+        "statement": "Zooming in and out will feel good and intuitive",
+        "tasks": [
+          "accessible-persistent-interaction",
+          "browser-story-fixture",
+          "browser-zoom-acceptance",
+          "camera-depth-navigation",
+          "compact-widget-membership",
+          "completion-evidence",
+          "composed-representation-layers",
+          "element-level-membership",
+          "project-depth-and-opacity",
+          "reader-fixture",
+          "representation-layers",
+          "scene-visibility-runtime",
+          "selected-level-svg"
+        ],
+        "check": "Have the user evaluate real mouse/touchpad zoom in a representative whiteboard, including reverse travel, pointer anchoring, pan, persistent diagrams and transitions. User review determines whether it feels intuitive; passing automated checks alone does not establish this.",
+        "if_false": "Revise camera/depth mapping, transition calibration and controls before passing the experience checkpoint.",
+        "status": "unverified"
+      },
+      {
+        "id": "ai-mergeable-sagas",
+        "title": "AI can reconcile Saga conflicts",
+        "statement": "Merging two sagas like this will be possible for an AI to suss based on the schema conflicts",
+        "tasks": [
+          "author-abstraction-cli",
+          "authoring-guide-examples",
+          "compile-instance-levels",
+          "completion-evidence",
+          "inspect-abstraction-metadata",
+          "merge-reconciliation-fixtures",
+          "metadata-contract",
+          "shared-level-operations",
+          "shared-range-operations",
+          "validate-abstraction-graph"
+        ],
+        "check": "Clarify whether this covers branches/copies of one Saga, independently authored Sagas, or both. Then exercise representative conflicts using the base and both contributions: level IDs/order/names, visibility ranges, expansion targets and frame maps. An AI must be able to inspect the schema, preserve identity and both intended contributions, validate the combined result, and surface unresolved meaning instead of guessing. Scope remains unconfirmed.",
+        "if_false": "Revisit the schema, conflict diagnostics and merge guidance; obtain human intent where the contributions conflict semantically. Do not claim schema validity proves a correct merge.",
+        "status": "unverified"
+      },
+      {
+        "id": "discoverable-cli",
+        "title": "Discoverable abstraction authoring tools",
+        "statement": "There will be tools addded to the change-saga command grammar that make it clear how to work with levels of abstraction so it can make intuitive diagrams.",
+        "tasks": [
+          "author-abstraction-cli",
+          "authoring-guide-examples",
+          "compact-widget-membership",
+          "completion-evidence",
+          "inspect-abstraction-metadata",
+          "merge-reconciliation-fixtures",
+          "metadata-contract",
+          "shared-level-operations",
+          "shared-range-operations",
+          "static-consumer-wiring",
+          "validate-abstraction-graph"
+        ],
+        "check": "Using published CLI help and examples, author an opted-in diagram with named levels, containment, persistent representations and depth-specific connections. Inspect the saved metadata through query/describe, then rename and adjust ranges without breaking stable references. Review discoverability and diagram behavior; exact command spellings remain to be designed.",
+        "if_false": "Revise command grammar, help, examples and validation feedback before treating the authoring path as complete.",
+        "status": "unverified"
+      }
+    ],
+    "outcome": [
+      {
+        "id": "compact-depth-and-membership",
+        "title": "Read-only abstract-to-concrete depth gauge and element membership",
+        "statement": "The level of abstraction depth widget should be a smaller element that at the top says \"abstract\" and at the bottom says \"concrete\". When you mouse over an element you'll see what levels of abstraction it's a part of\n\nClarification: We don't need a slider for the actual diesn. Just the depth gauge",
+        "tasks": [
+          "accessible-persistent-interaction",
+          "browser-story-fixture",
+          "browser-zoom-acceptance",
+          "compact-widget-membership",
+          "completion-evidence",
+          "element-level-membership",
+          "reader-fixture"
+        ],
+        "check": "Review the working whiteboard with the user: a compact read-only depth gauge says abstract at the top and concrete at the bottom and follows normal mouse/touchpad zoom. It has no slider, draggable thumb, selectable stops or independent depth state. Hover/focus/touch inspection exposes an element’s named levels, including multi-level membership. Any existing named-level jump remains in separate toolbar navigation.",
+        "if_false": "Revise the gauge and membership feedback before accepting the reader experience; do not substitute a slider. The attached prototype is an earlier interaction study and has not been updated in this planning pass.",
+        "status": "unverified"
+      }
+    ]
+  },
+  "created_at": "2026-12-08T19:44:54.097373Z"
+}

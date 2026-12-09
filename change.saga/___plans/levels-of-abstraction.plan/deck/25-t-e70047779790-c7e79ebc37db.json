@@ -1,0 +1,266 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "execution",
+  "content": {
+    "asset": "24-a-a34d44f7d8cbbe851b359f3984af83228547feb04160f0133385.svg",
+    "asset_digest": "sha256:a34d44f7d8cbbe851b359f3984af83228547feb04160f0133385bd7d5aa56b79",
+    "diagram": {
+      "source": "24-a-f2c8041708964267c32cf235f4a1b0863cb39e666fba8ace9f92.json",
+      "source_digest": "sha256:f2c8041708964267c32cf235f4a1b0863cb39e666fba8ace9f92d67742af4b6a",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "model",
+          "slide": "execution",
+          "rank": 10,
+          "kind": "node",
+          "label": "1 · Domain",
+          "description": "Metadata, validation, world bounds and projection vectors.",
+          "selector": {
+            "type": "element",
+            "element_id": "model"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:metadata-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "projector",
+          "slide": "execution",
+          "rank": 20,
+          "kind": "node",
+          "label": "2 · Shared authoring",
+          "description": "Level/range/expand/map operations; guarded writer and queries.",
+          "selector": {
+            "type": "element",
+            "element_id": "projector"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:shared-range-operations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "integration",
+          "slide": "execution",
+          "rank": 30,
+          "kind": "node",
+          "label": "3 · Markup + fixture",
+          "description": "Primitive/composed layers, then the real board and browser spec.",
+          "selector": {
+            "type": "element",
+            "element_id": "integration"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:reader-fixture"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "model-projector",
+          "slide": "execution",
+          "rank": 40,
+          "kind": "edge",
+          "label": "review",
+          "description": "review",
+          "selector": {
+            "type": "element",
+            "element_id": "model-projector"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:shared-level-operations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "projector-integration",
+          "slide": "execution",
+          "rank": 50,
+          "kind": "edge",
+          "label": "build",
+          "description": "build",
+          "selector": {
+            "type": "element",
+            "element_id": "projector-integration"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:inspect-abstraction-metadata"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "review",
+          "slide": "execution",
+          "rank": 60,
+          "kind": "node",
+          "label": "4 · Reader",
+          "description": "Camera + scene; gauge and all-element membership; live state.",
+          "selector": {
+            "type": "element",
+            "element_id": "review"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:accessible-persistent-interaction"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "verify",
+          "slide": "execution",
+          "rank": 70,
+          "kind": "node",
+          "label": "5 · Static output",
+          "description": "One selected level; wire exports, slides and thumbnails.",
+          "selector": {
+            "type": "element",
+            "element_id": "verify"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:static-consumer-wiring"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "evidence",
+          "slide": "execution",
+          "rank": 80,
+          "kind": "node",
+          "label": "6 · Verification",
+          "description": "Camera and scene matrices, compatibility, merges and final evidence.",
+          "selector": {
+            "type": "element",
+            "element_id": "evidence"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:completion-evidence"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "review-work",
+          "slide": "execution",
+          "rank": 90,
+          "kind": "edge",
+          "label": "review fixture",
+          "description": "review fixture",
+          "selector": {
+            "type": "element",
+            "element_id": "review-work"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:composed-representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "gate-verify",
+          "slide": "execution",
+          "rank": 100,
+          "kind": "edge",
+          "label": "review",
+          "description": "review",
+          "selector": {
+            "type": "element",
+            "element_id": "gate-verify"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "verify-evidence",
+          "slide": "execution",
+          "rank": 110,
+          "kind": "edge",
+          "label": "check",
+          "description": "check",
+          "selector": {
+            "type": "element",
+            "element_id": "verify-evidence"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:browser-story-fixture"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "readiness",
+          "slide": "execution",
+          "rank": 120,
+          "kind": "statement",
+          "label": "Readiness",
+          "description": "HUMAN CHECKPOINTS: domain/proposed grammar → authoring + fixture → working zoom experience → final acceptance. None passed. The early fixture exists before reader Tasks; later acceptance extends its coverage.",
+          "selector": {
+            "type": "element",
+            "element_id": "readiness"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:authoring-guide-examples"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Review proposed grammar before authoring implementation.",
+        "Create the real board/spec before camera and runtime Tasks.",
+        "Review experience before output, then assess final story evidence."
+      ],
+      "version": 4,
+      "id": "execution",
+      "deck": "levels-of-abstraction",
+      "title": "Deliver the model before the experience; verify before acceptance",
+      "rank": 60,
+      "section": "Execution and verification",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-a34d44f7d8cbbe851b359f3984af83228547feb04160f0133385.svg",
+      "takeaway": "Twenty-four bounded Tasks include shared authoring, an early reader fixture and separate gauge/membership work, with four unpassed human checkpoints.",
+      "reading_order": [
+        "model",
+        "projector",
+        "integration",
+        "model-projector",
+        "projector-integration",
+        "review",
+        "verify",
+        "evidence",
+        "review-work",
+        "gate-verify",
+        "verify-evidence",
+        "readiness"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

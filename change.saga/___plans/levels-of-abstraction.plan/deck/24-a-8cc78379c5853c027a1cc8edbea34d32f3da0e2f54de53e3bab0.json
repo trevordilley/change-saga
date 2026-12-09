@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "compact": {
+      "fill": "@diagram-normal-fill",
+      "stroke": "@diagram-secondary-stroke",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 16
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "inputs",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Base + both contributions",
+      "detail": "Ours renames Systems.\nTheirs adds a service range and a connection.",
+      "x": 50,
+      "y": 85,
+      "width": 340,
+      "height": 180,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "reconcile",
+      "kind": "node",
+      "shape": "rect",
+      "label": "AI reconciles edits",
+      "detail": "Read schema and all three inputs. Preserve stable identities and both compatible edits.",
+      "x": 470,
+      "y": 85,
+      "width": 340,
+      "height": 180,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "validate",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Validate + render",
+      "detail": "Broken ranges/maps fail. Verify each resulting level and the retained exact source pins.",
+      "x": 890,
+      "y": 85,
+      "width": 340,
+      "height": 180,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "read",
+      "kind": "edge",
+      "label": "read all",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "inputs",
+      "to": "reconcile",
+      "points": [
+        {
+          "x": 390,
+          "y": 175
+        },
+        {
+          "x": 470,
+          "y": 175
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 390,
+        "y": 125,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "check",
+      "kind": "edge",
+      "label": "check",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "reconcile",
+      "to": "validate",
+      "points": [
+        {
+          "x": 810,
+          "y": 175
+        },
+        {
+          "x": 890,
+          "y": 175
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 812,
+        "y": 125,
+        "width": 75,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "intent",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Human intent still matters",
+      "detail": "Two schema-valid but contradictory level orders are not automatically a correct merge.",
+      "x": 400,
+      "y": 405,
+      "width": 610,
+      "height": 140,
+      "style": "warning",
+      "wrap": true
+    },
+    {
+      "id": "ambiguous",
+      "kind": "edge",
+      "label": "meaning conflict",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "reconcile",
+      "to": "intent",
+      "points": [
+        {
+          "x": 640,
+          "y": 265
+        },
+        {
+          "x": 640,
+          "y": 405
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 660,
+        "y": 315,
+        "width": 220,
+        "height": 40
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "scope",
+      "kind": "text",
+      "label": "CONCRETE FIXTURE SCOPE: branches/copies of the same Saga. The broader merge assumption stays unverified until scope and evidence support it. No silent ID consolidation, source-pin refresh, or lost contribution.",
+      "x": 65,
+      "y": 600,
+      "width": 1150,
+      "height": 85,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

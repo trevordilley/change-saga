@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">A valid schema helps merge edits; it cannot decide intent</title>
+  <desc id="diagram-desc">An AI reads base and both contributions, preserves identities and validates the merged result; contradictory meaning still requires a human decision.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-normal-ink:#172033;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-warning-fill:#fff7e6;--diagram-warning-ink:#805015;--diagram-warning-stroke:#b7791f;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-normal-ink:#e6edf3;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-warning-fill:#2d240c;--diagram-warning-ink:#f2cc60;--diagram-warning-stroke:#d29922;}}</style>
+    <marker id="diagram-head-read" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-check" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-ambiguous" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <g id="inputs" data-diagram-kind="node" transform="translate(50 85)" role="group" aria-label="Base + both contributions">
+    <rect width="340" height="180" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Base + both contributions</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="73">Ours renames Systems.</tspan><tspan x="18" y="91.75">Theirs adds a service range and a</tspan><tspan x="18" y="110.5">connection.</tspan></text>
+  </g>
+  <g id="reconcile" data-diagram-kind="node" transform="translate(470 85)" role="group" aria-label="AI reconciles edits">
+    <rect width="340" height="180" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">AI reconciles edits</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Read schema and all three inputs.</tspan><tspan x="18" y="91.75">Preserve stable identities and both</tspan><tspan x="18" y="110.5">compatible edits.</tspan></text>
+  </g>
+  <g id="validate" data-diagram-kind="node" transform="translate(890 85)" role="group" aria-label="Validate + render">
+    <rect width="340" height="180" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Validate + render</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Broken ranges/maps fail. Verify each</tspan><tspan x="18" y="91.75">resulting level and the retained exact</tspan><tspan x="18" y="110.5">source pins.</tspan></text>
+  </g>
+  <g id="read" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="read all" data-from="inputs" data-to="reconcile">
+    <path d="M390 175 L470 175" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-read)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="390" y="143" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="390" y="143">read all</tspan></text>
+  </g>
+  <g id="check" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="check" data-from="reconcile" data-to="validate">
+    <path d="M810 175 L890 175" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-check)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="812" y="143" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="812" y="143">check</tspan></text>
+  </g>
+  <g id="intent" data-diagram-kind="node" transform="translate(400 405)" role="group" aria-label="Human intent still matters">
+    <rect width="610" height="140" rx="8" fill="#fff7e6" stroke="#b7791f" stroke-width="2" style="fill:var(--diagram-warning-fill,#fff7e6);stroke:var(--diagram-warning-stroke,#b7791f)"/>
+    <text x="18" y="37" font-size="19" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="37">Human intent still matters</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="73">Two schema-valid but contradictory level orders are not automatically a correct</tspan><tspan x="18" y="91.75">merge.</tspan></text>
+  </g>
+  <g id="ambiguous" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="meaning conflict" data-from="reconcile" data-to="intent">
+    <path d="M640 265 L640 405" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-ambiguous)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="660" y="333" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="660" y="333">meaning conflict</tspan></text>
+  </g>
+  <g id="scope" data-diagram-kind="text" transform="translate(65 600)" role="group" aria-label="CONCRETE FIXTURE SCOPE: branches/copies of the same Saga. The broader merge assumption stays unverified until scope and evidence support it. No silent ID consolidation, source-pin refresh, or lost contribution.">
+    <text x="0" y="20" font-size="20" fill="#172033" xml:space="preserve" style="fill:var(--diagram-normal-ink,#172033)"><tspan x="0" y="20">CONCRETE FIXTURE SCOPE: branches/copies of the same Saga. The broader merge assumption stays unverified until</tspan><tspan x="0" y="45">scope and evidence support it. No silent ID consolidation, source-pin refresh, or lost contribution.</tspan></text>
+  </g>
+</svg>

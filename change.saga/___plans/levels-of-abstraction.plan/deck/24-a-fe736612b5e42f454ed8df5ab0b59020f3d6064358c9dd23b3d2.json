@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "scope",
+      "kind": "text",
+      "label": "LEVELS OF ABSTRACTION · implementation draft",
+      "x": 45,
+      "y": 25,
+      "width": 1190,
+      "height": 45,
+      "style": "body",
+      "wrap": true
+    },
+    {
+      "id": "source",
+      "kind": "node",
+      "shape": "rect",
+      "label": "One drawing document",
+      "detail": "Existing geometry, stable element IDs and exact source pins.",
+      "x": 55,
+      "y": 135,
+      "width": 330,
+      "height": 155,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "projection",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Level-aware projection",
+      "detail": "New range metadata selects representations and connections.",
+      "x": 475,
+      "y": 135,
+      "width": 330,
+      "height": 155,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "reader",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Whiteboard reader",
+      "detail": "Existing zoom and pan controls drive the new depth indicator.",
+      "x": 895,
+      "y": 135,
+      "width": 330,
+      "height": 155,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "resolve",
+      "kind": "edge",
+      "label": "resolve",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "source",
+      "to": "projection",
+      "points": [
+        {
+          "x": 385,
+          "y": 210
+        },
+        {
+          "x": 475,
+          "y": 210
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 388,
+        "y": 165,
+        "width": 85,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "render",
+      "kind": "edge",
+      "label": "paint",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "projection",
+      "to": "reader",
+      "points": [
+        {
+          "x": 805,
+          "y": 210
+        },
+        {
+          "x": 895,
+          "y": 210
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 810,
+        "y": 165,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "identity",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Identity \u0026 access",
+      "detail": "Same authored diagram at every depth; its connections evolve.",
+      "x": 375,
+      "y": 405,
+      "width": 530,
+      "height": 135,
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "persistent",
+      "kind": "edge",
+      "label": "retains identity",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "identity",
+      "to": "projection",
+      "points": [
+        {
+          "x": 640,
+          "y": 405
+        },
+        {
+          "x": 640,
+          "y": 290
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 665,
+        "y": 320,
+        "width": 260,
+        "height": 45
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "baseline",
+      "kind": "text",
+      "label": "BASELINE: diagram.Document and Element define explicit geometry; Composition resolves instance paths; whiteboard_script.go owns the camera. Proposed metadata is not supported yet.",
+      "x": 60,
+      "y": 590,
+      "width": 1150,
+      "height": 90,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Deliver the model before the experience; verify before acceptance</title>
+  <desc id="diagram-desc">The sequence is a draft for review. Tasks will be published after human input and architecture choices are settled.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-normal-ink:#172033;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-warning-fill:#fff7e6;--diagram-warning-ink:#805015;--diagram-warning-stroke:#b7791f;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-normal-ink:#e6edf3;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-warning-fill:#2d240c;--diagram-warning-ink:#f2cc60;--diagram-warning-stroke:#d29922;}}</style>
+    <marker id="diagram-head-model-projector" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-projector-integration" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-review-work" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-gate-verify" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <g id="model" data-diagram-kind="node" transform="translate(50 75)" role="group" aria-label="1 · Data contract">
+    <rect width="340" height="125" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">1 · Data contract</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="73">Levels, ranges, expansion and frame</tspan><tspan x="18" y="91.75">mapping.</tspan></text>
+  </g>
+  <g id="projector" data-diagram-kind="node" transform="translate(470 75)" role="group" aria-label="2 · Shared projector">
+    <rect width="340" height="125" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">2 · Shared projector</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Deterministic depth, opacity and endpoint</tspan><tspan x="18" y="91.75">visibility.</tspan></text>
+  </g>
+  <g id="integration" data-diagram-kind="node" transform="translate(890 75)" role="group" aria-label="3–4 · Author + read">
+    <rect width="340" height="125" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">3–4 · Author + read</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Expose authoring/query fields; integrate the</tspan><tspan x="18" y="91.75">camera and widget.</tspan></text>
+  </g>
+  <g id="model-projector" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="needs" data-from="model" data-to="projector">
+    <path d="M390 137 L470 137" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-model-projector)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="395" y="108" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="395" y="108">needs</tspan></text>
+  </g>
+  <g id="projector-integration" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="needs" data-from="projector" data-to="integration">
+    <path d="M810 137 L890 137" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-projector-integration)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="815" y="108" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="815" y="108">needs</tspan></text>
+  </g>
+  <g id="review" data-diagram-kind="node" transform="translate(470 310)" role="group" aria-label="Human experience review">
+    <rect width="340" height="145" rx="8" fill="#fff7e6" stroke="#b7791f" stroke-width="2" style="fill:var(--diagram-warning-fill,#fff7e6);stroke:var(--diagram-warning-stroke,#b7791f)"/>
+    <text x="18" y="37" font-size="19" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="37">Human experience review</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="73">Inspect real zoom behavior, persistence</tspan><tspan x="18" y="91.75">and connections.</tspan></text>
+  </g>
+  <g id="verify" data-diagram-kind="node" transform="translate(890 310)" role="group" aria-label="5–6 · Export + verify">
+    <rect width="340" height="145" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">5–6 · Export + verify</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Selected-level snapshots; legacy,</tspan><tspan x="18" y="91.75">keyboard, reduced-motion and iframe</tspan><tspan x="18" y="110.5">checks.</tspan></text>
+  </g>
+  <g id="review-work" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="review" data-from="integration" data-to="review">
+    <path d="M1060 200 L1060 255 L640 255 L640 310" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-review-work)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="745" y="233" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="745" y="233">review</tspan></text>
+  </g>
+  <g id="gate-verify" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="pass" data-from="review" data-to="verify">
+    <path d="M810 382 L890 382" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-gate-verify)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="820" y="355" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="820" y="355">pass</tspan></text>
+  </g>
+  <g id="readiness" data-diagram-kind="text" transform="translate(65 550)" role="group" aria-label="DRAFT READINESS: Assumptions &amp; Expectations are still being collected. No implementation work is authorized, no checkpoint is passed, and no research/prototype work is disguised as an implementation Task.">
+    <text x="0" y="20" font-size="20" fill="#172033" xml:space="preserve" style="fill:var(--diagram-normal-ink,#172033)"><tspan x="0" y="20">DRAFT READINESS: Assumptions &amp; Expectations are still being collected. No implementation work is authorized, no</tspan><tspan x="0" y="45">checkpoint is passed, and no research/prototype work is disguised as an implementation Task.</tspan></text>
+  </g>
+</svg>
