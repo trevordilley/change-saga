@@ -12,11 +12,12 @@ const files=new Map(Object.entries(fixture.files).map(([path,file])=>[path,{body
 const evidence={scope:'Focused htmx transport/native compositor boundary; later native app fetch/navigation integration remains separate.',requests:[],samples:[]};
 function home(c) {
  return `<!doctype html><meta charset="utf-8"><title>Fixture home</title><meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"refreshOnHistoryMiss":false}'><script>window.originalFetch=fetch;window.originalXHR=XMLHttpRequest;</script><script src="${c.request_bootstrap}"></script><script src="${c.directories}"></script><script src="${c.initializer}"></script><script src="${c.bootstrap}"></script><script src="/fixture-htmx.js" defer></script><body hx-boost="true" hx-target="#page" hx-swap="innerHTML" hx-history="false"><aside id="changed-files-panel" data-saga-shell="transport-fixture"><span id="kept-marker">Kept sidebar</span><div id="sidebar-tabs"></div><div id="code-side"></div><div id="nav-state"></div></aside><div id="page-tabs"></div><div id="page" hx-history-elt><a id="go" href="${c.base}plans/work?view=saga#saved">Target</a><a id="alias" href="${c.base}records/example">Alias</a><form id="query" method="get" action="${c.base}plans"><input name="q" value="café &amp; 😺"><input name="archived" value=""><button>Filter</button></form><button id="missing" hx-get="${c.base}plans/work?unknown=1" hx-target="#page">Missing</button></div><script>
- window.events=[];
+ window.events=[];window.staticErrors=[];
+ document.addEventListener('saga:staticRequestError',event=>staticErrors.push({logical:event.detail.logicalURL,fallback:event.detail.fallback}));
  // Same later-listener shell contract as appjs; metadata must be ready first.
- document.addEventListener('htmx:configRequest',event=>{const shell=document.querySelector('#changed-files-panel')?.dataset.sagaShell;if(shell!==undefined)event.detail.headers['X-Saga-Shell']=shell;});
- for(const name of ['beforeRequest','beforeOnLoad','afterSwap','afterSettle','sendAbort'])document.addEventListener('htmx:'+name,event=>{const m=ChangeSagaStaticHTMX.metadata(event.detail);events.push({name,path:event.detail.pathInfo?.requestPath,logical:m?.logicalURL,rep:m?.representation,shell:event.detail.requestConfig?.headers['X-Saga-Shell'],type:ChangeSagaStaticHTMX.responseHeader(event.detail,'Content-Type'),cache:ChangeSagaStaticHTMX.responseHeader(event.detail,'Cache-Control'),cursor:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Next-Cursor'),total:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Total'),returned:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Returned'),more:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Has-More'),target:event.detail.target?.id});});
- document.addEventListener('htmx:historyCacheMiss',event=>{window.historyPrevented=event.defaultPrevented;});
+ document.addEventListener('htmx:configRequest',event=>{const shell=document.querySelector('#changed-files-panel')?.dataset.sagaShell;const metadata=ChangeSagaStaticHTMX.metadata(event.detail);events.push({name:'laterConfigRequest',shell,retainedShell:metadata?.keptShell,header:event.detail.headers['X-Saga-Shell'],rep:metadata?.representation});if(shell!==undefined)event.detail.headers['X-Saga-Shell']=shell;});
+ for(const name of ['beforeRequest','beforeOnLoad','afterRequest','afterSwap','afterSettle','sendAbort'])document.addEventListener('htmx:'+name,event=>{const m=ChangeSagaStaticHTMX.metadata(event.detail);events.push({name,path:event.detail.pathInfo?.requestPath,logical:m?.logicalURL,rep:m?.representation,shell:event.detail.requestConfig?.headers['X-Saga-Shell'],type:ChangeSagaStaticHTMX.responseHeader(event.detail,'Content-Type'),cache:ChangeSagaStaticHTMX.responseHeader(event.detail,'Cache-Control'),cursor:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Next-Cursor'),total:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Total'),returned:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Returned'),more:ChangeSagaStaticHTMX.responseHeader(event.detail,'X-Change-Saga-Has-More'),target:event.detail.target?.id});});
+ document.addEventListener('htmx:historyCacheMiss',event=>{sessionStorage.nativeHistoryEvent=JSON.stringify({path:event.detail.path,prevented:event.defaultPrevented});if(event.defaultPrevented)return;window.unhandledLiveHistory=true;});
  </script>`;
 }
 for(const c of fixture.cases) files.set(c.base+'start.html',{body:Buffer.from(home(c)),media:'text/html; charset=utf-8'});
@@ -46,6 +47,7 @@ try {
   assert.match(await page.title(),/^Captured target · Prepared shell/);
   assert.equal(new URL(page.url()).pathname,c.base+'plans/work');assert.equal(new URL(page.url()).search,'?view=saga');assert.equal(new URL(page.url()).hash,'#saved');
   let events=await page.evaluate(()=>window.events);
+  assert(events.some(event=>event.name==='laterConfigRequest'&&event.shell==='transport-fixture'&&event.retainedShell==='transport-fixture'&&event.header==='transport-fixture'&&event.rep==='native-hx-kept-shell'));
   assert(events.some(event=>event.name==='beforeRequest'&&event.rep==='native-hx-kept-shell'&&event.path===origin+c.base+'plans/work?view=saga#saved'&&event.shell==='transport-fixture'));
   assert(events.some(event=>event.name==='beforeOnLoad'&&event.logical?.includes('/api/deprecations?compact=1')&&event.cache==='no-store'&&event.type==='text/html; charset=utf-8'));
   assert(events.some(event=>event.name==='beforeOnLoad'&&event.logical?.includes('/api/code?limit=1')&&event.cursor==='captured-native-cursor'&&event.total==='2'&&event.returned==='1'&&event.more==='true'));
@@ -55,6 +57,7 @@ try {
   assert.equal(await page.locator('#kept-marker').count(),0,'stale shell replaced through native OOB');
   assert.equal(await page.locator('#changed-files-panel').getAttribute('data-saga-shell'),'transport-fixture');
   assert(await page.evaluate(()=>events.some(event=>event.name==='beforeRequest'&&event.rep==='native-hx-replacement-shell'&&event.shell==='stale')));
+  assert(await page.evaluate(()=>events.some(event=>event.name==='laterConfigRequest'&&event.shell==='stale'&&event.retainedShell==='stale'&&event.header==='stale'&&event.rep==='native-hx-replacement-shell')));
   evidence.samples.push({base:c.base,case:'replacement native OOB'});
   await start(c);await page.locator('#query button').click();await settled();
   let url=new URL(page.url());assert.equal(url.pathname,c.base+'plans');assert.equal(url.searchParams.get('q'),'café & 😺');assert.equal(url.search,'?q=caf%C3%A9%20%26%20%F0%9F%98%BA&archived=');
@@ -119,6 +122,43 @@ try {
  await page.route(origin+kept.object_url,route=>route.fulfill({status:200,contentType:'text/html',body:'<p id="corrupt">Wrong bytes</p>'}));
  await page.locator('#go').click();await page.locator('[data-saga-static-error]').waitFor();assert.equal(await page.locator('#corrupt').count(),0);assert.equal(await page.locator('#go').count(),1);await page.unrouteAll();
  evidence.samples.push({case:'digest mismatch stops native swap'});
+ // Real XHR network failure: the original native source listener and later
+ // afterRequest listener both see the logical request, not an object locator.
+ const logicalFailure=origin+c.base+'plans/work?view=saga#saved';
+ await start(c);
+ await page.evaluate(()=>document.getElementById('go').addEventListener('htmx:sendError',event=>{window.nativeSendError={path:event.detail.pathInfo.requestPath,logical:ChangeSagaStaticHTMX.logicalURL(event.detail)};}));
+ await page.route(origin+kept.object_url,route=>route.abort('connectionrefused'));
+ await page.locator('#go').click();await page.locator('[data-saga-static-error] a').waitFor();
+ let failure=await page.evaluate(()=>({native:nativeSendError,errors:staticErrors,events}));
+ assert.equal(failure.native.path,logicalFailure);assert.equal(failure.native.logical,logicalFailure);
+ assert.equal(failure.errors.at(-1).logical,logicalFailure);assert.equal(new URL(failure.errors.at(-1).fallback).searchParams.get('__saga_static_request'),c.base+'plans/work?view=saga#saved');
+ assert(failure.events.some(event=>event.name==='afterRequest'&&event.target==='page'&&event.path===logicalFailure));
+ assert.equal(new URL(page.url()).pathname,c.base+'start.html');await page.unrouteAll();
+ evidence.samples.push({case:'real sendError retains original logical failure URL and full fallback',failure});
+ // A missing concrete file returns 404; beforeOnLoad cancels native response
+ // processing, then afterRequest and the visible error retain logical metadata.
+ await start(c);await page.route(origin+kept.object_url,route=>route.fulfill({status:404,contentType:'text/html',body:'missing concrete file'}));
+ await page.locator('#go').click();await page.locator('[data-saga-static-error] a').waitFor();
+ failure=await page.evaluate(()=>({errors:staticErrors,events}));assert.equal(failure.errors.at(-1).logical,logicalFailure);
+ assert(failure.events.some(event=>event.name==='beforeOnLoad'&&event.target==='page'&&event.path===logicalFailure));
+ assert(failure.events.some(event=>event.name==='afterRequest'&&event.target==='page'&&event.path===logicalFailure));
+ assert.equal(new URL(page.url()).pathname,c.base+'start.html');await page.unrouteAll();
+ evidence.samples.push({case:'real object404 retains original logical failure URL through afterRequest',failure});
+ // Explicit supported responseError hook coverage: restore even if a caller
+ // carries stale concrete pathInfo into that event. The static visible error
+ // owns recovery; the later live direct-navigation listener is suppressed.
+ await start(c);await page.locator('#go').click();await settled();
+ const responseError=await page.evaluate(objectURL=>{
+  let detail;const capture=event=>{detail=event.detail;};
+  document.addEventListener('htmx:beforeRequest',capture);
+  // Reuse a real completed requestConfig through a new htmx request.
+  return new Promise(resolve=>{
+   document.addEventListener('htmx:afterRequest',function done(event){if(event.detail.target?.id!=='page')return;document.removeEventListener('htmx:afterRequest',done);detail=event.detail;detail.pathInfo.requestPath=objectURL;detail.pathInfo.finalRequestPath=objectURL;detail.pathInfo.responsePath=objectURL;let later=false;const live=()=>{later=true;};document.addEventListener('htmx:responseError',live);htmx.trigger(detail.elt,'htmx:responseError',detail);document.removeEventListener('htmx:responseError',live);document.removeEventListener('htmx:beforeRequest',capture);resolve({path:detail.pathInfo.requestPath,logical:ChangeSagaStaticHTMX.logicalURL(detail),later,errors:staticErrors});});
+   htmx.ajax('GET',location.href,{target:'#page',swap:'innerHTML'});
+  });
+ },kept.object_url);
+ assert.equal(responseError.path,logicalFailure);assert.equal(responseError.logical,logicalFailure);assert.equal(responseError.later,false);assert.equal(responseError.errors.at(-1).logical,logicalFailure);
+ evidence.samples.push({case:'supported responseError hook restores stale concrete pathInfo to logical URL',responseError});
  // Native abort lifecycle stays native; no fallback navigation on sendAbort.
  await start(c);let release;const blocked=new Promise(resolve=>release=resolve);let seen;const requested=new Promise(resolve=>seen=resolve);
  await page.route(origin+kept.object_url,async route=>{seen();await blocked;await route.continue().catch(()=>{});});
@@ -132,7 +172,8 @@ try {
  await page.waitForURL(url=>url.pathname.includes('/objects/')&&url.searchParams.has('__saga_static_request'));
  let historyURL=new URL(page.url());assert.equal(historyURL.searchParams.get('__saga_static_request'),c.base+'plans/work?view=saga#saved');assert.equal(historyURL.searchParams.get('view'),'saga');assert.equal(historyURL.hash,'#saved');
  assert.match(await page.title(),/^Captured target · Prepared shell/);
- evidence.samples.push({case:'native history miss to concrete full document',url:page.url()});
+ const nativeHistory=await page.evaluate(()=>JSON.parse(sessionStorage.nativeHistoryEvent));assert.equal(nativeHistory.prevented,true);assert.equal(nativeHistory.path,c.base+'plans/work?view=saga');
+ evidence.samples.push({case:'native history miss retains logical event path and concrete full handoff',nativeHistory,url:page.url()});
  // Missing config means live mode; all hooks and global transports stay intact.
  await page.goto(origin+'/live.html');await page.waitForFunction(()=>document.getElementById('live-go')?.['htmx-internal-data']?.initHash!==undefined);
  await page.locator('#live-go').click();await page.locator('#live p').waitFor();assert.equal(await page.locator('#live').textContent(),'Live unchanged');assert(await page.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));

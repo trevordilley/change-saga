@@ -155,17 +155,19 @@
         // htmx uses encodeURIComponent (%20), not URLSearchParams (+), and
         // appends without re-encoding an existing native URL's raw query.
         url = rawPath + (encoded.length ? (rawPath.includes('?') ? '&' : '?') + encoded.join('&') : '') + fragment;
+        const keptShell = document.querySelector('#changed-files-panel')?.dataset.sagaShell;
         let resolved, representation;
         const page = detail.target?.id === 'page' || detail.headers['HX-History-Restore-Request'] === 'true';
         if (page) {
+          // Snapshot the actual native shell before any resolver/mapper runs.
+          // appjs adds this header later in its own document listener.
+          detail.headers['X-Saga-Shell'] = keptShell ?? '';
           resolved = follow(url,'native-hx-replacement-shell',!!detail.boosted);
           const shell = shells.get(resolved.key);
           if (!shell) fail('page has no captured replacement-shell receipt');
-          const version = document.querySelector('#changed-files-panel')?.dataset.sagaShell;
-          detail.headers['X-Saga-Shell'] = version ?? '';
-          if (shell.version && version === shell.version) {
+          if (shell.version && keptShell === shell.version) {
             resolved = follow(url,'native-hx-kept-shell',!!detail.boosted);
-            if (shells.get(resolved.key)?.version !== version) fail('kept shell differs from captured target shell');
+            if (shells.get(resolved.key)?.version !== keptShell) fail('kept shell differs from captured target shell');
           }
           representation = resolved.mappedRequest.representation;
         } else {
@@ -179,7 +181,7 @@
           resolved = matches[0]; representation = resolved.mappedRequest.representation;
         }
         if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html;\s*charset=utf-8$/i.test(resolved.response.media_type)) fail('htmx requires completed native UTF-8 HTML');
-        const record = Object.freeze({originalPath:detail.path,parameters:freeze(query),representation,logicalURL:resolved.logicalURL,resolved});
+        const record = Object.freeze({originalPath:detail.path,parameters:freeze(query),representation,keptShell:keptShell ?? null,logicalURL:resolved.logicalURL,resolved});
         records.set(detail,record);
         detail.path = resolved.objectURL;
         detail.parameters = {};
