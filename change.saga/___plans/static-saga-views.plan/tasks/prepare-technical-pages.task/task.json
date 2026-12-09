@@ -38,6 +38,7 @@
     "within_two_days": true,
     "reason": "1–1.5 days for existing detail view-builder adapters on the settled shell; shared directories/catalogs, inspectors and source resolution are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Reviewed and integrated native technical detail/essay/whiteboard producers, exact detached inventory metadata and saved aliases, shared native projections/resources, real directory inline/alias composition and saved visual diagnostics through 456e2014 (worker 7bc7eb92/38e72d13/962c623b/a5a52d84/14241288/b6777fa0). Required authored unresolved saved selectors remain reading utilities and fail Prepare/EnsurePersist; selected prototype status uses exact selected source commit rather than moving HEAD. Manager final integrated race check passed server93.106s and requirements12.739s across new technical, native technical/whiteboard/ERD, directories, assets/prototypes, shared shell and product regressions (GOMEMLIMIT=512MiB, -p=1 -parallel=2 -count=1). Owned records/visuals/prototype packages remain readable after selected and original roots disappear, every deferred visual check is declared, and normal-store hits bypass projection. Full inspector/usage, complete route/dependency closure and transport remain separately assigned; no whole-server/browser/export claim or human assessment/gate change.",
   "created_at": "2026-12-08T07:20:43.473502Z"
 }
