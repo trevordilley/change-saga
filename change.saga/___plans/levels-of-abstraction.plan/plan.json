@@ -166,7 +166,76 @@
             "id": "fixture-ready",
             "statement": "The representative zero/one/many-level board, nested mapped/frozen sources and initial browser spec exist and load before camera/runtime implementation starts."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-09T18:03:01.622078Z",
+          "by": "User (conversation approval)",
+          "reason": "After the live fixture was explicitly described as the reader test board with camera/depth interaction still pending, the user confirmed it shows stuff and authorized: Oh okay, yeah it shows stuff. Go ahead and keep going. This records approval of reader-readiness only.",
+          "to_come": [
+            {
+              "task": "camera-depth-navigation",
+              "phase": "reader"
+            },
+            {
+              "task": "scene-visibility-runtime",
+              "phase": "reader"
+            },
+            {
+              "task": "compact-widget-membership",
+              "phase": "reader-controls"
+            },
+            {
+              "task": "element-level-membership",
+              "phase": "reader-controls"
+            },
+            {
+              "task": "accessible-persistent-interaction",
+              "phase": "reader-accessibility"
+            },
+            {
+              "task": "selected-level-svg",
+              "phase": "static-output"
+            },
+            {
+              "task": "static-consumer-wiring",
+              "phase": "static-consumers"
+            },
+            {
+              "task": "authoring-guide-examples",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-story-fixture",
+              "phase": "verification"
+            },
+            {
+              "task": "browser-zoom-acceptance",
+              "phase": "verification"
+            },
+            {
+              "task": "legacy-adoption-regressions",
+              "phase": "verification"
+            },
+            {
+              "task": "merge-reconciliation-fixtures",
+              "phase": "verification"
+            },
+            {
+              "task": "completion-evidence",
+              "phase": "handoff"
+            }
+          ],
+          "met": [
+            {
+              "expectation": "shared-authoring",
+              "how": "The implemented shared operation grammar, digest guard, dry run, exact pins and text/JSON descriptions are documented in reader-readiness-review.md. The actual public slide/whiteboard CLI parity test and pinned Go suites passed; the user authorized continuation after that review packet."
+            },
+            {
+              "expectation": "fixture-ready",
+              "how": "The production zero/one/four-level fixture, mapped/frozen nested sources, source validity, counter and initial Chromium spec were verified. The user confirmed that the live fixture shows content and authorized proceeding; this does not verify physical zoom feel or any later outcome."
+            }
+          ]
+        }
       }
     },
     {
