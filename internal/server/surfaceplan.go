@@ -190,6 +190,9 @@ func (d *PlanDataset) PageProducerFor(capture func(context.Context, CapturedView
 		if err := json.Unmarshal(content.raw, &raw); err != nil {
 			return PageShellCapture{}, err
 		}
+		// inShell writes these native route headers for full and HX responses;
+		// the core is the same route's read-only content projection.
+		owned.Response = &PageShellResponseMetadata{Status: http.StatusOK, MediaType: "text/html; charset=utf-8", CacheControl: fragmentcache.CacheNoStore}
 		owned.PlanSide, owned.ReviewSide = true, false
 		owned.DeckLabel, owned.ReviewDeck = "Plan", false
 		switch {

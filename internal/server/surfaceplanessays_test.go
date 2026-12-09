@@ -138,7 +138,7 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	if len(publications.inputs) != 4 || publications.inputs[3] != spec.InputFingerprint {
 		t.Fatal("normal units were not published before outer page")
 	}
-	if validations != 4 {
+	if validations != 5 {
 		t.Fatal("children did not retain caller pre-persist validator")
 	}
 
@@ -164,7 +164,7 @@ func TestPreparedPlanEssayUnitsReuseWhileNativeOuterPagesRecompose(t *testing.T)
 	if len(hit.preparedInputs) != 0 {
 		t.Fatal("outer hit unexpectedly prepared essay inputs")
 	}
-	if lookups != 5 || validations != 4 {
+	if lookups != 5 || validations != 5 {
 		t.Fatal("outer hit performed child lookups or context validation")
 	}
 
@@ -480,11 +480,18 @@ func TestSurfaceOrdinaryProducerKeepsExactCallerContext(t *testing.T) {
 
 type essayDependencyTestContent struct {
 	PlanPageContent
-	values []fragmentcache.InputValue
+	values       []fragmentcache.InputValue
+	compositions *int
 }
 
 func (c essayDependencyTestContent) canonicalSurfaceInputs() ([]fragmentcache.InputValue, error) {
 	return c.values, nil
+}
+func (c essayDependencyTestContent) pageContent(ctx context.Context, capability PageCapability) (*pageData, error) {
+	if c.compositions != nil {
+		*c.compositions++
+	}
+	return c.PlanPageContent.pageContent(ctx, capability)
 }
 
 type essayInputVersionTest struct{ planTaskEssayInputs }
@@ -501,10 +508,22 @@ func TestPreparedPlanOuterIdentityIncludesChildRendererConfigAndInputVersion(t *
 	dataset := mustPlanDataset(t, sources)
 	args := PlanPageArgs{Plan: "work", Section: "tasks", Task: "middle"}
 	producer := dataset.PageProducer(PageShellData{SagaID: "app", ShellVersion: "child-identity"})
-	p := SurfacePreparer{Producer: producer}
+	store, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := SurfacePreparer{Producer: producer, Store: store}
 	request := PageShellRequest(PlanPageRequest(args), RepresentationCore, PageStaticReadOnly)
 	outer, err := p.DescribeSurface(context.Background(), CapturedViewContext{}, request)
 	if err != nil {
+		t.Fatal(err)
+	}
+	warm, err := p.PrepareSurface(context.Background(), outer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contextKey, _ := surfaceContext("child-contract").Key()
+	if _, err := p.EnsurePersist(context.Background(), contextKey, warm); err != nil {
 		t.Fatal(err)
 	}
 	inputs := outer.OwnedInputs.(pageShellInputs)
@@ -550,7 +569,8 @@ func TestPreparedPlanOuterIdentityIncludesChildRendererConfigAndInputVersion(t *
 				t.Fatal(err)
 			}
 			// Only the expected child specification changes; authored outer bytes stay exact.
-			altered := pageShellInputs{shell: inputs.shell, content: essayDependencyTestContent{PlanPageContent: content, values: []fragmentcache.InputValue{values[0], dependency}}}
+			compositions := 0
+			altered := pageShellInputs{shell: inputs.shell, content: essayDependencyTestContent{PlanPageContent: content, values: []fragmentcache.InputValue{values[0], dependency}, compositions: &compositions}}
 			next, err := NewSurfaceSpec(outer.SurfaceRequest, altered, outer.Renderer, outer.Dependencies)
 			if err != nil {
 				t.Fatal(err)
@@ -558,6 +578,10 @@ func TestPreparedPlanOuterIdentityIncludesChildRendererConfigAndInputVersion(t *
 			if next.InputFingerprint == outer.InputFingerprint {
 				t.Fatalf("child %s change left stale outer identity", change)
 			}
+			if _, err := p.PrepareSurface(context.Background(), next); err != nil || compositions != 1 {
+				t.Fatalf("child %s contract change returned an old outer cache hit: %v", change, err)
+			}
+
 		})
 	}
 }

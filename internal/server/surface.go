@@ -387,6 +387,13 @@ func (p SurfacePreparer) EnsurePersist(ctx context.Context, contextKey fragmentc
 			return ready, err
 		}
 	}
+	// Input publication can take time; the original selected context must
+	// still be valid immediately before publishing the enclosing response.
+	if len(ready.preparedInputs) > 0 && p.ValidateContext != nil {
+		if err := p.ValidateContext(ctx); err != nil {
+			return ready, err
+		}
+	}
 	if err := p.Store.PublishContext(ctx, contextKey, *ready.descriptor, ready.Body); err != nil {
 		return ready, err
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 
@@ -99,6 +100,41 @@ type PageShellData struct {
 	ShellVersion, PageTitle                                    string
 	Nav                                                        []*navNodeView
 	Theme                                                      *theme.File
+	Response                                                   *PageShellResponseMetadata `json:",omitempty"`
+}
+
+// Response policy is explicit native family metadata, never a request/header
+// bag. Nil preserves existing family bytes/keys and the common HTML defaults.
+// It is serialized with the shell before lookup, so corrected metadata cannot
+// alias a descriptor captured without that policy.
+type PageShellResponseMetadata struct {
+	Status                  int
+	MediaType, CacheControl string
+}
+
+func (s PageShellData) response(body []byte) (SurfaceResponse, error) {
+	metadata := PageShellResponseMetadata{Status: http.StatusOK, MediaType: "text/html; charset=utf-8"}
+	if s.Response != nil {
+		metadata = *s.Response
+		if metadata.Status == 0 {
+			metadata.Status = http.StatusOK
+		}
+		if metadata.MediaType == "" {
+			metadata.MediaType = "text/html; charset=utf-8"
+		}
+	}
+	mediaType, _, err := mime.ParseMediaType(metadata.MediaType)
+	if err != nil || mediaType != "text/html" {
+		return SurfaceResponse{}, fmt.Errorf("page shell requires native HTML response metadata")
+	}
+	headers := []fragmentcache.Header{{Name: fragmentcache.HeaderVary, Value: pageVary}}
+	if metadata.CacheControl != "" {
+		headers = append(headers, fragmentcache.Header{Name: fragmentcache.HeaderCacheControl, Value: metadata.CacheControl})
+	}
+	if err := fragmentcache.ValidateResponseMetadata(metadata.Status, headers, true); err != nil {
+		return SurfaceResponse{}, err
+	}
+	return SurfaceResponse{Completion: SurfaceCompleted, Body: body, MediaType: metadata.MediaType, Status: metadata.Status, Headers: headers}, nil
 }
 
 // CapturePageShell copies only shell fields from an existing native projection.
@@ -237,6 +273,9 @@ func (p PageShellProducer) DescribeSurface(ctx context.Context, view CapturedVie
 	if capture.Content == nil {
 		return SurfaceSpec{}, fmt.Errorf("page shell requires owned content inputs")
 	}
+	if _, err := capture.Shell.response(nil); err != nil {
+		return SurfaceSpec{}, err
+	}
 	if request.Representation == RepresentationHXKeptShell && capture.Shell.ShellVersion == "" {
 		return SurfaceSpec{}, fmt.Errorf("an unknown shell version cannot be kept")
 	}
@@ -294,7 +333,7 @@ func (p PageShellProducer) RenderSurface(ctx context.Context, spec SurfaceSpec) 
 	if err := validateImmutablePage(ctx, body.Bytes()); err != nil {
 		return SurfaceResponse{}, err
 	}
-	return SurfaceResponse{Completion: SurfaceCompleted, Body: body.Bytes(), MediaType: "text/html; charset=utf-8", Status: http.StatusOK, Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderVary, Value: pageVary}}}, nil
+	return shell.response(body.Bytes())
 }
 
 func validateImmutablePage(ctx context.Context, body []byte) error {
