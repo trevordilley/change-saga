@@ -63,20 +63,13 @@ func (graph *appGraph) whiteboard(sagaID, id string) *requirements.WhiteboardRev
 }
 
 func newAppGraph(document *saga.Saga, records requirements.Document, tests quality.Document) *appGraph {
-	return newAppGraphWithCurrency(document, records, tests, true)
+	return newAppGraphObservingRelations(document, records, tests, nil)
 }
 
-// Captured callers supply the native evaluated currency observations, so pure
-// graph projection cannot reopen Git history after selected roots disappear.
-func newAppGraphWithCurrency(document *saga.Saga, records requirements.Document, tests quality.Document, evaluate bool) *appGraph {
-	graph := &appGraph{
-		document: document, requirements: records, quality: tests,
-		locations:     indexManifestTargets(document),
-		targetFeature: map[string]string{},
-		inbound:       map[string][]requirements.Relation{},
-		outbound:      map[string][]requirements.Relation{},
-	}
-	graph.targetFeature = featureTargets(document)
+// Native construction always evaluates the existing case-link currency path.
+// Capture may observe its input and result without introducing another evaluator.
+func newAppGraphObservingRelations(document *saga.Saga, records requirements.Document, tests quality.Document, observe func(requirements.Relation, *requirements.RelationCurrency, requirements.Relation)) *appGraph {
+	graph := newAppGraphIndex(document, records, tests)
 	// Evaluate case links with their actual definition heads. Requirements-only
 	// loads cannot establish the source pin's currency.
 	inputs := requirements.StaleInputs{}
@@ -85,26 +78,50 @@ func newAppGraphWithCurrency(document *saga.Saga, records requirements.Document,
 		heads[test.Identity.ID] = test.RevisionHeads
 	}
 	inputs.SetTestCaseHeads(records.SagaID, heads)
-	var evaluator *requirements.RelationEvaluator
-	if evaluate {
-		evaluator = requirements.NewRelationEvaluator(records)
-	}
+	evaluator := requirements.NewRelationEvaluator(records)
 	for _, relation := range records.Relations {
-		if evaluate && relation.Type == requirements.RelationVerifies && strings.Contains(relation.From, ":test-case:") {
+		input := relation
+		var observedCurrency *requirements.RelationCurrency
+		if appRelationNeedsCurrency(relation) {
 			currency := evaluator.Evaluate(relation, inputs)
+			observedCurrency = &currency
 			relation.Stale = !currency.Current()
 			relation.StaleReasons = nil
 			for _, reason := range currency.Reasons {
 				relation.StaleReasons = append(relation.StaleReasons, reason.Message)
 			}
 		}
-		if relation.State != requirements.RelationActive {
-			continue
+		if observe != nil {
+			observe(input, observedCurrency, relation)
 		}
-		graph.inbound[relation.To] = append(graph.inbound[relation.To], relation)
-		graph.outbound[relation.From] = append(graph.outbound[relation.From], relation)
+		graph.addAppRelation(relation)
 	}
 	return graph
+}
+
+func newAppGraphIndex(document *saga.Saga, records requirements.Document, tests quality.Document) *appGraph {
+	graph := &appGraph{
+		document: document, requirements: records, quality: tests,
+		locations:     indexManifestTargets(document),
+		targetFeature: map[string]string{},
+		inbound:       map[string][]requirements.Relation{},
+		outbound:      map[string][]requirements.Relation{},
+	}
+	graph.targetFeature = featureTargets(document)
+
+	return graph
+}
+
+func (graph *appGraph) addAppRelation(relation requirements.Relation) {
+	if relation.State != requirements.RelationActive {
+		return
+	}
+	graph.inbound[relation.To] = append(graph.inbound[relation.To], relation)
+	graph.outbound[relation.From] = append(graph.outbound[relation.From], relation)
+}
+
+func appRelationNeedsCurrency(relation requirements.Relation) bool {
+	return relation.Type == requirements.RelationVerifies && strings.Contains(relation.From, ":test-case:")
 }
 
 // featureTargets names the feature that holds each target of the app-wide tree.

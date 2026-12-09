@@ -128,23 +128,24 @@ type productPrototypeSource struct {
 // Each capture is narrowed to the selected builder's consumed native records.
 // There is no pageData snapshot, rendered prose, source OID or file locator.
 type productRaw struct {
-	Native           productRecordInputs
-	Title            string
-	Metadata         requirements.WhiteboardMetadata
-	MetadataStored   bool
-	Document         *saga.Saga
-	Records          requirements.Document
-	Quality          quality.Document
-	Links            []directoryCapturedLink
-	Sections         []directorySectionMetadata
-	Fragments        []directoryFragmentMetadata
-	Plans            []productPlan
-	Reviews          []productReview
-	Evidence         []productEvidenceState
-	Items            []productItemState
-	Prototype        *prototypes.Prototype
-	Annotations      []prototypes.Annotation
-	PrototypeSources []productPrototypeSource
+	RelationObservations []capturedAppRelationObservation
+	Native               productRecordInputs
+	Title                string
+	Metadata             requirements.WhiteboardMetadata
+	MetadataStored       bool
+	Document             *saga.Saga
+	Records              requirements.Document
+	Quality              quality.Document
+	Links                []directoryCapturedLink
+	Sections             []directorySectionMetadata
+	Fragments            []directoryFragmentMetadata
+	Plans                []productPlan
+	Reviews              []productReview
+	Evidence             []productEvidenceState
+	Items                []productItemState
+	Prototype            *prototypes.Prototype
+	Annotations          []prototypes.Annotation
+	PrototypeSources     []productPrototypeSource
 }
 type ProductPageContent struct {
 	args  ProductPageArgs
@@ -356,7 +357,10 @@ func (c ProductPageContent) pageContent(ctx context.Context, cap PageCapability)
 	if e != nil {
 		return nil, e
 	}
-	g := newAppGraphWithCurrency(r.Document, r.Records, r.Quality, false)
+	g, e := newAppGraphFromObservations(r.Document, r.Records, r.Quality, r.RelationObservations)
+	if e != nil {
+		return nil, e
+	}
 	g.capturedLinks = map[string]traceLink{}
 	for _, l := range r.Links {
 		g.capturedLinks[l.Target] = l.Link

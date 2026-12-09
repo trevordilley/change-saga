@@ -381,15 +381,19 @@ func captureProductContent(ctx context.Context, s ProductPageSources, a ProductP
 			targets[rel.From], targets[rel.To] = true, true
 		}
 	}
-	graph := newAppGraph(s.Document, s.Records, s.Quality)
-	for i, relation := range r.Records.Relations {
-		for _, evaluated := range graph.outbound[relation.From] {
-			if evaluated.ID == relation.ID {
-				r.Records.Relations[i] = evaluated
-				break
-			}
-		}
+	graph, observations := captureAppGraph(s.Document, s.Records, s.Quality)
+	byID := map[string]capturedAppRelationObservation{}
+	for _, observation := range observations {
+		byID[observation.Input.Relation.ID] = observation
 	}
+	for _, relation := range r.Records.Relations {
+		observation, ok := byID[relation.ID]
+		if !ok {
+			return c, fmt.Errorf("missing native relation observation %q", relation.ID)
+		}
+		r.RelationObservations = append(r.RelationObservations, observation)
+	}
+
 	for _, p := range s.Document.Plans {
 		for _, target := range p.PlanStories() {
 			matched := a.Kind == DirectoryStory || a.Kind == DirectoryCriterion
