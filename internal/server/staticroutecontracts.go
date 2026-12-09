@@ -112,6 +112,12 @@ func NativeStaticRequest(request SurfaceRequest) (StaticRequest, error) {
 // nonempty value remains in the key and therefore fails finite lookup.
 func staticSemanticQuery(path string, query url.Values) url.Values {
 	out := url.Values{}
+	if path == "/api/deprecations" {
+		for key, values := range query {
+			out[key] = append([]string{}, values...)
+		}
+		return out
+	}
 	known := map[string]bool{}
 	for _, name := range staticQueryNames(path) {
 		known[name] = true

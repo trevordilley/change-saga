@@ -9,6 +9,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"html"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -672,5 +674,57 @@ func TestStaticRouteUnsupportedNativeCombinationNeverRegisters(t *testing.T) {
 	}
 	if len(registry.specs) != 0 || len(registry.registered) != 0 {
 		t.Fatal("unsupported selection acquired descriptor candidate")
+	}
+}
+
+func TestStaticRouteDeprecationLiteralQueryEcho(t *testing.T) {
+	root, repo := termSaga(t)
+	drawing := diagram.Document{Version: 1, Width: 600, Height: 400, Elements: []diagram.Element{{ID: "legacy", Kind: "node", Shape: "rect", X: 20, Y: 20, Width: 200, Height: 120, Style: "normal", Label: "Legacy"}}}
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "systems", "b1", "", "Systems", drawing); err != nil {
+		t.Fatal(err)
+	}
+	target := "urn:change-saga:test:whiteboard:systems"
+	targets := requirements.DeprecationTargets{Root: root, SagaID: "test"}
+	pin, err := targets.Pin(target, "legacy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = requirements.AddDeprecation(root, "test", requirements.AddDeprecationInput{ID: "literal", RevisionID: "r1", EventID: "active", DeprecationDefinition: requirements.DeprecationDefinition{Reason: "Read the native literal query", Scope: "content", Target: pin}}); err != nil {
+		t.Fatal(err)
+	}
+	handler := newMux(&app{root: root, sourceDir: repo, template: serverTemplate(t)})
+	keys := map[string]bool{}
+	for _, children := range [][]string{nil, {""}, {"0"}, {"false"}, {"0", "1"}, {"0", ""}} {
+		query := url.Values{"target": {target}, "compact": {"1"}}
+		if children != nil {
+			query["children"] = children
+		}
+		raw := "/api/deprecations?" + query.Encode()
+		request, err := ParseStaticRequest(raw, RepresentationAsync)
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, err := request.Key()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if keys[key] {
+			t.Fatal("native echoed query variants collapsed", raw)
+		}
+		keys[key] = true
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest("GET", raw, nil))
+		if response.Code != 200 {
+			t.Fatalf("native query fixture failed: %d %s", response.Code, response.Body.String())
+		}
+		detail := url.Values{}
+		for name, values := range query {
+			detail[name] = append([]string{}, values...)
+		}
+		detail.Del("compact")
+		detail.Set("deprecation", "urn:change-saga:test:deprecation:literal")
+		if !strings.Contains(response.Body.String(), html.EscapeString("/api/deprecations?"+detail.Encode())) {
+			t.Fatal("native summary no longer echoes the admitted query receipt", raw, response.Body.String())
+		}
 	}
 }
