@@ -25,7 +25,7 @@ func prepareStaticExportFonts(ctx context.Context, p SurfacePreparer, completed 
 		if err != nil {
 			return StaticFontProjection{}, err
 		}
-		if (media == "text/css" || media == "image/svg+xml") && result.Asset.ResourceURL != "" && !(media == "text/css" && result.Asset.Class == AssetNative) {
+		if (media == "text/css" || media == "image/svg+xml") && result.Asset.ResourceURL != "" {
 			sources = append(sources, result)
 		} else {
 			dependencies = append(dependencies, result)

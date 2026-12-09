@@ -148,12 +148,8 @@ func (p SurfacePreparer) PrepareStaticFonts(ctx context.Context, completed []Pre
 			continue
 		}
 		// A generated implementation/check identity is not a GET resource or a
-		// publication gap. Trusted inline visuals already use host fonts.
+		// publication gap. Only concrete captured URLs create asset projections.
 		if source.Asset.ResourceURL == "" {
-			continue
-		}
-		// Native trusted page chrome styles retain their normal asset contract.
-		if media == "text/css" && source.Asset.Class == AssetNative {
 			continue
 		}
 		root := roots[key.Package]

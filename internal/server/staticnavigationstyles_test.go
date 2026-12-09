@@ -15,18 +15,24 @@ import (
 )
 
 type navigationStylesFixture struct {
-	manifest StaticManifest
-	requests StaticRequestProjection
-	htmx     StaticHTMXProjection
-	packages StaticPackageProjection
-	options  StaticNavigationOptions
-	files    map[string]staticRequestFile
+	manifest  StaticManifest
+	requests  StaticRequestProjection
+	htmx      StaticHTMXProjection
+	packages  StaticPackageProjection
+	options   StaticNavigationOptions
+	files     map[string]staticRequestFile
+	inventory *AssetInventory
+	native    []PrepareResult
 }
 
 // The native shell compositor, whiteboard template/helper, diagram renderer,
 // appJS, htmx and actual Go fonts all participate. No synthetic font URL/body
 // or new rendering implementation is used by the adapter or browser probe.
 func staticNavigationStylesFixture(t *testing.T, base string) navigationStylesFixture {
+	return staticNavigationStylesFixtureWithInlineSVG(t, base, true)
+}
+
+func staticNavigationStylesFixtureWithInlineSVG(t *testing.T, base string, standalone bool) navigationStylesFixture {
 	t.Helper()
 	key, _ := surfaceContext("native-inline-styles").Key()
 	f := navigationStylesFixture{manifest: StaticManifest{Version: 1, Context: key}, files: map[string]staticRequestFile{}}
@@ -98,7 +104,9 @@ func staticNavigationStylesFixture(t *testing.T, base string) navigationStylesFi
 	}
 	// The real standalone diagram's inline stylesheet is also a native HTML
 	// reading surface. Keep it as emitted, alongside the native inline helper.
-	content.Write(svg)
+	if standalone {
+		content.Write(svg)
+	}
 	content.WriteString(`<iframe id="mount-frame" src="data:text/html,%3Cp%3EInert%20native%20frame%3C/p%3E"></iframe>`)
 	content.WriteString(`<style id="css-literals">/* url('/_diagram/fonts/go-regular.ttf') */.literal::after{content:"url('/_diagram/fonts/go-mono.ttf')"}.literal{background-image:url('/unused-authored.png')}</style><div data-whiteboard-url="/reviews/pr-7" id="collision-coordinate"></div>`)
 	shell := shellTestCapture()
@@ -141,6 +149,7 @@ func staticNavigationStylesFixture(t *testing.T, base string) navigationStylesFi
 		t.Fatal(err)
 	}
 	f.options.Packages = &f.packages
+	f.inventory, f.native = inventory, native
 	return f
 }
 
