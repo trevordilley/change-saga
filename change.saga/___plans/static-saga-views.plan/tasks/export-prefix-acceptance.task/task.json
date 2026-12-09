@@ -38,6 +38,6 @@
     "within_two_days": true,
     "reason": "1.5\u20132 days for focused integration/browser cases using the built exporter, with no new hosting service or deployment authorization."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:58:58.410582Z"
 }

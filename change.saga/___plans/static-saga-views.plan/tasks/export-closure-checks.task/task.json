@@ -38,6 +38,7 @@
     "within_two_days": true,
     "reason": "1.5\u20132 days for closure validation and adversarial fixtures against completed export assembly."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted producer-declared and emitted-artifact closure verification before publication, plus standalone VerifyStaticExport. Final source-free proof covers 205 files, 430 rows, 7,298 artifacts and 12,246 native reads; Chrome159 verified 12,134 lazy bodies and all file/code windows. Late continuation deletion, asset tampering, missing routes/HX and pending metadata fail precisely. A separate final-source Item browser proof verifies independent offsets [0,25,50] and [0,25], 240 lazy bodies, actual drawer clicks and all 430 rows. The native 201-owner usage limit, saved prototype, focus, CSS font/SRI and source-removal proofs remain valid. Root focused integration race passed in 80.712s. The 1083.219s scale pass resumed a partly warm cache (4,266 prepared / 8,002 reused); earlier bounded failures remain recorded, with no cold-run or latency claim. Native identities, bytes and bounded-read diagnostics are preserved. Local implementation acceptance only: human premises, assessments and checkpoints remain unchanged; publication-ready is unpassed.",
   "created_at": "2026-12-08T06:58:58.410172Z"
 }
