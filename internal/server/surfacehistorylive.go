@@ -28,7 +28,7 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 		if err != nil {
 			return SurfaceSpec{}, &selectionError{status: 404, message: err.Error()}
 		}
-		in.History, in.OpenRoot = &history, a.root
+		in.History = &history
 	case "/api/change", "/api/layers":
 		if args.Target != "" {
 			return SurfaceSpec{}, fmt.Errorf("layers/change do not select a target")
@@ -89,7 +89,7 @@ func (p *HistorySurfaceProducer) describeLive(ctx context.Context, request Surfa
 			if request.LogicalPath == "/api/change" {
 				if document, validation, err := saga.Load(a.root); err == nil && validation.Valid {
 					for _, summary := range a.reviewsForHead(ctx, document, in.Layers.HeadOID) {
-						in.Reviews = append(in.Reviews, summary.Report)
+						in.Reviews = append(in.Reviews, captureFeedbackReport(summary.Report))
 					}
 				}
 			}

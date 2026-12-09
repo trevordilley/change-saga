@@ -61,7 +61,7 @@ func feedbackRoute(route string) (id, part string, err error) {
 }
 
 type capturedLineThread struct {
-	Thread reviewstate.Thread
+	Thread savedFeedbackThread
 	Line   reviewstate.LineThread
 	// Raw original source is captured independently of native bounded quote HTML.
 	OriginalSource []byte
@@ -70,14 +70,14 @@ type capturedLineThread struct {
 // Saved DTO deliberately has no mutation or visitor fields. The live helper
 // receives its token only after capture, outside immutable inputs.
 type savedReviewFeedbackInputs struct {
-	Review  saga.Review
+	Review  savedReviewInputs
 	Target  string
-	Report  reviewstate.Report
+	Report  savedReviewReportInputs
 	Authors map[string]string
 }
 
 func (i savedReviewFeedbackInputs) native() reviewFeedbackInputs {
-	return reviewFeedbackInputs{Review: i.Review, Target: i.Target, Report: i.Report, Authors: i.Authors}
+	return reviewFeedbackInputs{Review: i.Review.native(), Target: i.Target, Report: i.Report.native(), Authors: i.Authors}
 }
 
 type FeedbackSurfaceInputs struct {
@@ -93,12 +93,13 @@ func (i FeedbackSurfaceInputs) canonicalSurfaceInputs() ([]fragmentcache.InputVa
 }
 
 type FeedbackSurfaceProducer struct {
-	Selected SelectedSnapshot
-	Document *saga.Saga
+	Selected     SelectedSnapshot
+	Document     *saga.Saga
+	ReviewStates []CapturedReviewState
 }
 
-func NewSelectedFeedbackSurfaceProducer(selected SelectedSnapshot, document *saga.Saga) *FeedbackSurfaceProducer {
-	return &FeedbackSurfaceProducer{Selected: selected, Document: document}
+func NewSelectedFeedbackSurfaceProducer(selected SelectedSnapshot, document *saga.Saga, states ...CapturedReviewState) *FeedbackSurfaceProducer {
+	return &FeedbackSurfaceProducer{Selected: selected, Document: document, ReviewStates: append([]CapturedReviewState(nil), states...)}
 }
 
 var _ SurfaceProducer = (*FeedbackSurfaceProducer)(nil)
@@ -106,7 +107,7 @@ var _ ReadSurfaceCatalog = (*FeedbackSurfaceProducer)(nil)
 
 // Captured native report inputs replace only moving resolution and local-user
 // attribution. Build remains the sole decision/currency/discussion algorithm.
-func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, review *saga.Review) (reviewstate.Report, map[string]string, error) {
+func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, review *saga.Review, states ...CapturedReviewState) (reviewstate.Report, map[string]string, error) {
 	var saved *CapturedRange
 	for i := range selected.View.ReviewRanges {
 		if selected.View.ReviewRanges[i].ID == review.ID {
@@ -201,9 +202,9 @@ func captureSavedReviewReport(ctx context.Context, selected SelectedSnapshot, do
 	if !rng.Frozen {
 		rng.Following = firstNonEmptyString(review.Head, "HEAD")
 	}
-	state := reviewstate.State{State: reviewstate.StateOpen, Source: reviewstate.StateUnknown}
-	if review.Merged != nil {
-		state = reviewstate.State{State: reviewstate.StateMerged, Source: reviewstate.StateRecorded}
+	state, err := capturedReviewState(ctx, review, states)
+	if err != nil {
+		return reviewstate.Report{}, nil, err
 	}
 	report := reviewstate.Build(ctx, review, reviewstate.Options{Checkout: selected.SourceRoot, SagaRoot: selected.SagaRoot, Repository: document.Manifest.Source.Repository, Resolver: resolver, SkipCoverage: true, CapturedRange: &rng, CapturedState: &state, Authors: authors})
 	if err := ctx.Err(); err != nil {
@@ -278,7 +279,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 	if review == nil {
 		return SurfaceSpec{}, fmt.Errorf("review is unavailable")
 	}
-	input := FeedbackSurfaceInputs{Feedback: savedReviewFeedbackInputs{Review: *review, Target: args.Target}}
+	input := FeedbackSurfaceInputs{Feedback: savedReviewFeedbackInputs{Review: captureFeedbackReview(review), Target: args.Target}}
 	resolver, _, close, err := (PinnedCodeSurfaceProducer{SourceRoot: p.Selected.SourceRoot}).codeContext(ctx, view)
 	if err != nil {
 		return SurfaceSpec{}, err
@@ -292,7 +293,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 		input.Feedback.Authors, err = captureReviewAuthors(ctx, p.Selected, review)
 	case "feedback", "line-threads":
 		var report reviewstate.Report
-		report, input.Feedback.Authors, err = captureSavedReviewReport(ctx, p.Selected, p.Document, review)
+		report, input.Feedback.Authors, err = captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
 		if err != nil {
 			return SurfaceSpec{}, err
 		}
@@ -311,7 +312,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 				return SurfaceSpec{}, fmt.Errorf("slide is unavailable")
 			}
 			input.Feedback.Target = slide.Target
-			input.Feedback.Report = report
+			input.Feedback.Report = captureFeedbackReport(report)
 		} else {
 			if args.Base != input.Range.BaseOID || args.Head != input.Range.HeadOID {
 				return SurfaceSpec{}, fmt.Errorf("saved line thread range differs from exact review range")
@@ -342,7 +343,7 @@ func (p *FeedbackSurfaceProducer) DescribeSurface(ctx context.Context, view Capt
 				if readErr != nil || !found {
 					return SurfaceSpec{}, fmt.Errorf("required saved line source %s:%s is unavailable", anchor.Commit, anchor.Path)
 				}
-				input.Lines = append(input.Lines, capturedLineThread{Thread: *thread, Line: line, OriginalSource: source})
+				input.Lines = append(input.Lines, capturedLineThread{Thread: captureFeedbackThread(thread), Line: line, OriginalSource: source})
 			}
 			if args.Thread != "" && len(input.Lines) != 1 {
 				return SurfaceSpec{}, fmt.Errorf("saved thread does not match exact selection")
@@ -378,11 +379,12 @@ func (p *FeedbackSurfaceProducer) RenderSurface(ctx context.Context, spec Surfac
 	if err != nil {
 		return SurfaceResponse{}, err
 	}
+	review := input.Feedback.Review.native()
 	var body bytes.Buffer
 	response := SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: "application/json", Headers: []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: "no-store"}}}
 	switch part {
 	case "annotations":
-		err = json.NewEncoder(&body).Encode(projectReviewAnnotations(&input.Feedback.Review, true, input.Feedback.Authors))
+		err = json.NewEncoder(&body).Encode(projectReviewAnnotations(&review, true, input.Feedback.Authors))
 	case "feedback":
 		feedback, renderErr := renderReviewFeedback(input.Feedback.native(), true)
 		err = renderErr
@@ -393,7 +395,8 @@ func (p *FeedbackSurfaceProducer) RenderSurface(ctx context.Context, spec Surfac
 		args := spec.CanonicalArgs.(FeedbackArgs)
 		v := reviewLineThreadsView{ReviewID: input.Feedback.Review.ID, Target: args.Target, Head: input.Range.HeadOID, Base: input.Range.BaseOID, Frozen: input.Feedback.Review.Merged != nil, ReadOnly: true}
 		for _, line := range input.Lines {
-			v.Threads = append(v.Threads, projectLineThread(&input.Feedback.Review, &line.Thread, &input.Range, line.Line, line.OriginalSource, "", true, input.Feedback.Authors))
+			thread := line.Thread.native()
+			v.Threads = append(v.Threads, projectLineThread(&review, &thread, &input.Range, line.Line, line.OriginalSource, "", true, input.Feedback.Authors))
 		}
 		response.MediaType = "text/html; charset=utf-8"
 		err = reviewTemplates.ExecuteTemplate(&body, "review-line-threads", v)
@@ -450,7 +453,7 @@ func (p *FeedbackSurfaceProducer) EnumerateReadSurfaces(ctx context.Context, vie
 				}
 			}
 		}
-		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review)
+		report, _, err := captureSavedReviewReport(ctx, p.Selected, p.Document, review, p.ReviewStates...)
 		if err != nil {
 			return err
 		}

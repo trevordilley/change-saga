@@ -16,7 +16,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/requirements"
-	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -46,8 +45,7 @@ type HistorySurfaceInputs struct {
 	Range              gitdiff.Range
 	Layers             *changeview.Layers
 	History            *changeview.History
-	OpenRoot           string
-	Reviews            []reviewstate.Report
+	Reviews            []savedReviewReportInputs
 	AttributesIdentity string
 	Visuals            []requirements.InventoryVisualInputs
 	Pending            bool
@@ -65,12 +63,13 @@ type HistorySurfaceProducer struct {
 	Document *saga.Saga
 	Template *template.Template
 	// Coverage is the accepted native comparison owner shared with coverage.
-	Coverage *CoverageSurfaceProducer
-	native   *app // ordinary demand shares the producer/store, without selected roots
+	Coverage     *CoverageSurfaceProducer
+	ReviewStates []CapturedReviewState
+	native       *app // ordinary demand shares the producer/store, without selected roots
 }
 
-func NewSelectedHistorySurfaceProducer(selected SelectedSnapshot, document *saga.Saga, tmpl *template.Template, coverage *CoverageSurfaceProducer) *HistorySurfaceProducer {
-	return &HistorySurfaceProducer{Selected: selected, Document: document, Template: tmpl, Coverage: coverage}
+func NewSelectedHistorySurfaceProducer(selected SelectedSnapshot, document *saga.Saga, tmpl *template.Template, coverage *CoverageSurfaceProducer, states ...CapturedReviewState) *HistorySurfaceProducer {
+	return &HistorySurfaceProducer{Selected: selected, Document: document, Template: tmpl, Coverage: coverage, ReviewStates: append([]CapturedReviewState(nil), states...)}
 }
 
 var _ SurfaceProducer = (*HistorySurfaceProducer)(nil)
@@ -117,7 +116,6 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 			return SurfaceSpec{}, err
 		}
 		input.History = &history
-		input.OpenRoot = selected.HistoryOptions(p.Document).OpenRoot
 	case "/api/layers", "/api/change":
 		input.Range, input.AttributesIdentity = rng, view.AttributesIdentity
 		if args.Target != "" {
@@ -154,12 +152,12 @@ func (p *HistorySurfaceProducer) DescribeSurface(ctx context.Context, view Captu
 			input.AttributesIdentity = native.AttributesIdentity
 			if request.LogicalPath == "/api/change" {
 				for _, review := range p.Document.Reviews {
-					report, _, err := captureSavedReviewReport(ctx, selected, p.Document, review)
+					report, _, err := captureSavedReviewReport(ctx, selected, p.Document, review, p.ReviewStates...)
 					if err != nil {
 						return SurfaceSpec{}, err
 					}
 					if matchingReview(report, layers.HeadOID) {
-						input.Reviews = append(input.Reviews, report)
+						input.Reviews = append(input.Reviews, captureFeedbackReport(report))
 					}
 				}
 			}
@@ -238,7 +236,7 @@ func (p *HistorySurfaceProducer) RenderSurface(ctx context.Context, spec Surface
 		response.MediaType = "text/html; charset=utf-8"
 		v := nativeChangeView(in.Layers)
 		for _, report := range in.Reviews {
-			v.Reviews = append(v.Reviews, reviewSummaryView{Report: report, Href: reviewHref(report.ID), Matches: true})
+			v.Reviews = append(v.Reviews, reviewSummaryView{Report: report.native(), Href: reviewHref(report.ID), Matches: true})
 		}
 		if err := p.Template.ExecuteTemplate(&body, "change-view", v); err != nil {
 			return SurfaceResponse{}, err
@@ -248,7 +246,7 @@ func (p *HistorySurfaceProducer) RenderSurface(ctx context.Context, spec Surface
 		if in.History == nil {
 			return SurfaceResponse{}, fmt.Errorf("history is unavailable")
 		}
-		if err := p.Template.ExecuteTemplate(&body, "history-view", historyView{History: *in.History, Saga: in.OpenRoot}); err != nil {
+		if err := p.Template.ExecuteTemplate(&body, "history-view", historyView{History: *in.History}); err != nil {
 			return SurfaceResponse{}, err
 		}
 	default:

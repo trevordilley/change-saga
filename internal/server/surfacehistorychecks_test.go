@@ -239,6 +239,7 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 	serverGit(t, f.repo, "add", ".")
 	serverGit(t, f.repo, "commit", "-qm", "Selected moved line and saved feedback")
 	selectedHead := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
+	states := nativeSavedReviewStates(t, f.root, f.repo)
 	// Advance the owning branch, stage binary attrs, and keep a dirty original
 	// source file. These must not control the old selected native remapping.
 	writeServerFile(t, filepath.Join(f.repo, "future.txt"), "future\n")
@@ -267,8 +268,8 @@ func TestSavedFeedbackUsesSelectedNativeRemappingAndLegalFilenames(t *testing.T)
 		if original.Currency == wanted.Currency && original.Start == wanted.Start && original.Path == wanted.Path {
 			return fmt.Errorf("fixture did not distinguish dirty original native attrs")
 		}
-		p := NewSelectedFeedbackSurfaceProducer(s, document)
-		report, _, err := captureSavedReviewReport(ctx, s, document, document.FindReview("pr-7"))
+		p := NewSelectedFeedbackSurfaceProducer(s, document, states...)
+		report, _, err := captureSavedReviewReport(ctx, s, document, document.FindReview("pr-7"), states...)
 		if err != nil {
 			return err
 		}

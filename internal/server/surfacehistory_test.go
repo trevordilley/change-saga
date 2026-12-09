@@ -30,6 +30,7 @@ type savedSurfaceFixture struct {
 	serverReviewFixture
 	base, sagaHead, reviewHead, thread string
 	selection                          SnapshotSelection
+	states                             []CapturedReviewState
 }
 
 func savedHistoryFixture(t *testing.T) savedSurfaceFixture {
@@ -70,7 +71,7 @@ func savedHistoryFixture(t *testing.T) savedSurfaceFixture {
 	serverGit(t, f.repo, "commit", "-qm", "Selected source makes saved thread outdated")
 	selected := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))
 	selection := SnapshotSelection{SagaRoot: f.root, SagaRevision: selected, SourceRepository: f.repo, SourceRevision: f.head, Repository: fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/acme/app.git"}, Comparison: &SelectedRange{Base: base, Head: f.head, Exact: true}, ReviewRanges: []SelectedRange{{ID: "pr-7", Base: base, Head: selected, Exact: true}}}
-	return savedSurfaceFixture{serverReviewFixture: f, base: base, sagaHead: selected, reviewHead: selected, thread: comment.ID, selection: selection}
+	return savedSurfaceFixture{serverReviewFixture: f, base: base, sagaHead: selected, reviewHead: selected, thread: comment.ID, selection: selection, states: nativeSavedReviewStates(t, f.root, f.repo)}
 }
 
 type failSavedRender struct {
@@ -113,8 +114,8 @@ func TestHistoryFeedbackCapturedNativeParityAndReopen(t *testing.T) {
 			borrowed = append(borrowed, selected.SagaRoot, selected.SourceRoot)
 			document := mustSelectedDocument(t, selected.SagaRoot)
 			coverage := NewSelectedCoverageSurfaceProducer(selected, document, serverTemplate(t))
-			history := NewSelectedHistorySurfaceProducer(selected, document, serverTemplate(t), coverage)
-			feedback := NewSelectedFeedbackSurfaceProducer(selected, document)
+			history := NewSelectedHistorySurfaceProducer(selected, document, serverTemplate(t), coverage, f.states...)
+			feedback := NewSelectedFeedbackSurfaceProducer(selected, document, f.states...)
 			cache, err := fragmentcache.Open(cacheRoot, owner)
 			if err != nil {
 				return err
@@ -318,7 +319,7 @@ func TestSavedFeedbackExactDependenciesAndFailures(t *testing.T) {
 	var initial SurfaceSpec
 	capture := func(selection SnapshotSelection, visit func(context.Context, SelectedSnapshot, *FeedbackSurfaceProducer) error) error {
 		return ReadSelectedSnapshot(context.Background(), selection, func(ctx context.Context, s SelectedSnapshot) error {
-			return visit(ctx, s, NewSelectedFeedbackSurfaceProducer(s, mustSelectedDocument(t, s.SagaRoot)))
+			return visit(ctx, s, NewSelectedFeedbackSurfaceProducer(s, mustSelectedDocument(t, s.SagaRoot), f.states...))
 		})
 	}
 	request := ReviewFeedbackSurfaceRequest("pr-7", saga.ReviewSlideTarget("app", "pr-7", "queue"))
@@ -360,7 +361,7 @@ func TestSavedFeedbackExactDependenciesAndFailures(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		different := NewSelectedFeedbackSurfaceProducer(s, p.Document)
+		different := NewSelectedFeedbackSurfaceProducer(s, p.Document, p.ReviewStates...)
 		ranged, err := different.DescribeSurface(ctx, s.View, request)
 		if err != nil {
 			return err
@@ -370,7 +371,7 @@ func TestSavedFeedbackExactDependenciesAndFailures(t *testing.T) {
 		}
 		s.View.ReviewRanges[0] = old
 		s.View.ReviewRanges = nil
-		missing := NewSelectedFeedbackSurfaceProducer(s, p.Document)
+		missing := NewSelectedFeedbackSurfaceProducer(s, p.Document, p.ReviewStates...)
 		if _, err := missing.DescribeSurface(ctx, s.View, request); err == nil {
 			return fmt.Errorf("missing required exact range silently fell back")
 		}
@@ -390,18 +391,33 @@ func TestSavedFeedbackReadonlyUsesNativeProjection(t *testing.T) {
 	f := savedHistoryFixture(t)
 	if err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
 		document := mustSelectedDocument(t, s.SagaRoot)
-		p := NewSelectedFeedbackSurfaceProducer(s, document)
+		p := NewSelectedFeedbackSurfaceProducer(s, document, f.states...)
 		target := saga.ReviewSlideTarget("app", "pr-7", "queue")
 		spec, err := p.DescribeSurface(ctx, s.View, ReviewFeedbackSurfaceRequest("pr-7", target))
 		if err != nil {
 			return err
 		}
 		in := spec.OwnedInputs.(FeedbackSurfaceInputs)
+		restored := in.Feedback.native()
+		if restored.Review.Path != "" || restored.Review.Directory != "" || restored.Report.Path != "" {
+			return fmt.Errorf("nonconsumed review locators restored")
+		}
+		for _, slide := range restored.Review.Deck.Slides {
+			if slide.Path != "" || slide.Directory != "" {
+				return fmt.Errorf("nonconsumed slide locator restored")
+			}
+		}
+
 		ready, err := (SurfacePreparer{Producer: p}).PrepareSurface(ctx, spec)
 		if err != nil {
 			return err
 		}
-		expected, err := renderReviewFeedback(in.Feedback.native(), true)
+		rawReview := document.FindReview("pr-7")
+		rawReport, authors, err := captureSavedReviewReport(ctx, s, document, rawReview, f.states...)
+		if err != nil {
+			return err
+		}
+		expected, err := renderReviewFeedback(reviewFeedbackInputs{Review: *rawReview, Target: target, Report: rawReport, Authors: authors}, true)
 		if err != nil {
 			return err
 		}
@@ -458,7 +474,7 @@ func TestHistorySurfaceOneNativeContinuation(t *testing.T) {
 	if err := ReadSelectedSnapshot(context.Background(), f.selection, func(ctx context.Context, s SelectedSnapshot) error {
 		doc := mustSelectedDocument(t, s.SagaRoot)
 		coverage := NewSelectedCoverageSurfaceProducer(s, doc, serverTemplate(t))
-		p := NewSelectedHistorySurfaceProducer(s, doc, serverTemplate(t), coverage)
+		p := NewSelectedHistorySurfaceProducer(s, doc, serverTemplate(t), coverage, f.states...)
 		coverage.native.cache.building = true
 		coverage.native.cache.done = make(chan struct{})
 		builds := 0
@@ -680,4 +696,15 @@ func TestReviewFeedbackLiveEmptySnapshotWireContract(t *testing.T) {
 	if strings.Contains(string(readonly), `"snapshot"`) {
 		t.Fatalf("readonly response retained visitor snapshot: %s", readonly)
 	}
+}
+
+func nativeSavedReviewStates(t *testing.T, root, repo string) []CapturedReviewState {
+	t.Helper()
+	document := mustSelectedDocument(t, root)
+	detector := reviewstate.NewLandings(repo)
+	var states []CapturedReviewState
+	for _, review := range document.Reviews {
+		states = append(states, CapturedReviewState{ID: review.ID, State: detector.Detect(context.Background(), review)})
+	}
+	return states
 }
