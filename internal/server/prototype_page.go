@@ -70,6 +70,12 @@ func (a *app) prototypePage(ctx context.Context, graph *appGraph, sagaID, id, re
 	if note != "" {
 		return nil, fmt.Errorf("The prototypes %s.", note)
 	}
+	return makePrototypePage(graph, document, sagaID, id, requested, func(p prototypes.Prototype, r prototypes.Revision) prototypeSourceInputs {
+		return a.capturePrototypeSource(ctx, document, p, r)
+	}, document.ResolvePin)
+}
+
+func makePrototypePage(graph *appGraph, document prototypes.Document, sagaID, id, requested string, sourceInputs func(prototypes.Prototype, prototypes.Revision) prototypeSourceInputs, resolvePin func(string, string) (*prototypes.Prototype, *prototypes.Revision, error)) (*prototypePageView, error) {
 	prototype := document.Find(id)
 	if prototype == nil {
 		return nil, errAppPageNotFound
@@ -90,7 +96,7 @@ func (a *app) prototypePage(ctx context.Context, graph *appGraph, sagaID, id, re
 			return nil, fmt.Errorf("use a Git commit to view historical documentation")
 		}
 		var pinned *prototypes.Revision
-		prototype, pinned, pinError = document.ResolvePin(target, requested)
+		prototype, pinned, pinError = resolvePin(target, requested)
 		if pinError == nil {
 			selected = pinned.ID
 		} else {
@@ -100,7 +106,7 @@ func (a *app) prototypePage(ctx context.Context, graph *appGraph, sagaID, id, re
 	}
 	if revision := prototype.Revision(selected); revision != nil {
 		view.Title, view.State = revision.Title, string(revision.State)
-		source := a.prototypeSourceView(ctx, document, *prototype, *revision)
+		source := projectPrototypeSource(*prototype, *revision, sourceInputs(*prototype, *revision))
 		view.FrameURL, view.OpenURL, view.ExternalURL = source.FrameURL, source.OpenURL, source.ExternalURL
 		view.Location, view.Commit, view.Stale, view.Unavailable = source.Location, source.Commit, source.Stale, source.Unavailable
 	} else if pinError == nil {
@@ -255,6 +261,32 @@ func writePrototypeFile(w http.ResponseWriter, r *http.Request, name string, dat
 
 // The full page and in-canvas node share source selection, disclosures and URLs.
 func (a *app) prototypeSourceView(ctx context.Context, document prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision) prototypePageView {
+	return projectPrototypeSource(prototype, revision, a.capturePrototypeSource(ctx, document, prototype, revision))
+}
+
+// prototypeSourceInputs owns native availability observations, not rendered framing.
+type prototypeSourceInputs struct {
+	PackageUnavailable, RepoUnavailable bool
+	RepoStale                           string
+}
+
+func (a *app) capturePrototypeSource(ctx context.Context, document prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision) prototypeSourceInputs {
+	return a.capturePrototypeSourceAt(ctx, document, prototype, revision, "HEAD")
+}
+
+func (a *app) capturePrototypeSourceAt(ctx context.Context, document prototypes.Document, prototype prototypes.Prototype, revision prototypes.Revision, head string) prototypeSourceInputs {
+	inputs := prototypeSourceInputs{PackageUnavailable: document.CheckFiles(prototype, revision) != nil}
+	if revision.Source.Kind == prototypes.SourceRepo && !inputs.PackageUnavailable {
+		_, ok := prototypes.ReadRepoFile(ctx, a.sourceDir, revision.Source, revision.Source.RepoEntry())
+		inputs.RepoUnavailable = !ok
+		if ok {
+			inputs.RepoStale = prototypes.RepoStaleness(ctx, a.sourceDir, revision.Source, head)
+		}
+	}
+	return inputs
+}
+
+func projectPrototypeSource(prototype prototypes.Prototype, revision prototypes.Revision, inputs prototypeSourceInputs) prototypePageView {
 	view := prototypePageView{}
 	if prototype.CurrentRevision == nil {
 		view.Stale = "Current prototype content is ambiguous."
@@ -271,7 +303,7 @@ func (a *app) prototypeSourceView(ctx context.Context, document prototypes.Docum
 	if revision.State == prototypes.StateRetired {
 		view.Stale += " This saved prototype is retired."
 	}
-	if err := document.CheckFiles(prototype, revision); err != nil {
+	if inputs.PackageUnavailable {
 		view.Unavailable = "The saved prototype package is missing or unsafe. Nothing was substituted."
 		return view
 	}
@@ -280,12 +312,12 @@ func (a *app) prototypeSourceView(ctx context.Context, document prototypes.Docum
 		view.FrameURL = prototypeFileHref(prototype.Identity.ID, revision.ID, revision.Source.Entrypoint)
 	case prototypes.SourceRepo:
 		view.Location, view.Commit = revision.Source.Entrypoint, shortCommit(revision.Source.Commit)
-		if _, ok := prototypes.ReadRepoFile(ctx, a.sourceDir, revision.Source, revision.Source.RepoEntry()); !ok {
+		if inputs.RepoUnavailable {
 			view.Unavailable = "The exact repository source is missing. Nothing was substituted."
 			return view
 		}
 		view.FrameURL = prototypeFileHref(prototype.Identity.ID, revision.ID, revision.Source.RepoEntry())
-		if stale := prototypes.RepoStaleness(ctx, a.sourceDir, revision.Source, "HEAD"); stale != "" {
+		if stale := inputs.RepoStale; stale != "" {
 			view.Stale += " " + stale
 		}
 	case prototypes.SourceExternal:
