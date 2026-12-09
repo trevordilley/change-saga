@@ -44,11 +44,13 @@
   // frame-ancestors directives. The element sandbox supplies origin isolation.
   // A trusted base precedes policy; later authored base changes are denied.
   const policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
-  // A native SVG document has no HTML body margin. Its HTML isolation envelope
-  // must not add one, changing the viewport scale and measured text geometry.
-  // Authored HTML retains its own normal body/CSS contract.
+  // A standalone SVG uses the document viewport for omitted root dimensions.
+  // HTML's replaced-element intrinsic sizing would instead impose an aspect-
+  // ratio height. Supply only those omitted defaults, at zero specificity so
+  // authored SVG attributes/styles keep their native precedence. HTML entries
+  // retain their normal document/body layout.
   const svgLayout = entry.media_type.split(';', 1)[0].trim().toLowerCase() === 'image/svg+xml'
-    ? '<style>body{margin:0}</style>' : '';
+    ? '<style>:where(html,body){height:100%;margin:0}:where(body>svg:not([width])){width:100%}:where(body>svg:not([height])){height:100%}</style>' : '';
   document.open();
   document.write('<!doctype html><meta charset="utf-8"><base href="' + escapedBase + '"><meta http-equiv="Content-Security-Policy" content="' + policy + '">' + svgLayout + source);
   document.close();

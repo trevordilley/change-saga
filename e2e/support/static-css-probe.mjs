@@ -143,6 +143,20 @@ try {
   assert.equal(activeSample.base,`${origin}/embedded/pkg/diagrams/native.svg?exact=1#part`);
   assert(!requests.slice(activeStart).some(path=>path.includes('/fonts/')),'sealed SVG payload requires no headerless font CORS request');
   samples.push({variant:'typed-active-svg',...activeSample});
+  for (const name of fixture.svg_layouts) {
+    const geometry = () => {
+      const box = element => {const r=element.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
+      return {svg:box(document.querySelector('svg')),shape:box(document.querySelector('rect'))};
+    };
+    await page.goto(`${origin}/reference/layout/${name}.svg`);
+    const native = await page.evaluate(geometry);
+    await page.goto(`${origin}/embedded/layout/${name}.html`);
+    const isolated = page.frames().find(frame => frame.parentFrame() === page.mainFrame());
+    await isolated.waitForFunction(() => document.querySelector('svg rect'));
+    const wrapped = await isolated.evaluate(geometry);
+    assert.deepEqual(wrapped,native,`isolated SVG ${name} preserves standalone viewport and authored geometry`);
+    samples.push({variant:'svg-layout',name,native,wrapped});
+  }
   assert(requests.some(path => path.includes('/styles/nested/base.css?exact=1')));
   assert(requests.some(path => path.includes('/common.css?second=1')));
   assert(requests.some(path => path.includes('/images/pixel.svg?image=1')));

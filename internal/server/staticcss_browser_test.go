@@ -31,7 +31,27 @@ func TestStaticCSSHeaderlessBrowser(t *testing.T) {
 		Files      map[string]file `json:"files"`
 		NativeSVG  []byte          `json:"native_svg"`
 		AdaptedSVG []byte          `json:"adapted_svg"`
+		SVGLayouts []string        `json:"svg_layouts"`
 	}{Files: map[string]file{}}
+	for _, layout := range []struct{ name, attributes, style string }{
+		{"viewbox", "", ""},
+		{"width", ` width="360"`, ""},
+		{"fixed", ` width="360" height="180"`, ""},
+		{"percentage", ` width="50%" height="50%"`, ""},
+		{"authored-style", "", "svg{width:320px;height:170px}"},
+	} {
+		body := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240"` + layout.attributes + `><style>` + layout.style + `</style><rect x="10" y="20" width="80" height="40" fill="red"/></svg>`)
+		source, _ := staticDocumentAsset(t, layout.name+".svg", "image/svg+xml", body)
+		fixture.Files["/reference/layout/"+layout.name+".svg"] = file{body, "image/svg+xml"}
+		wrapped, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), []PrepareResult{source}, StaticDocumentOptions{BasePath: "/embedded/", Documents: []StaticDocumentSelection{{Asset: source.Asset.Selection, DocumentPath: "/layout/" + layout.name + ".html"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, artifact := range wrapped.Artifacts {
+			fixture.Files[artifact.Path] = file{artifact.Result.Body, artifact.Result.MediaType}
+		}
+		fixture.SVGLayouts = append(fixture.SVGLayouts, layout.name)
+	}
 	svg, fonts := staticNativeDiagram(t)
 	projection, err := (SurfacePreparer{}).PrepareStaticFonts(context.Background(), append([]PrepareResult{svg}, fonts...), StaticFontOptions{BasePath: "/embedded/", Packages: staticFontOptions().Packages})
 	if err != nil {
