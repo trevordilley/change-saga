@@ -236,6 +236,11 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 	if e != nil {
 		return nil, e
 	}
+	ctx, comparisons, closeComparisons, e := NewSelectedComparisonCapture(ctx, selected, doc, tmpl)
+	if e != nil {
+		return nil, e
+	}
+	defer closeComparisons()
 	directories, e := CaptureSelectedDirectories(ctx, selected, facts.Newness)
 	if e != nil {
 		return nil, fmt.Errorf("capture native directories: %w", e)
@@ -449,7 +454,7 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 		{wrapperProducer, wrapperProducer, []SurfaceKind{SurfaceFragmentWrapper}, nil},
 		{NarrativeSurfaceProducer{Document: doc, Template: tmpl}, nil, []SurfaceKind{SurfaceNarrative}, nil},
 		{sections, sections, []SurfaceKind{SurfaceProductSection}, nil},
-		{ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, ComparisonSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, []SurfaceKind{SurfaceComparison}, nil},
+		{comparisons, comparisons, []SurfaceKind{SurfaceComparison}, nil},
 		{PinnedCodeSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, PinnedCodeSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}, []SurfaceKind{SurfacePinnedCode}, nil},
 		{coverage, coverage, []SurfaceKind{SurfaceCoverage}, nil}, {history, history, []SurfaceKind{SurfaceHistory}, nil},
 		{NewSelectedFeedbackSurfaceProducer(selected, doc), NewSelectedFeedbackSurfaceProducer(selected, doc), []SurfaceKind{SurfaceFeedback}, nil},
