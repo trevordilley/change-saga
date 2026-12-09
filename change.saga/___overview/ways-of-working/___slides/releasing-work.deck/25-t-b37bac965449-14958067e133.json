@@ -1,0 +1,165 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "releasing-work",
+  "slide": "wow-release-publish",
+  "content": {
+    "asset": "24-a-ae2c2d5b75478d9110d4fc8db739fa01bb81617ad42f985fa567.svg",
+    "asset_digest": "sha256:ae2c2d5b75478d9110d4fc8db739fa01bb81617ad42f985fa5676f610a966d68",
+    "diagram": {
+      "source": "24-a-61d6b9d771331ea451669f7e11466c19626c909ec5d2b5b112fa.json",
+      "source_digest": "sha256:61d6b9d771331ea451669f7e11466c19626c909ec5d2b5b112fac4d844f02a1a",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "bundle",
+          "slide": "wow-release-publish",
+          "rank": 10,
+          "kind": "node",
+          "label": "Validate the release Sagas",
+          "description": "The released binary validates canonical and packaged example Sagas.",
+          "selector": {
+            "type": "element",
+            "element_id": "bundle"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 261,
+                "end": 277,
+                "digest": "sha256:723220cfdb7d33964980310e4c72e62aaf957a94890248eb66540528b0b0f22a",
+                "note": "Example packaging and validation using the release binary."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "metadata",
+          "slide": "wow-release-publish",
+          "rank": 20,
+          "kind": "node",
+          "label": "Transport and identity checks",
+          "description": "Verify checksums after transfer and compare exact injected metadata.",
+          "selector": {
+            "type": "element",
+            "element_id": "metadata"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 279,
+                "end": 320,
+                "digest": "sha256:1469b4df9a4b51fed4b4f77ed785642a395c753168d3faec4aeb7323ea539f06",
+                "note": "Archive counts, checksums and executable metadata."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "publish",
+          "slide": "wow-release-publish",
+          "rank": 30,
+          "kind": "node",
+          "label": "Privileged publication",
+          "description": "Attest the exact staged assets and recheck the tag immediately before creation.",
+          "selector": {
+            "type": "element",
+            "element_id": "publish"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 395,
+                "end": 454,
+                "digest": "sha256:73dbfe36365bd7214235d31b18a2c63d4895e0c7a2baf70240bbbbbcaa8a3a78",
+                "note": "Push-only permissions, attestation and tag/existing-release guards."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "exists",
+          "slide": "wow-release-publish",
+          "rank": 40,
+          "kind": "statement",
+          "label": "Published release recovery",
+          "description": "The guide directs maintainers to a new patch instead of overwrite.",
+          "selector": {
+            "type": "element",
+            "element_id": "exists"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 37,
+                "end": 47,
+                "digest": "sha256:057c8578e582c6e3999f33cbf8ef06a8a7ae969333335d1e86cfc01727f637b3",
+                "note": "Existing-release policy and moved-tag defense."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Verify every staged archive, both Sagas and binary metadata.",
+        "Only tag-push publication receives write and attestation permissions.",
+        "A moved tag or existing release stops the job; a new patch is the documented recovery."
+      ],
+      "version": 4,
+      "id": "wow-release-publish",
+      "deck": "releasing-work",
+      "title": "Verify the complete bundle before publication",
+      "rank": 30,
+      "section": "Publish and recover",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-ae2c2d5b75478d9110d4fc8db739fa01bb81617ad42f985fa567.svg",
+      "takeaway": "Seven checksummed archives and matching binary metadata reach the privileged job; moved tags and existing releases stop publication.",
+      "reading_order": [
+        "bundle",
+        "metadata",
+        "publish",
+        "exists"
+      ]
+    }
+  }
+}

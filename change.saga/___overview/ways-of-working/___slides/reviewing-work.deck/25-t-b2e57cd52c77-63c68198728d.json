@@ -1,0 +1,165 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "reviewing-work",
+  "slide": "wow-review-material",
+  "content": {
+    "asset": "24-a-d917963a27275893ef85fb2acf6df93d68588773b8afd2dcf599.svg",
+    "asset_digest": "sha256:d917963a27275893ef85fb2acf6df93d68588773b8afd2dcf599d87da3ebf624",
+    "diagram": {
+      "source": "24-a-3fafee5485466a8064eb0bf74f9cda49fa6a9181d8a43582206e.json",
+      "source_digest": "sha256:3fafee5485466a8064eb0bf74f9cda49fa6a9181d8a43582206e44eecc1e8e01",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "behavior",
+          "slide": "wow-review-material",
+          "rank": 10,
+          "kind": "node",
+          "label": "Checkable PR description",
+          "description": "The PR template requests behavior, reason and verification.",
+          "selector": {
+            "type": "element",
+            "element_id": "behavior"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/PULL_REQUEST_TEMPLATE.md",
+                "start": 7,
+                "end": 30,
+                "digest": "sha256:55358f9e53cf84ca03389b49e8d04734c47a9642cf5396667b006d70a38e9681",
+                "note": "What, why, how to verify and change-specific checkboxes."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "checks",
+          "slide": "wow-review-material",
+          "rank": 20,
+          "kind": "node",
+          "label": "Verification checklist",
+          "description": "Run checks appropriate to the files touched; do not assert unrun checks passed.",
+          "selector": {
+            "type": "element",
+            "element_id": "checks"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 42,
+                "end": 78,
+                "digest": "sha256:02a4502b1a5ba986b81de22ae7f4fc69f94dcffb54ed3a4f26c48e8572ed98b7",
+                "note": "Local verification expectations."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "optional-deck",
+          "slide": "wow-review-material",
+          "rank": 30,
+          "kind": "node",
+          "label": "Optional Saga review",
+          "description": "Large PRs can carry a deck and affected documentation; plain clear PR descriptions remain accepted.",
+          "selector": {
+            "type": "element",
+            "element_id": "optional-deck"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 126,
+                "end": 136,
+                "digest": "sha256:d54b5ce4237138a807d6fc54bcd931e45949f70755f13d5b2104d91fc4316815",
+                "note": "Optional review Saga policy."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "judgment",
+          "slide": "wow-review-material",
+          "rank": 40,
+          "kind": "node",
+          "label": "Coverage is not judgment",
+          "description": "The product prepares review material for people.",
+          "selector": {
+            "type": "element",
+            "element_id": "judgment"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 65,
+                "end": 77,
+                "digest": "sha256:84d4c1e5278238bf674df0cb3b92e264ac1f49f493136508fe099c8c8170c662",
+                "note": "Exact evidence and omission checking support human judgment."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A PR explains what changed, why and how to verify.",
+        "Use a visual review deck when it helps someone understand a large change.",
+        "Exact evidence and coverage help review; the person decides correctness."
+      ],
+      "version": 4,
+      "id": "wow-review-material",
+      "deck": "reviewing-work",
+      "title": "Prepare material a reviewer can actually verify",
+      "rank": 10,
+      "section": "Prepare",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-d917963a27275893ef85fb2acf6df93d68588773b8afd2dcf599.svg",
+      "takeaway": "A clear PR description is sufficient; a substantial change can add a visual deck with exact code evidence.",
+      "reading_order": [
+        "behavior",
+        "checks",
+        "optional-deck",
+        "judgment"
+      ]
+    }
+  }
+}

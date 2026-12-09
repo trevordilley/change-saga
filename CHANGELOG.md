@@ -12,6 +12,13 @@ tool, and what they have to do about it.
 
 ### Added
 
+- **Format:** Overview now has optional **Ways of Working**: a Standards of Quality
+  essay and native Version Control Strategy, Reviewing Work and Releasing Work
+  process decks, with exact references to documentation, workflows and scripts.
+  CLI/spec/query discovery and the native reader share the existing essay,
+  diagram and evidence machinery. Existing Sagas need no migration. Older
+  readers reject the new directory/role; upgrade them to read authored pages.
+
 - **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
   prototypes by exact content digest. Technical Design whiteboards show lightweight
   portable previews, automatically run visible supported HTML in the canvas, and open the full

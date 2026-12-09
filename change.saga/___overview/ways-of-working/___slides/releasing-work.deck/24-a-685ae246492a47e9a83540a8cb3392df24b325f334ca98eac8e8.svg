@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">A release starts from one validated tag identity</title>
+  <desc id="diagram-desc">A maintainer tags a clean green main; the workflow resolves one default-branch commit and builds that SHA.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-primary-ink:#153869;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-title-ink:#172033;}@media (prefers-color-scheme:dark){:root{--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-primary-ink:#cae8ff;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-title-ink:#e6edf3;}}</style>
+    <marker id="diagram-head-ready-tag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-tag-resolve" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-resolve-sha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <metadata id="diagram-notices">Lucide icons (66d8f9fc394b8530377e5f6112f0b8908ba01280):
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</metadata>
+  <g id="title" data-diagram-kind="text" transform="translate(60 25)" aria-hidden="true">
+    <text x="0" y="34" font-size="34" fill="#172033" xml:space="preserve" style="fill:var(--diagram-title-ink,#172033)"><tspan x="0" y="34">A release starts from one validated tag identity</tspan></text>
+  </g>
+  <g id="human" data-diagram-kind="group" transform="translate(50 120)" role="group" aria-label="Maintainer preparation">
+    <rect width="650" height="550" rx="10" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H244.815A10 10 0 0 1 254.815 10V39.5Z" fill="#15803d" style="fill:var(--diagram-green-accent,#15803d)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">Maintainer preparation</tspan></text>
+    <g id="ready" data-diagram-kind="node" transform="translate(35 70)" role="group" aria-label="Choose the version&#10;Check main and the working tree; update the dated changelog and format compatibility.">
+      <title>Check main and the working tree; update the dated changelog and format compatibility.</title>
+      <rect width="580" height="220" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <svg x="18" y="18" width="24" height="24" color="#052e16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-green-ink,#052e16)">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="52" y="40">Choose the version</tspan><tspan x="52" y="67.5">Check main and the working tree; update the</tspan><tspan x="52" y="95">dated changelog and format compatibility.</tspan></text>
+    </g>
+    <g id="tag" data-diagram-kind="node" transform="translate(35 300)" role="group" aria-label="Push an annotated v&lt;semver&gt; tag&#10;Any maintainer may cut a release. A prerelease suffix stays a prerelease.">
+      <title>Any maintainer may cut a release. A prerelease suffix stays a prerelease.</title>
+      <rect width="580" height="220" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+      <svg x="18" y="18" width="24" height="24" color="#052e16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-green-ink,#052e16)">
+        <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
+        <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
+        <path d="M10 9H8"/>
+        <path d="M16 13H8"/>
+        <path d="M16 17H8"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="52" y="40">Push an annotated v&lt;semver&gt; tag</tspan><tspan x="52" y="67.5">Any maintainer may cut a release. A prerelease</tspan><tspan x="52" y="95">suffix stays a prerelease.</tspan></text>
+    </g>
+  </g>
+  <g id="ready-tag" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="ready to tag" data-from="ready" data-to="tag">
+    <path d="M375 410 L375 420" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-ready-tag)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+  </g>
+  <g id="automation" data-diagram-kind="group" transform="translate(850 120)" role="group" aria-label="Release metadata job">
+    <rect width="700" height="550" rx="10" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H238.559A10 10 0 0 1 248.559 10V39.5Z" fill="#6d28d9" style="fill:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">Release metadata job</tspan></text>
+    <g id="resolve" data-diagram-kind="node" transform="translate(35 70)" role="group" aria-label="Resolve and validate&#10;Check tag syntax, peel commit, match push identity and require default-branch ancestry.">
+      <title>Check tag syntax, peel commit, match push identity and require default-branch ancestry.</title>
+      <rect width="630" height="220" rx="8" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <text x="18" y="40" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="40">Resolve and validate</tspan><tspan x="18" y="67.5">Check tag syntax, peel commit, match push identity and</tspan><tspan x="18" y="95">require default-branch ancestry.</tspan></text>
+    </g>
+    <g id="sha" data-diagram-kind="node" transform="translate(35 300)" role="group" aria-label="Use the resolved commit SHA&#10;Every build checks out the same source. SOURCE_DATE_EPOCH comes from that commit.">
+      <title>Every build checks out the same source. SOURCE_DATE_EPOCH comes from that commit.</title>
+      <rect width="630" height="220" rx="8" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+      <svg x="18" y="18" width="24" height="24" color="#2e1065" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-purple-ink,#2e1065)">
+        <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
+        <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
+        <path d="M10 9H8"/>
+        <path d="M16 13H8"/>
+        <path d="M16 17H8"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="52" y="40">Use the resolved commit SHA</tspan><tspan x="52" y="67.5">Every build checks out the same source.</tspan><tspan x="52" y="95">SOURCE_DATE_EPOCH comes from that commit.</tspan></text>
+    </g>
+  </g>
+  <g id="tag-resolve" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="trigger" data-from="tag" data-to="resolve">
+    <path d="M665 495 L770 495 L770 270 L885 270" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-tag-resolve)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="720" y="438" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="720" y="438">trigger</tspan></text>
+  </g>
+  <g id="resolve-sha" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="resolve to sha" data-from="resolve" data-to="sha">
+    <path d="M1200 410 L1200 420" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-resolve-sha)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+  </g>
+  <g id="settings" data-diagram-kind="text" transform="translate(70 720)" role="group" aria-label="Documented owner setup: protect main, restrict v* tag creation and prevent tag changes. The files do not establish that these settings are enabled.">
+    <text x="0" y="24" font-size="24" fill="#153869" xml:space="preserve" style="fill:var(--diagram-primary-ink,#153869)"><tspan x="0" y="24">Documented owner setup: protect main, restrict v* tag creation and prevent tag changes. The files do not establish that these</tspan><tspan x="0" y="54">settings are enabled.</tspan></text>
+  </g>
+</svg>

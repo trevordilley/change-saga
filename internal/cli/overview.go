@@ -28,10 +28,11 @@ type overviewPart struct {
 }
 
 var overviewParts = map[string]overviewPart{
-	"set-technical-design": {command: "overview set-technical-design", pkg: applayout.OverviewTechnicalDesign, title: "Technical design", order: 40},
-	"set-pitch":            {command: "overview set-pitch", pkg: applayout.OverviewPitch, title: "Elevator pitch", order: 10},
-	"set-data-model":       {command: "overview set-data-model", pkg: applayout.OverviewDataModel, title: "Data model overview", order: 30},
-	"set-description":      {command: "overview set-description", pkg: applayout.OverviewDescription, title: "Description", order: 20},
+	"set-standards-of-quality": {command: "overview set-standards-of-quality", pkg: applayout.OverviewWaysOfWorking + "/" + applayout.StandardsOfQuality, title: "Standards of Quality", order: 10},
+	"set-technical-design":     {command: "overview set-technical-design", pkg: applayout.OverviewTechnicalDesign, title: "Technical design", order: 40},
+	"set-pitch":                {command: "overview set-pitch", pkg: applayout.OverviewPitch, title: "Elevator pitch", order: 10},
+	"set-data-model":           {command: "overview set-data-model", pkg: applayout.OverviewDataModel, title: "Data model overview", order: 30},
+	"set-description":          {command: "overview set-description", pkg: applayout.OverviewDescription, title: "Description", order: 20},
 }
 
 // Overview dispatches the overview command family.
@@ -43,7 +44,7 @@ func Overview(ctx context.Context, args []string, out io.Writer) error {
 
 func overviewCommand(ctx context.Context, args []string, out io.Writer, stdin io.Reader) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		return livingFamilyHelp("overview", []string{"set-pitch", "set-description", "set-data-model", "set-technical-design"}, out)
+		return livingFamilyHelp("overview", []string{"set-pitch", "set-description", "set-data-model", "set-technical-design", "set-standards-of-quality"}, out)
 	}
 	part, ok := overviewParts[args[0]]
 	if !ok {
@@ -158,8 +159,11 @@ func clearOverviewRevisions(document *saga.Saga, selector string) error {
 
 func writeOverviewPart(document *saga.Saga, part overviewPart, feature, subtext, abstract *string, data []byte, given map[string]bool, result *fragmentContentOutput) error {
 	fragment := document.OverviewPart(part.pkg)
+	if part.pkg == applayout.OverviewWaysOfWorking+"/"+applayout.StandardsOfQuality && document.WaysOfWorking != nil {
+		fragment = document.WaysOfWorking.Standards
+	}
 	rel := applayout.OverviewDir + "/" + part.pkg
-	id := document.Manifest.ID + "-" + strings.TrimSuffix(part.pkg, ".fragment")
+	id := document.Manifest.ID + "-" + strings.ReplaceAll(strings.TrimSuffix(part.pkg, ".fragment"), "/", "-")
 	if part.feature {
 		featureID, ok := applayout.FeatureFromURN(document.Manifest.ID, *feature)
 		if !ok || document.FindFeature(featureID) == nil {

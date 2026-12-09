@@ -1,0 +1,173 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "releasing-work",
+  "slide": "wow-release-consumer",
+  "content": {
+    "asset": "24-a-8d4805abb050a56bb667c4578d32c11ad5d3b9e4fa951713004f.svg",
+    "asset_digest": "sha256:8d4805abb050a56bb667c4578d32c11ad5d3b9e4fa951713004f3cd30546d39a",
+    "diagram": {
+      "source": "24-a-768a465a0f440fb4d4719cb4a5f73321699fefbe22df16cbee4b.json",
+      "source_digest": "sha256:768a465a0f440fb4d4719cb4a5f73321699fefbe22df16cbee4b3c4fbe5e7042",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "assets",
+          "slide": "wow-release-consumer",
+          "rank": 10,
+          "kind": "node",
+          "label": "Published distribution source",
+          "description": "Installers use GitHub Releases and named checksums, not transient workflow artifacts.",
+          "selector": {
+            "type": "element",
+            "element_id": "assets"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 77,
+                "end": 80,
+                "digest": "sha256:04dc331b64631471cf40465b134509af5850fa61b736558467ecbd926411298a",
+                "note": "Distribution source of truth."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "verify-download",
+          "slide": "wow-release-consumer",
+          "rank": 20,
+          "kind": "node",
+          "label": "Verified bytes",
+          "description": "The shell installer validates a unique checksum entry and optionally verifies tag-bound provenance.",
+          "selector": {
+            "type": "element",
+            "element_id": "verify-download"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "scripts/install.sh",
+                "start": 217,
+                "end": 257,
+                "digest": "sha256:f92751337efa8da49b70fe3669f1f45cd2fdf77d8e82622c1fb45a78dead7cc2",
+                "note": "Archive/checksum download, fail-closed digest comparison and optional provenance."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "unpack",
+          "slide": "wow-release-consumer",
+          "rank": 30,
+          "kind": "node",
+          "label": "Archive shape and replacement",
+          "description": "Archive verification precedes extraction of the expected binary.",
+          "selector": {
+            "type": "element",
+            "element_id": "unpack"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "scripts/install.sh",
+                "start": 260,
+                "end": 291,
+                "digest": "sha256:1e5e0768f9e79aabbbfd7dd54113dc7f4ec1be7f93e6f181105b8669b5913303",
+                "note": "Only the three expected root-level regular members are allowed."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "gatekeeper",
+          "slide": "wow-release-consumer",
+          "rank": 40,
+          "kind": "statement",
+          "label": "Platform protection",
+          "description": "The installer never disables platform protection; release notes disclose missing signing/notarization.",
+          "selector": {
+            "type": "element",
+            "element_id": "gatekeeper"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "scripts/install.sh",
+                "start": 9,
+                "end": 24,
+                "digest": "sha256:2dabf800a7e93411655920c763605e2d40184a78479bce16223f93b2ed59f97a",
+                "note": "HTTPS, checksum and platform protection guarantees."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 366,
+                "end": 377,
+                "digest": "sha256:f5296a66b2f2c1cb70da48730f724a2e954304ef112a7aef1a7a1ee2a5593812",
+                "note": "Release notes distinguish notarized, signed-only and unsigned output."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Consumers download the named assets from a GitHub Release.",
+        "Checksum and archive-shape verification precede installation; provenance verification is optional.",
+        "A failed verification aborts; do not bypass OS protections to hide a release gap."
+      ],
+      "version": 4,
+      "id": "wow-release-consumer",
+      "deck": "releasing-work",
+      "title": "Installation verifies release assets before replacing a binary",
+      "rank": 40,
+      "section": "Distribution",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-8d4805abb050a56bb667c4578d32c11ad5d3b9e4fa951713004f.svg",
+      "takeaway": "Installers resolve a tag, verify its checksum and archive shape, and refuse unsafe or unverifiable payloads.",
+      "reading_order": [
+        "assets",
+        "verify-download",
+        "unpack",
+        "gatekeeper"
+      ]
+    }
+  }
+}

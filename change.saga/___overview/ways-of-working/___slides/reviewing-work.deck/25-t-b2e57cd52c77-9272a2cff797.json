@@ -1,0 +1,173 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "reviewing-work",
+  "slide": "wow-review-update",
+  "content": {
+    "asset": "24-a-dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdf.svg",
+    "asset_digest": "sha256:dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdffc9f514ceaab",
+    "diagram": {
+      "source": "24-a-ba15064a734ac163415db075a350be341f303cf15e1b0ab389f3.json",
+      "source_digest": "sha256:ba15064a734ac163415db075a350be341f303cf15e1b0ab389f34487a5d30cd3",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "update",
+          "slide": "wow-review-update",
+          "rank": 10,
+          "kind": "node",
+          "label": "PR updates",
+          "description": "The README places reconciliation at PR updates, not every coding session.",
+          "selector": {
+            "type": "element",
+            "element_id": "update"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 447,
+                "end": 469,
+                "digest": "sha256:e8b0969c91eac733e4ded68cac47e5784f113b3326644509476745e40bf398c1",
+                "note": "Review the coherent change and update affected documentation at PR boundaries."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "source-currency",
+          "slide": "wow-review-update",
+          "rank": 20,
+          "kind": "node",
+          "label": "Evidence reassessment",
+          "description": "Reconcile affected knowledge while distinguishing current health from review coverage.",
+          "selector": {
+            "type": "element",
+            "element_id": "source-currency"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 489,
+                "end": 520,
+                "digest": "sha256:ab037bf081d40d282624e4b599abff42606cbd2d61a3cc8580b05feac52e945e",
+                "note": "Reconcile separates changed documentation and coverage."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "decision-currency",
+          "slide": "wow-review-update",
+          "rank": 30,
+          "kind": "node",
+          "label": "Out-of-date decisions",
+          "description": "The reader reports decisions and their currency, without a global verdict.",
+          "selector": {
+            "type": "element",
+            "element_id": "decision-currency"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 231,
+                "end": 236,
+                "digest": "sha256:4339085fa0d41379d74b76bbe555f392e5e2cbd044e8ba5e735eaa01c06a2f1f",
+                "note": "Review decisions do not make documentation approved."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 649,
+                "end": 655,
+                "digest": "sha256:9eb813618868e9822cb518b8555712c3a7f55659b41a1cbc4b21b200bd5b85ef",
+                "note": "Review list exposes out-of-date decisions; withdraw is explicit."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "new-action",
+          "slide": "wow-review-update",
+          "rank": 40,
+          "kind": "node",
+          "label": "Keep actual history",
+          "description": "New actions append; they do not replace old review events.",
+          "selector": {
+            "type": "element",
+            "element_id": "new-action"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 113,
+                "end": 117,
+                "digest": "sha256:f094934356dce088bd1e1f96a53f7b57db35bac003c32439d2b68754c3775044",
+                "note": "Append-only review behavior."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A pushed update can change both explanation and decision currency.",
+        "Reassess narrow source references and affected claims; preserve unrelated debt.",
+        "Existing review events are facts, not renewable approval tokens."
+      ],
+      "version": 4,
+      "id": "wow-review-update",
+      "deck": "reviewing-work",
+      "title": "A changed head calls for reassessment, not recycled approval",
+      "rank": 30,
+      "section": "Update and recover",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-dfbe7e27b67509b5ec2e97593064b7bc04dac7a492e4472defdf.svg",
+      "takeaway": "Keep actual review history; refresh the explanation and source pins only after understanding the new change.",
+      "reading_order": [
+        "update",
+        "source-currency",
+        "decision-currency",
+        "new-action"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "keep-documented-knowledge-current-without-manufacturing-evidence",
+  "label": "Current documentation",
+  "selector": {
+    "type": "heading",
+    "heading_id": "keep-documented-knowledge-current-without-manufacturing-evidence"
+  },
+  "target": ""
+}

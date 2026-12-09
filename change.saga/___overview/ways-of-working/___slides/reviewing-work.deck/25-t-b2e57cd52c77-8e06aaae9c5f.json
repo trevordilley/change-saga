@@ -1,0 +1,173 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "reviewing-work",
+  "slide": "wow-independent-review",
+  "content": {
+    "asset": "24-a-ad1bce8631ca50eac7c911a4f96744b0d85c3cc50081ecac86f1.svg",
+    "asset_digest": "sha256:ad1bce8631ca50eac7c911a4f96744b0d85c3cc50081ecac86f14ff0ed865a5d",
+    "diagram": {
+      "source": "24-a-0a06bd8de2a1e1f0ded313436a694e9932f30afa0ab15ffbc5e2.json",
+      "source_digest": "sha256:0a06bd8de2a1e1f0ded313436a694e9932f30afa0ab15ffbc5e2b1ae183400fb",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "cold",
+          "slide": "wow-independent-review",
+          "rank": 10,
+          "kind": "node",
+          "label": "Independent inspection",
+          "description": "The authoring skill instructs a requested reviewer to inspect the diff first and record only their own seat.",
+          "selector": {
+            "type": "element",
+            "element_id": "cold"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "skills/change-saga/SKILL.md",
+                "start": 459,
+                "end": 463,
+                "digest": "sha256:a7b8f7aa1cf988c6ed44ad3ab31a2f1644161ddb001facda1a5e3b753f397d9a",
+                "note": "Opening a Saga does not authorize a review; requested review starts with independent inspection."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "compare",
+          "slide": "wow-independent-review",
+          "rank": 20,
+          "kind": "node",
+          "label": "Human semantic review",
+          "description": "Check explanations independently rather than treating mappings as proof.",
+          "selector": {
+            "type": "element",
+            "element_id": "compare"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 174,
+                "end": 181,
+                "digest": "sha256:9763d4e9a2110413e6878affef5cc757d8d6339f55732c996f866e410931d332",
+                "note": "Surprises and coverage support the human reviewer."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "record",
+          "slide": "wow-independent-review",
+          "rank": 30,
+          "kind": "node",
+          "label": "Governance and identity",
+          "description": "Maintainer governance remains distinct from the tool recording per-slide decisions.",
+          "selector": {
+            "type": "element",
+            "element_id": "record"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "GOVERNANCE.md",
+                "start": 32,
+                "end": 44,
+                "digest": "sha256:22f244dd0b42508c715072c8f335088df4858878b6e3ac998a74422032a4a6f0",
+                "note": "Acceptance responsibilities."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 231,
+                "end": 236,
+                "digest": "sha256:4339085fa0d41379d74b76bbe555f392e5e2cbd044e8ba5e735eaa01c06a2f1f",
+                "note": "Documentation has no comments or approvals; reviews record decisions."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "decision",
+          "slide": "wow-independent-review",
+          "rank": 40,
+          "kind": "node",
+          "label": "Decision is a real event",
+          "description": "Append-only actions remain suitable for concurrent Git review.",
+          "selector": {
+            "type": "element",
+            "element_id": "decision"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 113,
+                "end": 117,
+                "digest": "sha256:f094934356dce088bd1e1f96a53f7b57db35bac003c32439d2b68754c3775044",
+                "note": "New review data means a new file; withdrawals append."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Inspect the code independently, then compare it with the authored explanation.",
+        "Record only actual actions by the appropriate reviewer.",
+        "Per-slide decisions and maintainer acceptance are distinct responsibilities."
+      ],
+      "version": 4,
+      "id": "wow-independent-review",
+      "deck": "reviewing-work",
+      "title": "The reviewer forms a judgment before recording a decision",
+      "rank": 20,
+      "section": "Review",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-ad1bce8631ca50eac7c911a4f96744b0d85c3cc50081ecac86f1.svg",
+      "takeaway": "A review decision belongs to a real reviewer, slide and compared head; documentation itself carries no approval.",
+      "reading_order": [
+        "cold",
+        "compare",
+        "record",
+        "decision"
+      ]
+    }
+  }
+}

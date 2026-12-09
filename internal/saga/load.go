@@ -48,7 +48,7 @@ const (
 )
 
 // overviewPartError is the one message for anything else in ___overview.
-const overviewPartError = "the overview holds only " + applayout.OverviewPitch + ", " + applayout.OverviewDescription + ", " + applayout.OverviewDataModel + ", technical-design Markdown fragments, and " + applayout.OverviewTerms + "/"
+const overviewPartError = "the overview holds only " + applayout.OverviewPitch + ", " + applayout.OverviewDescription + ", " + applayout.OverviewDataModel + ", technical-design Markdown fragments, " + applayout.OverviewTerms + "/, and " + applayout.OverviewWaysOfWorking + "/"
 
 // overviewEntry reports whether a directory named name belongs in ___overview,
 // and whether it is a fragment the report loader reads.
@@ -59,7 +59,7 @@ func overviewEntry(name string) (allowed, fragment bool) {
 	switch name {
 	case applayout.OverviewPitch, applayout.OverviewDescription, applayout.OverviewDataModel:
 		return true, true
-	case applayout.OverviewTerms:
+	case applayout.OverviewTerms, applayout.OverviewWaysOfWorking:
 		return true, false
 	}
 	return false, false
@@ -150,7 +150,7 @@ func load(root string, options loadOptions) (*Saga, Validation, error) {
 	if err != nil {
 		return nil, validation, err
 	}
-	document := &Saga{Root: abs, Manifest: manifest, Section: section, Decks: decks, Overview: app.overview, DesignSystem: app.designSystem, Onboarding: app.onboarding, Features: app.features, FeatureThemes: app.themes, Classifications: app.classifications}
+	document := &Saga{Root: abs, Manifest: manifest, Section: section, Decks: decks, Overview: app.overview, WaysOfWorking: app.waysOfWorking, DesignSystem: app.designSystem, Onboarding: app.onboarding, Features: app.features, FeatureThemes: app.themes, Classifications: app.classifications}
 	if metadataDirectorySafe(abs, abs, ReviewsDir, &validation) {
 		if document.Reviews, err = loadReviews(abs, manifest, options, &validation); err != nil {
 			return nil, validation, err

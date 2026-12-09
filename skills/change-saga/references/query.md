@@ -50,6 +50,15 @@ Hierarchy nodes report inclusive `diffs.current` and `diffs.stale` totals plus
 `descendant_stale`, so evidence owned by a landmark or child is not mistaken
 for a node with no explained code.
 
+## Reading Ways of Working
+
+`query overview` exposes `data.ways_of_working`, an ordered list of authored page
+nodes: Standards of Quality, Version Control Strategy, Reviewing Work and
+Releasing Work. Missing pages are omitted. Follow returned stable targets with
+`query fragment` for the essay and its landmarks, `query children` for decks and
+Items, and `diagram describe` or `query slide` for visuals and exact evidence.
+`query overview --deck URN` includes the chosen process deck's authored Overview.
+
 ## Reading technical design
 
 Start with the approach essay at `___overview/technical-design.fragment` and

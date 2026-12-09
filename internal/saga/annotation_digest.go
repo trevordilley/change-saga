@@ -5,11 +5,7 @@ package saga
 // outside design roots. Evidence and review overlays never change the pin.
 func AnnotationContentDigest(document *Saga, target string) (digest string, found, conflicted bool, err error) {
 	result := map[string]string{}
-	decks := append([]*Deck{}, document.Decks...)
-	decks = append(decks, document.Onboarding...)
-	for _, theme := range document.FeatureThemes {
-		decks = append(decks, theme.Decks...)
-	}
+	decks := document.DocumentationDecks()
 	for _, review := range document.Reviews {
 		if review.Deck != nil {
 			decks = append(decks, review.Deck)

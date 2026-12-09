@@ -55,12 +55,15 @@ const (
 
 	// The overview's formal parts. The project name is saga.json's title; the
 	// elevator pitch, description and data-model overview are fixed report fragments; terms are
-	// living records. Every part is optional.
+	// living records. Ways of Working holds defined SDLC guidance. Every part is optional.
 	OverviewPitch           = "pitch.fragment"
 	OverviewDescription     = "description.fragment"
 	OverviewDataModel       = "data-model.fragment"
 	OverviewTechnicalDesign = "technical-design.fragment"
 	OverviewTerms           = "terms"
+	OverviewWaysOfWorking   = "ways-of-working"
+	WaysOfWorkingDir        = OverviewDir + "/" + OverviewWaysOfWorking
+	StandardsOfQuality      = "standards-of-quality.fragment"
 	TermsDir                = OverviewDir + "/" + OverviewTerms
 
 	FeatureSuffix       = ".feature"

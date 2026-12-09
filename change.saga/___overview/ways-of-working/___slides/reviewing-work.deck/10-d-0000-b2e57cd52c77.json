@@ -1,0 +1,30 @@
+{
+  "overview": {
+    "subtext": "Prepare, inspect and reassess a change.",
+    "abstract": "Contributors provide checkable material and relevant verification. A real reviewer inspects the change and records their own actions; maintainers own acceptance. Changed source can make evidence and decisions out of date independently.",
+    "body": "## Make the change reviewable\n\nA PR description states what changes, why and how to verify, using the repository template. Relevant tests accompany the implementation. For a large change, a Saga deck can explain architecture, sequence and surprises with exact Item-level evidence; CONTRIBUTING explicitly makes that additional material optional. [Preparing review material](annotation:prepare) shows how source evidence supports the explanation without replacing judgment.\n\n## Keep the author and reviewer responsibilities clear\n\nWhen explicitly asked to review, inspect the diff independently before reading the author's account, then test its claims and follow its narrow evidence. Only record actions that actually occurred under the real reviewer's seat. [Independent review](annotation:review) distinguishes inspecting a claim, recording a per-slide event and maintainer acceptance. Ordinary changes need one maintainer approval; format changes need explicit maintainer agreement. This authored process guidance is not a review or a claim of agreement.\n\n## Updates change what a decision is about\n\nA branch update may move a selector, change a claim or change the compared head. Reconcile affected living documentation, read proposed pin changes and update the narrow explanation only when it still means what the source says. Do not refresh all evidence to manufacture a clean status. [Reassessing an update](annotation:update) separates source currency from decision currency: the reader can report an out-of-date decision while preserving the original event.\n\nA successful coverage check shows that the selected lines were represented; it never proves the story true. Failed, unavailable or unrun verification remains an honest limitation. Review decisions, comments and run results are actual history, while the current explanation is editable knowledge kept in Git.\n\nIn the drawings, blue marks author preparation, green marks human review, and gray marks saved evidence or decisions. Solid arrows show handoffs and reassessment; dashed links point to supporting evidence.\n",
+    "annotations": [
+      {
+        "id": "prepare",
+        "label": "Prepare material",
+        "slide": "wow-review-material"
+      },
+      {
+        "id": "review",
+        "label": "Independent review",
+        "slide": "wow-independent-review"
+      },
+      {
+        "id": "update",
+        "label": "Reassess updates",
+        "slide": "wow-review-update"
+      }
+    ]
+  },
+  "version": 4,
+  "id": "reviewing-work",
+  "title": "Reviewing Work",
+  "role": "ways-of-working",
+  "rank": 0,
+  "objective": "Prepare checkable material, review it independently and keep human decisions attached to the right change."
+}

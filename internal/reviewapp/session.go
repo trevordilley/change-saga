@@ -431,10 +431,19 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 		Saga:              SagaIdentity{ID: s.document.Manifest.ID, Title: s.document.Manifest.Title},
 		Source:            SourceSnapshot{Mode: s.changes.Mode, Repository: s.changes.Repository, Base: s.changes.Base, Head: s.changes.Head, BaseOID: s.changes.BaseOID, HeadOID: s.changes.HeadOID},
 		Root:              s.finishNode(root.Target, false),
+		WaysOfWorking:     []Node{},
 		OverviewFragments: []Node{},
 		Chapters:          []ChapterSummary{},
 		Coverage: CoverageSummary{Complete: s.report.Complete, Scope: "mapping_only", Total: s.report.Summary.Total, Covered: s.report.Summary.Covered,
 			Uncovered: s.report.Summary.Uncovered, Overlapping: s.report.Summary.Overlapping, Stale: s.report.Summary.Stale},
+	}
+	if w := s.document.WaysOfWorking; w != nil {
+		if w.Standards != nil {
+			result.WaysOfWorking = append(result.WaysOfWorking, s.finishNode(w.Standards.Target, false))
+		}
+		for _, deck := range w.Decks {
+			result.WaysOfWorking = append(result.WaysOfWorking, s.finishNode(deck.Target, true))
+		}
 	}
 	for _, fragment := range root.Fragments {
 		result.OverviewFragments = append(result.OverviewFragments, s.finishNode(fragment.Target, false))
@@ -457,7 +466,7 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 	for _, deck := range result.Decks {
 		seen[deck.Target] = true
 	}
-	extra := append([]*saga.Deck{}, s.document.Onboarding...)
+	extra := s.document.DocumentationDecks()
 	for _, review := range s.document.Reviews {
 		if review.Deck != nil {
 			extra = append(extra, review.Deck)

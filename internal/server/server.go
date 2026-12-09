@@ -154,6 +154,7 @@ type pageData struct {
 	TechnicalEntity *technicalEntityView
 	// DesignSystemMode is the design system's own page; DesignSystem is its
 	// content, which is absent until an author records some.
+	WaysOfWorking    *waysOfWorkingView
 	DesignSystemMode bool
 	DesignSystem     *sectionView
 	// OverviewParts is the overview's directory: its parts and what each one
@@ -525,6 +526,8 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /personas", application.page)
 	page("GET /flags", application.page)
 	page("GET /design-system", application.page)
+	page("GET /ways-of-working", application.page)
+	page("GET /ways-of-working/standards-of-quality", application.page)
 	page("GET /technical/pages/{essay}", application.page)
 	page("GET /technical/whiteboards/{board}", application.namedWhiteboardPage)
 	page("GET /technical/{kind}/{id}", application.technicalDefinitionPage)
@@ -1237,6 +1240,8 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "persona", id: r.PathValue("persona")}, true
 	case path == "/flags":
 		return appRoute{kind: "flags"}, true
+	case path == waysOfWorkingPath || path == standardsOfQualityPath:
+		return appRoute{kind: "ways-of-working"}, true
 	case path == designSystemPath:
 		return appRoute{kind: "designsystem"}, true
 	case strings.HasPrefix(path, technicalPath+"/whiteboards/") && r.PathValue("board") != "":
@@ -1340,6 +1345,9 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 			designRoot.Fragments = append(designRoot.Fragments, fragment)
 			continue
 		}
+		if strings.HasPrefix(fragment.Path, applayout.WaysOfWorkingDir+"/") {
+			continue
+		}
 		if fragment.Path == applayout.OverviewDir+"/"+applayout.OverviewDataModel || applayout.IsTechnicalDesignPart(strings.TrimPrefix(fragment.Path, applayout.OverviewDir+"/")) {
 			continue
 		}
@@ -1438,6 +1446,8 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		data.Personas = personasDirectory(requirementsDocument, directoryQuery(r))
 	case "flags":
 		data.Flags = flagsDirectory(graph, directoryQuery(r))
+	case "ways-of-working":
+		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == standardsOfQualityPath, scope)
 	case "designsystem":
 		data.DesignSystemMode = true
 		if len(designRoot.Fragments)+len(designRoot.Children) > 0 {
@@ -1626,6 +1636,8 @@ func pageTitle(data *pageData) string {
 		return data.Technical.Area.Title
 	case data.Technical != nil:
 		return "Technical design"
+	case data.WaysOfWorking != nil:
+		return data.WaysOfWorking.Title
 	case data.DesignSystemMode:
 		return "Design system"
 	}

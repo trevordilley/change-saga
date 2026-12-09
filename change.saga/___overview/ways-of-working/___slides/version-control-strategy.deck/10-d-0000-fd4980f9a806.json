@@ -1,0 +1,25 @@
+{
+  "overview": {
+    "subtext": "Focused contributions with a durable explanation.",
+    "abstract": "The contributor contract names main, PRs and maintainer acceptance. It does not define a branch taxonomy or a mandatory merge algorithm. Git also preserves the connection between current documentation and exact historical evidence.",
+    "body": "## From intent to an accepted change\n\nA contributor starts by establishing the scope. CONTRIBUTING asks for an issue before work larger than a bug fix and before every format change. Keep implementation and supporting explanation in a focused change; commit bodies explain why. A pull request targets main and supplies behavior, motivation and verification. [The contribution path](annotation:path) separates contributor preparation from maintainer acceptance. Draft PRs are welcome for early feedback.\n\nOrdinary changes need one maintainer approval; format changes need explicit maintainer agreement. Those are documented responsibilities, not assertions that any approval occurred here. The files do not choose a branch naming convention, review turnaround target or rebase/squash/merge method. Hosting rules must be checked when they matter.\n\n## Preserve meaning across parallel work\n\nThe Saga sits beside code in Git. Current documentation may be edited directly with its schema, validated and inspected in the matching reader. Stable identities keep the same subject addressable after wording changes; partitioned records let unrelated contributions meet without a shared mutable event array. [Git evidence and authored content](annotation:git) shows the different lifetimes: current explanations, commit-pinned source and actual review/run events.\n\nWhen source moves, the resolver can locate unchanged bytes by digest; changed bytes call for reading and reassessing the dependent explanation. Reconciliation is an upkeep aid, not permission to repin everything. A format change includes SPEC, schemas, implementation, tests, compatibility and a Format changelog entry in the same coherent history. Earlier content belongs to Git; no separate documentation revision graph is needed.\n\nIn the drawings, blue marks contributor work and current explanations, green marks maintainer responsibility, and gray marks saved evidence. Solid arrows show the contribution sequence; dashed links on the source map show evidence dependencies.\n",
+    "annotations": [
+      {
+        "id": "path",
+        "label": "Contribution path",
+        "slide": "wow-contribution-path"
+      },
+      {
+        "id": "git",
+        "label": "Git evidence",
+        "slide": "wow-git-evidence"
+      }
+    ]
+  },
+  "version": 4,
+  "id": "version-control-strategy",
+  "title": "Version Control Strategy",
+  "role": "ways-of-working",
+  "rank": 0,
+  "objective": "Follow a contribution from isolated edits to main while preserving exact Git evidence."
+}

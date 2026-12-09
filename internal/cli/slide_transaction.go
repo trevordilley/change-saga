@@ -201,7 +201,7 @@ func applySlideTransaction(ctx context.Context, root, requestBase, repo string, 
 			return SlideTransactionResult{}, fmt.Errorf("deck %q is a pull request review's deck; set \"review\": %q or pass --review %s", request.Deck, request.Deck, request.Deck)
 		}
 	}
-	themeDeck, uxDeck := false, false
+	themeDeck, uxDeck, processDeck := false, false, false
 	if reviewID == "" && planID == "" {
 		preview, _, err := saga.LoadOutline(root)
 		if err != nil {
@@ -210,6 +210,7 @@ func applySlideTransaction(ctx context.Context, root, requestBase, repo string, 
 		if deck := findDeck(preview, request.Deck); deck != nil {
 			themeDeck = deck.Role == saga.DeckRoleFeatureTheme
 			uxDeck = deck.Role == saga.DeckRoleUX
+			processDeck = deck.Role == saga.DeckRoleWaysOfWorking
 		}
 	}
 	if reviewID != "" {
@@ -226,9 +227,9 @@ func applySlideTransaction(ctx context.Context, root, requestBase, repo string, 
 				return SlideTransactionResult{}, fmt.Errorf("item %q: record is for review Items; implementation Items explain code", item.Item.ID)
 			}
 		}
-		// Theme and UX decks owe no code, but any code they do cite must be exact.
+		// Theme, UX and process decks owe no code, but any code they do cite must be exact.
 		evidenceItems := revision.Items
-		if themeDeck || uxDeck {
+		if themeDeck || uxDeck || processDeck {
 			evidenceItems = nil
 			for _, item := range revision.Items {
 				if len(item.Evidence) > 0 {
@@ -287,6 +288,13 @@ func applySlideTransaction(ctx context.Context, root, requestBase, repo string, 
 			deck = plan.Deck
 		} else if deck, review, err = transactionDeck(document, request, reviewID); err != nil {
 			return err
+		}
+		if deck.Role == saga.DeckRoleWaysOfWorking {
+			for _, item := range revision.Items {
+				if len(item.CriterionLinks) > 0 || item.Item.Record != "" || item.Item.Documentation != nil {
+					return fmt.Errorf("Ways of Working Items carry optional exact evidence, not implementation criteria or record/documentation pins")
+				}
+			}
 		}
 		if deck.Role == saga.DeckRoleFeatureTheme {
 			for _, item := range revision.Items {
@@ -636,8 +644,8 @@ func transactionDeck(document *saga.Saga, request SlideTransactionRequest, revie
 		}
 		return nil, nil, fmt.Errorf("deck %q does not exist", request.Deck)
 	}
-	if deck.Role != saga.DeckRoleChange && deck.Role != saga.DeckRoleUX && deck.Role != saga.DeckRoleFeatureTheme {
-		return nil, nil, fmt.Errorf("complete-slide transactions publish feature implementation, UX, and pull request review slides; the onboarding deck is authored with add-slide and add-item")
+	if deck.Role != saga.DeckRoleWaysOfWorking && deck.Role != saga.DeckRoleChange && deck.Role != saga.DeckRoleUX && deck.Role != saga.DeckRoleFeatureTheme {
+		return nil, nil, fmt.Errorf("complete-slide transactions publish implementation, UX, process guidance, theme, plan and review slides; the onboarding deck is authored with add-slide and add-item")
 	}
 	return deck, nil, nil
 }

@@ -1,0 +1,10 @@
+{
+  "subtext": "Checkable behavior, exact evidence and human judgment.",
+  "abstract": "Our documented quality expectations combine focused verification, coherent format contracts and honest source evidence. Automation checks specific properties; maintainers decide acceptance. The repository files do not prove that hosting controls or approvals are in force.",
+  "version": 2,
+  "id": "change-saga-ways-of-working-standards-of-quality",
+  "title": "Standards of Quality",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 10
+}

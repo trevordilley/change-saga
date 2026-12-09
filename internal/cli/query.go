@@ -570,7 +570,7 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"milestones":           {"data.milestones"},
 		"roadmap":              {"data.features", "data.features[].plan", "data.features[].themes"},
 		"feature-themes":       {"data.feature_themes", "data.feature_themes[].overview", "data.feature_themes[].features", "data.feature_themes[].decks"},
-		"overview":             {"data.saga", "data.source", "data.root", "data.overview_fragments", "data.chapters", "data.decks", "data.decks[].overview", "data.decks[].overview.references", "data.decks[].overview.covered_slides", "data.decks[].overview.uncovered_slides", "data.coverage"},
+		"overview":             {"data.saga", "data.source", "data.root", "data.overview_fragments", "data.ways_of_working", "data.chapters", "data.decks", "data.decks[].overview", "data.decks[].overview.references", "data.decks[].overview.covered_slides", "data.decks[].overview.uncovered_slides", "data.coverage"},
 		"children":             {"data.children"},
 		"fragment":             {"data.target", "data.content.data", "data.content.next_offset", "data.assets", "data.landmarks"},
 		"fragment-diffs":       {"data.selectors", "data.atoms", "data.stale"},

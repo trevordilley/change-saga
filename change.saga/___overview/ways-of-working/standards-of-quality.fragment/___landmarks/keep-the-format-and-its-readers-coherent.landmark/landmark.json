@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "keep-the-format-and-its-readers-coherent",
+  "label": "Format and history",
+  "selector": {
+    "type": "heading",
+    "heading_id": "keep-the-format-and-its-readers-coherent"
+  },
+  "target": ""
+}

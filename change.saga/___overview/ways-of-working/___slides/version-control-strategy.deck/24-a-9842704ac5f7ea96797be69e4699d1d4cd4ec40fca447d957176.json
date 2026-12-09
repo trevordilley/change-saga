@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-primary-ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "source": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "Git keeps editable explanations and historical evidence connected",
+      "x": 60,
+      "y": 25,
+      "width": 1480,
+      "height": 65,
+      "style": "title",
+      "wrap": true,
+      "decorative": true
+    },
+    {
+      "id": "current",
+      "kind": "group",
+      "shape": "section",
+      "label": "Current authored knowledge",
+      "x": 50,
+      "y": 120,
+      "width": 680,
+      "height": 500,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "files",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Saga + code in Git\nSmall files with stable identities; combine meaning when parallel work meets.",
+      "description": "Small files with stable identities; combine meaning when parallel work meets.",
+      "x": 40,
+      "y": 75,
+      "width": 590,
+      "height": 220,
+      "parent": "current",
+      "style": "blue",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "revise",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Revise what changed\nInspect the source and explanation before accepting a new evidence pin.",
+      "description": "Inspect the source and explanation before accepting a new evidence pin.",
+      "x": 40,
+      "y": 280,
+      "width": 590,
+      "height": 220,
+      "parent": "current",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "saved",
+      "kind": "group",
+      "shape": "section",
+      "label": "Saved evidence and actual events",
+      "x": 850,
+      "y": 120,
+      "width": 700,
+      "height": 500,
+      "style": "gray",
+      "color": "gray"
+    },
+    {
+      "id": "pin",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Exact source reference\ncommit + path + line range + digest; a moved range can still resolve.",
+      "description": "commit + path + line range + digest; a moved range can still resolve.",
+      "x": 40,
+      "y": 75,
+      "width": 610,
+      "height": 220,
+      "parent": "saved",
+      "style": "gray",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "events",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Actual review and run facts\nPreserve recorded decisions and results. A new explanation is not a new approval.",
+      "description": "Preserve recorded decisions and results. A new explanation is not a new approval.",
+      "x": 40,
+      "y": 280,
+      "width": 610,
+      "height": 220,
+      "parent": "saved",
+      "style": "gray",
+      "wrap": true
+    },
+    {
+      "id": "reads-evidence",
+      "kind": "edge",
+      "label": "cites saved bytes",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "files",
+      "to": "pin",
+      "points": [
+        {
+          "x": 680,
+          "y": 265
+        },
+        {
+          "x": 890,
+          "y": 265
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 705,
+        "y": 210,
+        "width": 170,
+        "height": 45
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "reads-change",
+      "kind": "edge",
+      "label": "reassess",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "revise",
+      "to": "pin",
+      "points": [
+        {
+          "x": 680,
+          "y": 470
+        },
+        {
+          "x": 800,
+          "y": 470
+        },
+        {
+          "x": 800,
+          "y": 330
+        },
+        {
+          "x": 890,
+          "y": 330
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 715,
+        "y": 420,
+        "width": 125,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "key",
+      "kind": "text",
+      "label": "Solid flow belongs on process slides. Dashed links here mean evidence/dependency, not the next step.",
+      "x": 70,
+      "y": 665,
+      "width": 1460,
+      "height": 65,
+      "style": "caption",
+      "wrap": true
+    },
+    {
+      "id": "failure",
+      "kind": "text",
+      "label": "A stale reference is a prompt to read the changed meaning. Never widen evidence or blanket-refresh pins just to clear a check.",
+      "x": 70,
+      "y": 755,
+      "width": 1460,
+      "height": 80,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

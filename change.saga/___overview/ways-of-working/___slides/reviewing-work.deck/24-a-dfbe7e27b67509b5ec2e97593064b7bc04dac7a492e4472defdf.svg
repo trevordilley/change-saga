@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">A changed head calls for reassessment, not recycled approval</title>
+  <desc id="diagram-desc">Keep actual review history; refresh the explanation and source pins only after understanding the new change.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-on-accent:#ffffff;--diagram-primary-ink:#153869;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-title-ink:#172033;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-on-accent:#0d1117;--diagram-primary-ink:#cae8ff;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-title-ink:#e6edf3;}}</style>
+    <marker id="diagram-head-update-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-recheck-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-consult-source" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <metadata id="diagram-notices">Lucide icons (66d8f9fc394b8530377e5f6112f0b8908ba01280):
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</metadata>
+  <g id="title" data-diagram-kind="text" transform="translate(60 25)" aria-hidden="true">
+    <text x="0" y="34" font-size="34" fill="#172033" xml:space="preserve" style="fill:var(--diagram-title-ink,#172033)"><tspan x="0" y="34">A changed head calls for reassessment, not recycled approval</tspan></text>
+  </g>
+  <g id="update" data-diagram-kind="node" transform="translate(70 150)" role="group" aria-label="Author pushes an update&#10;The PR comparison and dependent documentation may have changed.">
+    <title>The PR comparison and dependent documentation may have changed.</title>
+    <rect width="420" height="220" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Author pushes an update</tspan><tspan x="18" y="67.5">The PR comparison and dependent</tspan><tspan x="18" y="95">documentation may have changed.</tspan></text>
+  </g>
+  <g id="inspect-new" data-diagram-kind="node" transform="translate(600 150)" role="group" aria-label="Inspect the new meaning&#10;Read changed code, affected slides and stale dependent explanations.">
+    <title>Read changed code, affected slides and stale dependent explanations.</title>
+    <rect width="420" height="220" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Inspect the new meaning</tspan><tspan x="18" y="67.5">Read changed code, affected slides</tspan><tspan x="18" y="95">and stale dependent explanations.</tspan></text>
+  </g>
+  <g id="new-action" data-diagram-kind="node" transform="translate(1130 150)" role="group" aria-label="Reviewer acts on this head&#10;Reassess and record a new decision when appropriate; preserve old events.">
+    <title>Reassess and record a new decision when appropriate; preserve old events.</title>
+    <rect width="400" height="220" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <svg x="18" y="18" width="24" height="24" color="#052e16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-green-ink,#052e16)">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    <text x="52" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="52" y="40">Reviewer acts on this head</tspan><tspan x="52" y="67.5">Reassess and record a new</tspan><tspan x="52" y="95">decision when appropriate;</tspan><tspan x="52" y="122.5">preserve old events.</tspan></text>
+  </g>
+  <g id="update-next" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="new head" data-from="update" data-to="inspect-new">
+    <path d="M490 225 L600 225" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-update-next)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="495" y="193" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="495" y="193">new head</tspan></text>
+  </g>
+  <g id="recheck-next" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="reassess" data-from="inspect-new" data-to="new-action">
+    <path d="M1020 225 L1130 225" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-recheck-next)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="1020" y="193" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="1020" y="193">reassess</tspan></text>
+  </g>
+  <g id="currency" data-diagram-kind="group" transform="translate(70 410)" role="group" aria-label="Two independent currency questions">
+    <rect width="1460" height="310" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H389.245A10 10 0 0 1 399.245 10V39.5Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">Two independent currency questions</tspan></text>
+    <g id="source-currency" data-diagram-kind="node" transform="translate(35 65)" role="group" aria-label="Does the evidence still explain the code?&#10;Reconcile affected documentation; repin an unchanged meaning or revise it.">
+      <title>Reconcile affected documentation; repin an unchanged meaning or revise it.</title>
+      <rect width="650" height="220" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <svg x="18" y="18" width="24" height="24" color="#0f172a" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-gray-ink,#0f172a)">
+        <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
+        <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
+        <path d="M10 9H8"/>
+        <path d="M16 13H8"/>
+        <path d="M16 17H8"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#0f172a" xml:space="preserve" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="52" y="40">Does the evidence still explain the code?</tspan><tspan x="52" y="67.5">Reconcile affected documentation; repin an unchanged</tspan><tspan x="52" y="95">meaning or revise it.</tspan></text>
+    </g>
+    <g id="decision-currency" data-diagram-kind="node" transform="translate(755 65)" role="group" aria-label="Does the decision still address this change?&#10;The reader reports out-of-date decisions instead of declaring the review approved.">
+      <title>The reader reports out-of-date decisions instead of declaring the review approved.</title>
+      <rect width="650" height="220" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <svg x="18" y="18" width="24" height="24" color="#0f172a" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-gray-ink,#0f172a)">
+        <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
+        <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
+        <path d="M10 9H8"/>
+        <path d="M16 13H8"/>
+        <path d="M16 17H8"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#0f172a" xml:space="preserve" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="52" y="40">Does the decision still address this change?</tspan><tspan x="52" y="67.5">The reader reports out-of-date decisions instead of</tspan><tspan x="52" y="95">declaring the review approved.</tspan></text>
+    </g>
+  </g>
+  <g id="consult-source" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="source evidence" data-from="inspect-new" data-to="source-currency">
+    <path d="M810 370 L810 400 L430 400 L430 475" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-consult-source)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="660" y="388" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="660" y="388">source evidence</tspan></text>
+  </g>
+  <g id="recovery" data-diagram-kind="text" transform="translate(85 770)" role="group" aria-label="If a selector or pin no longer matches, repair that narrow explanation. Preserve baseline debt and real decisions; do not widen evidence just to clear coverage.">
+    <text x="0" y="24" font-size="24" fill="#153869" xml:space="preserve" style="fill:var(--diagram-primary-ink,#153869)"><tspan x="0" y="24">If a selector or pin no longer matches, repair that narrow explanation. Preserve baseline debt and real decisions; do not widen</tspan><tspan x="0" y="54">evidence just to clear coverage.</tspan></text>
+  </g>
+</svg>

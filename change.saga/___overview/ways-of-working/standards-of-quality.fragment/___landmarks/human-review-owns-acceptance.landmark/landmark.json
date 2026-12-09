@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "human-review-owns-acceptance",
+  "label": "Acceptance and reading",
+  "selector": {
+    "type": "heading",
+    "heading_id": "human-review-owns-acceptance"
+  },
+  "target": ""
+}

@@ -422,8 +422,8 @@ func validateDeckManifest(value DeckManifest, path, target string, validation *V
 	if err != nil || expected != path {
 		addIssue(validation, "error", path, "deck filename does not match its rank and stable target")
 	}
-	if value.Role != DeckRoleChange && value.Role != DeckRoleOnboarding && value.Role != DeckRoleReview && value.Role != DeckRoleFeatureTheme && value.Role != DeckRoleUX && value.Role != DeckRolePlan {
-		addIssue(validation, "error", path, "deck role must be change, ux, onboarding, review, plan, or feature-theme")
+	if value.Role != DeckRoleWaysOfWorking && value.Role != DeckRoleChange && value.Role != DeckRoleOnboarding && value.Role != DeckRoleReview && value.Role != DeckRoleFeatureTheme && value.Role != DeckRoleUX && value.Role != DeckRolePlan {
+		addIssue(validation, "error", path, "deck role must be change, ux, onboarding, review, plan, feature-theme, or ways-of-working")
 	}
 	if validFlatRank(value.Rank) != nil || strings.TrimSpace(value.Objective) == "" || utf8.RuneCountInString(value.Objective) > 240 {
 		addIssue(validation, "error", path, "deck rank must fit the portable range and objective must contain 1 to 240 characters")
@@ -614,6 +614,10 @@ func validateDeckRole(deck *Deck, role, sagaID string, validation *Validation) {
 				}
 				if item.HasCode || len(item.CriterionLinks) > 0 {
 					addIssue(validation, "error", item.Path, "a plan describes intended work; its items own no code evidence or criterion links, and its tasks carry code references")
+				}
+			case DeckRoleWaysOfWorking:
+				if item.Record != "" || len(item.CriterionLinks) > 0 || item.Documentation != nil {
+					addIssue(validation, "error", item.Path, "Ways of Working Items explain process with optional exact code references; they do not own implementation criteria or record/documentation pins")
 				}
 			case DeckRoleFeatureTheme:
 				if item.Record != "" && !validRecordReference(sagaID, item.Record) {

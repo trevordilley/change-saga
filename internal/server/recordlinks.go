@@ -61,6 +61,9 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 	if !ok {
 		return ""
 	}
+	if w := document.WaysOfWorking; w != nil && w.Standards != nil && (urn == w.Standards.Target || strings.HasPrefix(urn, w.Standards.Target+":landmark:")) {
+		return recordHref(document, urn)
+	}
 	parts := strings.Split(rest, ":")
 	if len(parts)%2 != 0 {
 		return ""
@@ -149,12 +152,18 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 			}
 		}
 	case "deck", "slide":
-		for _, deck := range document.Decks {
+		for _, deck := range document.DocumentationDecks() {
 			if deck.Target == urn {
+				if deck.Role == saga.DeckRoleWaysOfWorking {
+					return "/?view=slides#overview-" + domID(deck.Target)
+				}
 				return recordHref(document, urn)
 			}
 			for _, slide := range deck.Slides {
 				if slide.Target == urn {
+					if deck.Role == saga.DeckRoleWaysOfWorking {
+						return "/?view=slides" + sagaHref(slide.Target)
+					}
 					return recordHref(document, urn)
 				}
 			}

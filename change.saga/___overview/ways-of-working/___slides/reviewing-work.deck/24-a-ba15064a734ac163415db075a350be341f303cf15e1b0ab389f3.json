@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-primary-ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "source": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "A changed head calls for reassessment, not recycled approval",
+      "x": 60,
+      "y": 25,
+      "width": 1480,
+      "height": 65,
+      "style": "title",
+      "wrap": true,
+      "decorative": true
+    },
+    {
+      "id": "update",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Author pushes an update\nThe PR comparison and dependent documentation may have changed.",
+      "description": "The PR comparison and dependent documentation may have changed.",
+      "x": 70,
+      "y": 150,
+      "width": 420,
+      "height": 220,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "inspect-new",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Inspect the new meaning\nRead changed code, affected slides and stale dependent explanations.",
+      "description": "Read changed code, affected slides and stale dependent explanations.",
+      "x": 600,
+      "y": 150,
+      "width": 420,
+      "height": 220,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "new-action",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Reviewer acts on this head\nReassess and record a new decision when appropriate; preserve old events.",
+      "description": "Reassess and record a new decision when appropriate; preserve old events.",
+      "x": 1130,
+      "y": 150,
+      "width": 400,
+      "height": 220,
+      "style": "green",
+      "icon": "lucide:user",
+      "wrap": true
+    },
+    {
+      "id": "update-next",
+      "kind": "edge",
+      "label": "new head",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "update",
+      "to": "inspect-new",
+      "points": [
+        {
+          "x": 490,
+          "y": 225
+        },
+        {
+          "x": 600,
+          "y": 225
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 495,
+        "y": 175,
+        "width": 100,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "recheck-next",
+      "kind": "edge",
+      "label": "reassess",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "inspect-new",
+      "to": "new-action",
+      "points": [
+        {
+          "x": 1020,
+          "y": 225
+        },
+        {
+          "x": 1130,
+          "y": 225
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1020,
+        "y": 175,
+        "width": 110,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "currency",
+      "kind": "group",
+      "shape": "section",
+      "label": "Two independent currency questions",
+      "x": 70,
+      "y": 410,
+      "width": 1460,
+      "height": 310,
+      "style": "gray",
+      "color": "gray"
+    },
+    {
+      "id": "source-currency",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Does the evidence still explain the code?\nReconcile affected documentation; repin an unchanged meaning or revise it.",
+      "description": "Reconcile affected documentation; repin an unchanged meaning or revise it.",
+      "x": 35,
+      "y": 65,
+      "width": 650,
+      "height": 220,
+      "parent": "currency",
+      "style": "gray",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "decision-currency",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Does the decision still address this change?\nThe reader reports out-of-date decisions instead of declaring the review approved.",
+      "description": "The reader reports out-of-date decisions instead of declaring the review approved.",
+      "x": 755,
+      "y": 65,
+      "width": 650,
+      "height": 220,
+      "parent": "currency",
+      "style": "gray",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "consult-source",
+      "kind": "edge",
+      "label": "source evidence",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "inspect-new",
+      "to": "source-currency",
+      "points": [
+        {
+          "x": 810,
+          "y": 370
+        },
+        {
+          "x": 810,
+          "y": 400
+        },
+        {
+          "x": 430,
+          "y": 400
+        },
+        {
+          "x": 430,
+          "y": 475
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 660,
+        "y": 370,
+        "width": 210,
+        "height": 30
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "recovery",
+      "kind": "text",
+      "label": "If a selector or pin no longer matches, repair that narrow explanation. Preserve baseline debt and real decisions; do not widen evidence just to clear coverage.",
+      "x": 85,
+      "y": 770,
+      "width": 1430,
+      "height": 90,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

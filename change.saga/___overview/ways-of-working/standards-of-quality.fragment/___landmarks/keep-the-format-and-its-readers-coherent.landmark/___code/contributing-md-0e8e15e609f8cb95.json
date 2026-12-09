@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "CONTRIBUTING.md",
+      "start": 93,
+      "end": 124,
+      "digest": "sha256:de88464a4ea5aa2d9446d2f73abf9f59fc107e84af49dac2ac4eb955265d86a0",
+      "note": "Format and history"
+    }
+  ]
+}

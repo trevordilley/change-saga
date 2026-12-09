@@ -102,6 +102,18 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 		overview.Children = append(overview.Children, navSection("Design system", designSystemPath, "nav-designsystem", "design",
 			onPage(designSystemPath, reportRootNav(document.DesignSystem))))
 	}
+	if document.WaysOfWorking != nil {
+		var pages []*navNodeView
+		if essay := document.WaysOfWorking.Standards; essay != nil {
+			pages = append(pages, &navNodeView{Title: "Standards of Quality", Href: standardsOfQualityPath, NodeID: "nav-" + domID(essay.Target), Icon: "quality"})
+		}
+		for _, deck := range document.WaysOfWorking.Decks {
+			if row := deckRows["nav-"+domID(deck.Target)]; row != nil {
+				pages = append(pages, row)
+			}
+		}
+		overview.Children = append(overview.Children, navSection("Ways of Working", waysOfWorkingPath, "nav-ways-of-working", "list", pages))
+	}
 	if len(onboarding) > 0 {
 		overview.Children = append(overview.Children, navDeck("Onboarding", "nav-onboarding", "deck", onboarding))
 	}
