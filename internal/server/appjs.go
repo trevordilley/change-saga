@@ -1243,7 +1243,11 @@ const appJavaScript = `(() => {
     const url = new URL(explicitHref || surface?.dataset.surfaceHref || '', location.href);
     if (!explicitHref) {
       const current = new URL(location.href);
-      ['file', 'ref', 'mode'].forEach(key => {
+      // Keep Code Diff's selected file in the page URL when changing tabs,
+      // but forward only state consumed by the requested native endpoint.
+      const logical = new URL(staticNavigation?.unprefix(url.href) || url.href);
+      const keys = name === 'code' ? ['file', 'ref'] : name === 'manifest' && logical.pathname === '/api/coverage' ? ['mode'] : [];
+      keys.forEach(key => {
         if (current.searchParams.has(key)) url.searchParams.set(key, current.searchParams.get(key));
       });
     }
