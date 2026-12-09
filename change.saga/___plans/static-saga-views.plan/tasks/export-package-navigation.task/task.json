@@ -40,6 +40,7 @@
     "within_two_days": true,
     "reason": "1–1.5 days for same-URL wrapper/package navigation integration and browser checks; no arbitrary runtime URL interception or emulation."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted a60e9bdc: completed/sealed package resources now match native expected-input/output owners before navigation lookup; images use passive envelopes, frames and resource links use isolated wrappers, raw native bytes/keys remain unchanged, exact delivered CSS integrity is retained and variant/namespace/edited-receipt conflicts refuse. Authored relative navigation remains browser-owned with no URL monkeypatch/router. Pinned Go1.26.6 focused Test(StaticNavigation|StaticPackages) race PASS59.191s; Chrome159 native37 cases/409 requests at three prefixes, isolated packages7 samples/61 requests and fonts5 samples/53 requests prove nested history/reload/query/hash, selected visual callbacks, passive/active SVG distinction, embedded fonts, and denied parent/connect/forms. Evidence /tmp/static-saga-package-navigation-final-race.log and final-native/documents/fonts browser-evidence.json. Atomic output/complete command and full bundle acceptance remain later Tasks; no publication or human-gate claim.",
   "created_at": "2026-12-08T07:15:27.238877Z"
 }

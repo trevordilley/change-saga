@@ -56,8 +56,8 @@
   ],
   "sizing": {
     "within_two_days": true,
-    "reason": "1.5\u20132 days for command plumbing and assembly using completed producers/adapters; deep closure tests and reuse acceptance are separately sized."
+    "reason": "1.5–2 days for command plumbing and assembly using completed producers/adapters; deep closure tests and reuse acceptance are separately sized."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:58:58.409656Z"
 }
