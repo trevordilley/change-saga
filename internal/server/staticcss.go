@@ -77,7 +77,7 @@ func (a staticFontArgs) canonicalSurfaceArgs() ([]byte, error) {
 func staticFontRenderer() fragmentcache.Renderer {
 	// This output contract depends on the token/style adapter, not page chrome
 	// or a whole-build Git identity. Bump explicitly for byte-affecting changes.
-	return fragmentcache.Renderer{ID: "static-fonts/css-url-svg-style/1", FormatVersion: 1}
+	return fragmentcache.Renderer{ID: "static-fonts/css-url-svg-style/2", FormatVersion: 1}
 }
 
 // PrepareStaticFonts captures every selected CSS/SVG and actual used font before
@@ -219,7 +219,9 @@ func staticFontDataURL(font PrepareResult, value string) string {
 	u, _ := url.Parse(value)
 	suffix := ""
 	if u != nil && u.Fragment != "" {
-		suffix = "#" + u.EscapedFragment()
+		// URL fragments permit quotes/parentheses that change CSS grammar when
+		// inserted into the original quoted string or unquoted url() token.
+		suffix = "#" + strings.ReplaceAll(url.QueryEscape(u.Fragment), "+", "%20")
 	}
 	return "data:" + media + ";base64," + base64.StdEncoding.EncodeToString(font.Body) + suffix
 }

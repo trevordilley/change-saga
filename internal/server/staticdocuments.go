@@ -52,6 +52,9 @@ type StaticDocumentSelection struct {
 type StaticDocumentOptions struct {
 	BasePath  string                    `json:"base_path"`
 	Documents []StaticDocumentSelection `json:"documents"`
+	// Sealed process-local packaging receipts; native source metadata remains
+	// authoritative. Exact adapted SVG/font bytes enter the inert payload key.
+	Fonts []StaticFontResource `json:"-"`
 }
 
 // These are packaging classifications, never replacements for AssetMetadata on
@@ -143,6 +146,10 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		result.Asset = &metadata
 		assets[metadata.Selection] = append(assets[metadata.Selection], result)
 	}
+	fontContent, err := validateStaticDocumentFonts(assets, options.Fonts, options.BasePath)
+	if err != nil {
+		return StaticDocumentProjection{}, err
+	}
 	sort.Strings(resourcePaths)
 	payload := staticDocumentPayload{Documents: map[string]staticDocumentData{}}
 	routes := []string{}
@@ -220,7 +227,13 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 				return StaticDocumentProjection{}, fmt.Errorf("document route %s would overwrite a different provided resource", route)
 			}
 		}
-		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: result.Body}
+		body := result.Body
+		if media == "image/svg+xml" {
+			if adapted, ok := fontContent[result.descriptor.Surface.Target]; ok {
+				body = adapted
+			}
+		}
+		payload.Documents[u.Path] = staticDocumentData{Asset: *result.Asset, MediaType: result.MediaType, BaseURL: base, Encoding: encoding, Bytes: body}
 		routes = append(routes, route)
 	}
 	sort.Strings(routes)

@@ -124,6 +124,25 @@ try {
     samples.push({variant, ...sample});
     assert.equal(await page.evaluate(() => document.body.dataset.escape), undefined);
   }
+  const activeStart = requests.length;
+  await page.goto(`${origin}/embedded/active/native.html?exact=1#part`);
+  await page.waitForFunction(() => document.querySelector('iframe')?.contentWindow != null);
+  const active = page.frames().find(frame => frame.parentFrame() === page.mainFrame());
+  await active.waitForFunction(() => document.querySelector('svg text'));
+  const activeSample = await active.evaluate(async () => {
+    await document.fonts.load('18px "Change Saga Diagram"');
+    await document.fonts.load('18px "Change Saga Code"');
+    await document.fonts.ready;
+    let parentBlocked=false;
+    try { parent.document.body.dataset.escape='yes'; } catch { parentBlocked=true; }
+    return {origin:self.origin,parentBlocked,base:document.baseURI,texts:[...document.querySelectorAll('svg text')].map(element => ({text:element.textContent,length:element.getComputedTextLength(),box:{x:element.getBBox().x,y:element.getBBox().y,width:element.getBBox().width,height:element.getBBox().height},font:getComputedStyle(element).fontFamily}))};
+  });
+  assert.equal(activeSample.origin,'null');
+  assert.equal(activeSample.parentBlocked,true);
+  assert.deepEqual(activeSample.texts,samples.find(sample=>sample.variant==='reference').texts,'typed adapted SVG document retains actual native font geometry');
+  assert.equal(activeSample.base,`${origin}/embedded/pkg/diagrams/native.svg?exact=1#part`);
+  assert(!requests.slice(activeStart).some(path=>path.includes('/fonts/')),'sealed SVG payload requires no headerless font CORS request');
+  samples.push({variant:'typed-active-svg',...activeSample});
   assert(requests.some(path => path.includes('/styles/nested/base.css?exact=1')));
   assert(requests.some(path => path.includes('/common.css?second=1')));
   assert(requests.some(path => path.includes('/images/pixel.svg?image=1')));

@@ -43,6 +43,15 @@ func TestStaticCSSHeaderlessBrowser(t *testing.T) {
 	}
 	fixture.NativeSVG = svg.Body
 	fixture.AdaptedSVG = adaptedSVG
+	// Compose the sealed receipt through the actual document adapter. Native
+	// metadata/bytes remain the source; only inert active SVG payload is adapted.
+	active, err := (SurfacePreparer{}).PrepareStaticDocuments(context.Background(), append([]PrepareResult{svg}, fonts...), StaticDocumentOptions{BasePath: "/embedded/", Documents: []StaticDocumentSelection{{Asset: svg.Asset.Selection, DocumentPath: "/active/native.html"}}, Fonts: projection.Resources})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, artifact := range active.Artifacts {
+		fixture.Files[artifact.Path] = file{artifact.Result.Body, artifact.Result.MediaType}
+	}
 	// The baseline alone uses the native Go server's font CORS contract. Every
 	// ordinary raw/adapted host response deliberately has no ACAO/CSP headers.
 	for _, font := range fonts {
