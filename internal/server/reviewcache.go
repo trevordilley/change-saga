@@ -72,10 +72,11 @@ func (a *app) reviewCoverageWithResolver(ctx context.Context, review *saga.Revie
 	}
 	settled := &settledResolver{resolver: resolver}
 	covered = reviewstate.Evaluate(ctx, review, changes, settled)
+	after, contextErr := gitdiff.ComparisonIdentity(ctx, top, rng.BaseOID, rng.HeadOID)
 	cache.mutex.Lock()
 	defer cache.mutex.Unlock()
 	cache.reads++
-	if settled.provisional.Load() || ctx.Err() != nil {
+	if settled.provisional.Load() || ctx.Err() != nil || contextErr != nil || after != attributes {
 		return covered, nil
 	}
 	if cache.entries == nil {
@@ -90,6 +91,19 @@ func (a *app) reviewCoverageWithResolver(ctx context.Context, review *saga.Revie
 	}
 	cache.entries[key] = covered
 	return covered, nil
+}
+
+// The report returned by a live read must be the exact value accepted under
+// the subsequently captured context. Merely finding another report at that key
+// could mislabel an in-build drift when the new context was cached previously.
+func (a *app) cachedReviewCoverageMatches(review *saga.Review, rng reviewstate.Range, repository, attributes string, covered *reviewstate.Coverage) (bool, error) {
+	key, err := reviewCoverageKey(review, rng, repository, attributes)
+	if err != nil {
+		return false, err
+	}
+	a.reviewCoverages.mutex.Lock()
+	defer a.reviewCoverages.mutex.Unlock()
+	return covered != nil && a.reviewCoverages.entries[key] == covered, nil
 }
 
 // checkoutAttributes identifies the attribute files of dir's checkout. Git

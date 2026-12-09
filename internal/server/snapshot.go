@@ -57,6 +57,9 @@ type reviewSnapshot struct {
 	fileCoverage     map[string]ManifestFileView
 	locations        map[string]manifestTargetLocation
 	mutationIndex    saga.MutationIndex
+
+	// The actual native environment verified around this report's build.
+	comparisonIdentity string
 }
 
 // snapshotCache owns the expensive structural/source generation. Reviews
@@ -215,10 +218,29 @@ func (a *app) startSnapshotBuild(ctx context.Context, done func(error)) bool {
 // publishes both its immutable snapshot and the review generation observed
 // alongside it. Callers must have changed cache.building from false to true.
 func (a *app) finishSnapshotBuild(ctx context.Context) *reviewSnapshot {
+	manifest, manifestErr := saga.ReadManifest(a.root)
+	var before string
+	if manifestErr == nil {
+		before, manifestErr = a.sourceFingerprint(ctx, manifest)
+	}
 	built, err := a.loadComparison(ctx)
 	var sagaPrint, sourcePrint string
 	if err == nil {
+		var attributes string
+		top, contextErr := gitexec.TopLevel(ctx, a.sourceDir)
+		if contextErr == nil {
+			attributes, contextErr = gitdiff.ComparisonIdentity(ctx, top, built.changes.BaseOID, built.changes.HeadOID)
+		}
 		sagaPrint, sourcePrint = a.fingerprints(ctx, built.document.Manifest)
+		captured := *built
+		built = &captured
+		if manifestErr != nil || contextErr != nil || before == "" || sourcePrint == "" || before != sourcePrint {
+			// Keep the native report readable for this demand, but do not label
+			// data built under an older/unknown environment with the later key.
+			built.provisional = true
+		} else {
+			built.comparisonIdentity = attributes
+		}
 	}
 
 	a.cache.mutex.Lock()
@@ -341,6 +363,11 @@ func (a *app) buildSnapshot(ctx context.Context) (*reviewSnapshot, error) {
 	dir, _, buildErr := a.generations.Build(key, func(stage string) error {
 		if err := a.populateDerivedSnapshot(ctx, built); err != nil {
 			return err
+		}
+		after, err := a.sourceFingerprint(ctx, structural.Manifest)
+		if err != nil || sourcePrint == "" || after != sourcePrint {
+			built.provisional = true
+			return fmt.Errorf("source comparison inputs changed during build")
 		}
 		if built.provisional || built.coverageFallback {
 			return fmt.Errorf("coverage resolution is provisional")
@@ -543,8 +570,8 @@ func (s *reviewSnapshot) indexComparison() {
 }
 
 const (
-	// v5 retains raw inventory visual consistency inputs with native reports.
-	derivedSnapshotFormat = "review-index-v5"
+	// v6 rebuilds generations under verified before/after source context.
+	derivedSnapshotFormat = "review-index-v6"
 	derivedSnapshotName   = derivedSnapshotFormat + ".json.gz"
 )
 

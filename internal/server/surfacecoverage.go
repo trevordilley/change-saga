@@ -238,10 +238,11 @@ func (p *CoverageSurfaceProducer) describeSurface(ctx context.Context, view Capt
 		}
 		input.Comparison = captureCoverageComparison(current)
 		input.Provisional = current.provisional || current.coverageFallback
-		var err error
-		input.AttributesIdentity, err = p.comparisonIdentity(ctx, current.changes.BaseOID, current.changes.HeadOID)
-		if err != nil {
-			return SurfaceSpec{}, err
+		// Bind bytes to the environment verified around their construction,
+		// rather than relabeling a cached report with later current settings.
+		input.AttributesIdentity = current.comparisonIdentity
+		if input.AttributesIdentity == "" {
+			input.Provisional = true
 		}
 		key, total, limit := "", 0, defaultSurfacePageLimit
 		switch request.LogicalPath {
@@ -550,22 +551,20 @@ func (p *CoverageSurfaceProducer) captureReviewCoverage(ctx context.Context, vie
 	if view.SagaGitSource.Commit == "" {
 		report := p.native.reviewReports(ctx, document, []*saga.Review{review})[0]
 		attrs := ""
+		contextKnown := true
 		if report.Range != nil {
 			var err error
 			attrs, err = p.comparisonIdentity(ctx, report.Range.BaseOID, report.Range.HeadOID)
 			if err != nil {
-				return nil, "", false, err
+				contextKnown = false
 			}
 		}
-		provisional := report.Coverage == nil
-		if report.Range != nil && report.Coverage != nil {
-			key, err := reviewCoverageKey(review, *report.Range, document.Manifest.Source.Repository, attrs)
+		provisional := report.Coverage == nil || !contextKnown
+		if contextKnown && report.Range != nil && report.Coverage != nil {
+			settled, err := p.native.cachedReviewCoverageMatches(review, *report.Range, document.Manifest.Source.Repository, attrs, report.Coverage)
 			if err != nil {
 				return nil, "", false, err
 			}
-			p.native.reviewCoverages.mutex.Lock()
-			_, settled := p.native.reviewCoverages.entries[key]
-			p.native.reviewCoverages.mutex.Unlock()
 			// The native report cache refuses every provisional resolution. A
 			// concurrent eviction is conservative: diagnostics stay readable live.
 			provisional = !settled
