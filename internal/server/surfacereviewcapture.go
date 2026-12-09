@@ -251,9 +251,8 @@ func CaptureSelectedReviewPages(ctx context.Context, selected SelectedSnapshot, 
 				}
 				record.Deck.Slides[i].Diagram = source
 			}
-			reads = append(reads, assetRequest(SurfaceAsset, reviewHref(review.ID)+"/visual/"+slide.ID, AssetArgs{Package: slide.Target, File: slide.Entrypoint}), ReviewFeedbackSurfaceRequest(review.ID, slide.Target), HistorySurfaceRequest(slide.Target))
+			reads = append(reads, assetRequest(SurfaceAsset, reviewHref(review.ID)+"/visual/"+slide.ID, AssetArgs{Package: slide.Target, File: slide.Entrypoint}), ReviewFeedbackSurfaceRequest(review.ID, slide.Target))
 			for _, item := range slide.Items {
-				reads = append(reads, HistorySurfaceRequest(item.Target))
 				if item.Record != "" {
 					reads = append(reads, reviewRecordRequest(document, item.Record))
 				}

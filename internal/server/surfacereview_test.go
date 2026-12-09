@@ -744,6 +744,26 @@ func TestPreparedReviewDeclaredFeedbackReadsPrepareThroughNativeOwner(t *testing
 		if err != nil {
 			return err
 		}
+		_, authors, err := captureSavedReviewReport(ctx, s, doc, doc.FindReview("pr-7"))
+		if err != nil {
+			return err
+		}
+		native := nativeReadingReview(t, &app{root: f.root, sourceDir: f.repo, rng: gitdiff.Range{Against: f.base, Head: f.head}}, original, "pr-7", authors)
+		for _, marker := range []string{"data-open-history", "data-history-target", "/api/history"} {
+			if strings.Contains(native, marker) {
+				return fmt.Errorf("native review acquired a history control requiring an owning read: %s", marker)
+			}
+		}
+		visual := false
+		for _, request := range reads {
+			if request.Kind == SurfaceHistory && strings.Contains(request.CanonicalArgs.(HistoryArgs).Target, ":review:") {
+				return fmt.Errorf("review declared a nonemitted slide/Item history read")
+			}
+			visual = visual || request.Kind == SurfaceAsset && strings.Contains(request.LogicalPath, "/visual/")
+		}
+		if !visual {
+			return fmt.Errorf("native review visual dependency was lost")
+		}
 		feedback := NewSelectedFeedbackSurfaceProducer(s, doc)
 		declared := map[string]bool{}
 		target, path, specific := false, false, false
