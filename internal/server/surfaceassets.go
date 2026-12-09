@@ -152,6 +152,8 @@ type ExternalAssetLink struct {
 // selected callback; describe, cache lookup and render can run after it closes.
 // Asset bodies are source bytes, never a claimed safe static deployment.
 type AssetInventory struct {
+	// FontPackages are containment roots emitted by the owning native capture.
+	FontPackages  map[string]StaticFontPackage
 	Assets        []CapturedAsset
 	ExternalLinks []ExternalAssetLink
 }

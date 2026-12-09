@@ -479,6 +479,11 @@ func technicalBoardPresentation(view *technicalPageView, _ requirements.Inventor
 
 // technicalNav keeps the four reading views visible even before authoring.
 func technicalNav(_ requirements.Inventory, _ bool, board *whiteboardView) []*navNodeView {
+	return technicalNavFacts(board, board != nil && board.Visual != "")
+}
+
+// Navigation consumes only section geometry/labels and native visual presence.
+func technicalNavFacts(board *whiteboardView, visual bool) []*navNodeView {
 	var nodes []*navNodeView
 	for _, design := range technicalDesignBoards {
 		href := whiteboardHref(design.ID, "")
@@ -486,7 +491,7 @@ func technicalNav(_ requirements.Inventory, _ bool, board *whiteboardView) []*na
 		var rows []*navNodeView
 		if design.ID == "data-model" {
 			nodeID = "nav-technical-erd"
-			if board != nil && board.Visual != "" {
+			if board != nil && visual {
 				href = board.Href
 				for _, section := range board.Sections {
 					rows = append(rows, &navNodeView{Title: section.Title, Href: whiteboardFocusHref(href, section.Path), NodeID: "nav-whiteboard-" + domID(section.Path), Icon: "split"})

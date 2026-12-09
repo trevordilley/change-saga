@@ -169,6 +169,12 @@ func (a *app) relatedFingerprint(ctx context.Context) (string, error) {
 // files; it is read and refilled, and
 // keeps only what this build used.
 func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.Saga, records requirements.Document, resolver coverage.Resolver, touched map[string][]string) *relatedReviewIndex {
+	return buildRelatedReviewsUsing(ctx, sourceDir, document, records, resolver, touched, reviewstate.ResolveRange, false)
+}
+
+// The selected owner supplies exact captured ranges; live callers retain native
+// ref-following behavior. Omitted/provisional reads cannot certify completeness.
+func buildRelatedReviewsUsing(ctx context.Context, sourceDir string, document *saga.Saga, records requirements.Document, resolver coverage.Resolver, touched map[string][]string, resolveRange func(context.Context, string, *saga.Review) (reviewstate.Range, error), requireComplete bool) *relatedReviewIndex {
 	started := time.Now()
 	index := &relatedReviewIndex{byRecord: map[string][]relatedReviewView{}}
 	chain := newRecordChain(document, records)
@@ -205,8 +211,11 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 				log.Printf("change-saga: relating review %s to the documentation panicked: %v\n%s", review.ID, recovered, debug.Stack())
 			}
 		}()
-		rng, err := reviewstate.ResolveRange(ctx, sourceDir, review)
+		rng, err := resolveRange(ctx, sourceDir, review)
 		if err != nil {
+			if requireComplete {
+				panicked.Store(true)
+			}
 			return
 		}
 		key := rng.BaseOID + "\x00" + rng.HeadOID + "\x00" + code + "\x00" + attributes
@@ -217,7 +226,10 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 		if !known {
 			settled := &settledResolver{resolver: resolver}
 			targets, err = touchedTargets(ctx, sourceDir, document, documented, rng, settled)
-			if err != nil {
+			if err != nil || requireComplete && settled.provisional.Load() {
+				if requireComplete {
+					panicked.Store(true)
+				}
 				return
 			}
 			// Only an answer decided by the range and the code alone

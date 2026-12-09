@@ -1,0 +1,533 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+)
+
+// StaticExportOptions configures a single explicit publication. Existing output
+// is never replaced. CacheRoot follows fragmentcache.Open's normal convention;
+// empty uses the ordinary user cache, with the original Saga as owner.
+type StaticExportOptions struct {
+	Output, BasePath, CacheRoot string
+}
+
+type StaticExportReport struct {
+	ShellPolicy string                        `json:"shell_policy"`
+	Context     fragmentcache.SnapshotContext `json:"context"`
+	Output      string                        `json:"output"`
+	BasePath    string                        `json:"base_path"`
+	Prepared    int                           `json:"prepared"`
+	Reused      int                           `json:"reused"`
+}
+
+// ExportStatic captures through the original native owners, warms their normal
+// store, and publishes only the closed, verified standalone file table.
+func ExportStatic(ctx context.Context, selection SnapshotSelection, options StaticExportOptions) (StaticExportReport, error) {
+	fail := func(err error) (StaticExportReport, error) { return StaticExportReport{}, err }
+	prefix, err := staticPrefix(options.BasePath)
+	if err != nil {
+		return fail(err)
+	}
+	base := prefix + "/"
+	output, err := staticExportOutput(ctx, options.Output, selection)
+	if err != nil {
+		return fail(err)
+	}
+	cacheRoot := options.CacheRoot
+	if cacheRoot == "" {
+		cacheRoot = os.Getenv(fragmentcache.DirEnv)
+	}
+	if cacheRoot == "" {
+		cache, err := os.UserCacheDir()
+		if err != nil {
+			return fail(err)
+		}
+		cacheRoot = filepath.Join(cache, "change-saga")
+	}
+	cacheRoot, err = staticExportResolvedPath(cacheRoot)
+	if err != nil {
+		return fail(err)
+	}
+	if staticExportOverlap(output, cacheRoot) {
+		return fail(fmt.Errorf("output overlaps the normal cache root"))
+	}
+	if err = staticExportOutsideGit(ctx, cacheRoot); err != nil {
+		return fail(fmt.Errorf("fragment cache placement: %w", err))
+	}
+	selection, err = staticExportSelection(ctx, selection)
+	if err != nil {
+		return fail(err)
+	}
+	var captured *CapturedStaticRoutes
+	var fontPackages map[string]StaticFontPackage
+	err = ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		facts, err := captureStaticExportNativeFacts(ctx, selected)
+		if err != nil {
+			return err
+		}
+		captured, err = CaptureStaticRoutes(ctx, selected, facts)
+		if err != nil {
+			return err
+		}
+		fontPackages = captured.FontPackages
+		return selected.ValidateSourceInputs(ctx)
+	})
+	if err != nil {
+		return fail(err)
+	}
+	var store *fragmentcache.Store
+	store, err = fragmentcache.Open(cacheRoot, captured.View.Owner)
+	if err != nil {
+		return fail(err)
+	}
+	if staticExportOverlap(output, store.Root()) {
+		return fail(fmt.Errorf("output overlaps the normal fragment cache"))
+	}
+	p := SurfacePreparer{Store: store, Producer: captured.Registry}
+	ready, counts, err := prepareStaticExportBatch(ctx, captured, p)
+	if err != nil {
+		return fail(err)
+	}
+	// The existing closure assembler rechecks native discoveries/response policy
+	// from the warmed descriptors. No alternate route extractor is introduced.
+	manifest, err := captured.Prepare(ctx, p)
+	if err != nil {
+		return fail(err)
+	}
+	key := manifest.Context
+	files := staticExportFiles{}
+	objectURL := func(d fragmentcache.Descriptor) (string, error) {
+		if err := d.Validate(); err != nil {
+			return "", err
+		}
+		return base + "_saga/objects/" + strings.TrimPrefix(string(d.Output), "sha256:") + ".bin", nil
+	}
+	// Raw active assets stay private in the normal cache. Package artifacts
+	// below are the only public authority for authored resources.
+	inventory := &AssetInventory{ExternalLinks: append([]ExternalAssetLink{}, captured.ExternalLinks...)}
+	var assets []PrepareResult
+	var shells []StaticHTMXShell
+	selectors := append([]string{}, captured.Registry.registered...)
+	sort.Strings(selectors)
+	for _, selector := range selectors {
+		spec, result := captured.Registry.specs[selector].spec, ready[selector]
+		if input, ok := spec.OwnedInputs.(AssetSurfaceInputs); ok {
+			inventory.Assets = append(inventory.Assets, CapturedAsset{Request: spec.SurfaceRequest, Inputs: input, ResourceURL: input.ResourceURL})
+			assets = append(assets, result)
+		}
+		if spec.Kind == SurfacePageShell {
+			shell, err := CaptureStaticHTMXShell(spec, result)
+			if err != nil {
+				return fail(err)
+			}
+			shells = append(shells, shell)
+		}
+	}
+	fonts, err := prepareStaticExportFonts(ctx, p, assets, base, fontPackages)
+	if err != nil {
+		return fail(err)
+	}
+	packages, err := p.PrepareStaticPackages(ctx, inventory, assets, StaticPackageOptions{BasePath: base, Fonts: fonts.Resources})
+	if err != nil {
+		return fail(err)
+	}
+	requests, err := p.PrepareStaticRequests(ctx, manifest, StaticRequestOptions{BasePath: base, ObjectURL: objectURL})
+	if err != nil {
+		return fail(err)
+	}
+	directories, err := p.PrepareStaticDirectories(ctx, manifest, base)
+	if err != nil {
+		return fail(err)
+	}
+	htmx, err := p.PrepareStaticHTMX(ctx, requests, shells)
+	if err != nil {
+		return fail(err)
+	}
+	navigation, err := p.PrepareStaticNavigation(ctx, requests, htmx, StaticNavigationOptions{Directory: &directories, Packages: &packages})
+	if err != nil {
+		return fail(err)
+	}
+	entries, err := StaticEntries(manifest, prefix, nil, func(fragmentcache.Descriptor) (string, error) { return navigation.Launcher.Path, nil })
+	if err != nil {
+		return fail(err)
+	}
+	// Keep every projection in the ordinary store, including the inert document
+	// payload. Only the explicitly public artifacts enter the file table.
+	persist := func(result PrepareResult) error {
+		if !staticHTMXCompletedReceipt(result) {
+			return fmt.Errorf("incomplete export projection")
+		}
+		_, hit := store.Lookup(result.descriptor.Input, result.descriptor.Surface, result.descriptor.Renderer)
+		if hit {
+			counts.Reused++
+		} else {
+			counts.Prepared++
+		}
+		_, err := p.EnsurePersist(ctx, key, result)
+		return err
+	}
+	for _, font := range fonts.Resources {
+		if err = persist(font.Result); err != nil {
+			return fail(err)
+		}
+	}
+	if err = persist(packages.Manifest); err != nil {
+		return fail(err)
+	}
+	if packages.Documents.Payload.descriptor != nil {
+		if err = persist(packages.Documents.Payload); err != nil {
+			return fail(err)
+		}
+	}
+	add := func(logical string, result PrepareResult) error {
+		if err := persist(result); err != nil {
+			return err
+		}
+		return files.addURL(base, logical, result.Body, result.OutputDigest)
+	}
+	for _, artifact := range packages.Artifacts {
+		if err = add(artifact.Path, artifact.Result); err != nil {
+			return fail(err)
+		}
+	}
+	for _, artifact := range []StaticRequestArtifact{requests.Initializer, requests.Bootstrap, htmx.Initializer, htmx.Bootstrap, navigation.Initializer, navigation.Bootstrap, navigation.Launcher, {Path: directories.Path, Result: directories.Result}} {
+		if err = add(artifact.Path, artifact.Result); err != nil {
+			return fail(err)
+		}
+	}
+	for _, object := range manifest.Objects {
+		// Request transport needs concrete bytes for every public native read,
+		// but raw active resources are served only through isolated packages.
+		if object.Use != StaticPublicRead || object.Asset != nil && object.Asset.Class != AssetNative {
+			continue
+		}
+		result := ready[object.Selector]
+		url, err := objectURL(object.Descriptor)
+		if err != nil {
+			return fail(err)
+		}
+		if err = files.addURL(base, url, result.Body, object.Descriptor.Output); err != nil {
+			return fail(err)
+		}
+	}
+	for _, entry := range entries {
+		if err = files.add(entry.File, entry.Body, entry.Output); err != nil {
+			return fail(err)
+		}
+	}
+	// A digest-addressed native route table may refer to authored resources as
+	// receipt metadata. The package/navigation adapter owns those public reads.
+	publication := struct {
+		Complete bool           `json:"complete"`
+		Native   StaticManifest `json:"native"`
+		BasePath string         `json:"base_path"`
+	}{true, manifest, base}
+	data, err := json.MarshalIndent(publication, "", "  ")
+	if err != nil {
+		return fail(err)
+	}
+	if err = files.add("manifest.json", append(data, '\n'), fragmentcache.DigestOutput(append(data, '\n'))); err != nil {
+		return fail(err)
+	}
+	if err = files.publish(ctx, output); err != nil {
+		return fail(err)
+	}
+	return StaticExportReport{ShellPolicy: selectedShellReceiptPolicy, Context: captured.View.Snapshot, Output: output, BasePath: base, Prepared: counts.Prepared, Reused: counts.Reused}, nil
+}
+
+type staticExportCounts struct{ Prepared, Reused int }
+
+// Fixed batch work only: all native DTOs and explicit read closure already
+// exist. No foreground caller uses this pool, and no worker discovers jobs.
+func prepareStaticExportBatch(ctx context.Context, c *CapturedStaticRoutes, p SurfacePreparer) (map[string]PrepareResult, staticExportCounts, error) {
+	if c == nil || c.Registry == nil || c.Registry.captureMissing != nil {
+		return nil, staticExportCounts{}, fmt.Errorf("batch requires closed captured routes")
+	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	key, err := c.View.Snapshot.Key()
+	if err != nil {
+		return nil, staticExportCounts{}, err
+	}
+	workers := max(1, min(runtime.GOMAXPROCS(0), 4))
+	jobs := make(chan string)
+	type completed struct {
+		selector string
+		result   PrepareResult
+		hit      bool
+	}
+	results := make(chan completed, workers)
+	var wait sync.WaitGroup
+	for range workers {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			for selector := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				spec := c.Registry.specs[selector].spec
+				cache := p.Cache
+				if cache == nil {
+					cache = p.Store
+				}
+				hit := false
+				if cache != nil {
+					_, hit = cache.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer)
+				}
+				result, err := p.PrepareSurface(ctx, spec)
+				if err == nil && !staticHTMXCompletedReceipt(result) {
+					err = ErrSurfaceNotCompleted
+				}
+				if err == nil {
+					_, err = p.EnsurePersist(ctx, key, result)
+				}
+				if err != nil {
+					cancel(fmt.Errorf("prepare %s: %w", selector, err))
+					return
+				}
+				select {
+				case results <- completed{selector, result, hit}:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}()
+	}
+	wait.Add(1)
+	go func() {
+		defer wait.Done()
+		defer close(jobs)
+		for _, selector := range c.Registry.registered {
+			select {
+			case jobs <- selector:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	go func() { wait.Wait(); close(results) }()
+	ready := map[string]PrepareResult{}
+	counts := staticExportCounts{}
+	for item := range results {
+		ready[item.selector] = item.result
+		if item.hit {
+			counts.Reused++
+		} else {
+			counts.Prepared++
+		}
+	}
+	if err := context.Cause(ctx); err != nil {
+		return nil, counts, err
+	}
+	return ready, counts, nil
+}
+
+type staticExportFile struct {
+	body   []byte
+	digest fragmentcache.OutputDigest
+}
+type staticExportFiles map[string]staticExportFile
+
+func (files staticExportFiles) addURL(base, logical string, body []byte, digest fragmentcache.OutputDigest) error {
+	if !strings.HasPrefix(logical, base) {
+		return fmt.Errorf("artifact outside base path: %s", logical)
+	}
+	u, err := url.Parse(strings.TrimPrefix(logical, base))
+	if err != nil || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("invalid artifact URL")
+	}
+	for _, segment := range strings.Split(u.EscapedPath(), "/") {
+		value, err := url.PathUnescape(segment)
+		if err != nil || strings.Contains(value, "/") {
+			return fmt.Errorf("unsafe artifact segment")
+		}
+	}
+	return files.add(u.Path, body, digest)
+}
+func (files staticExportFiles) add(name string, body []byte, digest fragmentcache.OutputDigest) error {
+	if !fs.ValidPath(name) || strings.Contains(name, "\\") || fragmentcache.DigestOutput(body) != digest {
+		return fmt.Errorf("invalid export artifact %q", name)
+	}
+	if old, ok := files[name]; ok {
+		if old.digest != digest || !bytes.Equal(old.body, body) {
+			return fmt.Errorf("export file collision: %s", name)
+		}
+		return nil
+	}
+	for other := range files {
+		if strings.HasPrefix(name, other+"/") || strings.HasPrefix(other, name+"/") {
+			return fmt.Errorf("export file/directory collision: %s and %s", name, other)
+		}
+	}
+	files[name] = staticExportFile{bytes.Clone(body), digest}
+	return nil
+}
+func (files staticExportFiles) publish(ctx context.Context, output string) error {
+	parent := filepath.Dir(output)
+	stage, err := os.MkdirTemp(parent, "."+filepath.Base(output)+".staging-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	names := make([]string, 0, len(files))
+	for name := range files {
+		if name != "manifest.json" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	names = append(names, "manifest.json")
+	for _, name := range names {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		file, ok := files[name]
+		if !ok {
+			return fmt.Errorf("missing completed manifest")
+		}
+		target := filepath.Join(stage, filepath.FromSlash(name))
+		if err = os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			return err
+		}
+		writer, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+		if err != nil {
+			return err
+		}
+		_, writeErr := writer.Write(file.body)
+		closeErr := writer.Close()
+		if writeErr != nil {
+			return writeErr
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		body, err := os.ReadFile(target)
+		if err != nil {
+			return err
+		}
+		if fragmentcache.DigestOutput(body) != file.digest {
+			return fmt.Errorf("export write verification failed: %s", name)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, err = os.Lstat(output); !os.IsNotExist(err) {
+		return fmt.Errorf("output already exists or cannot be inspected: %s", output)
+	}
+	return staticExportRename(stage, output)
+}
+
+func staticExportOverlap(a, b string) bool {
+	inside := func(root, child string) bool {
+		rel, e := filepath.Rel(root, child)
+		return e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	}
+	return inside(a, b) || inside(b, a)
+}
+
+func staticExportOutput(ctx context.Context, requested string, selection SnapshotSelection) (string, error) {
+	if strings.TrimSpace(requested) == "" {
+		return "", fmt.Errorf("export requires --output")
+	}
+	abs, err := filepath.Abs(requested)
+	if err != nil {
+		return "", err
+	}
+	parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
+	if err != nil {
+		return "", fmt.Errorf("output parent must exist: %w", err)
+	}
+	abs = filepath.Join(parent, filepath.Base(abs))
+	if abs == filepath.VolumeName(abs)+string(filepath.Separator) || path.Base(filepath.ToSlash(abs)) == "." {
+		return "", fmt.Errorf("unsafe output")
+	}
+	if _, err = os.Lstat(abs); !os.IsNotExist(err) {
+		return "", fmt.Errorf("refusing existing output %s", abs)
+	}
+	// git worktrees and authored repositories are never publication locations.
+	if err := staticExportOutsideGit(ctx, parent); err != nil {
+		return "", err
+	}
+	for _, root := range []string{selection.SagaRoot, selection.SourceRepository} {
+		if root == "" {
+			continue
+		}
+		resolved, err := filepath.Abs(root)
+		if err != nil {
+			return "", err
+		}
+		resolved, err = filepath.EvalSymlinks(resolved)
+		if err != nil {
+			return "", err
+		}
+		if staticExportOverlap(abs, resolved) {
+			return "", fmt.Errorf("export output overlaps an authored source")
+		}
+	}
+	return abs, ctx.Err()
+}
+
+func staticExportResolvedPath(name string) (string, error) {
+	abs, err := filepath.Abs(name)
+	if err != nil {
+		return "", err
+	}
+	var suffix []string
+	for {
+		resolved, err := filepath.EvalSymlinks(abs)
+		if err == nil {
+			for i := len(suffix) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, suffix[i])
+			}
+			return resolved, nil
+		}
+		if !os.IsNotExist(err) {
+			return "", err
+		}
+		parent := filepath.Dir(abs)
+		if parent == abs {
+			return "", err
+		}
+		suffix = append(suffix, filepath.Base(abs))
+		abs = parent
+	}
+}
+
+func staticExportOutsideGit(ctx context.Context, name string) error {
+	for {
+		info, err := os.Stat(name)
+		if err == nil {
+			if !info.IsDir() {
+				return fmt.Errorf("expected directory ancestor at %s", name)
+			}
+			if data, err := selectedGit(ctx, name, "rev-parse", "--git-dir"); err == nil && len(bytes.TrimSpace(data)) > 0 {
+				return fmt.Errorf("export and cache must be outside Git repositories")
+			}
+			return ctx.Err()
+		}
+		if !os.IsNotExist(err) {
+			return err
+		}
+		parent := filepath.Dir(name)
+		if parent == name {
+			return err
+		}
+		name = parent
+	}
+}

@@ -1053,12 +1053,22 @@ func (a *app) shellVersion(ctx context.Context, files *sagaFiles, merged map[str
 	if files.fingerprint == "" {
 		return ""
 	}
+	return shellVersionFrom(files.fingerprint, a.sagaState(ctx, false).sourceHead, merged)
+}
+
+// The native version algorithm accepts the caller's observed file receipt.
+// Live reading keeps its cheap stat-based receipt; immutable selected reading
+// uses selected-content-v1 over the same documentation file selection.
+func shellVersionFrom(fingerprint, sourceHead string, merged map[string]bool) string {
+	if fingerprint == "" {
+		return ""
+	}
 	ids := make([]string, 0, len(merged))
 	for id := range merged {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	digest := sha256.Sum256([]byte(files.fingerprint + "\x00" + a.sagaState(ctx, false).sourceHead + "\x00" + strings.Join(ids, "\x00")))
+	digest := sha256.Sum256([]byte(fingerprint + "\x00" + sourceHead + "\x00" + strings.Join(ids, "\x00")))
 	return hex.EncodeToString(digest[:12])
 }
 
@@ -1456,7 +1466,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		}
 	}
 	prototypeDocument, prototypeNote := a.prototypeDocument(document.Manifest.ID)
-	data.Nav = makeAppNavTree(appNavSources{
+	finishNativeShellNavigation(data, r, route, appNavSources{
 		document: document, requirements: requirementsDocument, page: requirementsView,
 		quality:    tests,
 		prototypes: prototypeDocument, prototypeNote: prototypeNote,
@@ -1464,6 +1474,15 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
 		technical: technicalRows,
 	})
+	return data, nil
+}
+
+// finishNativeShellNavigation consumes only native chrome and selection facts.
+// Both live requests and selected export use this exact navigation projection;
+// page content, prose, canvases and comparisons are not constructed here.
+func finishNativeShellNavigation(data *pageData, r *http.Request, route appRoute, sources appNavSources) {
+	data.Nav = makeAppNavTree(sources)
+
 	// The sidebar is the same on every page, so it outlives the page it was
 	// loaded with: an in-page anchor names the overview's path rather than
 	// whichever page is showing.
@@ -1494,7 +1513,6 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		}
 	}
 	data.PageTitle = pageTitle(data)
-	return data, nil
 }
 
 // pageTitle names the page as its heading does, so a reader switching tabs,

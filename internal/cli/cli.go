@@ -98,10 +98,11 @@ var commandOrder = []string{
 	"review", "doctor", "validate", "status", "reconcile", "check", "preintegrate", "query", "visual-qa",
 	"setup-ci",
 	"move-deck", "move-slide", "move-chapter", "move-section", "move-fragment",
-	"theme", "serve", "open", "install-skill", "spec",
+	"theme", "serve", "open", "export", "install-skill", "spec",
 }
 
 var commandUsage = map[string]string{
+	"export":                "change-saga export --commit REV --output DIR [--base-path PATH] [--repo PATH] [--head REV] [--against REV] [--cache-root PATH] [--json] <saga>",
 	"deprecation":           "change-saga deprecation <add|revise|set-state> [flags] <saga>",
 	"deprecation add":       "change-saga deprecation add --id ID --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",
 	"deprecation revise":    "change-saga deprecation revise --deprecation URN --revision ID --parent URN... --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",
@@ -559,6 +560,7 @@ untouched.`,
 	"add-claim":        "Record one falsifiable author assertion and the code that supports it. Claims do not\ncount toward coverage and are independently verified.",
 	"verify-claim":     "Append an independent verification result without rewriting the claim or prior results.",
 	"open":             "Start a managed loopback reviewer, open it in a browser, and return after\nprinting the PID and active URL. Without --against it observes the app at --head: every\nnode current and stale references as health warnings; a node's history links to the reviews\nthat changed it. With --against it compares what --head changes since their merge-base, the\nway a pull request does, and shows the Changed, Affected, and Code layers read-only beside the\npull request's review, where approvals happen. Documentation has no approval or comment\ncontrols in either mode.",
+	"export":           "Publish the complete selected Saga commit as a standalone static directory, warming the normal local fragment cache. --commit selects Saga history; --head selects source history when separate, otherwise the Saga commit is used. --against compares the selected source with its merge-base. --output must be new and outside Git repositories; --base-path selects the hosting project prefix. The default cache is CHANGE_SAGA_CACHE_DIR or <user-cache>/change-saga; --cache-root selects it explicitly. No complete bundle or success report is exposed on failure or cancellation. Static publication guidance: https://github.com/twentyideas/changesaga/blob/main/docs/static-publication.md",
 	"serve":            "Serve the saga on loopback for review. Detached instances are managed with\nchange-saga serve status [SAGA] and change-saga serve stop [SAGA].",
 	"install-skill":    "Print the agent-agnostic prompt that installs the change-saga authoring skill\nand change-saga-context reading skill. Pipe it to a coding agent; it neither\nwrites to this repository nor creates a saga.",
 	"validate":         "Check the format and authoring completeness, including a warning for every Markdown\nfootnote without an evidence-bearing exact-text landmark. --fix adds missing stable\nheading anchors and changes nothing else.",

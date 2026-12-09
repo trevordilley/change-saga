@@ -163,6 +163,11 @@ type requirementRoute struct {
 }
 
 func makeRequirementsSurface(document requirements.Document, route requirementRoute) (*requirementsPageView, *navNodeView, error) {
+	return makeRequirementsSurfaceUsing(document, route, makeRequirementStoryView)
+}
+
+// The shell consumes identity/selection facts, never rendered story prose.
+func makeRequirementsSurfaceUsing(document requirements.Document, route requirementRoute, storyView func(string, int, requirements.Story) (*requirementStoryView, error)) (*requirementsPageView, *navNodeView, error) {
 	page := &requirementsPageView{Active: route.active, Overview: route.active && route.storyID == ""}
 	stories := append([]requirements.Story(nil), document.Stories...)
 	sort.SliceStable(stories, func(i, j int) bool {
@@ -174,7 +179,7 @@ func makeRequirementsSurface(document requirements.Document, route requirementRo
 
 	for index := range stories {
 		story := stories[index]
-		view, err := makeRequirementStoryView(document.SagaID, index+1, story)
+		view, err := storyView(document.SagaID, index+1, story)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -219,6 +224,20 @@ func makeRequirementsSurface(document requirements.Document, route requirementRo
 }
 
 func makeRequirementStoryView(sagaID string, number int, story requirements.Story) (*requirementStoryView, error) {
+	view, err := makeRequirementStoryFacts(sagaID, number, story)
+	if err != nil {
+		return nil, err
+	}
+	if story.CurrentRevision != nil {
+		view.Overview = markdownWithAnchors(story.CurrentRevision.Overview, view.DOMID+"--overview")
+		for i, criterion := range story.CurrentRevision.AcceptanceCriteria {
+			view.Criteria[i].Overview = markdownWithAnchors(criterion.Overview, view.Criteria[i].DOMID+"--overview")
+		}
+	}
+	return view, nil
+}
+
+func makeRequirementStoryFacts(sagaID string, number int, story requirements.Story) (*requirementStoryView, error) {
 	target, err := livingid.Story(sagaID, story.Identity.ID)
 	if err != nil {
 		return nil, err
@@ -234,9 +253,6 @@ func makeRequirementStoryView(sagaID string, number int, story requirements.Stor
 		view.Title = story.CurrentRevision.Title
 		view.Statement = story.CurrentRevision.Statement
 		view.Subtext = story.CurrentRevision.Subtext
-		if story.CurrentRevision.Overview != "" {
-			view.Overview = markdownWithAnchors(story.CurrentRevision.Overview, view.DOMID+"--overview")
-		}
 		view.Priority = story.CurrentRevision.Priority
 		view.Revision = story.CurrentRevision.ID
 		view.RevisionAt = story.CurrentRevision.CreatedAt
@@ -250,7 +266,7 @@ func makeRequirementStoryView(sagaID string, number int, story requirements.Stor
 				Number: index + 1, Label: fmt.Sprintf("AC %02d", index+1), ID: criterion.ID,
 				Target: target, DOMID: domID(target), Href: requirementCriterionHref(story.Identity.ID, criterion.ID),
 				Statement: criterion.Statement, Title: criterion.Title,
-				Subtext: criterion.Subtext, Overview: markdownWithAnchors(criterion.Overview, domID(target)+"--overview"),
+				Subtext: criterion.Subtext,
 			})
 		}
 	}

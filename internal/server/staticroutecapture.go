@@ -683,7 +683,7 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return nil, err
 	}
-	return &CapturedStaticRoutes{Registry: c.registry, View: selected.View, ExternalLinks: assets.ExternalLinks, RecordRedirects: redirects}, nil
+	return &CapturedStaticRoutes{FontPackages: assets.FontPackages, Registry: c.registry, View: selected.View, ExternalLinks: assets.ExternalLinks, RecordRedirects: redirects}, nil
 }
 
 // Page selections referenced by other producers remain normal internal core

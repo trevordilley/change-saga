@@ -50,6 +50,11 @@ var technicalBaseCache struct {
 // comparisonNewness is nil when observing, since there is nothing to be new
 // relative to.
 func (a *app) comparisonNewness(ctx context.Context, manifest saga.Manifest) *technicalNewness {
+	return a.comparisonNewnessAt(ctx, manifest, a.root)
+}
+
+// sagaRoot is the native history locator, distinct from a selected read tree.
+func (a *app) comparisonNewnessAt(ctx context.Context, manifest saga.Manifest, sagaRoot string) *technicalNewness {
 	if a.rng.Observe() {
 		return nil
 	}
@@ -60,13 +65,13 @@ func (a *app) comparisonNewness(ctx context.Context, manifest saga.Manifest) *te
 		newness.Reason = "the comparison's merge-base could not be resolved"
 		return newness
 	}
-	key := a.root + "\x00" + base
+	key := sagaRoot + "\x00" + base
 	technicalBaseCache.Lock()
 	defer technicalBaseCache.Unlock()
 	if technicalBaseCache.key == key {
 		return technicalBaseCache.value
 	}
-	view, err := savedview.Load(ctx, a.sourceDir, a.root, manifest, base)
+	view, err := savedview.Load(ctx, a.sourceDir, sagaRoot, manifest, base)
 	if err != nil {
 		newness.Reason = err.Error()
 		if ctx.Err() == nil {

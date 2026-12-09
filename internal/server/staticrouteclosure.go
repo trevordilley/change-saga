@@ -11,6 +11,7 @@ import (
 // CapturedStaticRoutes retains exact native owned inputs and finite topology.
 // View keeps original cache owner/OIDs; selected paths never enter body keys.
 type CapturedStaticRoutes struct {
+	FontPackages    map[string]StaticFontPackage
 	Registry        *StaticRouteRegistry
 	View            CapturedViewContext
 	ExternalLinks   []ExternalAssetLink

@@ -72,7 +72,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 	prototypeDependencies := map[string][]string{}
 	packageEntries := map[string]string{}
 	assetKeys := map[string]int{}
-	inventory := &AssetInventory{Assets: []CapturedAsset{}, ExternalLinks: []ExternalAssetLink{}}
+	inventory := &AssetInventory{FontPackages: map[string]StaticFontPackage{}, Assets: []CapturedAsset{}, ExternalLinks: []ExternalAssetLink{}}
 	sagaTheme, err := theme.Load(selected.SagaRoot)
 	if err != nil {
 		return nil, fmt.Errorf("required theme %s: %w", theme.FileName, err)
@@ -159,13 +159,16 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 		}
 		fontDeps = append(fontDeps, assetRequest(SurfaceAsset, font.path, args))
 	}
-	addFile := func(pkg, logical, file string, data []byte, media string, styled bool, source AssetSourceIdentity, provenance AssetProvenance) error {
+	addFile := func(pkg, packageRoot, logical, file string, data []byte, media string, styled bool, source AssetSourceIdentity, provenance AssetProvenance) error {
 		if !validAssetRelative(file) {
 			return fmt.Errorf("required asset %s/%s has reserved or unsafe path", pkg, file)
 		}
 		if media == "" {
 			media = assetMediaType(file, data)
 		}
+		// The caller declares the native package's containment root when it
+		// constructs this URL; entry aliases need not end in their stored file.
+		root := (&url.URL{Path: packageRoot}).EscapedPath()
 		visualSelection := styled && (strings.HasPrefix(media, "text/html") || strings.HasPrefix(media, "image/svg+xml"))
 		// Native fragment/Plan/review file handlers decide style injection from
 		// the registered filename MIME before ServeContent sniffs an unknown
@@ -193,6 +196,12 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			if err := add(SurfaceAsset, logical, AssetArgs{Package: pkg, File: file, Scheme: scheme}, inputs); err != nil {
 				return err
 			}
+			request := assetRequest(SurfaceAsset, (&url.URL{Path: logical}).EscapedPath(), AssetArgs{Package: pkg, File: file, Scheme: scheme})
+			selector, err := request.canonical()
+			if err != nil {
+				return err
+			}
+			inventory.FontPackages[string(selector)] = StaticFontPackage{Package: pkg, RootURL: root}
 		}
 		return nil
 	}
@@ -210,7 +219,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			}
 			err := walkAssetTree(ctx, selected.SagaRoot, fragment.Directory, true, func(file string, data []byte) error {
 				media := assetMediaType(file, data)
-				return addFile(fragment.Target, "/f/"+fragment.ID+"/"+file, file, data, media, true, AssetSourceIdentity{Path: path.Join(fragment.Path, file)}, AssetAuthoredFragment)
+				return addFile(fragment.Target, "/f/"+fragment.ID+"/", "/f/"+fragment.ID+"/"+file, file, data, media, true, AssetSourceIdentity{Path: path.Join(fragment.Path, file)}, AssetAuthoredFragment)
 			})
 			if err != nil {
 				return fmt.Errorf("fragment %s: %w", fragment.Target, err)
@@ -244,7 +253,11 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 					if file == slide.Entrypoint && base != "/f/" {
 						logical = base + slide.ID
 					}
-					return addFile(slide.Target, logical, file, data, "", true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), file)}, AssetAuthoredSlide)
+					root := "/f/" + slide.ID + "/"
+					if file == slide.Entrypoint && base != "/f/" {
+						root = base
+					}
+					return addFile(slide.Target, root, logical, file, data, "", true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), file)}, AssetAuthoredSlide)
 				}); err != nil {
 					return err
 				}
@@ -258,7 +271,11 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 			if base == "/f/" {
 				logical += "/" + slide.Entrypoint
 			}
-			if err := addFile(slide.Target, logical, slide.Entrypoint, data, assetMediaType(slide.Entrypoint, data), true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), slide.Entrypoint)}, AssetAuthoredSlide); err != nil {
+			root := base
+			if base == "/f/" {
+				root += slide.ID + "/"
+			}
+			if err := addFile(slide.Target, root, logical, slide.Entrypoint, data, assetMediaType(slide.Entrypoint, data), true, AssetSourceIdentity{Path: path.Join(filepath.ToSlash(relativeDirectory), slide.Entrypoint)}, AssetAuthoredSlide); err != nil {
 				return err
 			}
 			if slide.Diagram != nil {
@@ -375,7 +392,10 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 				packageEntries[pkg] = revision.Source.RepoEntry()
 			}
 			external, err := capturePrototypePackageAssets(ctx, selected, document, registry, prototype, revision, func(pkg, logical, file string, data []byte, source AssetSourceIdentity, provenance AssetProvenance) error {
-				return addFile(pkg, logical, file, data, "", false, source, provenance)
+				if !strings.HasSuffix(logical, "/"+file) {
+					return fmt.Errorf("prototype package URL lost its native relative path")
+				}
+				return addFile(pkg, strings.TrimSuffix(logical, file), logical, file, data, "", false, source, provenance)
 			})
 			if err != nil {
 				return nil, err

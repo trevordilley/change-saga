@@ -56,6 +56,13 @@ func repeatable(name, value, description string, isRequired bool) Flag {
 // and that every declared flag is accepted by the real flag set.
 var commands = []Command{
 	{
+		Name: "export", Status: StatusImplemented,
+		Usage:       "change-saga export --commit REV --output DIR [--base-path PATH] [--repo PATH] [--head REV] [--against REV] [--cache-root PATH] [--json] <saga>",
+		Summary:     "publish a selected committed Saga through the ordinary native cache to a new standalone directory; https://github.com/twentyideas/changesaga/blob/main/docs/static-publication.md",
+		Flags:       []Flag{required("commit", "REV", "Saga revision to publish"), required("output", "DIR", "new output directory outside Git"), optional("base-path", "PATH", "hosting project prefix; default /"), optional("repo", "PATH", "source checkout when separate"), optional("head", "REV", "source revision; default selected Saga commit or committed separate-source cursor"), againstFlag, optional("cache-root", "PATH", "normal cache root; default <user-cache>/change-saga"), jsonFlag},
+		Positionals: sagaOnly,
+	},
+	{
 		Name: "apply-slide", Status: StatusImplemented, Mutates: true,
 		Writes:  []string{"slide-transaction", "slide-asset", "diagram-source", "item", "code-evidence", "criterion-link"},
 		Usage:   "change-saga apply-slide (--from FILE|- [--review ID] [--plan ID] [--repo PATH] [--dry-run] [--json] | --print-current SLIDE [--review ID] [--plan ID]) <saga>",
