@@ -40,7 +40,9 @@ func staticNavigationNativeEntry(config StaticRequestConfig, result PrepareResul
 		return StaticRequestEntry{}, fmt.Errorf("navigation style requires exact completed native body receipt")
 	}
 	for _, entry := range config.Entries {
-		if entry.Selector == result.descriptor.Surface.Target && entry.ExpectedInput == result.descriptor.Input && reflect.DeepEqual(entry.Descriptor, *result.descriptor) {
+		// Legacy narrative descriptors retain their native URN target. The
+		// request catalog separately binds that descriptor to its typed selector.
+		if entry.ExpectedInput == result.descriptor.Input && reflect.DeepEqual(entry.Descriptor, *result.descriptor) {
 			return entry, nil
 		}
 	}

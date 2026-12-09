@@ -163,7 +163,19 @@ func ExportStatic(ctx context.Context, selection SnapshotSelection, options Stat
 	if err != nil {
 		return fail(err)
 	}
-	navigation, err := p.PrepareStaticNavigation(ctx, requests, htmx, StaticNavigationOptions{Directory: &directories, Packages: &packages})
+	var nativeHTML, nativeFonts []PrepareResult
+	for _, entry := range requests.Config.Entries {
+		result := ready[entry.Selector]
+		if result.Asset == nil && strings.HasPrefix(result.MediaType, "text/html") {
+			nativeHTML = append(nativeHTML, result)
+		}
+		if result.Asset != nil && result.Asset.Class == AssetNative && result.Asset.Provenance == AssetNativeFont {
+			nativeFonts = append(nativeFonts, result)
+		}
+	}
+	navigation, err := p.PrepareStaticNavigation(ctx, requests, htmx, StaticNavigationOptions{
+		Directory: &directories, Packages: &packages, NativeHTML: nativeHTML, NativeFonts: nativeFonts,
+	})
 	if err != nil {
 		return fail(err)
 	}
