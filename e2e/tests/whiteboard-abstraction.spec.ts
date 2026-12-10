@@ -310,3 +310,46 @@ test('abstraction scene preserves world regions and static exports agree with re
   expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
  }finally{await stopSagaServer(server)}
 });
+
+test('abstraction hover never reveals hidden connections or inspects hidden representations',async({page,sagaRepositories:saga,browserEvents})=>{
+ test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
+ try{
+  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+  const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
+  const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]');
+  const opacity=(path:string)=>node(path).evaluate(n=>Number(getComputedStyle(n).opacity));
+  await expect(board).toHaveAttribute('data-abstraction-level','systems');
+  for(const path of ['overview-policy','detail-policy'])await expect(node(path)).toHaveAttribute('opacity','0');
+  // A real pointer over a visible persistent node previously gave every hidden
+  // edge CSS opacity .07, overriding its projected zero SVG opacity.
+  await node('plain').hover();await expect(node('plain-edge')).toHaveAttribute('data-diagram-trace','active');
+  for(const path of ['overview-policy','detail-policy']){
+   await expect.poll(()=>opacity(path)).toBe(0);await expect(node(path)).not.toHaveAttribute('data-diagram-trace');
+  }
+  // Keyboard inspection of their persistent endpoint must not resurrect them.
+  await node('identity').focus();
+  for(const path of ['overview-policy','detail-policy'])await expect.poll(()=>opacity(path)).toBe(0);
+  // Synthetic stale clicks are rejected as well as ordinary hit testing.
+  for(const path of ['checkout-summary','mapped/rich-detail','mapped/nested/leaf-record','detail-policy']){
+   await node(path).dispatchEvent('pointerover',{pointerType:'mouse'});await node(path).dispatchEvent('click');
+   await expect(node(path)).not.toHaveClass(/diagram-interaction-active/);await expect(node(path)).not.toHaveAttribute('aria-describedby');
+  }
+  await expect(page.locator('.diff-drawer.open')).toHaveCount(0);
+  await jumpLevel(page,'services');await expect(node('detail-policy')).toHaveAttribute('opacity','1');await node('identity').focus();
+  await expect(node('detail-policy')).toHaveAttribute('data-diagram-trace','active');await expect.poll(()=>opacity('detail-policy')).toBe(1);await expect.poll(()=>opacity('overview-policy')).toBe(0);
+  // A trace must multiply the semantic fade, never raise a half-visible edge to
+  // full opacity. Use a camera event so the focus remains on the canvas.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const viewport=board.locator('[data-whiteboard-viewport]'),r=(await viewport.boundingBox())!;
+  await page.mouse.move(r.x+r.width*.1,r.y+r.height*.4);await page.keyboard.down('Control');await page.mouse.wheel(0,Math.log(2)*.4/.002);await page.keyboard.up('Control');
+  await expect.poll(async()=>Number(await node('detail-policy').getAttribute('opacity'))).toBeLessThan(.99);await node('identity').focus();
+  const projected=Number(await node('detail-policy').getAttribute('opacity'));expect(projected).toBeGreaterThan(0);expect(projected).toBeLessThan(1);
+  await expect.poll(()=>opacity('detail-policy')).toBeCloseTo(projected,3);
+  await node('plain').focus();await expect(node('detail-policy')).toHaveAttribute('data-diagram-trace','muted');
+  await expect.poll(()=>opacity('detail-policy')).toBeCloseTo(projected*.07,3);
+  await page.emulateMedia({reducedMotion:'reduce'});await jumpLevel(page,'landscape');await expect(node('mapped')).toHaveAttribute('opacity','0');
+  const focus=board.locator('[data-whiteboard-focus]'),selected=await focus.inputValue();
+  await node('mapped').dispatchEvent('click');await expect(focus).toHaveValue(selected);
+  expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+ }finally{await stopSagaServer(server)}
+});

@@ -538,6 +538,9 @@ const whiteboardJavaScript = `
         if (suppressClick) { event.preventDefault(); event.stopPropagation(); return; }
         const node = event.target.closest('[data-instance-path]');
         if (!node) return;
+        if (node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]')) {
+          event.preventDefault(); event.stopPropagation(); return;
+        }
         if (node.hasAttribute('data-whiteboard-action')) {
           event.preventDefault(); event.stopPropagation();
           node.dispatchEvent(new CustomEvent('whiteboard:activate', {bubbles:true})); return;

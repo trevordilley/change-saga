@@ -36,7 +36,7 @@ const diagramInteractionsJavaScript = `
     let hovered = null, focused = null;
     const controlFor = target => {
       const node = target?.closest?.('.diagram-interaction');
-      return controls.has(node) && !node.closest('[aria-hidden="true"],[hidden],[inert]') ? node : null;
+      return controls.has(node) && !node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]') ? node : null;
     };
     const paint = node => node?.classList.toggle('diagram-interaction-active', !paused() && (node === hovered || node === focused));
     const reveal = (node, pointer = null) => {
@@ -275,7 +275,7 @@ const diagramInteractionsJavaScript = `
     const click = event => {
       const node = event.target.closest?.('.diagram-interaction');
       const tapped = touch; touch = false;
-      if (!node || !root.contains(node) || node.closest('[aria-hidden="true"],[hidden],[inert]') || (!tapped && node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element'))) return;
+      if (!node || !root.contains(node) || node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]') || (!tapped && node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element'))) return;
       event.preventDefault(); event.stopPropagation(); void show(node);
     };
     const pointerdown = event => {touch = event.pointerType === 'touch';};

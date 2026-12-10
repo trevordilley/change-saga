@@ -64,6 +64,9 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
           const state = states.get(path); if (!state) continue;
           const opacity = String(state.opacity), active = String(state.interactive);
           if (node.getAttribute('opacity')!==opacity) node.setAttribute('opacity',opacity);
+          // Trace emphasis composes with semantic opacity instead of replacing
+          // the SVG presentation attribute (including zero and partial fades).
+          if (node.style.getPropertyValue('--diagram-abstraction-opacity')!==opacity) node.style.setProperty('--diagram-abstraction-opacity',opacity);
           if (node.hasAttribute('inert')===state.interactive) node.toggleAttribute('inert',!state.interactive);
           if (node.dataset.abstractionInteractive!==active) {
             changed = true;
