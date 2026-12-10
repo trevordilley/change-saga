@@ -140,3 +140,14 @@ Go lifecycle/runtime checks and typecheck pass. Exact implementation/test pins
 are appended on the affected Tasks. Counts stay 22/24, with physical camera
 observations and final evidence assembly pending. No human gate or assumption
 assessment is changed by this fix.
+
+## Independent runtime review
+
+See [runtime review adjudication](runtime-review-followup.md) for the actual
+findings, disputed claims and coverage limits. Three new camera/gesture
+regressions failed before correction and the final navigation file passes
+15 Chromium/Firefox/WebKit cases (1.3m), with focused server checks and typecheck
+also passing. Initial meter maximum was corrected too. The hidden-hit and
+stale-trace claims were sent back for a production recheck because existing
+CSS and camera-state observation were omitted from the initial analysis. The
+separate data/schema/CLI review is still outstanding. No human gate is passed.

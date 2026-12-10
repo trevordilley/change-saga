@@ -42,6 +42,14 @@
       "end": 57,
       "digest": "sha256:a4970f479dc10c7065704c72c7c09891c02639a9e1a1dc8ac1166f73b7efb8b5",
       "note": "Cross-browser zero/one/many wide/tall camera matrix; real device observations still pending."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "e2e/tests/whiteboard-abstraction-navigation.spec.ts",
+      "start": 61,
+      "end": 111,
+      "digest": "sha256:c5c33e20b956de2faec68a8f7816adb69676201a9d138194d357497bb51b9aba",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
     }
   ],
   "sizing": {

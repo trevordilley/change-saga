@@ -82,3 +82,17 @@ requirement to record actual mouse/touchpad checks before experience review.
 Actual browser/device observations remain pending and must be supplied before
 that checkpoint can be ready or passed. No physical observation, human
 assumption support, or checkpoint approval is inferred from this continuation.
+
+## Independent runtime review follow-up
+
+Three production regressions failed before the fix: an initially zero-size board
+opened at W=1000 instead of its initial-level W=500; a tall board could not zoom
+back out to its aspect-derived Fit; and short gesture-end plus a trailing
+modified-wheel event applied zoom twice. Home now stays pending until the first
+positive layout, later hidden/revealed cameras retain their center/width, Fit
+limits are cached during layout/resize and passed to zoom, and gesture-end
+records fallback ownership even before its first animation frame. The zoom
+event regression measures zero overlay geometry reads. The full navigation file
+passes 15 cases across Chromium/Firefox/WebKit (1.3m); focused server tests pass
+(10.586s) and Node typecheck passes. Real Safari dual-stream delivery remains
+a hardware hypothesis; synthetic deduplication is the verified scope.

@@ -69,3 +69,12 @@ and the nearest name, since fitting the board can land between anchors.
 These automated observations do not establish physical pinch, human assumptions
 or pass the experience checkpoint. Actual hardware observations remain required
 before that review; the user authorized continued implementation.
+
+## Independent runtime review follow-up
+
+The independent runtime review found the server-rendered meter maximum was the
+level count before JavaScript corrected it. MaxLevelIndex now supplies the same
+zero-based maximum in the initial HTML. Shared whiteboard rendering/server
+checks passed (focused suite 10.586s), and the cross-browser navigation matrix
+passes. This corrects initial accessibility metadata without adding an
+independent gauge state or changing the preserved human expectation.

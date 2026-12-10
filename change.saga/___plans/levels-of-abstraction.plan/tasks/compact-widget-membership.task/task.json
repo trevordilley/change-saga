@@ -50,6 +50,14 @@
       "end": 220,
       "digest": "sha256:e8a7541f0f2ebfae086edccfa97dfe5dfb80dff053cc6e936283ede91fd00ba4",
       "note": "Ordinary/one/many, renamed names, focus-independent navigation, pointer pass-through and light/dark narrow layout checks."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard.go",
+      "start": 39,
+      "end": 41,
+      "digest": "sha256:86cfa29f159306830304d904fdefed29ea40fb2a1ba491f4608d75c56fc2b47e",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
     }
   ],
   "sizing": {

@@ -62,3 +62,18 @@ Actual physical mouse/touchpad device/browser observations have not been
 supplied. WebKit automation is not physical Safari pinch evidence. The user's
 experience-review approval is preserved separately and is not used to invent
 those details. This Task stays in progress pending the required observation.
+
+## Independent runtime review follow-up
+
+The user said “feels pretty good” after using the updated feature and requested
+independent Claude reviews. This is positive human feedback without supplied
+browser/device details or a claim of all required gesture coverage. Task state
+and human assumption assessments remain unchanged.
+
+The runtime review prompted three failing-then-passing production regressions:
+zero-size initial Home, zoom-out back to a wide Fit, and short gesture-end
+trailing-wheel deduplication. The complete wide/tall plus new-edge-case file
+passes 15 cases in Chromium/Firefox/WebKit (1.3m), including later hide/reveal
+camera preservation and a zero-overlay-read zoom check. Hardware-specific
+observations are still pending; runtime-review-followup.md records review
+dispositions separately from actual browser evidence.

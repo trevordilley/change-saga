@@ -98,6 +98,30 @@
       "end": 615,
       "digest": "sha256:8b185367802538bcc57b549ff7de110312398bf05ca2ac1c0b51b5af6a8d669d",
       "note": "Only actual viewport dimension changes cancel focus flights; zero-sized observations preserve camera and unload hidden sessions."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 409,
+      "end": 479,
+      "digest": "sha256:b8b120cec52fbac8b5079af409c39f09bb9203058d5ec522e1f9dbad39954c2c",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 610,
+      "end": 641,
+      "digest": "sha256:44ca9095c1aa40ded7a568a8bedb12126380a8c831d9b14b1e861b1b227f49c9",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 111,
+      "end": 123,
+      "digest": "sha256:08de97d4729960b5d1fc7a166f7a4be198b7f2a930fa444422bc3f97aa05ba37",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
     }
   ],
   "sizing": {
