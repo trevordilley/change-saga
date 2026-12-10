@@ -42,8 +42,8 @@ func loadWaysOfWorking(root string, manifest Manifest, options loadOptions, vali
 			if err != nil {
 				return nil, err
 			}
-			if result.Standards.MediaType != "text/markdown" || result.Standards.Title != "Work Standards" {
-				addIssue(validation, "error", result.Standards.Path, "Work Standards must be a Markdown essay titled Work Standards")
+			if result.Standards.MediaType != "text/markdown" || result.Standards.Title != "Definition of Done" {
+				addIssue(validation, "error", result.Standards.Path, "Definition of Done must be a Markdown essay titled Definition of Done")
 			}
 		} else {
 			result.Decks, err = loadEmbeddedDecks(root, filepath.Join(dir, name), DeckRoleWaysOfWorking, manifest, options, validation)

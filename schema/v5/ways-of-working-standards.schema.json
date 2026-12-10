@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://changesaga.dev/schema/v5/ways-of-working-standards.schema.json",
-  "title": "Work Standards essay",
+  "title": "Definition of Done essay",
   "description": "Optional ___overview/ways-of-working/work-standards.fragment/fragment.json. Shared understanding and general expectations for cross-discipline iteration, using the existing Markdown essay, landmarks and exact code references. Git owns history.",
   "allOf": [
     {
@@ -10,7 +10,7 @@
     {
       "properties": {
         "title": {
-          "const": "Work Standards"
+          "const": "Definition of Done"
         },
         "media_type": {
           "const": "text/markdown"

@@ -250,11 +250,11 @@ overview is Markdown, rendered on the Data model page rather than duplicated
 in the application overview; its version-2 fragment manifest follows
 `schema/v5/data-model-overview.schema.json`, and Git holds its content history.
 The optional **Ways of Working** area at `___overview/ways-of-working/` defines
-four SDLC guidance pages, in this reading order. Work Standards gathers the general
+four SDLC guidance pages, in this reading order. Definition of Done gathers the general
 things the team defines and knows for cross-discipline iteration; the other pages
 explain the specific workflows:
 
-1. **Work Standards** — `work-standards.fragment/`, a Markdown essay
+1. **Definition of Done** — `work-standards.fragment/`, a Markdown essay
    following `schema/v5/ways-of-working-standards.schema.json`. Stable fragment
    and landmark IDs are authored data. Put exact evidence on narrow landmarks.
 2. **Version Control Strategy** — `___slides/version-control-strategy.deck/`.

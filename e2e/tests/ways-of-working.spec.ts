@@ -49,8 +49,8 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
     await expect(page.locator("[data-ways-of-working-part]")).toHaveCount(4);
     const documentIdentity = await page.evaluate(() => { (window as unknown as { wowDocument: Document }).wowDocument = document; return true; });
     expect(documentIdentity).toBe(true);
-    await page.locator('[data-ways-of-working-part="Work Standards"] a').click();
-    await expect(page.getByRole("heading", { name: "Work Standards", exact: true })).toBeVisible();
+    await page.locator('[data-ways-of-working-part="Definition of Done"] a').click();
+    await expect(page.getByRole("heading", { name: "Definition of Done", exact: true })).toBeVisible();
     await expect(page.locator("[data-essay-abstract]")).toContainText("Evidence supports judgment.");
     await expect(page.getByText("Use focused checks and human judgment.", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { wowDocument: Document }).wowDocument === document)).toBe(true);
@@ -73,7 +73,7 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
       await page.goto(server.baseURL + "/ways-of-working");
     }
     await page.goto(server.baseURL + "/ways-of-working/work-standards");
-    await expect(page.getByRole("heading", { name: "Work Standards", exact: true })).toBeVisible();
-    await expect(navigation.getByRole("link", { name: "Work Standards", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Definition of Done", exact: true })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Definition of Done", exact: true })).toHaveAttribute("aria-current", "page");
   } finally { await stopSagaServer(server); }
 });

@@ -45,7 +45,7 @@ discover resources, and CLI commands or schema-aware direct edits to change them
 ## Ways of Working
 
 Overview has a defined optional SDLC area at `___overview/ways-of-working`:
-`work-standards.fragment` is the **Work Standards** essay;
+`work-standards.fragment` is the **Definition of Done** essay;
 `___slides/{version-control-strategy,reviewing-work,releasing-work}.deck` holds
 **Version Control Strategy**, **Reviewing Work** and **Releasing Work**.
 Use role `ways-of-working`; preserve these IDs, titles and page order.

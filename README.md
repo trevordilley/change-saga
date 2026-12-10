@@ -348,9 +348,9 @@ items in parallel and merge cleanly.
 
 ## Define Ways of Working
 
-Overview includes a defined **Ways of Working** area: **Work Standards**
+Overview includes a defined **Ways of Working** area: **Definition of Done**
 (an essay), **Version Control Strategy**, **Reviewing Work** and **Releasing Work**
-(native slide decks). Work Standards gathers the shared understanding and general
+(native slide decks). Definition of Done gathers the shared understanding and general
 expectations that guide cross-discipline iteration. Use the area to explain the
 team's actual SDLC with exact links to contributor guidance, PR templates,
 workflows and scripts. Separate documented

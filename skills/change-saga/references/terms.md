@@ -11,10 +11,10 @@ description, and the vocabulary, with defined Technical Design and Ways of Worki
 areas. Keep the pitch concise and the description oriented around the product's
 purpose and boundaries. Missing areas are growth suggestions, not automatic blockers.
 
-Ways of Working has four fixed pages: Work Standards (a Markdown essay),
+Ways of Working has four fixed pages: Definition of Done (a Markdown essay),
 Version Control Strategy, Reviewing Work and Releasing Work (native process decks).
 See [the exact layout and authoring contract](format.md#ways-of-working). This is
-SDLC guidance, not arbitrary Overview navigation. Work Standards gathers the shared
+SDLC guidance, not arbitrary Overview navigation. Definition of Done gathers the shared
 understanding and general expectations for cross-discipline iteration. Describe documented policy and
 mechanisms honestly; preserve unknown settings and do not invent agreements.
 

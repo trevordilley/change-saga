@@ -1,6 +1,6 @@
 ## Make the work understandable across disciplines {#quality-begins-with-an-explanation-a-person-can-judge}
 
-Work Standards is the shared ground for cross-discipline iteration: the general things we define and know before and while changing the product. Make the intended outcome, the current understanding and the open questions legible to everyone contributing. Product intent, design decisions, implementation and verification should help explain the same change.
+Definition of Done is the shared ground for cross-discipline iteration: the general things we define and know before and while changing the product. Make the intended outcome, the current understanding and the open questions legible to everyone contributing. Product intent, design decisions, implementation and verification should help explain the same change.
 
 This repository's README describes a connected path from personas and stories through design or tests to exact code. Use that path to carry context between disciplines: who benefits, what behavior matters, why the design fits and what the evidence establishes. Revise the explanation as understanding develops, keeping a proposal or unknown visibly distinct from an implemented fact.
 

@@ -17,7 +17,7 @@ func TestWaysOfWorkingNativeDirectoryAndEssay(t *testing.T) {
 		}
 		if path == waysOfWorkingPath {
 			previous := -1
-			for _, title := range []string{"Work Standards", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
+			for _, title := range []string{"Definition of Done", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
 				at := strings.Index(body, `data-ways-of-working-part="`+title+`"`)
 				if at < previous || at < 0 {
 					t.Fatalf("ordered page %s missing", title)
@@ -47,7 +47,7 @@ func TestWaysOfWorkingNavAndEvidenceLinks(t *testing.T) {
 	if area.Href != waysOfWorkingPath || len(area.Children) != 4 {
 		t.Fatalf("area: %+v", area)
 	}
-	for i, title := range []string{"Work Standards", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
+	for i, title := range []string{"Definition of Done", "Version Control Strategy", "Reviewing Work", "Releasing Work"} {
 		if area.Children[i].Title != title || area.Children[i].Href == "" {
 			t.Fatalf("page %d: %+v", i, area.Children[i])
 		}

@@ -28,7 +28,7 @@ type overviewPart struct {
 }
 
 var overviewParts = map[string]overviewPart{
-	"set-work-standards":   {command: "overview set-work-standards", pkg: applayout.OverviewWaysOfWorking + "/" + applayout.WorkStandards, title: "Work Standards", order: 10},
+	"set-work-standards":   {command: "overview set-work-standards", pkg: applayout.OverviewWaysOfWorking + "/" + applayout.WorkStandards, title: "Definition of Done", order: 10},
 	"set-technical-design": {command: "overview set-technical-design", pkg: applayout.OverviewTechnicalDesign, title: "Technical design", order: 40},
 	"set-pitch":            {command: "overview set-pitch", pkg: applayout.OverviewPitch, title: "Elevator pitch", order: 10},
 	"set-data-model":       {command: "overview set-data-model", pkg: applayout.OverviewDataModel, title: "Data model overview", order: 30},

@@ -105,7 +105,7 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 	if document.WaysOfWorking != nil {
 		var pages []*navNodeView
 		if essay := document.WaysOfWorking.Standards; essay != nil {
-			pages = append(pages, &navNodeView{Title: "Work Standards", Href: workStandardsPath, NodeID: "nav-" + domID(essay.Target), Icon: "quality"})
+			pages = append(pages, &navNodeView{Title: "Definition of Done", Href: workStandardsPath, NodeID: "nav-" + domID(essay.Target), Icon: "quality"})
 		}
 		for _, deck := range document.WaysOfWorking.Decks {
 			if row := deckRows["nav-"+domID(deck.Target)]; row != nil {

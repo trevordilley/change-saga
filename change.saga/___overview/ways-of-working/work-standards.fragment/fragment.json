@@ -1,9 +1,9 @@
 {
   "subtext": "Shared understanding and expectations for cross-discipline iteration.",
-  "abstract": "Work Standards brings together the general things we define and know so product, design and engineering can iterate from a shared understanding. Connect intent, design, implementation and evidence; keep uncertainty visible and preserve human judgment. Quality checks and recorded runs provide verification within that wider practice.",
+  "abstract": "Definition of Done brings together the general things we define and know so product, design and engineering can iterate from a shared understanding. Connect intent, design, implementation and evidence; keep uncertainty visible and preserve human judgment. Quality checks and recorded runs provide verification within that wider practice.",
   "version": 2,
   "id": "change-saga-ways-of-working-standards-of-quality",
-  "title": "Work Standards",
+  "title": "Definition of Done",
   "media_type": "text/markdown",
   "entrypoint": "content.md",
   "order": 10

@@ -53,7 +53,7 @@ for a node with no explained code.
 ## Reading Ways of Working
 
 `query overview` exposes `data.ways_of_working`, an ordered list of authored page
-nodes: Work Standards, Version Control Strategy, Reviewing Work and
+nodes: Definition of Done, Version Control Strategy, Reviewing Work and
 Releasing Work. Missing pages are omitted. Follow returned stable targets with
 `query fragment` for the essay and its landmarks, `query children` for decks and
 Items, and `diagram describe` or `query slide` for visuals and exact evidence.
