@@ -96,6 +96,7 @@ type app struct {
 	// narratives prepares owned prose bytes; persistence alone mutates the store.
 	narratives          narrativePreparer
 	fragmentPersistence *fragmentPersistence
+	shared              fragmentcache.SharedOptions
 }
 
 // ManagedOptions lets the CLI supervise a detached loopback server without
@@ -104,7 +105,9 @@ type app struct {
 // saga content.
 type ManagedOptions struct {
 	// Range is how the Saga is opened; the zero value observes HEAD.
-	Range         gitdiff.Range
+	Range gitdiff.Range
+	// Shared is non-secret, independent public-read/background-upload config.
+	Shared        fragmentcache.SharedOptions
 	ShutdownToken string
 	OnReady       func(string) error
 }
@@ -416,6 +419,10 @@ func Listen(ctx context.Context, root, sourceDir, addr string, openBrowser bool,
 
 func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowser bool, out io.Writer, options ManagedOptions) error {
 	out = &lockedWriter{value: out}
+	shared, err := fragmentcache.NormalizeSharedOptions(options.Shared)
+	if err != nil {
+		return err
+	}
 	if !loopbackListenAddress(addr) {
 		return fmt.Errorf("refusing non-loopback listen address %q; remote serving is disabled", addr)
 	}
@@ -449,7 +456,7 @@ func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowse
 	if err != nil {
 		return err
 	}
-	application := &app{root: abs, sourceDir: sourceDir, rng: options.Range, template: tmpl, shutdownToken: options.ShutdownToken, mutationToken: mutationToken, generations: generations, ledger: reviewstate.OpenLedger(context.Background(), sourceDir)}
+	application := &app{shared: shared, root: abs, sourceDir: sourceDir, rng: options.Range, template: tmpl, shutdownToken: options.ShutdownToken, mutationToken: mutationToken, generations: generations, ledger: reviewstate.OpenLedger(context.Background(), sourceDir)}
 	application.shutdown = func() {
 		select {
 		case stopCh <- struct{}{}:

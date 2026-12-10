@@ -1354,6 +1354,7 @@ func Serve(ctx context.Context, args []string, out io.Writer, openByDefault ...b
 	addr := flags.String("addr", "127.0.0.1:7342", "loopback listen address; remote serving is disabled")
 	repoDir := flags.String("repo", "", "source repository checkout; required when separate")
 	opening := registerOpenFlags(flags)
+	sharedFlags := registerSharedConfigFlags(flags)
 	openBrowser := flags.Bool("open", opensBrowser, "open the review in a browser")
 	if !opensBrowser {
 		flags.BoolVar(&detach, "detach", false, "run in the background and return the PID and active URL")
@@ -1364,16 +1365,20 @@ func Serve(ctx context.Context, args []string, out io.Writer, openByDefault ...b
 	if flags.NArg() != 1 {
 		return fmt.Errorf("usage: %s", commandUsage[name])
 	}
+	shared, err := effectiveSharedConfig(*sharedFlags)
+	if err != nil {
+		return err
+	}
 	if detach {
 		if !flagWasSet(flags, "addr") {
 			*addr = "127.0.0.1:0"
 		}
-		return startDetachedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, out)
+		return startDetachedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), shared, *addr, *openBrowser, out)
 	}
 	if statePath, token := os.Getenv(runtimeStateEnv), os.Getenv(runtimeTokenEnv); statePath != "" && token != "" {
-		return runManagedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), *addr, *openBrowser, statePath, token, out)
+		return runManagedServer(ctx, flags.Arg(0), *repoDir, opening.rng(), shared, *addr, *openBrowser, statePath, token, out)
 	}
-	return reviewserver.ListenManaged(ctx, flags.Arg(0), *repoDir, *addr, *openBrowser, out, reviewserver.ManagedOptions{Range: opening.rng()})
+	return reviewserver.ListenManaged(ctx, flags.Arg(0), *repoDir, *addr, *openBrowser, out, reviewserver.ManagedOptions{Range: opening.rng(), Shared: shared})
 }
 
 // normalizeLegacyOpenDetach keeps pre-0.0.9 `open --detach` calls working

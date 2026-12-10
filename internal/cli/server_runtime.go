@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	reviewserver "github.com/twentyideas/changesaga/internal/server"
 	"github.com/twentyideas/changesaga/internal/store"
@@ -34,31 +35,33 @@ const (
 )
 
 type detachedServerState struct {
-	Saga          string    `json:"saga"`
-	Source        string    `json:"source,omitempty"`
-	Against       string    `json:"against,omitempty"`
-	Head          string    `json:"head,omitempty"`
-	PID           int       `json:"pid"`
-	URL           string    `json:"url"`
-	StartedAt     time.Time `json:"started_at"`
-	ShutdownToken string    `json:"shutdown_token"`
-	Log           string    `json:"log"`
-	Active        bool      `json:"active,omitempty"`
+	Shared        fragmentcache.SharedOptions `json:"shared"`
+	Saga          string                      `json:"saga"`
+	Source        string                      `json:"source,omitempty"`
+	Against       string                      `json:"against,omitempty"`
+	Head          string                      `json:"head,omitempty"`
+	PID           int                         `json:"pid"`
+	URL           string                      `json:"url"`
+	StartedAt     time.Time                   `json:"started_at"`
+	ShutdownToken string                      `json:"shutdown_token"`
+	Log           string                      `json:"log"`
+	Active        bool                        `json:"active,omitempty"`
 }
 
 type detachedServerPublicState struct {
-	Saga      string    `json:"saga"`
-	Source    string    `json:"source,omitempty"`
-	Against   string    `json:"against,omitempty"`
-	Head      string    `json:"head,omitempty"`
-	PID       int       `json:"pid"`
-	URL       string    `json:"url"`
-	StartedAt time.Time `json:"started_at"`
-	Log       string    `json:"log"`
-	Active    bool      `json:"active"`
+	Shared    fragmentcache.SharedOptions `json:"shared"`
+	Saga      string                      `json:"saga"`
+	Source    string                      `json:"source,omitempty"`
+	Against   string                      `json:"against,omitempty"`
+	Head      string                      `json:"head,omitempty"`
+	PID       int                         `json:"pid"`
+	URL       string                      `json:"url"`
+	StartedAt time.Time                   `json:"started_at"`
+	Log       string                      `json:"log"`
+	Active    bool                        `json:"active"`
 }
 
-func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, addr string, openBrowser bool, out io.Writer) error {
+func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -70,7 +73,7 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 	if existing, readErr := readDetachedState(statePath); readErr == nil {
 		// One reviewer runs per Saga. It is reused only when it was opened the
 		// same way; opening another comparison replaces it.
-		sameOpening := existing.Against == rng.Against && existing.Head == rng.HeadRevision()
+		sameOpening := detachedOpeningMatches(existing, rng, shared)
 		if sameOpening && detachedServerActive(ctx, existing) {
 			if openBrowser {
 				_ = reviewserver.OpenBrowser(existing.URL)
@@ -95,19 +98,13 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 	if err != nil {
 		return fmt.Errorf("locate change-saga executable: %w", err)
 	}
-	args := []string{"serve", "--addr", addr, "--head", rng.HeadRevision()}
-	if !rng.Observe() {
-		args = append(args, "--against", rng.Against)
-	}
 	if sourceDir != "" {
-		absSource, absErr := filepath.Abs(sourceDir)
-		if absErr != nil {
-			return absErr
+		sourceDir, err = filepath.Abs(sourceDir)
+		if err != nil {
+			return err
 		}
-		sourceDir = absSource
-		args = append(args, "--repo", sourceDir)
 	}
-	args = append(args, absRoot)
+	args := detachedServerArgs(absRoot, sourceDir, rng, shared, addr)
 	logPath := strings.TrimSuffix(statePath, ".json") + ".log"
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -147,7 +144,29 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 	return fmt.Errorf("detached server did not become ready within 10s; log %s: %s", logPath, strings.TrimSpace(string(logTail)))
 }
 
-func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, addr string, openBrowser bool, statePath, token string, out io.Writer) error {
+// Inputs are effective options and absolute paths, as passed to the child.
+func detachedServerArgs(root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string) []string {
+	args := []string{"serve", "--addr", addr, "--head", rng.HeadRevision()}
+	if !rng.Observe() {
+		args = append(args, "--against", rng.Against)
+	}
+	if sourceDir != "" {
+		args = append(args, "--repo", sourceDir)
+	}
+	args = append(args, sharedConfigArgs(shared)...)
+	return append(args, root)
+}
+
+// Compare effective settings, so old local-only state and default options agree.
+func detachedOpeningMatches(existing detachedServerState, rng gitdiff.Range, shared fragmentcache.SharedOptions) bool {
+	previous, err := fragmentcache.NormalizeSharedOptions(existing.Shared)
+	if err != nil {
+		return false
+	}
+	return existing.Against == rng.Against && existing.Head == rng.HeadRevision() && previous == shared
+}
+
+func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, statePath, token string, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -159,8 +178,8 @@ func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.R
 		}
 	}
 	logPath := strings.TrimSuffix(statePath, ".json") + ".log"
-	options := reviewserver.ManagedOptions{Range: rng, ShutdownToken: token, OnReady: func(url string) error {
-		return writeDetachedState(statePath, detachedServerState{Saga: absRoot, Source: sourceDir, Against: rng.Against, Head: rng.HeadRevision(), PID: os.Getpid(), URL: url, StartedAt: time.Now().UTC(), ShutdownToken: token, Log: logPath})
+	options := reviewserver.ManagedOptions{Range: rng, Shared: shared, ShutdownToken: token, OnReady: func(url string) error {
+		return writeDetachedState(statePath, detachedServerState{Shared: shared, Saga: absRoot, Source: sourceDir, Against: rng.Against, Head: rng.HeadRevision(), PID: os.Getpid(), URL: url, StartedAt: time.Now().UTC(), ShutdownToken: token, Log: logPath})
 	}}
 	defer removeDetachedState(statePath, os.Getpid())
 	return reviewserver.ListenManaged(ctx, absRoot, sourceDir, addr, openBrowser, out, options)
@@ -217,7 +236,7 @@ func manageDetachedServers(ctx context.Context, operation string, args []string,
 	if *jsonOutput {
 		public := make([]detachedServerPublicState, 0, len(states))
 		for _, state := range states {
-			public = append(public, detachedServerPublicState{Saga: state.Saga, Source: state.Source, Against: state.Against, Head: state.Head, PID: state.PID, URL: state.URL, StartedAt: state.StartedAt, Log: state.Log, Active: state.Active})
+			public = append(public, detachedServerPublicState{Shared: state.Shared, Saga: state.Saga, Source: state.Source, Against: state.Against, Head: state.Head, PID: state.PID, URL: state.URL, StartedAt: state.StartedAt, Log: state.Log, Active: state.Active})
 		}
 		return writeJSON(out, public)
 	}
@@ -275,6 +294,11 @@ func runtimeToken() (string, error) {
 }
 
 func writeDetachedState(path string, state detachedServerState) error {
+	shared, err := fragmentcache.NormalizeSharedOptions(state.Shared)
+	if err != nil {
+		return err
+	}
+	state.Shared = shared
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return err
@@ -295,6 +319,10 @@ func readDetachedState(path string) (detachedServerState, error) {
 	}
 	if state.PID <= 0 || state.URL == "" || state.Saga == "" || state.ShutdownToken == "" {
 		return detachedServerState{}, errors.New("invalid detached server state")
+	}
+	state.Shared, err = fragmentcache.NormalizeSharedOptions(state.Shared)
+	if err != nil {
+		return detachedServerState{}, err
 	}
 	return state, nil
 }

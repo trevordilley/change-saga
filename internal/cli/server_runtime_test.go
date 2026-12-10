@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 )
 
@@ -99,7 +100,7 @@ func TestManagedServerStatusAndStopLifecycle(t *testing.T) {
 	defer cancel()
 	serverDone := make(chan error, 1)
 	go func() {
-		serverDone <- runManagedServer(ctx, root, "", gitdiff.Range{}, "127.0.0.1:0", false, statePath, "test-shutdown-token", &bytes.Buffer{})
+		serverDone <- runManagedServer(ctx, root, "", gitdiff.Range{}, fragmentcache.SharedOptions{}, "127.0.0.1:0", false, statePath, "test-shutdown-token", &bytes.Buffer{})
 	}()
 
 	var state detachedServerState

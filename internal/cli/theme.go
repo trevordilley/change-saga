@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/saga"
 	reviewserver "github.com/twentyideas/changesaga/internal/server"
@@ -176,7 +177,7 @@ func themePreview(ctx context.Context, args []string, out io.Writer) error {
 	// running reviewer of either opening serves the preview.
 	state, err := readDetachedState(statePath)
 	if err != nil || !detachedServerActive(ctx, state) {
-		if err := startDetachedServer(ctx, absRoot, *repoDir, gitdiff.Range{}, "127.0.0.1:0", false, io.Discard); err != nil {
+		if err := startDetachedServer(ctx, absRoot, *repoDir, gitdiff.Range{}, fragmentcache.SharedOptions{ReadTimeout: fragmentcache.DefaultSharedReadTimeout}, "127.0.0.1:0", false, io.Discard); err != nil {
 			return err
 		}
 		if state, err = readDetachedState(statePath); err != nil {
