@@ -10,10 +10,98 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
+
+// The comparison contains C# source, not a Go package or named review. Runner
+// syntax, cwd, output language and selection granularity belong to each bank.
+func TestQualityDiffEmitsAuthoredDotnetNodeAndJavaTemplates(t *testing.T) {
+	files := map[string]string{
+		"src/Checkout.cs":                              "public class Checkout { public int Total() => 1; }\n",
+		"src/Unrelated.cs":                             "public class Unrelated {}\n",
+		"tests/Checkout.Tests/CheckoutTests.cs":        "public class CheckoutTests { /* authored suite */ }\n",
+		"apps/web/checkout.spec.ts":                    "// authored Playwright suite\n",
+		"services/api/src/test/java/CheckoutTest.java": "class CheckoutTest {}\n",
+	}
+	repo, base := sourceRepo(t, files)
+	git(t, repo, "remote", "add", "origin", "https://example.test/acme/app.git")
+	files["src/Checkout.cs"] = "public class Checkout { public int Total() => 2; }\n"
+	writeFile(t, filepath.Join(repo, "src/Checkout.cs"), files["src/Checkout.cs"])
+	git(t, repo, "add", "src/Checkout.cs")
+	git(t, repo, "commit", "-m", "Change C# checkout")
+	head := strings.TrimSpace(git(t, repo, "rev-parse", "HEAD"))
+	root := filepath.Join(t.TempDir(), "app.saga")
+	run(t, Init, "--repo", repo, "--id", "app", root)
+	addTestApp(t, root)
+	for _, id := range []string{"checkout", "unrelated"} {
+		story := "urn:change-saga:app:story:" + id
+		caseID := "urn:change-saga:app:test-case:" + id
+		run(t, Story, "add", "--feature", testFeature, "--id", id, "--title", id, "--persona", personaURNFor("app"), "--statement", "As a user I can verify "+id, "--criterion", "value=The value is correct", root)
+		runQuality(t, "", "test-case", "add", root, "--id", id, "--title", id, "--kind", "positive", "--step", `{"id":"assert","action":"Check value","expected_result":"Correct"}`, "--expected-result", "Correct")
+		run(t, Relation, "add", "--feature", testFeature, "--id", id+"-verifies", "--type", "verifies", "--from", caseID, "--to", story+":criterion:value", "--rationale", "Checks the value", root)
+	}
+	doc, err := quality.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pins := map[string]string{}
+	for _, c := range doc.TestCases {
+		pins[c.Identity.ID] = c.RevisionHeads[0]
+	}
+	ref := func(path string) coderef.Reference {
+		return coderef.Reference{Commit: head, Path: path, Digest: sha256Digest(files[path])}
+	}
+	for _, example := range []struct{ id, runtime, source, selector, template, want string }{
+		{"dotnet", ".NET / xUnit", "tests/Checkout.Tests/CheckoutTests.cs", "FullyQualifiedName~CheckoutTests|Category=Smoke",
+			"#!/bin/sh\nset -e\ncd 'tests/Checkout.Tests'\ndotnet restore\ndotnet test --no-restore --filter {{shquote (join .Selectors \"|\")}}\n",
+			"#!/bin/sh\nset -e\ncd 'tests/Checkout.Tests'\ndotnet restore\ndotnet test --no-restore --filter 'FullyQualifiedName~CheckoutTests|Category=Smoke'\n"},
+		{"node", "Node / Playwright", "apps/web/checkout.spec.ts", "@checkout's smoke",
+			"cd 'apps/web'\nnpx playwright test --grep {{shquote (join .Selectors \"|\")}}\n",
+			"cd 'apps/web'\nnpx playwright test --grep '@checkout'\"'\"'s smoke'\n"},
+		{"java", "Java / Gradle", "services/api/src/test/java/CheckoutTest.java", "com.example.CheckoutTest",
+			"cd 'services/api'\n./gradlew test{{range .Selectors}} --tests {{shquote .}}{{end}}\n",
+			"cd 'services/api'\n./gradlew test --tests 'com.example.CheckoutTest'\n"},
+		{"manifest", "Custom wrapper input", "tests/Checkout.Tests/CheckoutTests.cs", `tests\Checkout.Tests\CheckoutTests.cs`,
+			"{{json .Selectors}}\n", "[\"tests\\\\Checkout.Tests\\\\CheckoutTests.cs\"]\n"},
+		{"powershell", ".NET / PowerShell", "tests/Checkout.Tests/CheckoutTests.cs", "FullyQualifiedName~CheckoutTests",
+			"$selectors = ConvertFrom-Json -InputObject @'\n{{json .Selectors}}\n'@\ndotnet test './tests/Checkout.Tests/Checkout.Tests.csproj' --filter ($selectors -join '|')\n",
+			"$selectors = ConvertFrom-Json -InputObject @'\n[\"FullyQualifiedName~CheckoutTests\"]\n'@\ndotnet test './tests/Checkout.Tests/Checkout.Tests.csproj' --filter ($selectors -join '|')\n"},
+	} {
+		bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: example.id, Title: example.id, Platform: "server", Runtime: example.runtime, Template: example.template,
+			Tests: []quality.AutomatedTest{
+				{ID: "checkout-suite", Title: "Checkout suite", Selector: example.selector, Level: "integration", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:app:test-case:checkout", TestRevision: pins["checkout"]}}, Code: []coderef.Reference{ref(example.source)}, ImplementationUnderTest: []coderef.Reference{ref("src/Checkout.cs")}},
+				{ID: "unrelated-suite", Title: "Unrelated suite", Selector: "DO-NOT-SELECT", Level: "unit", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:app:test-case:unrelated", TestRevision: pins["unrelated"]}}, Code: []coderef.Reference{ref(example.source)}, ImplementationUnderTest: []coderef.Reference{ref("src/Unrelated.cs")}},
+			}}
+		raw, _ := json.Marshal(bank)
+		runQuality(t, string(raw), "bank", "set", root, "--from", "-")
+		var out bytes.Buffer
+		if err := Quality(context.Background(), []string{"exec", "--against", base, "--head", head, "--repo", repo, "--bank", example.id, root}, &out); err != nil {
+			t.Fatalf("%s: %v %s", example.id, err, out.String())
+		}
+		if out.String() != example.want {
+			t.Fatalf("%s output:\n got %q\nwant %q", example.id, out.String(), example.want)
+		}
+	}
+	var out bytes.Buffer
+	if err := Quality(context.Background(), []string{"list", "--against", base, "--head", head, "--repo", repo, "--json", root}, &out); err != nil {
+		t.Fatal(err, out.String())
+	}
+	var plan livingapp.ReviewTestPlan
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Complete || len(plan.Tests) != 1 || len(plan.Execution) != 5 || plan.Tests[0].TestCase != "urn:change-saga:app:test-case:checkout" {
+		t.Fatalf("framework-neutral selection: %s", out.String())
+	}
+	for _, row := range plan.Execution {
+		if len(row.TemplateTests) != 1 || row.TemplateTests[0].ID != "checkout-suite" {
+			t.Fatalf("unrelated suite selected: %+v", row)
+		}
+	}
+}
 
 func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 	f := newReviewFixture(t)

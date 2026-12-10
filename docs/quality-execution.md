@@ -192,6 +192,60 @@ A bank that supplies `{{json .Selectors}}` instead emits a JSON array directly.
 No format argument changes either template. Blocks are optional when a bank's
 template works directly from the selected test metadata.
 
+### Use the runner your project already has
+
+The author supplies runner syntax once; subsequent diff selection needs no AI or
+framework adapter. For a .NET bank, an entry might map a canonical checkout case
+to `tests/Checkout.Tests/CheckoutTests.cs`, with an exact source pin and an explicit
+selector such as `FullyQualifiedName~CheckoutTests`. The bank can own this template:
+
+```gotemplate
+#!/bin/sh
+set -e
+cd 'tests/Checkout.Tests'
+dotnet restore
+dotnet test --no-restore --filter {{shquote (join .Selectors "|")}}
+```
+
+Another entry can select a trait or whole suite, rather than enumerate every test
+method. Use properties supported by the project's actual runner/adapter; xUnit
+traits, NUnit categories, MSTest categories and other test platforms have their
+own filter conventions. Change Saga passes authored values through unchanged.
+See the runner's [.NET filtering](https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests),
+[Playwright CLI](https://playwright.dev/docs/test-cli) or
+[Gradle filtering](https://docs.gradle.org/current/userguide/java_testing.html#test_filtering)
+documentation when choosing selectors; shell quoting and runner expression escaping
+are separate concerns.
+Record product source in `implementation_under_test` or the existing story
+dependency graph so a product-code diff can reach the case. Test source pins alone
+identify test changes; they do not infer which product files those tests exercise.
+Pin relevant `.csproj`, runner configuration or wrapper dependencies with
+`template_code` when changing them should require reassessing the instructions.
+
+Different subprojects can have separate banks and working directories, while
+sharing canonical cases. Their templates can combine selected entries differently:
+
+| Runner | Example authored selector | Template command |
+| --- | --- | --- |
+| .NET with VSTest filters | `FullyQualifiedName~CheckoutTests` | `dotnet test --filter {{shquote (join .Selectors "|")}}` |
+| Playwright | `@checkout` | `npx playwright test --grep {{shquote (join .Selectors "|")}}` |
+| Gradle tests | `com.example.CheckoutTest` | `./gradlew test{{range .Selectors}} --tests {{shquote .}}{{end}}` |
+| A custom wrapper | A project-defined suite ID | `./scripts/verify{{range .Selectors}} --suite {{shquote .}}{{end}}` |
+
+These templates target POSIX shell; a Windows bank can author PowerShell instead.
+For example, PowerShell can consume `{{json .Selectors}}` as JSON data and pass the
+result as arguments to its runner. Do not use `shquote` for PowerShell or assume
+one runner's filter syntax works in another. A bank may simply emit
+`{{json .Selectors}}` for an existing cross-platform wrapper to consume.
+
+`quality exec --against BASE --head HEAD change.saga` selects across banks without
+a bank argument. When banks emit different languages, use `quality list --json`
+and its separate `execution[].output` values to route each output to the appropriate
+tool. Concatenation does not convert PowerShell and shell into one runnable script.
+Selection remains conservative at the authored case/suite granularity; splitting
+a large suite into a few meaningful labels is optional, not a per-function catalog
+requirement. None of these commands or mappings assert that tests passed.
+
 Blocks remain reusable documentation/data. Shared instructions/setup/cleanup are
 included once; selected invocation blocks and transitive earlier `needs` remain
 in authored array order. Forward/cyclic dependencies are invalid. `.Blocks`
