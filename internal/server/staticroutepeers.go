@@ -201,6 +201,9 @@ func (c *staticCapture) withPeerReads(ctx context.Context, spec SurfaceSpec) (Su
 			}
 			for _, deck := range document.DocumentationDecks() {
 				addTarget(deck.Target)
+				for _, slide := range deck.Slides {
+					addTarget(slide.Target)
+				}
 			}
 		}
 	}
