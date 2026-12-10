@@ -438,3 +438,54 @@ owner native cache readers and the full retained browser/SDK assertions; no
 second duplicate job or literal-repository fixture is needed. Earlier failures
 and the positive held-history evidence remain preserved. Execution evidence is
 recorded separately after this single queued run settles.
+
+The one authorized final job `09a201a4-6570-427a-b1ad-5321cf6f782e`, PID
+`49287`, ran `2026-12-10T06:21:30Z`–`06:22:34Z` and **exited 1**. Its test took
+**25.84s** (package **26.242s**). The frozen owned setup was
+`8ffa8d724572d043fa8f866df82f8660131ac4a3`, on the exact accepted production
+imports above. Command: the active `with-local-env.sh` wrapper, explicit local
+opt-in, installed Playwright package and fresh
+`CHANGE_SAGA_HOSTED_MINIO_OUTPUT=/tmp/sharedhosted-minio-9559f4c-final`, followed
+by `go test ./internal/server -run '^TestSharedHostedMinIONativeAcceptance$'
+-p=1 -parallel=2 -count=1 -timeout=12m -v`, inside one `hivecontrol exec oneshot
+13m` with this worker's current context before `--`. No duplicate was submitted.
+
+Actual nil-client SDK/MinIO/nginx HOME, original-link pending behavior,
+**pending Full direct and reload HTTP 200**, exact native original-request
+handoff/bootstrap, CSS/SRI and loaded fonts passed. Fixture source was
+`5390a8b8248cd921f4aa8e32a258feaa8b50fcd9`, context
+`context:v1:sha256:7f334a13e4432bb67594337667662b69ffec20255883b0574b674019958cfe94`.
+Thirty native units reached the unrelated Design System hold. Its owned worker
+was cancelled/reaped with **only cancellation errors**; the earlier six
+pre-infrastructure prerequisite failures were not present before this hold.
+The browser recorded **58 GETs**, zero page errors, actual favicon/pending-
+selection 404 console messages, and was closed after the Go assertion failed.
+
+The failure was an **owned test expectation error**, not a native byte or
+production header regression. The first required narrative's actual raw body,
+digest, descriptor, status (200) and media matched exactly. The test incorrectly
+compared ready HTTP headers with the legacy cache `PrepareResult` header slice.
+That original cache format intentionally has no headers; normal
+`fragmentContent`/`writeIncrementalHeaders` adds `Cache-Control: no-store` outside
+the cache. `staticNativeHTTPResponse` explicitly reconstructs this finite native
+HTTP policy, and `TestStaticRouteLegacyNarrativeHTTPEnvelopeKeepsNormalIdentity`
+provides the existing independent ordinary-handler baseline. Source audit and
+actual ready data both showed the correct no-store response, without changing
+the header-free original descriptor/input/output identity.
+
+Only the owned required-route assertion was corrected to compare the complete
+normal `staticNativeHTTPResponse` contract (including policy, status, media and
+headers), while retaining byte-for-byte body and exact original descriptor
+checks. It now logs each differing field explicitly and retains native HTTP
+receipts in required-readiness evidence. No header was removed/normalized, no
+cache descriptor rewritten and no production fix added. This correction has
+been formatted/source-reviewed but **has not been rerun** under the one-job
+authorization. Current-run lazy recovery, second context, SDK PUT counts and
+strict readers were **not reached** and are not claimed passing.
+
+Failure evidence remains at `/tmp/sharedhosted-minio-9559f4c-final.log` and its
+adjacent directory: `native-first.json`, `pending-full-entry.json`,
+`first-worker-stop.json`, `fragment-envelope-diagnostic.json`, browser JSON/log,
+initial selection and screenshot. The earlier `e2b9264` failure, positive
+accepted held-history evidence and independent prior native-reader proof remain
+untouched. No rerun or additional browser/publication job is queued.

@@ -136,3 +136,12 @@ visibility, fragmentLoading, URL, full DOM, actual downloaded script SHA-256 and
 console/request errors. A zero rectangle on a `display: contents` page wrapper
 must not be treated as a hidden native view. Console errors remain separate
 from uncaught page errors, including a real favicon 404 when present.
+
+Native cache metadata and native HTTP envelopes are distinct for legacy
+narratives: the original descriptor remains header-free, while the ordinary
+fragment handler adds no-store. Required ready response metadata is compared
+with the existing `staticNativeHTTPResponse` contract; native descriptor and
+body equality stay exact. The first accepted-combination run exposed the
+probe's prior mistaken cache-header comparison, as recorded in the MinIO doc.
+Its corrected expectation has not been rerun; no passing final result is
+inferred from source review.

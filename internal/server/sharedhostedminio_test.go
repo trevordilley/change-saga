@@ -507,16 +507,23 @@ func hostedMinIORequiredRoutes(t *testing.T, ctx context.Context, r *sharedHoste
 		if receipt.Context != r.projection.Context || receipt.Key != declaration.Declaration.Route.Key {
 			t.Fatal("required ready identity differs", declaration.Declaration.Route.Key)
 		}
+		// The legacy narrative cache is intentionally header-free. Compare
+		// delivery with its existing native HTTP contract (fragmentContent adds
+		// no-store), while retaining exact original descriptor/body checks.
+		expectedHTTP, e := staticNativeHTTPResponse(n.Spec.canonicalRequest, n.Descriptor)
+		if e != nil {
+			t.Fatal(e)
+		}
 		found := false
 		for _, entry := range receipt.Entries {
 			if entry.Key != receipt.Key {
 				continue
 			}
 			raw, media, status, e := hostedMinIOGet(ctx, entry.ObjectURL)
-			if e != nil || status != 200 || media != "application/octet-stream" || !bytes.Equal(raw, n.Body) || !reflect.DeepEqual(entry.Descriptor, n.Descriptor) || entry.Response.Status != n.Status || entry.Response.MediaType != n.Media || !reflect.DeepEqual(entry.Response.Headers, n.Result.Headers) {
-				t.Fatalf("required exact native bytes/envelope differ %s HTTP%d media=%s err=%v", entry.Key, status, media, e)
+			if e != nil || status != 200 || media != "application/octet-stream" || !bytes.Equal(raw, n.Body) || !reflect.DeepEqual(entry.Descriptor, n.Descriptor) || !reflect.DeepEqual(entry.Response, expectedHTTP) {
+				t.Fatalf("required exact native bytes/envelope differ %s HTTP%d media=%s err=%v bodyEqual=%t descriptorEqual=%t expectedHTTP=%+v actualHTTP=%+v", entry.Key, status, media, e, bytes.Equal(raw, n.Body), reflect.DeepEqual(entry.Descriptor, n.Descriptor), expectedHTTP, entry.Response)
 			}
-			accepted = append(accepted, map[string]any{"key": entry.Key, "context": receipt.Context, "input": entry.Descriptor.Input, "output": entry.Descriptor.Output, "ready": declaration.Declaration.Route.ReceiptURL, "object": entry.ObjectURL, "http": status})
+			accepted = append(accepted, map[string]any{"key": entry.Key, "context": receipt.Context, "input": entry.Descriptor.Input, "output": entry.Descriptor.Output, "ready": declaration.Declaration.Route.ReceiptURL, "object": entry.ObjectURL, "http": status, "nativeHTTP": expectedHTTP, "cacheDescriptorUnchanged": true})
 			found = true
 		}
 		if !found {
