@@ -63,6 +63,11 @@ fallback, query router, application headers or a Change Saga server. Visitors
 need neither Git nor the source checkout. Re-export to change the mount prefix;
 the prefix is compiled into the hosting projections, not the native cache keys.
 
+Extensionless native HTML resources use physical `index.html` wrappers, and
+passive SVG deliveries use `.svg` filenames so an ordinary host supplies their
+content types. Keep these emitted paths intact. The adapters preserve the
+original logical URL, relative-resource base, query values and anchors.
+
 The artifact is public reading material: select and inspect what will be
 published before copying it. Static reading discloses unavailable live
 mutations; it provides no login, private GitHub viewer authentication, review

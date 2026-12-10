@@ -226,7 +226,7 @@ func TestStaticPrefixAcceptanceExport(t *testing.T) {
 					continue
 				}
 				found = true
-				if entry.Descriptor.Output != original.Digest || entry.Response.Status != original.Response.Status || !reflect.DeepEqual(entry.Response.Headers, original.Response.Headers) {
+				if entry.Descriptor.Output != original.Digest || entry.Response.Status != original.Response.Status || entry.Response.MediaType != original.Response.MediaType || !reflect.DeepEqual(entry.Response.Headers, original.Response.Headers) {
 					t.Fatalf("original native read metadata/body changed: %s", key)
 				}
 			}

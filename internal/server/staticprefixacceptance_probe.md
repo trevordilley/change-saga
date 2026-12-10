@@ -18,7 +18,7 @@ and an HTML prototype with nested CSS, SVG and HTML. Its prototype link carries
 200-row diff and coverage-file limits force independent continuation windows.
 Original history, readonly feedback/line-thread and Task-pin responses are
 captured through accepted selected producer APIs before source removal; each
-publication must preserve their exact body digests, status and headers.
+publication must preserve their exact body digests, media type, status and headers.
 `native-facts.json` records the actual detected review state and resolved source
 and review ranges; the fixture does not relabel a review as open or merged.
 
@@ -60,21 +60,35 @@ partial shells/assets and CLI help, with normal and race execution.
 
 ## Current result
 
-Pending completion of both-prefix browser acceptance. At accepted checkpoint
-`ccdccc49f907dd3c77084c131f38e71d94f6fb8d`, the original prototype repeated-query
-case is admitted, and the owned original-feedback receipt setup uses the actual
-slide target and captured exact line-thread range. Export currently fails closed
-on a native Used by link from the `job-queue` component inspector to
-`/technical/erd-overlay/pdf-jobs?content_digest=sha256:84c5b4bbdc3bdb94b258004f0c77999ab536d78525beb779669cec6f8f0c2abc`.
-The root implementation owner has the exact repro. The imported inventory and
-failing native link remain in the fixture. No successful browser result or
-unsupported-native waiver is claimed.
+Passed on production checkpoint `108332d06316ae5e34a1423d11e0b6e489a42187`
+with the final probe in this change. The fresh combined test passed in 130.858s
+using Go 1.26.6 and installed Chrome 159.0.8154.58. Both `/repo/` and
+`/org/repo/` passed 21 browser checks each, with 1,078 application requests per
+deployment and no HTTP failures, page errors or failed browser requests.
+Implicit favicon requests are recorded separately. Both standalone closure
+reports are complete: 490 artifacts, 570 native reads and 7,780 parsed reads,
+with no closure issues. The first export prepared 619 results; the second
+prepared 26 and reused 593 from the same original-owner cache.
 
-Eleven focused native/CLI checks passed normally and under the race detector;
-logs are `/tmp/static-saga-prefix-native-normal.log` and
-`/tmp/static-saga-prefix-native-race.log`. The failed export log is
-`/tmp/static-saga-prefix-completion-export.log`. These machine-local paths are
-review evidence, not checked-in generated output.
+The probe exercises native Plan controls, directory filtering and reload,
+independent code/coverage continuations, the native 400-row Item limit and its
+35-row omission disclosure, saved discussion, history and linked-code drawers,
+technical documentation/Used by and saved revision links, shell navigation and
+back/forward, OS and explicit SVG schemes, opaque HTML slides, passive SVG,
+and the nested prototype link with repeated query values and an anchor.
+All four original/selected roots were removed before browser execution;
+standalone verification also passed after removal. Original native response
+receipts are checked through the prepared transport for both publications.
+
+Evidence is `/tmp/static-saga-prefix-root-final-v5-20261209/`, including
+`prefix-browser-evidence.json`, both export reports, removed source roots,
+original native receipts and prototype screenshots. The complete log is
+`/tmp/static-saga-prefix-root-final-v5.log`. Earlier failed runs remain as
+diagnostic evidence; this final pass uses fresh exports with all production
+corrections together. These machine-local paths are review evidence, not
+checked-in generated output. Focused normal/race native and packaging checks
+were run for the individual production corrections; this combined browser
+test is not a whole-server race suite or an actual hosted Pages deployment.
 
 The hosting example in `docs/static-publication.md` remains documentation only.
 No generated bundle, workflow, cloud deployment or human checkpoint is added
