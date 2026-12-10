@@ -183,6 +183,15 @@ func (p SurfacePreparer) prepareSharedHostedConfig(ctx context.Context, captured
 		config.QueryNames["/api/locate"] = staticQueryNames("/api/locate")
 	}
 	sort.Slice(config.Hosted.Routes, func(i, j int) bool { return config.Hosted.Routes[i].Key < config.Hosted.Routes[j].Key })
+	if config.Hosted.Adapter == SharedHostedDynamicAdapter {
+		metadata, e := json.Marshal(config)
+		if e != nil {
+			return SharedHostedProjection{}, e
+		}
+		if int64(len(metadata)) > fragmentcache.MaxSharedRecordBytes {
+			return SharedHostedProjection{}, fmt.Errorf("dynamic bootstrap exceeds metadata record limit")
+		}
+	}
 	requests, err := p.prepareStaticRequestConfig(ctx, config)
 	if err != nil {
 		return SharedHostedProjection{}, err
@@ -463,6 +472,9 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 	body, err := json.Marshal(receipt)
 	if err != nil {
 		return ready, err
+	}
+	if config.Hosted.Adapter == SharedHostedDynamicAdapter && int64(len(body)) > fragmentcache.MaxSharedRecordBytes {
+		return SharedHostedReady{}, fmt.Errorf("dynamic ready receipt exceeds metadata record limit")
 	}
 	ready.Receipt, err = p.prepareSharedHostedArtifact(ctx, config.BasePath, "ready", target.ReceiptURL, body, "application/json; charset=utf-8")
 	if err != nil {

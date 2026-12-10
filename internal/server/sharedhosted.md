@@ -515,3 +515,23 @@ Checked component evidence for v3:
   had only one product file; the corrected real line-pagination fixture passed
   the final selector above. This component result does not close the canonical
   human gate or assert a real-MinIO/watch/literal-export acceptance result.
+
+V3 metadata is bounded to `fragmentcache.MaxSharedRecordBytes` (1 MiB): the
+bootstrap configuration and each selection, input-binding and ready record
+must fit before publication. The v3 provider measures fetched records in UTF-8
+bytes, including multibyte text. Finite v1/v2 retain their existing limits.
+A large ordinary native body can still use its inert raw container; a large
+active original embedded as base64 in a ready receipt can exceed this metadata
+budget and is rejected explicitly. This adapter does not split records or
+invent a new native/payload protocol. Dynamic admission excludes live runtime
+and theme diagnostics, mutation endpoints, and `/plans/{id}/tasks-state`
+polling; ordinary captured task pages remain native reading selections.
+
+The approved bound follow-up passed the managed Go1.26.6 race selector in
+`/tmp/sharedhosted-dynamic-metadata-check.log` (15.935s): actual native active
+asset/package bytes remain unchanged; finite v1 accepts its existing larger
+receipt, while v3 rejects oversized bootstrap/selection/ready metadata. V1/v2
+owned-input guards also pass. Installed Chrome159 again passed nine cases/317
+GETs in `/tmp/sharedhosted-dynamic-metadata-final/browser-evidence.json`, including
+oversized ASCII/multibyte ready-record rejection and tasks-state admission
+rejection before I/O.

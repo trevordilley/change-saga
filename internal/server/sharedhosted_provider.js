@@ -40,7 +40,7 @@
    const response=await nativeFetch(url,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal});
    if(response.status===404)return null;
    if(response.status!==200||response.redirected||!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')||''))fail(label+' fetch failed ('+response.status+')');
-   const text=await response.text();if(text.length>limit)fail('oversized '+label);aborted(signal);return JSON.parse(text);
+   const text=await response.text();if((dynamic?new TextEncoder().encode(text).byteLength:text.length)>limit)fail('oversized '+label);aborted(signal);return JSON.parse(text);
   }
   function admit(key){
    if(typeof key!=='string'||!key.includes(' '))fail('invalid native request key');
@@ -93,7 +93,7 @@
    // Missing declaration/binding/ready records are never retained. Both remain exact
    // context-scoped immutable objects on the trusted publication origin.
    await ensureBinding(key,signal);
-   const receipt=await readRecord(ref.receipt_url,signal,64*1024*1024,'ready receipt');
+   const receipt=await readRecord(ref.receipt_url,signal,dynamic?1024*1024:64*1024*1024,'ready receipt');
    if(!receipt)throw pending(key);
    if(receipt.adapter!==source.adapter||receipt.context!==source.context||receipt.key!==key||!Array.isArray(receipt.entries)||!receipt.entries.length||!Array.isArray(receipt.shells)||!Array.isArray(receipt.resources)||!Array.isArray(receipt.styles))fail('receipt differs from captured context/request');
    // Only this requested unit's mandatory closure is bound. An unrelated

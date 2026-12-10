@@ -78,7 +78,7 @@ try{
   files.set(fullSelection,{...selectionFile,body:Buffer.from(JSON.stringify(declaration))});assert.match(await outcome(),/selection declaration|native request|invalid logical/);files.set(fullSelection,selectionFile);
  }
  const invalidStart=evidence.requests.length;
- for(const request of [{path:'/api/code?unreviewed=1',representation:'native-async'},{path:'/plans',representation:'asset'},{path:'/api/runtime',representation:'json'},{path:'/unknown-family',representation:'native-full'}]){
+ for(const request of [{path:'/api/code?unreviewed=1',representation:'native-async'},{path:'/plans',representation:'asset'},{path:'/api/runtime',representation:'json'},{path:'/plans/work/tasks-state',representation:'json'},{path:'/unknown-family',representation:'native-full'}]){
   assert.match(await page.evaluate(async request=>{try{await ChangeSagaStaticRequests.createTransport(__changeSagaStaticRequests).preparedFetch(request);return ''}catch(e){return e.message}},request),/outside closed native admission/);
  }
  assert.equal(evidence.requests.length,invalidStart,'unadmitted request caused network IO');
@@ -89,6 +89,8 @@ try{
  }
  const wrongReady=JSON.parse(readyFile.body),entry=wrongReady.entries.find(e=>e.key===full.key);entry.expected_input='input:v1:sha256:'+'b'.repeat(64);entry.descriptor.input=entry.expected_input;
  files.set(full.receipt_url,{...readyFile,body:Buffer.from(JSON.stringify(wrongReady))});assert.match(await outcome(),/selector\/input\/renderer/);files.set(full.receipt_url,readyFile);
+ files.set(full.receipt_url,{...readyFile,body:Buffer.concat([readyFile.body,Buffer.alloc(1024*1024,32)])});assert.match(await outcome(),/oversized ready receipt/);files.set(full.receipt_url,readyFile);
+ files.set(full.receipt_url,{...readyFile,body:Buffer.from(JSON.stringify({...JSON.parse(readyFile.body),padding:'é'.repeat(600*1024)}))});assert.match(await outcome(),/oversized ready receipt/);files.set(full.receipt_url,readyFile);
  const nativeReady=JSON.parse(readyFile.body),nativeEntry=nativeReady.entries.find(e=>e.key===full.key),rawFile=files.get(nativeEntry.object_url);
  assert.equal(rawFile.media,'application/octet-stream');
  const changedBody=Buffer.from(rawFile.body);changedBody[0]^=1;

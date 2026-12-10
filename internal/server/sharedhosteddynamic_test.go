@@ -606,3 +606,71 @@ func TestSharedHostedDynamicActualNativeCursor(t *testing.T) {
 		t.Fatal("late continuation changed bootstrap")
 	}
 }
+
+func TestSharedHostedDynamicMetadataBoundsPreserveFinite(t *testing.T) {
+	// The ordinary native asset/body/package still exists. Only advertising an
+	// oversized v3 metadata record is forbidden; finite v1 keeps its old limit.
+	body := []byte("<!doctype html><main>" + strings.Repeat("x", int(fragmentcache.MaxSharedRecordBytes)*3/4) + "</main>")
+	raw, spec := staticDocumentAssetAt(t, "read.html", "/f/story/read.html", "text/html; charset=utf-8", body)
+	inputs := spec.OwnedInputs.(AssetSurfaceInputs)
+	inventory := &AssetInventory{Assets: []CapturedAsset{{Request: spec.SurfaceRequest, Inputs: inputs, ResourceURL: inputs.ResourceURL}}}
+	captured := surfaceContext("")
+	captured.Snapshot = fragmentcache.SnapshotIdentity{Kind: fragmentcache.CommittedSnapshot, Commit: strings.Repeat("c", 40)}
+	p := SurfacePreparer{}
+	const base = "/metadata/"
+	packages, err := p.PrepareStaticPackages(t.Context(), inventory, []PrepareResult{raw}, StaticPackageOptions{BasePath: base})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, err := NativeStaticRequest(spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finite, err := p.PrepareSharedHosted(t.Context(), captured, []SurfaceSpec{spec}, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := SharedHostedReadyOptions{Units: []SharedHostedUnit{{spec, raw}}, Packages: &packages}
+	old, err := p.PrepareSharedHostedReady(t.Context(), captured, finite, request, options)
+	if err != nil {
+		t.Fatal("finite behavior changed", err)
+	}
+	if int64(len(old.Receipt.Result.Body)) <= fragmentcache.MaxSharedRecordBytes {
+		t.Fatal("fixture did not exceed v3 metadata limit")
+	}
+	dynamic, err := p.PrepareSharedHostedDynamicSelections(t.Context(), captured, nil, SharedHostedOptions{BasePath: base})
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection, err := CaptureSharedHostedSelection(spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declaration, err := p.PrepareSharedHostedSelectionDeclaration(t.Context(), captured, dynamic, selection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding, err := p.PrepareSharedHostedDynamicInputBinding(t.Context(), captured, dynamic, declaration, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options.Declarations = []SharedHostedSelectionProjection{declaration}
+	options.Bindings = []SharedHostedInputBindingProjection{binding}
+	ready, err := p.PrepareSharedHostedReady(t.Context(), captured, dynamic, request, options)
+	if err == nil || !strings.Contains(err.Error(), "metadata record limit") || ready.binding != "" {
+		t.Fatal("oversized v3 metadata advertised", err)
+	}
+	large, err := CaptureSharedHostedSelection(NarrativeSurfaceRequest("urn:change-saga:app:feature:" + strings.Repeat("x", int(fragmentcache.MaxSharedRecordBytes))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.PrepareSharedHostedDynamicSelections(t.Context(), captured, []SharedHostedSelection{large}, SharedHostedOptions{BasePath: base}); err == nil || !strings.Contains(err.Error(), "metadata record limit") {
+		t.Fatal("oversized bootstrap metadata accepted", err)
+	}
+	if _, err = p.PrepareSharedHostedSelectionDeclaration(t.Context(), captured, dynamic, large); err == nil || !strings.Contains(err.Error(), "metadata record limit") {
+		t.Fatal("oversized native selection metadata accepted", err)
+	}
+	if !bytes.Equal(raw.Body, body) || raw.OutputDigest != fragmentcache.DigestOutput(body) {
+		t.Fatal("metadata limit changed native bytes")
+	}
+}
