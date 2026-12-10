@@ -1,0 +1,6 @@
+FROM scratch
+COPY .local/fragmentcache-linux.test /proof
+COPY .local/tls/ca.crt /ca.crt
+COPY .local/tls/wrong-ca.crt /wrong-ca.crt
+ENTRYPOINT ["/proof"]
+CMD ["-test.run=^TestSharedMinIOLinuxDefaultTrust$", "-test.parallel=2", "-test.count=1", "-test.timeout=20s", "-test.v"]

@@ -33,6 +33,20 @@ services:
     mem_limit: 64m
     pids_limit: 64
     security_opt: [no-new-privileges:true]
+  linux-proof:
+    profiles: [proof]
+    image: change-saga-shared-local-proof:go1.26.6
+    pull_policy: never
+    environment:
+      CHANGE_SAGA_SHARED_MINIO_LINUX_INTEGRATION: '1'
+      SSL_CERT_FILE: /ca.crt
+      SSL_CERT_DIR: /absent-ca-directory
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 64
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 volumes:
   data:
     name: change-saga-shared-local-data

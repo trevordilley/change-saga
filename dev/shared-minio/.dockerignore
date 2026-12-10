@@ -3,3 +3,9 @@
 !.local/
 .local/*
 !.local/minio-source.tar.gz
+!Dockerfile.proof
+!.local/fragmentcache-linux.test
+!.local/tls/
+.local/tls/*
+!.local/tls/ca.crt
+!.local/tls/wrong-ca.crt

@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -67,6 +69,12 @@ func TestSharedMinIOLocalIntegration(t *testing.T) {
 		}
 	}
 	prefix := fmt.Sprintf("integration/run-%d", time.Now().UnixNano())
+	if supplied := os.Getenv("CHANGE_SAGA_SHARED_MINIO_PREFIX"); supplied != "" {
+		if !regexp.MustCompile(`^integration/[a-z0-9-]+$`).MatchString(supplied) {
+			t.Fatal("unsafe harness prefix")
+		}
+		prefix = supplied
+	}
 	options := SharedOptions{UploadBucket: "change-saga-local-objects", UploadPrefix: prefix, UploadRegion: "us-east-1"}
 
 	// Crucial production path: no injected client, endpoint resolver or path-style
@@ -248,4 +256,45 @@ func (c *sharedMinIOTrace) GetObject(ctx context.Context, in *s3.GetObjectInput,
 	out, err := c.client.GetObject(ctx, in, options...)
 	c.record("GET", aws.ToString(in.Key), err)
 	return out, err
+}
+
+// Separate fresh Linux processes exercise the production default root loader.
+// The successful host SDK smoke has already published these native fixtures.
+func TestSharedMinIOLinuxDefaultTrust(t *testing.T) {
+	if os.Getenv("CHANGE_SAGA_SHARED_MINIO_LINUX_INTEGRATION") != "1" {
+		t.Skip("opt in through the bounded Compose Linux runner")
+	}
+	if runtime.GOOS != "linux" {
+		t.Fatal("default trust proof requires Linux")
+	}
+	prefix := os.Getenv("CHANGE_SAGA_SHARED_MINIO_PREFIX")
+	if !regexp.MustCompile(`^integration/linux-trust-[0-9]+$`).MatchString(prefix) {
+		t.Fatal("invalid prepared harness prefix")
+	}
+	_, descriptor, body := sharedPublishFixture(t)
+	reader, err := NewSharedReader(SharedOptions{ReadBase: "https://gateway:8443/shared/" + prefix + "/", ReadTimeout: 5 * time.Second}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// No RootCAs, TLS transport, fallback roots, or verification override is set.
+	result := reader.Lookup(t.Context(), descriptor.Input, descriptor.Surface, descriptor.Renderer, nil)
+	switch os.Getenv("CHANGE_SAGA_SHARED_MINIO_EXPECT_TRUST") {
+	case "trusted":
+		if os.Getenv("SSL_CERT_FILE") != "/ca.crt" || result.Outcome != SharedReadHit || result.Err != nil ||
+			!bytes.Equal(result.Fragment.Body, body) || !reflect.DeepEqual(result.Fragment.Descriptor, descriptor) {
+			t.Fatalf("Linux default trusted reader: outcome=%s err=%v", result.Outcome, result.Err)
+		}
+		t.Log("Linux NewSharedReader(..., nil): production root loader accepted command-local SSL_CERT_FILE and exact native bytes")
+	case "untrusted":
+		if os.Getenv("SSL_CERT_FILE") == "/ca.crt" {
+			t.Fatal("negative proof received trusted CA")
+		}
+		var authority x509.UnknownAuthorityError
+		if result.Outcome != SharedReadUnavailable || !errors.As(result.Err, &authority) {
+			t.Fatalf("expected actual x509 unknown-authority rejection: outcome=%s err=%v", result.Outcome, result.Err)
+		}
+		t.Logf("Linux default reader rejected absent/wrong CA with x509 unknown authority (SSL_CERT_FILE=%q)", os.Getenv("SSL_CERT_FILE"))
+	default:
+		t.Fatal("explicit expected trust outcome required")
+	}
 }

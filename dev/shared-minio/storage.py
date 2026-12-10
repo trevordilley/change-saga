@@ -223,15 +223,17 @@ def mechanics():
                 "space name.txt": (b"exact space filename\n", "text/plain; charset=utf-8")}
     for name, (body, media) in fixtures.items():
         put_verified(SITE, "mechanics/" + name, body, media)
-    for name, stored in (("", "index.html"), ("nested/", "nested/index.html"),
-                         ("probe.js", "probe.js"), ("space%20name.txt", "space name.txt")):
-        with HTTP.open("http://127.0.0.1:18080/mechanics/" + name, timeout=5) as response:
-            body, media = fixtures[stored]
-            if response.read() != body or response.headers.get("Content-Type") != media:
-                raise RuntimeError("Gateway changed fixture bytes/MIME: " + name)
-            if response.headers.get("Content-Security-Policy") or response.headers.get("Content-Disposition"):
-                raise RuntimeError("S3 response header would block HTML execution")
-    print("PASS: labelled mechanics fixture exact GET bytes/MIME, directory indexes, escaped filename; no real export claimed")
+        put_verified(OBJECTS, "hosted/mechanics/" + name, body, media)
+    for namespace in ("mechanics/", "hosted/mechanics/"):
+        for name, stored in (("", "index.html"), ("nested/", "nested/index.html"),
+                             ("probe.js", "probe.js"), ("space%20name.txt", "space name.txt")):
+            with HTTP.open("http://127.0.0.1:18080/" + namespace + name, timeout=5) as response:
+                body, media = fixtures[stored]
+                if response.read() != body or response.headers.get("Content-Type") != media:
+                    raise RuntimeError("Gateway changed fixture bytes/MIME: " + name)
+                if response.headers.get("Content-Security-Policy") or response.headers.get("Content-Disposition"):
+                    raise RuntimeError("S3 response header would block HTML execution")
+    print("PASS: labelled mechanics fixtures in /mechanics/ and /hosted/mechanics/ exact GET bytes/MIME, directory indexes, escaped filename; no real export claimed")
 
 
 def main():
