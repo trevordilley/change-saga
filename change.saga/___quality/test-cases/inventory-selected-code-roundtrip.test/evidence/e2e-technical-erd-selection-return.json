@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-erd-selection-return",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-selected-code-roundtrip",
+  "test_revision": "sha256:bfb2c8a8be2dc8665da45ae81aa9ccb7b0165fd084bef37e4bed120d47bc04e3",
+  "role": "test_implementation",
+  "steps": [
+    "return"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/technical-inventory-ui.spec.ts",
+      "start": 273,
+      "end": 281,
+      "digest": "sha256:41fa823c7d2cb4b143714c018745a5b03d5b620bd11d6639dad32db4e7cec057"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-child-pin-child",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-whiteboard-historical-pins",
+  "test_revision": "sha256:35fce8b89f24047bb9d2b09cf6bf33f9e67157322a522f1c636e0006cde615e7",
+  "role": "test_implementation",
+  "steps": [
+    "child"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/whiteboard-navigation.spec.ts",
+      "start": 100,
+      "end": 128,
+      "digest": "sha256:188ecf736b58046b9d258b367695fb41b5234083bf15b5501155a038aa21ce52"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:33:09Z"
+}

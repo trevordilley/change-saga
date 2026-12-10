@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-instance-focus-instances",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-whiteboard-instance-focus",
+  "test_revision": "sha256:0919343e046335af455878e1e692feac1c7ca282f1a91b8a56476076c8269057",
+  "role": "test_implementation",
+  "steps": [
+    "instances"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/whiteboard-navigation.spec.ts",
+      "start": 43,
+      "end": 76,
+      "digest": "sha256:dd2cc314086def6fbe4d8d16383ac15f637b0d793c28ae92ed8cd4b40d79fd86"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

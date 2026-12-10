@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-erd-selection-same-pin",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-erd-canonical-navigation",
+  "test_revision": "sha256:3a9e233caeac6634f90507fe0af638a8a8f98e764d87ccfd08326a450221e39d",
+  "role": "test_implementation",
+  "steps": [
+    "same-pin"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/technical-inventory-ui.spec.ts",
+      "start": 238,
+      "end": 255,
+      "digest": "sha256:e1587a3d1ad9892e764bf34dfc0e2e0f2424cfa28007f3da519b6a9b7d97f71b"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}
