@@ -162,3 +162,43 @@ deck adaptation identity check passed. No broad suite or full export was run.
 Only the selected catalog, new deck ordering test and this document changed;
 no imports or runtime/app/HTMX/service/harness edits. Root's frozen literal
 service/head and final literal/canonical acceptance remain independently owned.
+
+## Owned early deck assets precede independent HOME prose
+
+After the early roots finish, their already-owned reads now drain in two stable
+passes: `SurfaceAsset`/`SurfaceVisual`, then the remaining requests. Each pass
+uses the unchanged `visit`/`seen` closure, native competing-owner checks and
+normal acquisition/preparation. This adds no inventory family, request, owner,
+public URL or capture stage. Nil `earlyStages` still retains the original walk.
+
+The actual pitch/description regression now derives URL-bearing deck assets
+from the actual owned wrapper receipt and prepares/persists them through the
+normal catalog. Before either narrative or history acquisition is held, it
+checks exact owned input/renderer identity and source/provenance, native mux
+bytes/status/MIME, original-owner store digest/bytes, and actual render counts.
+Before the two-pass change, both cases were red with HOME/decks ready but zero
+asset renders: `/tmp/sharedreconcile-decks-assets-first-repro.log` (2.023 s).
+
+The first combined check retained a red hosted-proof ordering assumption in
+`/tmp/sharedreconcile-decks-assets-first-fixed.log` (10.380 s): the independent
+child became Ready before its lazy peer had been visited. The proof now keeps
+all parent/resource/peer assertions, continues the same traversal until the
+actual peer is processed, and counts resources per verified receipt. It does
+not make an independent peer a child prerequisite or claim peer completion from
+the child receipt.
+
+The final single replacement managed Go1.26.6 check passed **12.059 s**,
+`/tmp/sharedreconcile-decks-assets-first-final.log`, using GOMEMLIMIT512MiB and
+`-p=1 -parallel=2 -count=1` with this selector:
+
+```
+-run '^(TestSharedReconcileDecks(EarlyRootsBeforeHomeProse|HostedPendingResourceRetry)|TestSharedReconcileLazyCompetingAssetExpectationBeforeYield|TestStaticRouteDeckValidatorAdaptationIsExplicitAndKeyed)$'
+```
+
+Both held-prose cases verified **3 real asset renders/persisted units** before
+the hold (1.84 s total). The hosted font pending/retry and independent deferred
+SVG proof passed (6.46 s), with **3 resources**, **1 actual peer**, **1 parent
+render** and **0 unrelated product captures**. The competing asset owner refusal
+and strict native deck validator adaptation checks passed. Cancellation remains
+checked. No broad suite, literal export, browser/MinIO run or canonical
+acceptance is claimed; runtime/app/HTMX/harness and root services are untouched.

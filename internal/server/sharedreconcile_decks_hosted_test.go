@@ -258,6 +258,7 @@ func TestSharedReconcileDecksHostedPendingResourceRetry(t *testing.T) {
 					return e
 				}
 				childFound := false
+				visualResources = 0 // Count this verified receipt, not repeated explicit retry checks.
 				for _, entry := range ready.Entries {
 					if entry.Key == ready.Key {
 						childFound = true
@@ -279,8 +280,14 @@ func TestSharedReconcileDecksHostedPendingResourceRetry(t *testing.T) {
 						}
 					}
 				}
-				if !childFound || visualResources == 0 || peers == 0 || parentRenders != 1 || !bytes.Equal(client.objects[parentReceipt].body, parentReadyBody) {
-					return fmt.Errorf("deferred child lost peer/resource closure or mutated/rerendered parent")
+				if !childFound || visualResources == 0 || parentRenders != 1 || !bytes.Equal(client.objects[parentReceipt].body, parentReadyBody) {
+					return fmt.Errorf("deferred child lost resource closure or mutated/rerendered parent: child=%v resources=%d renders=%d unchanged=%v", childFound, visualResources, parentRenders, bytes.Equal(client.objects[parentReceipt].body, parentReadyBody))
+				}
+				// An independent child can be Ready before its lazy peer read.
+				// Continue the unchanged traversal until the real peer is also
+				// processed; never claim it ready solely from the child receipt.
+				if peers == 0 {
+					return nil
 				}
 				return stop
 			})

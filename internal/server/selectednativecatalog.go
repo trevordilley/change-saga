@@ -326,9 +326,18 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 	// mandatory checks/preparation/publication remain in the yield callback;
 	// this changes only independently discovered catalog traversal order.
 	deferEarlyReads = false
-	for _, read := range earlyReads {
-		if err := visit(read, nil); err != nil {
-			return err
+	// Already-owned early asset reads must reach the unchanged native owner gate
+	// before independent HOME prose can recurse into history. Preserve discovery
+	// order within each pass; do not synthesize another inventory or capture path.
+	for _, assetsFirst := range []bool{true, false} {
+		for _, read := range earlyReads {
+			isAsset := read.Kind == SurfaceAsset || read.Kind == SurfaceVisual
+			if isAsset != assetsFirst {
+				continue
+			}
+			if err := visit(read, nil); err != nil {
+				return err
+			}
 		}
 	}
 	earlyReads = nil

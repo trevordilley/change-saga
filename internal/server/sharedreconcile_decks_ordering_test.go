@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -42,8 +44,8 @@ func TestSharedReconcileDecksEarlyRootsBeforeHomeProse(t *testing.T) {
 			selection.SourceRevision = selection.SagaRevision
 			held := make(chan SurfaceRequest, 1)
 			var first atomic.Bool
-			var homeReady, deckReady, homeLazyOwned atomic.Bool
-			var homeRenders, deckRenders atomic.Int32
+			var homeReady, deckReady, homeLazyOwned, assetReady atomic.Bool
+			var homeRenders, deckRenders, assetRenders atomic.Int32
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			done := make(chan error, 1)
@@ -92,6 +94,7 @@ func TestSharedReconcileDecksEarlyRootsBeforeHomeProse(t *testing.T) {
 								return ctx.Err()
 							}}
 						}
+						ownedDeckAssets := map[string]fragmentWrapperAsset{}
 						p := SurfacePreparer{Producer: producer, Store: store}
 						ctx = context.WithValue(ctx, surfaceRenderObserverKey{}, func(event surfaceRenderEvent) {
 							if event.Path == "/" && event.Kind == string(SurfacePageShell) {
@@ -100,9 +103,17 @@ func TestSharedReconcileDecksEarlyRootsBeforeHomeProse(t *testing.T) {
 							if event.Path == "/decks" {
 								deckRenders.Add(1)
 							}
+							if _, owned := ownedDeckAssets[event.CanonicalRequest]; owned {
+								assetRenders.Add(1)
+							}
 						})
 						return catalog.EnumerateReadSurfaces(ctx, selected.View, func(surface CatalogSurface) error {
-							if !(surface.Request.Kind == SurfacePageShell && surface.Request.LogicalPath == "/" && surface.Request.Representation == RepresentationFull) && surface.Request.LogicalPath != "/decks" {
+							canonical, e := surface.Request.canonical()
+							if e != nil {
+								return e
+							}
+							ownedAsset, isDeckAsset := ownedDeckAssets[string(canonical)]
+							if !(surface.Request.Kind == SurfacePageShell && surface.Request.LogicalPath == "/" && surface.Request.Representation == RepresentationFull) && surface.Request.LogicalPath != "/decks" && !isDeckAsset {
 								return nil
 							}
 							spec, e := producer.DescribeSurface(ctx, selected.View, surface.Request)
@@ -143,12 +154,53 @@ func TestSharedReconcileDecksEarlyRootsBeforeHomeProse(t *testing.T) {
 							}
 							if surface.Request.LogicalPath == "/" {
 								homeReady.Store(true)
+							} else if isDeckAsset {
+								if !deckReady.Load() {
+									return fmt.Errorf("actual deck asset preceded native parent")
+								}
+								expected, e := (AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{{Request: surface.Request, Inputs: ownedAsset.Inputs, ResourceURL: ownedAsset.Inputs.ResourceURL}}}}).DescribeSurface(ctx, selected.View, surface.Request)
+								if e != nil {
+									return e
+								}
+								if spec.InputFingerprint != expected.InputFingerprint || spec.Renderer != expected.Renderer || result.Asset == nil || result.Asset.Source != ownedAsset.Inputs.Source || result.Asset.Provenance != ownedAsset.Inputs.Provenance {
+									return fmt.Errorf("normal deck asset differs from actual owned wrapper source/key")
+								}
+								logical, e := NativeStaticRequest(surface.Request)
+								if e != nil {
+									return e
+								}
+								nativeAsset := httptest.NewRecorder()
+								newMux(&app{root: selection.SagaRoot, sourceDir: repo, template: serverTemplate(t)}).ServeHTTP(nativeAsset, httptest.NewRequest(http.MethodGet, logical.Path+"?"+logical.Query.Encode(), nil))
+								if nativeAsset.Code != result.Status || nativeAsset.Header().Get("Content-Type") != result.MediaType || !bytes.Equal(nativeAsset.Body.Bytes(), result.Body) {
+									return fmt.Errorf("normal deck asset changed native bytes/status/MIME")
+								}
+								persisted, ok := store.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer)
+								if !ok || persisted.Descriptor.Output != result.OutputDigest || !bytes.Equal(persisted.Body, result.Body) {
+									return fmt.Errorf("normal deck asset missing from original-owner store")
+								}
+								assetReady.Store(true)
 							} else {
 								if !homeReady.Load() {
 									return fmt.Errorf("decks preceded actual HOME preparation")
 								}
 								if !bytes.Equal(result.Body, nativeDeck.Body.Bytes()) || preparedResponseHeader(result, fragmentcache.HeaderCacheControl) != "no-cache" {
 									return fmt.Errorf("early decks changed actual native bytes/header")
+								}
+								input := spec.OwnedInputs.(staticNativeInputs)
+								content := input.DeckContent.(FragmentWrapperDeckContent)
+								for _, fragment := range content.fragments {
+									for _, asset := range fragment.Assets {
+										if asset.Inputs.ResourceURL != "" {
+											id, e := asset.request().canonical()
+											if e != nil {
+												return e
+											}
+											ownedDeckAssets[string(id)] = asset
+										}
+									}
+								}
+								if len(ownedDeckAssets) == 0 {
+									return fmt.Errorf("native deck did not own actual URL-bearing assets")
 								}
 								deckReady.Store(true)
 							}
@@ -163,15 +215,15 @@ func TestSharedReconcileDecksEarlyRootsBeforeHomeProse(t *testing.T) {
 			case err := <-done:
 				t.Fatalf("native prose acquisition was never held: %v", err)
 			}
-			beforeHome, beforeDeck, lazy := homeReady.Load(), deckReady.Load(), homeLazyOwned.Load()
+			beforeHome, beforeDeck, lazy, beforeAsset := homeReady.Load(), deckReady.Load(), homeLazyOwned.Load(), assetReady.Load()
 			cancel()
 			if err := watchReceive(t, done); !errors.Is(err, context.Canceled) {
 				t.Fatal("held selected lifetime did not cancel", err)
 			}
-			if !beforeHome || !beforeDeck || !lazy || homeRenders.Load() != 1 || deckRenders.Load() != 1 {
-				t.Fatalf("HOME lazy %s blocked early deck root: home=%v decks=%v lazyPitchDescription=%v homeRenders=%d deckRenders=%d held=%s", holdKind, beforeHome, beforeDeck, lazy, homeRenders.Load(), deckRenders.Load(), request.LogicalPath)
+			if !beforeHome || !beforeDeck || !lazy || !beforeAsset || homeRenders.Load() != 1 || deckRenders.Load() != 1 || assetRenders.Load() == 0 {
+				t.Fatalf("HOME lazy %s blocked early deck asset: home=%v decks=%v asset=%v lazyPitchDescription=%v homeRenders=%d deckRenders=%d assetRenders=%d held=%s", holdKind, beforeHome, beforeDeck, beforeAsset, lazy, homeRenders.Load(), deckRenders.Load(), assetRenders.Load(), request.LogicalPath)
 			}
-			t.Logf("actual native HOME pitch+description declared; HOME and exact /decks persisted once before held %s acquisition; cancellation preserved", holdKind)
+			t.Logf("actual native HOME pitch+description declared; HOME and exact /decks persisted once plus %d real asset renders/verified store units before held %s acquisition; cancellation preserved", assetRenders.Load(), holdKind)
 		})
 	}
 }
