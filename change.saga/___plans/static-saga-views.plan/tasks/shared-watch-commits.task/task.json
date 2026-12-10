@@ -54,6 +54,6 @@
     "within_two_days": true,
     "reason": "About two human developer days: one server-owned polling/preparation loop reusing the existing captured-commit loader, surface catalog and producers, with fake-clock/producer tests. Restart repair and final status are separate."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:57:55.749114Z"
 }
