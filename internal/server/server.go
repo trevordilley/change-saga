@@ -1563,7 +1563,12 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		quality:    tests,
 		prototypes: prototypeDocument, prototypeNote: prototypeNote,
 		decks: makeDeckNavTree(slideRoot), overviewActive: overviewActive,
-		pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
+		pageTest: func() string {
+			if route.kind == "test" {
+				return route.id
+			}
+			return ""
+		}(), pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
 		technical: technicalRows,
 	})
 	// The sidebar is the same on every page, so it outlives the page it was

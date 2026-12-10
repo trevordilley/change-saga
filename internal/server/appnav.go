@@ -60,6 +60,8 @@ type appNavSources struct {
 	decks []*navNodeView
 	// overviewActive says which overview row the page shows; see overviewNav.
 	overviewActive string
+	// pageTest is the open canonical case; its directory holds the full catalog.
+	pageTest string
 	// pageFeature is the feature the page being read belongs to, and so the one
 	// feature that opens over its places. Empty on a page that belongs to
 	// no feature, where every feature stays a row.
@@ -82,7 +84,7 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 	document := sources.document
 	overview := overviewNav(document, sources.requirements, sources.overviewActive)
 
-	overview.Children = append(overview.Children, projectQualityNav(sources.quality))
+	overview.Children = append(overview.Children, projectQualityNav(sources.quality, sources.pageTest))
 
 	deckRows := map[string]*navNodeView{}
 	for _, row := range sources.decks {

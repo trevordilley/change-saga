@@ -81,3 +81,17 @@ func TestProjectQualityDirectoryBankAndSharedCaseReader(t *testing.T) {
 		t.Fatalf("bank record route: %d %s", r.Code, r.Header())
 	}
 }
+
+func TestProjectQualitySidebarKeepsCatalogInDirectory(t *testing.T) {
+	doc := quality.Document{SagaID: "test"}
+	for _, id := range []string{"one", "two", "three"} {
+		doc.TestCases = append(doc.TestCases, quality.TestCase{Identity: quality.TestCaseIdentity{ID: id}})
+	}
+	nav := projectQualityNav(doc, "two")
+	if len(nav.Children[0].Children) != 1 || nav.Children[0].Children[0].Href != "/tests/two" {
+		t.Fatalf("sidebar expanded unrelated cases: %+v", nav.Children[0])
+	}
+	if nav = projectQualityNav(doc, ""); len(nav.Children[0].Children) != 0 {
+		t.Fatal("directory sidebar contains the whole catalog")
+	}
+}

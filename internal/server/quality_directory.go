@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func projectQualityNav(doc quality.Document) *navNodeView {
+func projectQualityNav(doc quality.Document, activeCase string) *navNodeView {
 	banks := []*navNodeView{}
 	for _, e := range doc.Executions {
 		title := e.Title
@@ -16,8 +16,19 @@ func projectQualityNav(doc quality.Document) *navNodeView {
 		}
 		banks = append(banks, &navNodeView{Title: title, Href: executionDocumentHref(e), NodeID: "nav-" + domID(e.Target(doc.SagaID)), Icon: "quality"})
 	}
+	cases := []*navNodeView{}
+	// The searchable directory holds the bank. The sidebar shows only the open
+	// case, rather than expanding hundreds of unrelated scenarios on every page.
+	if activeCase != "" {
+		for _, row := range testCaseNav(doc, "") {
+			if row.Href == testCaseHref(activeCase) {
+				cases = append(cases, row)
+				break
+			}
+		}
+	}
 	return navSection("Quality", "/quality", "nav-quality", "quality", []*navNodeView{
-		navSection("Test cases", "/quality/test-cases", "nav-test-cases", "quality", testCaseNav(doc, "")),
+		navSection("Test cases", "/quality/test-cases", "nav-test-cases", "quality", cases),
 		navSection("Automated testing", "/quality/automated-testing", "nav-automated-testing", "quality", banks),
 	})
 }
@@ -61,10 +72,10 @@ func qualityDirectory(g *appGraph, path, query, feature string) *directoryView {
 		}
 	case "/quality/automated-testing":
 		d.Title = "Automated testing"
-		d.Noun = "bank"
-		d.Nouns = "banks"
+		d.Noun = "entry"
+		d.Nouns = "entries"
 		d.Command = "quality bank set --from bank.json"
-		d.Columns = []directoryColumn{{Title: "Test bank", Wide: true}, {Title: "Platform / runtime"}}
+		d.Columns = []directoryColumn{{Title: "Test bank / legacy guide", Wide: true}, {Title: "Platform / runtime"}}
 		for _, e := range g.quality.Executions {
 			context := "Legacy execution guide; platform unclassified"
 			if e.Bank != nil {
