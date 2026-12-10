@@ -642,6 +642,11 @@ type selectedCodeResolver struct {
 func (r selectedCodeResolver) Resolve(ctx context.Context, reference coderef.Reference, head string) coderesolve.Resolution {
 	return r.native.Resolve(ctx, reference, head)
 }
+
+func (r selectedCodeResolver) PrepareReferences(references []coderef.Reference, views ...string) {
+	r.native.PrepareReferences(references, views...)
+}
+
 func (r selectedCodeResolver) resolutionRepository() string { return r.native.Repository() }
 
 type capturedSelectionRenderInputs struct {

@@ -53,6 +53,14 @@ type CapturedCode struct {
 }
 
 func captureCode(ctx context.Context, resolver codeCaptureResolver, head string, references []coderef.Reference, subject string, pinned, notes, required bool) (CapturedCode, error) {
+	if err := ctx.Err(); err != nil {
+		return CapturedCode{}, err
+	}
+	if planner, ok := resolver.(interface {
+		PrepareReferences([]coderef.Reference, ...string)
+	}); ok {
+		planner.PrepareReferences(references, head)
+	}
 	result := CapturedCode{Subject: subject, ViewCommit: head, Pinned: pinned, Notes: notes, Provisional: head == "" && len(references) > 0}
 	blobs := map[string]int{}
 	locations := map[string]int{}
