@@ -130,3 +130,30 @@ func sourceOwnersCover(lookup CodeLookup, mapped map[string]bool) bool {
 	}
 	return false
 }
+
+// bankOwnsTestSource consults the ownership results themselves, not source
+// filenames. A bank entry must own the queried range or the same diff atoms.
+func bankOwnsTestSource(evidence, testCase string, ownership map[string][]coverage.Assignment, entries map[string][]string, lookup *CodeLookup) bool {
+	if lookup != nil {
+		view := CodeLookup{Location: lookup.Location}
+		mapped := map[string]bool{}
+		for _, match := range lookup.Matches {
+			if contains(entries[match.Target], testCase) {
+				view.Matches = append(view.Matches, match)
+				mapped[match.Target] = true
+			}
+		}
+		return sourceOwnersCover(view, mapped)
+	}
+	for _, assignments := range ownership {
+		ownsEvidence, ownsEntry := false, false
+		for _, assignment := range assignments {
+			ownsEvidence = ownsEvidence || assignment.Target == evidence
+			ownsEntry = ownsEntry || contains(entries[assignment.Target], testCase)
+		}
+		if ownsEvidence && !ownsEntry {
+			return false
+		}
+	}
+	return true
+}

@@ -298,7 +298,8 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 	// Resolve evidence on both sides of the comparison. Only this review is walked;
 	// unrelated review decks cannot introduce stories into its plan.
 	entryCases := map[string][]string{}
-	entrySources := map[string][]string{}
+	bankCases := map[string]bool{}
+	evidenceCases := map[string]string{}
 	ownership := testPlanOwnership(ctx, func(visit func(string, []saga.CodeFile)) {
 		coverage.WalkDocumentCode(s.saga, visit)
 		if review.Deck != nil {
@@ -316,10 +317,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 				target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
 				for _, mapping := range entry.Cases {
 					entryCases[target] = append(entryCases[target], mapping.TestCase)
-					for _, ref := range entry.Code {
-						key := mapping.TestCase + "\x00" + ref.Path
-						entrySources[key] = append(entrySources[key], target)
-					}
+					bankCases[mapping.TestCase] = true
 					// Product changes fan out through intent; test/config changes remain
 					// local to the authored implementation, even across platform filters.
 					visit(mapping.TestCase, []saga.CodeFile{{Path: fmt.Sprintf("%s#/tests/%d/implementation_under_test", quality.BankPath(bank.ID), index), References: entry.ImplementationUnderTest}})
@@ -361,8 +359,11 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 				if contains(test.EvidenceHeads, eid) && evidence.Role != quality.EvidenceExecutionArtifact {
 					for _, ref := range evidence.Code {
 						targets := []string{urn}
-						if evidence.Role == quality.EvidenceTestImplementation && len(entrySources[urn+"\x00"+ref.Path]) > 0 {
-							targets = entrySources[urn+"\x00"+ref.Path]
+						if evidence.Role == quality.EvidenceTestImplementation && bankCases[urn] {
+							// A case's independent evidence does not assign ownership to
+							// bank entries merely because their paths happen to match.
+							targets = []string{eid}
+							evidenceCases[eid] = urn
 						}
 						for _, target := range targets {
 							visit(target, []saga.CodeFile{{Path: eid, References: []coderef.Reference{ref}}})
@@ -397,6 +398,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 	ownerMapped := map[string]bool{}
 	directTests := map[string]bool{}
 	for _, owner := range sortedKeys(owners) {
+		if evidenceCases[owner] != "" {
+			continue
+		}
 		if len(entryCases[owner]) > 0 {
 			// This source is known even when its bank is outside the requested
 			// emission scope. Filtering must not turn it into an unmapped change.
@@ -446,19 +450,6 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			}
 		}
 	}
-	// Group unmapped changes by path, keeping the plan compact on large reviews.
-	for _, atom := range changes.Atoms {
-		mapped := false
-		for _, owner := range ownership[atom.Key] {
-			mapped = mapped || ownerMapped[owner.Target]
-		}
-		if !mapped {
-			gap("unmapped_change", atom.Path, "Some changed code has no recorded path to a user story; the plan may omit tests.")
-		}
-	}
-	if result.Source != nil && !sourceOwnersCover(*result.Source, ownerMapped) {
-		gap("unmapped_source", result.Source.Location.String(), "Some requested source has no current recorded path to a story; candidates are conservative and may omit tests.")
-	}
 	if options.Story != "" || options.Criterion != "" {
 		target := options.Story
 		if options.Criterion != "" {
@@ -503,6 +494,41 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 	for urn := range directTests {
 		broadTests[urn] = true
 	}
+	// Canonical test source stays discoverable even when no authored bank
+	// source owns it. Such evidence selects the case locally, never a bank
+	// entry or sibling story case by filename/proximity. Exact entry ownership
+	// is already recorded by the same source walk, before output filtering.
+	for _, owner := range sortedKeys(evidenceCases) {
+		if !owners[owner] {
+			continue
+		}
+		urn := evidenceCases[owner]
+		if bankOwnsTestSource(owner, urn, ownership, entryCases, result.Source) {
+			ownerMapped[owner] = true
+			continue
+		}
+		directTests[urn] = true
+		for _, link := range verifies[urn] {
+			if addStory(link.To, []string{owner, urn, link.To}) {
+				ownerMapped[owner] = true
+			}
+		}
+		gap("unmapped_automated_source", owner, "Canonical test implementation evidence has no exact bank-entry source ownership for this selection; the case remains a candidate without inventing an invocation.")
+	}
+	// Group unmapped changes by path, keeping the plan compact on large reviews.
+	for _, atom := range changes.Atoms {
+		mapped := false
+		for _, owner := range ownership[atom.Key] {
+			mapped = mapped || ownerMapped[owner.Target]
+		}
+		if !mapped {
+			gap("unmapped_change", atom.Path, "Some changed code has no recorded path to a user story; the plan may omit tests.")
+		}
+	}
+	if result.Source != nil && !sourceOwnersCover(*result.Source, ownerMapped) {
+		gap("unmapped_source", result.Source.Location.String(), "Some requested source has no current recorded path to a story; candidates are conservative and may omit tests.")
+	}
+
 	emitted, _ := s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
 	selectedBanks := []quality.TestBank{}
 	for _, bank := range emitted.quality.Banks {

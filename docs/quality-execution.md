@@ -410,3 +410,12 @@ retain their missing instructions or manual steps. Use returned IDs and matches;
 line numbers in examples can move as source changes. `query traceability --ref`
 remains a separate design/evidence projection; it is not a substitute for this
 bank-aware lookup.
+
+Canonical `test_implementation` evidence remains an independent case dependency.
+It does not transfer source ownership to bank entries merely because their code
+pins use the same file. Entry selection uses its own exact source intersections
+at the requested view (or the same diff atoms), before bank/platform filtering.
+When canonical test source has no matching entry ownership, selection retains the
+case and its stories with `unmapped_automated_source` and any missing-command gap,
+without emitting a disjoint same-file entry. This is a missing execution mapping,
+not a missing recorded story path or a failed test.

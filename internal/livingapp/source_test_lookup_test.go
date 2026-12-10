@@ -8,6 +8,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -102,5 +103,58 @@ func TestSourceLookupStaleCandidateNeverEstablishesCurrentOwnership(t *testing.T
 	}
 	if !sourceOwnersCover(lookup, map[string]bool{"case": true}) {
 		t.Fatal("current mapped owner omitted")
+	}
+}
+
+func TestSourceLookupCanonicalEvidenceCannotOwnDisjointBankRange(t *testing.T) {
+	for _, scope := range []string{"line", "diff"} {
+		t.Run(scope, func(t *testing.T) {
+			s, o := bankTestPlanFixture()
+			o.Story = ""
+			// The same canonical case has independent evidence at L5-L8. Its only
+			// bank entry implements another range of the same source file.
+			entry := &s.quality.Banks[0].Tests[0]
+			entry.Code[0].Start, entry.Code[0].End = 40, 45
+			s.quality.Executions = []quality.Execution{quality.BankExecution(s.quality.Banks[0])}
+			changes := gitdiff.ChangeSet{BaseOID: fixtureHead, HeadOID: fixtureHead}
+			if scope == "line" {
+				l := coderef.Location{Commit: fixtureHead, Path: "unit_test.go", Start: 5, End: 5}
+				o.location = &l
+			} else {
+				changes.Atoms = []gitdiff.Atom{{Key: "test-line", Kind: "line", Path: "unit_test.go", Side: "new", Line: 5}}
+			}
+			plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureHead, HeadOID: fixtureHead}, changes, coderesolve.Pinned{}, nil, o)
+			if len(plan.Tests) != 1 || plan.Tests[0].TestCase != testURN("unit") || len(plan.Stories) != 1 || len(plan.Execution) != 0 || plan.Complete {
+				t.Fatalf("disjoint entry inherited evidence: %+v", plan)
+			}
+			found := false
+			for _, g := range plan.Gaps {
+				found = found || g.Code == "unmapped_automated_source"
+				if g.Code == "unmapped_change" || g.Code == "unmapped_source" {
+					t.Fatalf("canonical story path was lost: %+v", g)
+				}
+			}
+			if !found {
+				t.Fatal(plan.Gaps)
+			}
+		})
+	}
+}
+
+func TestSourceLookupSameCaseEntriesStayWithinExactRanges(t *testing.T) {
+	s, o := bankTestPlanFixture()
+	o.Story = ""
+	original := s.quality.Banks[0].Tests[0]
+	distant := original
+	distant.ID = "distant"
+	distant.Code = append([]coderef.Reference{}, original.Code...)
+	distant.Code[0].Start, distant.Code[0].End = 40, 45
+	s.quality.Banks[0].Tests = append(s.quality.Banks[0].Tests, distant)
+	s.quality.Executions = []quality.Execution{quality.BankExecution(s.quality.Banks[0])}
+	l := coderef.Location{Commit: fixtureHead, Path: "unit_test.go", Start: 5, End: 5}
+	o.location = &l
+	plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureHead, HeadOID: fixtureHead}, gitdiff.ChangeSet{}, coderesolve.Pinned{}, nil, o)
+	if !plan.Complete || len(plan.Tests) != 1 || len(plan.Execution) != 1 || len(plan.Execution[0].TemplateTests) != 1 || plan.Execution[0].TemplateTests[0].ID != original.ID {
+		t.Fatalf("same-file sibling over-selected: %+v", plan)
 	}
 }
