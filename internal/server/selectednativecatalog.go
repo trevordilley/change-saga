@@ -29,6 +29,7 @@ type selectedNativeCatalog struct {
 	acquireRequest    func(context.Context, SurfaceRequest) error
 	selectSurface     func(context.Context, CapturedViewContext, CatalogSurface) error
 	stages            []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	earlyStages       []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
 var _ SurfaceProducer = (*selectedNativeCatalog)(nil)
@@ -173,6 +174,14 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 				producer = owned.producer
 			}
 		}
+		if producer == nil && request.Kind == SurfacePageShell {
+			args, ok := request.CanonicalArgs.(PageShellArgs)
+			if !ok {
+				recordFailure(fmt.Errorf("invalid native page shell selector"))
+				return ctx.Err()
+			}
+			producer = c.pages[args.Page.Kind]
+		}
 		if producer == nil {
 			if old, ok := c.registry.specs[string(key)]; ok {
 				producer = old.producer
@@ -251,6 +260,27 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 					return stopped
 				}
 				recordFailure(err)
+			}
+		}
+		if _, prose := f.Producer.(NarrativeSurfaceProducer); prose {
+			for _, stage := range n.earlyStages {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if r := reconcileFrom(ctx); r != nil {
+					if err := r.boundary(); err != nil {
+						return err
+					}
+				}
+				if err := stage(ctx, visit); err != nil {
+					if stopped != nil {
+						return stopped
+					}
+					if errors.Is(err, errSharedReconcileYield) {
+						return err
+					}
+					recordFailure(err)
+				}
 			}
 		}
 	}

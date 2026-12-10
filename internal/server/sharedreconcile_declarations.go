@@ -59,6 +59,9 @@ func (n *selectedNativeCatalog) DeclaredSurfaces(ctx context.Context) ([]Catalog
 	if err := identities.EnumerateReadSurfaces(ctx, n.capture.selected.View, visit); err != nil {
 		return nil, err
 	}
+	if err := add(PageShellRequest(DirectoryPageRequest("/", ""), RepresentationFull, PageStaticReadOnly)); err != nil {
+		return nil, err
+	}
 	products := ProductPageSources{Document: doc, Records: owner.records, Quality: owner.tests, Prototypes: owner.prototypes, Details: identities}
 	if err := enumerateSharedProductSelections(ctx, products, add); err != nil {
 		return nil, err

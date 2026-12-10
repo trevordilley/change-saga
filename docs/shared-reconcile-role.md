@@ -371,3 +371,58 @@ Formatting and `git diff --check` pass. The earlier full reconciliation/status/
 publisher race aggregate evidence remains above; this follow-up reran the focused
 native declaration, selection, parity and strict-owner boundaries it changes.
 No literal export or hosted browser proof was repeated or claimed.
+
+## Follow-up: an actual full native page before unrelated held owners
+
+Prose entries alone are not a browsable page. The lazy runtime now uses
+`selectedNativeCatalog.earlyStages` immediately after ordinary prose and before
+comparison, pin, history, product or technical traversal. The early stage first
+visits the actual asset inventory owner's reserved `native-shell`, `native-theme`
+and `native-font` requests, then prepares `/` through its existing directory owner
+and the existing `PageShellRequest(..., RepresentationFull, PageStaticReadOnly)`
+producer and renderer. The structural declaration list includes that FULL request.
+No synthetic HTML wrapper, asset-byte source, renderer, route or transport is added.
+Strict eager exporter assembly is unchanged.
+
+Native infrastructure is acquired from the normal complete `captureAssetInventory`
+owner. Its requests must retain their native class and package-specific native
+provenance; every matching expectation from that actual owner is registered
+before publication. These reserved infrastructure packages are not authored or
+technical asset namespaces. Other asset requests and pin requests retain the
+existing full peer-owner competing-expectation gate. The native infrastructure
+stage therefore does not acquire a held product or technical page owner just to
+obtain the shell's own scripts, styles and fonts.
+
+The normal asset owner may itself be expensive or fail while capturing authored
+resources. Prose still publishes first. A native FULL origin artifact alone then
+proves neither mandatory-resource acceptance nor hosted readiness; the root
+`unitReady` implementation must leave its route receipt pending until its actual
+mandatory resources and delivery projections are confirmed. Origin acceptance
+also remains distinct from observed CDN visibility and browser proof.
+
+Checked on exact parent `9be4151f2b6575b157eafbab0cdbda7ff9e2b654`, with no root or
+peer imports. Managed own-context checks retain Go 1.26.6, `GOMEMLIMIT=512MiB`,
+`-race -p=1 -parallel=2 -count=1`, 150-second Go / three-minute host limits,
+one worker-owned job at a time:
+
+- `/tmp/shared-reconcile-full-first.log`: passed, server 42.343s. Actual native
+  FULL HTML and nine native infrastructure resources, including two fonts, were
+  conditionally accepted before either held product or held technical acquisition
+  was released. The test tokenizes the real FULL HTML and checks that every local
+  script and stylesheet reference has an accepted native resource. The actual
+  asset-owner failure case preserves two prose entries while the full hosting
+  callback remains incomplete without resources.
+- `/tmp/shared-reconcile-full-resources-race.log`: passed after class/provenance
+  checks, server 57.094s, fragmentcache 1.631s, CLI 1.544s with no matching tests.
+  Selector `SharedReconcileEarlyNative|SharedReconcileDeclared|SharedReconcileDeclarations|SharedReconcileLazyCompeting|SharedReconcileFinite|SharedReconcileRetry|SharedStatus|SharedPublish`.
+- `/tmp/shared-reconcile-full-repair-race.log`: passed, server 100.034s. Selector
+  `SharedReconcileNative|SharedReconcileSelection|SharedReconcileLatest|SharedReconcileUnchanged|SharedReconcileLazyProduct|SharedReconcileLazyCatalog`.
+  Related actual-owner isolation, declaration/selection recovery, held owner,
+  exact-context stop/join, denied upload/hosted retry, GC and HTTPS convergence
+  cases continue to pass after the new ordering. Splitting these logical groups
+  keeps each managed run bounded without repeating a broad export/browser suite.
+
+Formatting and `git diff --check` pass. These are actual native origin and
+prerequisite-ordering tests, not a claim that this worker exercised a hosted
+browser, a deployed CDN or the complete literal Saga export. Root owns those
+integration results and all canonical Task/human state.

@@ -34,7 +34,8 @@ func (o *sharedNativeOwner[T]) get(ctx context.Context, family string, capture f
 
 type sharedNativeCaptureHooksKey struct{}
 type sharedNativeCaptureHooks struct {
-	product func(context.Context, SelectedSnapshot, SurfaceRequest, *relatedReviewIndex) (ProductPageContent, error)
+	product   func(context.Context, SelectedSnapshot, SurfaceRequest, *relatedReviewIndex) (ProductPageContent, error)
+	technical func(context.Context, SelectedSnapshot, *technicalNewness) (*TechnicalPageDataset, error)
 }
 
 func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts, doc *saga.Saga, tmpl *template.Template, comparisons ComparisonSurfaceProducer, landing ReviewLandingMetadata, visit func(context.Context, *selectedNativeCatalog) error) error {
@@ -220,10 +221,16 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		})
 		return d, nil
 	}
+	captureTechnical := func(ctx context.Context, s SelectedSnapshot, newness *technicalNewness) (*TechnicalPageDataset, error) {
+		return CaptureSelectedTechnicalPages(ctx, s, newness)
+	}
+	if hooks, ok := ctx.Value(sharedNativeCaptureHooksKey{}).(*sharedNativeCaptureHooks); ok && hooks.technical != nil {
+		captureTechnical = hooks.technical
+	}
 	technicalPrepared := map[string]bool{}
 	technical = func(ctx context.Context) (*TechnicalPageDataset, error) {
 		d, err := technicalOwner.get(ctx, "technical pages", func(ctx context.Context) (*TechnicalPageDataset, error) {
-			return CaptureSelectedTechnicalPages(ctx, selected, facts.Newness)
+			return captureTechnical(ctx, selected, facts.Newness)
 		})
 		if err != nil {
 			return nil, err
@@ -329,6 +336,41 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		return d, nil
 	}
 	assetsPrepared := false
+	infrastructurePrepared := false
+	acquireInfrastructure := func(ctx context.Context) error {
+		if assetsPrepared || infrastructurePrepared {
+			return nil
+		}
+		a, err := assets(ctx)
+		if err != nil {
+			return err
+		}
+		// Only reserved native infrastructure keys are served before peer-owner
+		// inventories. All expectations from the actual owner are retained; other
+		// asset namespaces keep the full competing-owner gate below.
+		n.assets = a
+		if n.assetExpectations == nil {
+			n.assetExpectations = map[string][]CapturedAsset{}
+		}
+		for _, asset := range a.Assets {
+			if !sharedNativeInfrastructureRequest(asset.Request) {
+				continue
+			}
+			if asset.Inputs.Class != AssetNative || asset.Inputs.Provenance != sharedNativeInfrastructureProvenance(asset.Request) {
+				return fmt.Errorf("native infrastructure lacks native asset provenance")
+			}
+			key, err := asset.Request.canonical()
+			if err != nil {
+				return err
+			}
+			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
+		}
+		producer := AssetSurfaceProducer{Inventory: a}
+		c.owners[SurfaceAsset] = StaticNativeFamily{Producer: producer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
+		c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+		infrastructurePrepared = true
+		return nil
+	}
 	acquireAssets = func(ctx context.Context) error {
 		if assetsPrepared {
 			return nil
@@ -368,6 +410,13 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		return nil
 	}
 	n.acquireRequest = func(ctx context.Context, r SurfaceRequest) error {
+		if r.Kind == SurfacePageShell {
+			args, ok := r.CanonicalArgs.(PageShellArgs)
+			if !ok {
+				return fmt.Errorf("invalid native shell request")
+			}
+			r = args.Page
+		}
 		switch r.Kind {
 		case SurfaceProductSection:
 			_, err := sectionsReady(ctx)
@@ -388,6 +437,9 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			_, err := inspectors(ctx)
 			return err
 		case SurfaceAsset, SurfaceVisual:
+			if sharedNativeInfrastructureRequest(r) {
+				return acquireInfrastructure(ctx)
+			}
 			return acquireAssets(ctx)
 		case SurfaceFragmentWrapper:
 			_, err := wrappers(ctx)
@@ -402,6 +454,27 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			}
 			return yield(s.Request, nil)
 		})
+	}
+	n.earlyStages = []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error{
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			if err := acquireInfrastructure(ctx); err != nil {
+				return err
+			}
+			for _, asset := range n.assets.Assets {
+				if sharedNativeInfrastructureRequest(asset.Request) {
+					if err := yield(asset.Request, nil); err != nil {
+						return err
+					}
+				}
+			}
+			return ctx.Err()
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			if _, err := directories(ctx); err != nil {
+				return err
+			}
+			return yield(PageShellRequest(DirectoryPageRequest("/", ""), RepresentationFull, PageStaticReadOnly), nil)
+		},
 	}
 	n.stages = []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error{
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
@@ -512,4 +585,26 @@ func enumerateSharedProductSelections(ctx context.Context, s ProductPageSources,
 		}
 	}
 	return add(ProductPageArgs{Kind: ProductDesignSystem})
+}
+
+// These reserved packages are supplied only by the accepted native shell,
+// theme and font inventory. Authored/technical namespaces cannot substitute
+// for the scripts and style resources of an independently ready full page.
+func sharedNativeInfrastructureRequest(request SurfaceRequest) bool {
+	return sharedNativeInfrastructureProvenance(request) != ""
+}
+func sharedNativeInfrastructureProvenance(request SurfaceRequest) AssetProvenance {
+	args, ok := request.CanonicalArgs.(AssetArgs)
+	if !ok || request.Kind != SurfaceAsset {
+		return ""
+	}
+	switch args.Package {
+	case "native-shell":
+		return AssetNativeShell
+	case "native-theme":
+		return AssetNativeTheme
+	case "native-font":
+		return AssetNativeFont
+	}
+	return ""
 }
