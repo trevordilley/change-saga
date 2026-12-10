@@ -227,6 +227,8 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 	}
 	ctx = readCtx
 	defer end()
+	ctx, closePaths := gitdiff.BeginComparisonPathCapture(ctx, sourceRoot)
+	defer closePaths()
 	comparison := view.Snapshot.Comparison
 	from, to := sourceOID, sourceOID
 	if comparison.Kind == fragmentcache.CommittedComparison {

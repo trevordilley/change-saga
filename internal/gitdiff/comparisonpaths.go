@@ -2,6 +2,7 @@ package gitdiff
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"sort"
@@ -55,7 +56,9 @@ func comparisonPathsEnvironment() string {
 	// Include the complete environment, including PATH choosing Git itself.
 	environment := os.Environ()
 	sort.Strings(environment)
-	return strings.Join(environment, "\x00")
+	// Only the digest is retained; provider credentials or other environment
+	// values do not need another long-lived copy in this capture's cache key.
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(environment, "\x00"))))
 }
 
 func (c *comparisonPathsCapture) pathsFor(ctx context.Context, repo, from, to, state string) (string, error) {
