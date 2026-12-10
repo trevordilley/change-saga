@@ -50,6 +50,13 @@ included. Unrelated pages or native script aliases cannot gate another route.
 Private Plan essays and internal page/code/check units still publish through
 the native cache protocol, without acquiring competing website aliases.
 
+The runtime visits native shell resources and HOME before recursively visiting
+prose history or other lazy panels. Strict full export retains its original
+complete-capture order. Derived local artifacts consume detached owned bytes;
+they do not repeat native source acquisition for every file. The original native
+preparation guards remain intact, and one fresh native-facts check precedes each
+derived origin advertisement.
+
 This integration is not a completed publication checkpoint. The literal repo
 export has not finished, and actual MinIO/browser acceptance of this runtime is
 pending. Dynamic native absence, redirect and anchor outcome composition and
@@ -65,3 +72,11 @@ delivery before a deliberately held product owner. These use a recording SDK
 client, not MinIO or a CDN. The scoped race check also passed in 45.219 seconds
 (`/tmp/static-saga-hosted-runtime-race.log`), including the existing competing
 asset-owner refusal. Real-origin evidence remains pending.
+
+The literal first progressive attempt exposed history traversal before HOME;
+its captured bootstrap and first native entry were retained, with no ready page
+claim. The corrected order and guards passed the scoped race check in 163.054
+seconds (`/tmp/static-saga-hosted-early-native-race.log`), including actual HOME
+before held history/product/technical owners, exactly one final guard for the
+detached bootstrap, and the existing changed-native-facts refusal. The complete
+literal export's earlier 60-minute timeout remains a separate failed attempt.

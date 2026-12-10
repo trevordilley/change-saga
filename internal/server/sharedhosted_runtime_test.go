@@ -58,9 +58,14 @@ func TestSharedHostedRuntimeBootstrapAndIndependentReadyUnits(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	view := CapturedViewContext{Snapshot: f.Context, Owner: fragmentcache.CacheOwner{SagaRoot: f.Root}}
-	runtime, err := newSharedHostedRuntime(ctx, view, native, SurfacePreparer{Store: store}, fragmentcache.SharedOptions{UploadBucket: "test-bucket"}, client)
+	validations := 0
+	validate := func(context.Context) error { validations++; return nil }
+	runtime, err := newSharedHostedRuntime(ctx, view, native, SurfacePreparer{Store: store, ValidateContext: validate}, fragmentcache.SharedOptions{UploadBucket: "test-bucket"}, client)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if validations != 1 {
+		t.Fatal("detached bootstrap artifacts repeated native source acquisition instead of one pre-publication guard", validations)
 	}
 	if len(runtime.projection.Requests.Config.Entries) != 0 || len(runtime.projection.Requests.Config.Hosted.Routes) != 0 {
 		t.Fatal("bootstrap pretended the incomplete graph had native outputs")
@@ -140,6 +145,11 @@ func TestSharedHostedRuntimeBootstrapAndIndependentReadyUnits(t *testing.T) {
 	if _, ok := client.objects[heldReadyKey]; !ok || renders != 0 {
 		t.Fatal("native cache-only recovery missing", renders)
 	}
+	denied := newHostedPublishClient()
+	_, err = newSharedHostedRuntime(ctx, view, native, SurfacePreparer{Store: store, ValidateContext: func(context.Context) error { return errors.New("captured native facts changed") }}, fragmentcache.SharedOptions{UploadBucket: "test-bucket"}, denied)
+	if err == nil || len(denied.objects) != 0 {
+		t.Fatal("final native fact guard did not prevent origin advertisement", err, len(denied.objects))
+	}
 }
 
 func TestSharedHostedRuntimeContextAndNativePrivateUnits(t *testing.T) {
@@ -169,70 +179,85 @@ func TestSharedHostedRuntimeContextAndNativePrivateUnits(t *testing.T) {
 }
 
 func TestSharedHostedRuntimeNativeWorkerBeforeHeldOwner(t *testing.T) {
-	a, _, _ := watchNarrativeFixture(t)
-	client := newHostedPublishClient()
-	held := make(chan struct{})
-	var once atomic.Bool
-	hooks := &sharedNativeCaptureHooks{product: func(ctx context.Context, _ SelectedSnapshot, _ SurfaceRequest, _ *relatedReviewIndex) (ProductPageContent, error) {
-		if once.CompareAndSwap(false, true) {
-			close(held)
-		}
-		<-ctx.Done()
-		return ProductPageContent{}, ctx.Err()
-	}}
-	ctx, cancel := context.WithCancel(context.WithValue(t.Context(), sharedNativeCaptureHooksKey{}, hooks))
-	defer cancel()
-	var runtime *sharedHostedRuntime
-	a.sharedWatch = &sharedWatchHooks{
-		unitReady: func(_ context.Context, _ CapturedViewContext, spec SurfaceSpec, _ PrepareResult) error {
-			t.Logf("native accepted before delivery: %s %s", spec.Kind, spec.LogicalPath)
-			return nil
-		},
-		publish: func(ctx context.Context, snapshot fragmentcache.SnapshotContext, descriptor fragmentcache.Descriptor, body []byte) error {
-			unit, err := fragmentcache.NewSharedPublishUnit(snapshot, descriptor, body)
-			if err != nil {
-				return err
+	for _, family := range []string{"product", "history"} {
+		t.Run(family, func(t *testing.T) {
+			a, _, _ := watchNarrativeFixture(t)
+			client := newHostedPublishClient()
+			held := make(chan struct{})
+			var once atomic.Bool
+			hooks := &sharedNativeCaptureHooks{}
+			if family == "product" {
+				hooks.product = func(ctx context.Context, _ SelectedSnapshot, _ SurfaceRequest, _ *relatedReviewIndex) (ProductPageContent, error) {
+					if once.CompareAndSwap(false, true) {
+						close(held)
+					}
+					<-ctx.Done()
+					return ProductPageContent{}, ctx.Err()
+				}
 			}
-			return unit.Publish(ctx, a.shared, client)
-		},
-		hosted: func(ctx context.Context, view CapturedViewContext, native *selectedNativeCatalog, preparer SurfacePreparer) (*sharedHostedRuntime, error) {
-			var err error
-			runtime, err = newSharedHostedRuntime(ctx, view, native, preparer, a.shared, client)
-			return runtime, err
-		},
-	}
-	done := make(chan error, 1)
-	selection := watchObserved(t, a)
-	go func() { done <- a.prepareSharedSelection(ctx, selection) }()
-	select {
-	case <-held:
-	case err := <-done:
-		t.Fatal("native worker exited before held owner", err)
-	case <-time.After(60 * time.Second):
-		cancel()
-		err := watchReceive(t, done)
-		t.Fatal("native worker did not reach held owner within bounded delivery fixture", err)
-	}
-	if runtime == nil {
-		cancel()
-		watchReceive(t, done)
-		t.Fatal("actual native worker never initialized hosted delivery")
-	}
-	base := runtime.projection.Requests.Config.BasePath
-	entryKey, _ := sharedHostedRuntimeKey(base + "index.html")
-	if _, exists := client.objects[entryKey]; !exists {
-		cancel()
-		watchReceive(t, done)
-		t.Fatal("native HOME was not independently browsable before held PRODUCT")
-	}
-	for _, artifact := range runtime.projection.Artifacts() {
-		key, _ := sharedHostedRuntimeKey(artifact.Path)
-		if _, exists := client.objects[key]; !exists {
-			t.Error("missing actual native bootstrap prerequisite", artifact.Path)
-		}
-	}
-	cancel()
-	if err := watchReceive(t, done); !errors.Is(err, context.Canceled) {
-		t.Fatal("held selected owner lost its original cancellation", err)
+			ctx, cancel := context.WithCancel(context.WithValue(t.Context(), sharedNativeCaptureHooksKey{}, hooks))
+			defer cancel()
+			if family == "history" {
+				ctx = context.WithValue(ctx, surfaceRenderObserverKey{}, func(event surfaceRenderEvent) {
+					if event.Kind == string(SurfaceHistory) && once.CompareAndSwap(false, true) {
+						close(held)
+						<-ctx.Done()
+					}
+				})
+			}
+			var runtime *sharedHostedRuntime
+			a.sharedWatch = &sharedWatchHooks{
+				unitReady: func(_ context.Context, _ CapturedViewContext, spec SurfaceSpec, _ PrepareResult) error {
+					t.Logf("native accepted before delivery: %s %s", spec.Kind, spec.LogicalPath)
+					return nil
+				},
+				publish: func(ctx context.Context, snapshot fragmentcache.SnapshotContext, descriptor fragmentcache.Descriptor, body []byte) error {
+					unit, err := fragmentcache.NewSharedPublishUnit(snapshot, descriptor, body)
+					if err != nil {
+						return err
+					}
+					return unit.Publish(ctx, a.shared, client)
+				},
+				hosted: func(ctx context.Context, view CapturedViewContext, native *selectedNativeCatalog, preparer SurfacePreparer) (*sharedHostedRuntime, error) {
+					var err error
+					runtime, err = newSharedHostedRuntime(ctx, view, native, preparer, a.shared, client)
+					return runtime, err
+				},
+			}
+			done := make(chan error, 1)
+			selection := watchObserved(t, a)
+			go func() { done <- a.prepareSharedSelection(ctx, selection) }()
+			select {
+			case <-held:
+			case err := <-done:
+				t.Fatal("native worker exited before held owner", err)
+			case <-time.After(60 * time.Second):
+				cancel()
+				err := watchReceive(t, done)
+				t.Fatal("native worker did not reach held owner within bounded delivery fixture", err)
+			}
+			if runtime == nil {
+				cancel()
+				watchReceive(t, done)
+				t.Fatal("actual native worker never initialized hosted delivery")
+			}
+			base := runtime.projection.Requests.Config.BasePath
+			entryKey, _ := sharedHostedRuntimeKey(base + "index.html")
+			if _, exists := client.objects[entryKey]; !exists {
+				cancel()
+				watchReceive(t, done)
+				t.Fatal("native HOME was not independently browsable before held " + family)
+			}
+			for _, artifact := range runtime.projection.Artifacts() {
+				key, _ := sharedHostedRuntimeKey(artifact.Path)
+				if _, exists := client.objects[key]; !exists {
+					t.Error("missing actual native bootstrap prerequisite", artifact.Path)
+				}
+			}
+			cancel()
+			if err := watchReceive(t, done); !errors.Is(err, context.Canceled) {
+				t.Fatal("held selected owner lost its original cancellation", err)
+			}
+		})
 	}
 }

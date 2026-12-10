@@ -263,6 +263,29 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			return visit(s.Request, producer)
 		})
 	}
+	// Runtime infrastructure and HOME precede recursive lazy reads. A prose
+	// fragment's history can require substantial old-tree work; it must not hold
+	// the independent native shell/resources behind an unrelated panel. Strict
+	// export has no early stages and keeps its original complete capture path.
+	for _, stage := range n.earlyStages {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if r := reconcileFrom(ctx); r != nil {
+			if err := r.boundary(); err != nil {
+				return err
+			}
+		}
+		if err := stage(ctx, visit); err != nil {
+			if stopped != nil {
+				return stopped
+			}
+			if errors.Is(err, errSharedReconcileYield) {
+				return err
+			}
+			recordFailure(err)
+		}
+	}
 	for _, f := range n.families {
 		if narrative, ok := f.Producer.(NarrativeSurfaceProducer); ok {
 			f.Catalog = narrative
@@ -273,27 +296,6 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 					return stopped
 				}
 				recordFailure(err)
-			}
-		}
-		if _, prose := f.Producer.(NarrativeSurfaceProducer); prose {
-			for _, stage := range n.earlyStages {
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				if r := reconcileFrom(ctx); r != nil {
-					if err := r.boundary(); err != nil {
-						return err
-					}
-				}
-				if err := stage(ctx, visit); err != nil {
-					if stopped != nil {
-						return stopped
-					}
-					if errors.Is(err, errSharedReconcileYield) {
-						return err
-					}
-					recordFailure(err)
-				}
 			}
 		}
 	}

@@ -20,6 +20,7 @@ type sharedHostedRuntime struct {
 	projection SharedHostedProjection
 	options    fragmentcache.SharedOptions
 	client     fragmentcache.SharedPublishS3Client
+	validate   func(context.Context) error
 }
 
 // A view's delivery identity includes the actual native admission and derived
@@ -76,11 +77,17 @@ func newSharedHostedRuntime(ctx context.Context, view CapturedViewContext, nativ
 	if err != nil {
 		return nil, err
 	}
+	// Derived adapters consume only detached captured bytes/receipts. Do not
+	// re-read native source history for each local bootstrap/package artifact.
+	// Native preparation keeps its original guard; this sequence checks it once
+	// immediately before advertising any derived records at the origin.
+	validate := p.ValidateContext
+	p.ValidateContext = nil
 	projection, err := p.PrepareSharedHostedDynamicSelections(ctx, view.Snapshot, nil, SharedHostedOptions{BasePath: base, ObjectBasePath: objects})
 	if err != nil {
 		return nil, err
 	}
-	r := &sharedHostedRuntime{view, native, p, projection, options, client}
+	r := &sharedHostedRuntime{view: view, native: native, preparer: p, projection: projection, options: options, client: client, validate: validate}
 	if err = r.persist(ctx, projection.Artifacts()); err != nil {
 		return nil, err
 	}
@@ -104,8 +111,8 @@ func (r *sharedHostedRuntime) persist(ctx context.Context, artifacts []StaticReq
 }
 
 func (r *sharedHostedRuntime) publish(ctx context.Context, publication *SharedHostedPublication) error {
-	if r.preparer.ValidateContext != nil {
-		if err := r.preparer.ValidateContext(ctx); err != nil {
+	if r.validate != nil {
+		if err := r.validate(ctx); err != nil {
 			return err
 		}
 	}
