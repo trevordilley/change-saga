@@ -43,7 +43,7 @@
     return 'sha256:' + hash.map(value => (value>>>0).toString(16).padStart(8,'0')).join('');
   }
   function createTransport(source, options = {}) {
-    const live = source == null, handlers = [], records = new WeakMap(), continuations = new WeakMap(), preflights = new Set();
+    const live = source == null, handlers = [], records = new WeakMap(), continuations = new WeakMap(), failures = new WeakMap(), preflights = new Set();
     let config, requests, configError, installed = false;
     const shells = new Map();
     try {
@@ -124,6 +124,7 @@
     }
     function showError(error, url, target) {
       const host = target?.isConnected ? target : document.body;
+      failures.get(host)?.remove();
       const box = document.createElement('div');
       box.setAttribute('role','alert'); box.dataset.sagaStaticError = '';
       const text = document.createElement('p'); text.textContent = 'This prepared view could not be loaded. ' + error.message;
@@ -134,7 +135,9 @@
         const link = document.createElement('a'); link.href = fallback; link.setAttribute('hx-boost','false'); link.textContent = 'Open the full prepared page'; box.append(link);
       }
       host.append(box);
-      document.dispatchEvent(new CustomEvent('saga:staticRequestError',{detail:{error,logicalURL:url,fallback}}));
+      failures.set(host,box);
+      document.dispatchEvent(new CustomEvent('saga:staticRequestError',{detail:{error,logicalURL:url,fallback,target:host}}));
+      return box;
     }
     function preservePaths(detail) {
       const record = metadata(detail);
@@ -153,9 +156,9 @@
           if(continuations.get(detail.elt)===continuation&&!continuation.controller.signal.aborted) continuation.issueRequest(true);
         }).catch(failure=>{
           if(continuation.controller.signal.aborted)return;
-          showError(failure,url,detail.target);
+          const box=showError(failure,url,detail.target);
           const retry=document.createElement('button');retry.type='button';retry.textContent='Retry this captured request';
-          retry.onclick=()=>{retry.remove();run();};(detail.target||document.body).append(retry);
+          retry.onclick=()=>{box.remove();run();};box.append(retry);
         }).finally(()=>preflights.delete(continuation.controller));
       };
       run();

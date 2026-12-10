@@ -117,3 +117,12 @@ compile. The remaining focused HTMX race regression passed separately in 19.076
 seconds (`/tmp/static-saga-htmx-lazy-existing-regression-race.log`), including
 26 Chrome cases/233 requests. Native deck scheduling and actual literal slides
 still require integration and verification before a slide-success claim.
+
+Prepared HTMX failures now identify their actual DOM target, letting the native
+deck arrival settle when preparation fails before an XHR exists. The adapter
+keeps ownership of its alert/retry and replaces the same target's previous
+failure rather than accumulating alerts. The focused native lazy/retry and
+existing HTMX browser checks passed in 10.020 seconds
+(`/tmp/static-saga-hosted-retry-owned-browser.log`); the dedicated real-deck
+pending/frame lifecycle proof remains pending. The changed scripts participate
+in their normal renderer identities and verification rules.

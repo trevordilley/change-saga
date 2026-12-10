@@ -3649,6 +3649,14 @@ const appJavaScript = `(() => {
     };
     document.addEventListener('htmx:responseError', deckLoadError);
     document.addEventListener('htmx:sendError', deckLoadError);
+    // A prepared request can fail before XHR exists. Its adapter owns the
+    // visible error and retry; settle the native arrival without replacing it.
+    document.addEventListener('saga:staticRequestError', event => {
+      const host = event.detail?.target;
+      if (!host?.matches?.('[data-deck-host]')) return;
+      q(':scope > .surface-placeholder[role="status"]', host)?.remove();
+      if (decksArrival?.host === host) decksArrival.resolve();
+    });
     // No page is snapshotted, so every step back or forward is a miss. One
     // that stays on the page on screen, moving between its views or anchors,
     // needs nothing from the server: the popstate and hashchange listeners

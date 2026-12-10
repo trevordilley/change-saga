@@ -59,6 +59,8 @@ try{
  evidence.samples.push({case:'later normal native selection announced while Describe/input remains absent'});
  phase('bound-not-ready');files=table(fixture.Bound);await page.getByRole('button',{name:'Retry this captured request'}).click();await page.getByRole('button',{name:'Retry this captured request'}).waitFor();
  assert(evidence.requests.some(r=>r.url===fixture.HeldBinding&&r.status===200));assert(evidence.requests.some(r=>r.url===fixture.HeldReceipt&&r.status===404));
+ assert.equal(await page.locator('[data-saga-static-error]').count(),1,'repeated pending attempts must replace their owned error');
+ assert.equal(await page.getByRole('button',{name:'Retry this captured request'}).count(),1);
  assert.equal(new URL(page.url()).pathname,fixture.Base+'plans');
  evidence.samples.push({case:'exact input binding exists while native body remains unadvertised'});
  phase('reconcile-original-link');files=table(fixture.Final);await page.getByRole('button',{name:'Retry this captured request'}).click();await page.waitForURL(url=>url.pathname===fixture.Base+'plans/work');
