@@ -1,0 +1,5 @@
+*
+!Dockerfile.minio
+!.local/
+.local/*
+!.local/minio-source.tar.gz

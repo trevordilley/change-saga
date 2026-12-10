@@ -1,0 +1,15 @@
+FROM golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36 AS build
+COPY .local/minio-source.tar.gz /tmp/source.tar.gz
+RUN echo '45521908307306e925c98d629e1c17d78c8b72b6ee242b1bfb1409f7d8ee5841  /tmp/source.tar.gz' | sha256sum -c - \
+    && mkdir /src && tar -xzf /tmp/source.tar.gz -C /src --strip-components=1
+WORKDIR /src
+ENV GOTOOLCHAIN=go1.26.6 GOMEMLIMIT=512MiB CGO_ENABLED=0 GOMAXPROCS=2
+RUN go build -p=1 -trimpath -ldflags='-s -w -X github.com/minio/minio/cmd.Version=2025-10-15T17:29:55Z -X github.com/minio/minio/cmd.CommitID=9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a' -o /minio .
+RUN mkdir -p /runtime/tmp /runtime/data && chmod 1777 /runtime/tmp
+FROM scratch
+ENV HOME=/tmp
+LABEL org.opencontainers.image.source="https://github.com/minio/minio" \
+      org.opencontainers.image.revision="9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a"
+COPY --from=build /runtime/ /
+COPY --from=build /minio /minio
+ENTRYPOINT ["/minio"]
