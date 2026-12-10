@@ -284,7 +284,8 @@ creates one of the three decks; `apply-slide`, `deck overview`, `add-landmark` a
 are equally supported. `spec --json` exposes the storage and schemas at
 `ways_of_working`; `query overview` returns the ordered authored page targets at
 `data.ways_of_working`, with the three authored child targets at
-`data.definition_of_done`. `query children` on the overview essay includes its
+`data.definition_of_done`. These essays are excluded from `data.overview_fragments`
+to avoid duplicate essay listings. `query children` on the overview essay includes its
 work-kind essays and landmarks, and each workflow Node names the authored
 overview essay as its parent. Without an overview essay, child targets remain
 discoverable at `data.definition_of_done`. Follow those targets with `query children`, `query fragment`,

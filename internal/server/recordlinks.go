@@ -156,7 +156,11 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 			}
 		}
 	case "deck", "slide":
-		for _, deck := range document.DocumentationDecks() {
+		decks := append([]*saga.Deck{}, document.Decks...)
+		if w := document.WaysOfWorking; w != nil {
+			decks = append(decks, w.Decks...)
+		}
+		for _, deck := range decks {
 			if deck.Target == urn {
 				if deck.Role == saga.DeckRoleWaysOfWorking {
 					return "/?view=slides#overview-" + domID(deck.Target)

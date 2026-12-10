@@ -59,12 +59,25 @@ func TestWaysOfWorkingAuthoringAndQueryDiscovery(t *testing.T) {
 	}
 	var response struct {
 		Data struct {
-			Pages []struct{ Title, Target string }         `json:"ways_of_working"`
-			Kinds []struct{ Title, Target, Parent string } `json:"definition_of_done"`
+			Pages     []struct{ Title, Target string }         `json:"ways_of_working"`
+			Kinds     []struct{ Title, Target, Parent string } `json:"definition_of_done"`
+			Fragments []struct{ Title, Target string }         `json:"overview_fragments"`
 		} `json:"data"`
 	}
 	if err = json.Unmarshal(out.Bytes(), &response); err != nil || len(response.Data.Pages) != 4 {
 		t.Fatalf("discovery: %v %s", err, out.String())
+	}
+	processTargets := map[string]bool{}
+	for _, node := range response.Data.Pages {
+		processTargets[node.Target] = true
+	}
+	for _, node := range response.Data.Kinds {
+		processTargets[node.Target] = true
+	}
+	for _, node := range response.Data.Fragments {
+		if processTargets[node.Target] {
+			t.Fatalf("duplicate process essay in overview_fragments: %+v", node)
+		}
 	}
 	if len(response.Data.Kinds) != 3 {
 		t.Fatalf("work kinds missing: %s", out.String())

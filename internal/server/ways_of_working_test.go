@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -128,6 +129,51 @@ func TestWaysOfWorkingLegacyEssayRedirect(t *testing.T) {
 			}
 		} else if w.Code != http.StatusFound || w.Header().Get("Location") != definitionOfDonePath+"?view=report" {
 			t.Fatalf("legacy link: %d %v", w.Code, w.Header())
+		}
+	}
+}
+
+func TestWaysOfWorkingOverviewWordingAndAuthoringGaps(t *testing.T) {
+	empty := overviewDirectory(&saga.Saga{}, requirements.Document{}, "/")
+	for _, part := range empty {
+		if part.Title == "Ways of Working" {
+			if !strings.Contains(part.Note, "overview set-work-standards") || !strings.Contains(part.Note, "add-deck --role ways-of-working") {
+				t.Fatalf("growth guidance: %s", part.Note)
+			}
+		}
+	}
+	doc, records, _ := dogfoodRecords(t)
+	for _, part := range overviewDirectory(doc, records, "/") {
+		if part.Title == "Ways of Working" {
+			if !strings.Contains(part.Note, "Definition of Done") || strings.Contains(strings.ToLower(part.Note), "quality standards") {
+				t.Fatalf("stale directory wording: %s", part.Note)
+			}
+		}
+	}
+}
+
+func TestWaysOfWorkingRecordLinksKeepOtherDeckRolesScoped(t *testing.T) {
+	deck := func(id, role string) *saga.Deck {
+		return &saga.Deck{DeckManifest: saga.DeckManifest{ID: id, Role: role}, Target: saga.DeckTarget("app", id), Slides: []*saga.Slide{{SlideManifest: saga.SlideManifest{ID: id + "-slide"}, Target: saga.SlideTarget("app", id+"-slide")}}}
+	}
+	implementation := deck("implementation", saga.DeckRoleChange)
+	process := deck("reviewing-work", saga.DeckRoleWaysOfWorking)
+	onboarding := deck("contributor-onboarding", saga.DeckRoleOnboarding)
+	theme := deck("theme", saga.DeckRoleFeatureTheme)
+	doc := &saga.Saga{Manifest: saga.Manifest{ID: "app"}, Decks: []*saga.Deck{implementation}, Onboarding: []*saga.Deck{onboarding}, FeatureThemes: []*saga.FeatureTheme{{Decks: []*saga.Deck{theme}}}, WaysOfWorking: &saga.WaysOfWorking{Decks: []*saga.Deck{process}}}
+	app := &app{}
+	for _, candidate := range []*saga.Deck{implementation, process} {
+		for _, target := range []string{candidate.Target, candidate.Slides[0].Target} {
+			if app.recordPage(context.Background(), doc, target) == "" {
+				t.Fatalf("supported record lost its page: %s", target)
+			}
+		}
+	}
+	for _, candidate := range []*saga.Deck{onboarding, theme} {
+		for _, target := range []string{candidate.Target, candidate.Slides[0].Target} {
+			if got := app.recordPage(context.Background(), doc, target); got != "" {
+				t.Fatalf("unrelated deck role %s gained a record route: %s", candidate.Role, got)
+			}
 		}
 	}
 }

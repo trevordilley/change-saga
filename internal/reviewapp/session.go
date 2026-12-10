@@ -462,7 +462,11 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 		Coverage: CoverageSummary{Complete: s.report.Complete, Scope: "mapping_only", Total: s.report.Summary.Total, Covered: s.report.Summary.Covered,
 			Uncovered: s.report.Summary.Uncovered, Overlapping: s.report.Summary.Overlapping, Stale: s.report.Summary.Stale},
 	}
+	processEssays := map[string]bool{}
 	if w := s.document.WaysOfWorking; w != nil {
+		for _, essay := range w.Essays() {
+			processEssays[essay.Target] = true
+		}
 		for _, fragment := range w.WorkKinds {
 			result.DefinitionOfDone = append(result.DefinitionOfDone, s.finishNode(fragment.Target, false))
 		}
@@ -474,7 +478,9 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 		}
 	}
 	for _, fragment := range root.Fragments {
-		result.OverviewFragments = append(result.OverviewFragments, s.finishNode(fragment.Target, false))
+		if !processEssays[fragment.Target] {
+			result.OverviewFragments = append(result.OverviewFragments, s.finishNode(fragment.Target, false))
+		}
 	}
 	for _, child := range root.Children {
 		if child.Kind != "chapter" && child.Kind != "deck" {

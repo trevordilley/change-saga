@@ -16,7 +16,7 @@ The child pages separate existing repository guidance from workflow rules still 
 
 ## Verification supports completion {#verify-behavior-with-the-right-checks}
 
-CONTRIBUTING asks for formatting, vet, race-enabled Go tests and a build, with additional checks for the affected scripts, workflows, reader or documentation. A bug fix includes a regression test. CI pins its Go patch and bounds test concurrency. The current E2E workflow selects Chromium; the older contributor summary's three-browser CI description is broader than that executable configuration. These describe existing verification practice, without claiming a run passed or assigning new completion gates to every work kind.
+CONTRIBUTING asks for formatting, vet, race-enabled Go tests and a build, with additional checks for the affected scripts, workflows, reader or documentation. A bug fix should include a regression test. CI pins its Go patch and bounds test concurrency. The current E2E workflow selects Chromium; the older contributor summary's three-browser CI description is broader than that executable configuration. These describe existing verification practice, without claiming a run passed or assigning new completion gates to every work kind.
 
 ## Keep shared contracts coherent {#keep-the-format-and-its-readers-coherent}
 
