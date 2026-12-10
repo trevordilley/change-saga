@@ -134,3 +134,13 @@ resource URLs. Missing source bytes still prevent readiness; an arbitrary
 URL-less member cannot use this closed internal contract. The focused boundary
 check passed in 0.943 seconds
 (`/tmp/static-saga-hosted-internal-prerequisite-final.log`).
+
+Deferred frame delivery uses `prepareResourceURL`: the existing prepared fetch
+verifies the native asset and installs its owned package before returning a
+concrete frame URL. A pending source remains available for native theme/reveal
+bookkeeping. Native frame loading retains that source until preparation succeeds,
+uses page-scope cancellation, and offers a retry on failure. The live branch
+keeps its original loading path. Component browser and normal-store/ownership
+checks passed in 5.877 seconds
+(`/tmp/static-saga-hosted-async-resource-browser.log`, 12 Chrome cases/324 GETs).
+The actual pending-frame recovery fixture remains the acceptance boundary.

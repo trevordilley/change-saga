@@ -101,6 +101,27 @@
   function integrity(entry, output = entry.descriptor.output) {
     return 'sha256-' + btoa(String.fromCharCode(...output.slice(7).match(/../g).map(v=>parseInt(v,16))));
   }
+  function resourceSourceURL(value) {
+    try { return resource(value).sourceURL || logicalURL(value); }
+    catch (error) {
+      // Theme/reveal bookkeeping needs the original logical source even while
+      // its independent hosted unit is pending. No delivery URL is invented.
+      if (error.name === 'SharedHostedNotReady' && error.logicalResolution) return error.logicalResolution.logicalURL;
+      throw error;
+    }
+  }
+  async function prepareResourceURL(value, active = true, options = {}) {
+    if (options.signal?.aborted) throw options.signal.reason ?? new DOMException('Aborted','AbortError');
+    let mapped;
+    try { mapped = resource(value,active); }
+    catch (error) {
+      if (error.name !== 'SharedHostedNotReady' || !error.logicalResolution) throw error;
+      await requests.preparedFetch(error.logicalResolution.logicalRequest,{signal:options.signal});
+      return resource(value,active).url;
+    }
+    if (mapped.entry) await requests.preparedFetch({...mapped.entry.request},{signal:options.signal});
+    return mapped.url;
+  }
   function fullDocumentURL(resolved) {
     if (resolved?.kind !== 'object' && !(globalThis.__changeSagaStaticRequests.hosted && resolved?.kind === 'pending') || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
     return config.launcher;
@@ -232,7 +253,7 @@
       }
     }
   }
-  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:(value,active=true)=>resource(value,active).url,resourceSourceURL:value=>resource(value).sourceURL||logicalURL(value),fullDocumentURL,fetch:fetchNative,mount,notice,launch});
+  globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:(value,active=true)=>resource(value,active).url,resourceSourceURL,prepareResourceURL,fullDocumentURL,fetch:fetchNative,mount,notice,launch});
   document.addEventListener('submit',event=>{
     if ((event.target.getAttribute?.('method') || 'get').toLowerCase() === 'get') return;
     event.preventDefault(); event.stopImmediatePropagation();

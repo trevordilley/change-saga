@@ -31,6 +31,11 @@ try{
  assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.adapter),'shared-hosted-v3');
  assert(await page.evaluate(()=>__changeSagaStaticRequests.hosted.routes.length===0));
  const immutableConfig=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
+ phase('independent-pending-resource');
+ const pendingResource=await page.evaluate(async()=>{const value='/f/not-yet-owned/pending.svg?saga_scheme=dark#diagram-reveal',source=ChangeSagaStaticNavigation.resourceSourceURL(value),count=ChangeSagaStaticNavigation.requests.preparedEntries().length;try{await ChangeSagaStaticNavigation.prepareResourceURL(value);return {unexpected:true};}catch(error){return {source,name:error.name,unchanged:count===ChangeSagaStaticNavigation.requests.preparedEntries().length};}});
+ assert.equal(pendingResource.name,'SharedHostedNotReady');assert.equal(pendingResource.source,origin+fixture.Base+'f/not-yet-owned/pending.svg?saga_scheme=dark#diagram-reveal');assert(pendingResource.unchanged);
+ assert(await page.evaluate(async()=>{const value='/_diagram/fonts/go-regular.ttf',url=await ChangeSagaStaticNavigation.prepareResourceURL(value);return new URL(url).origin===location.origin;}));
+ evidence.samples.push({case:'pending resource retains logical theme/reveal source, installs no fabricated entry; owned ready resource verifies through existing transport'});
  phase('implicit-native-htmx-lazy');
  await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);
  await page.evaluate(request=>{const query=new URLSearchParams();for(const [name,values]of Object.entries(request.query||{}))for(const value of values)query.append(name,value);const target=document.createElement('div');target.id='native-lazy-probe';target.textContent='Waiting for native lazy HTML';const button=document.createElement('button');button.id='native-lazy-probe-load';button.textContent='Load native lazy probe';button.setAttribute('hx-get',request.path+(query.size?'?'+query:''));button.setAttribute('hx-target','#native-lazy-probe');document.body.append(target,button);globalThis.nativeLazySwaps=0;document.addEventListener('htmx:afterSwap',event=>{if(event.detail.target?.id==='native-lazy-probe')nativeLazySwaps++;});htmx.process(button);},fixture.Lazy.request);

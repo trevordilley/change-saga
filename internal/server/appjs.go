@@ -323,6 +323,8 @@ const appJavaScript = `(() => {
   // decks must never consume the connections needed by page navigation.
   const frameSource = frame => frame.dataset.sagaLogicalSrc || frame.getAttribute('src') || frame.dataset.frameSrc || '';
   const frameQueue = [];
+  const framePreparations = new WeakMap();
+  const frameErrors = new WeakMap();
   const maxFramesLoading = 2;
   let framesLoading = 0;
   document.addEventListener('load', event => {
@@ -332,6 +334,10 @@ const appJavaScript = `(() => {
   function loadFrame(frame) {
     const source = frame.dataset.frameSrc;
     if (!source || !frame.isConnected) return;
+    if (staticNavigation?.prepareResourceURL) {
+      void loadPreparedFrame(frame, source);
+      return;
+    }
     delete frame.dataset.frameSrc;
     framesLoading++;
     let finished = false;
@@ -346,6 +352,56 @@ const appJavaScript = `(() => {
     setTimeout(finish, 5000);
     if (staticNavigation) frame.dataset.sagaLogicalSrc = source;
     frame.src = staticNavigation ? staticNavigation.resourceURL(source) : source;
+  }
+
+  async function loadPreparedFrame(frame, source) {
+    const prior = framePreparations.get(frame);
+    if (prior?.source === source && !prior.controller.signal.aborted) return;
+    prior?.controller.abort();
+    frameErrors.get(frame)?.remove();
+    const controller = new AbortController(), scope = pageScope.signal;
+    const abort = () => controller.abort(scope.reason);
+    scope.addEventListener('abort', abort, {once: true});
+    if (scope.aborted) abort();
+    const preparation = {source, controller};
+    framePreparations.set(frame, preparation);
+    frame.dataset.sagaLogicalSrc = source;
+    framesLoading++;
+    let finished = false, navigating = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      framesLoading--;
+      pumpFrames();
+    };
+    // As with native frame loading, a slow frame cannot hold its neighbours.
+    setTimeout(finish, 5000);
+    try {
+      const delivery = await staticNavigation.prepareResourceURL(source, true, {signal:controller.signal});
+      if (controller.signal.aborted || !frame.isConnected || frame.dataset.frameSrc !== source) return;
+      delete frame.dataset.frameSrc;
+      frame.addEventListener('load', finish, {once: true});
+      navigating = true;
+      frame.src = delivery;
+    } catch (error) {
+      if (controller.signal.aborted || !frame.isConnected || frame.dataset.frameSrc !== source) return;
+      const box = document.createElement('div');
+      box.dataset.preparedFrameError = '';
+      box.setAttribute('role', 'alert');
+      const text = document.createElement('p');
+      text.textContent = error.name === 'SharedHostedNotReady' ? 'This slide is not ready yet. Retry after publication.' : 'This prepared slide could not be loaded.';
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.textContent = 'Retry this slide';
+      retry.onclick = () => { box.remove(); loadFrame(frame); };
+      box.append(text, retry);
+      frame.after(box);
+      frameErrors.set(frame, box);
+    } finally {
+      scope.removeEventListener('abort', abort);
+      if (framePreparations.get(frame) === preparation) framePreparations.delete(frame);
+      if (!navigating) finish();
+      if (!controller.signal.aborted && frame.isConnected && frame.dataset.frameSrc && frame.dataset.frameSrc !== source) loadFrame(frame);
+    }
   }
 
   function pumpFrames() {
