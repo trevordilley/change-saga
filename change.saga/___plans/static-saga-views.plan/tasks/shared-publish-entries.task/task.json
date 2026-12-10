@@ -54,6 +54,6 @@
     "within_two_days": true,
     "reason": "About two human developer days: one S3 HeadObject/PutObject/GetObject adapter over the existing artifact format, conditional-write/error/ordering tests and bounded cancellation. Configuration, watcher and complete export are separate Tasks."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:57:55.682459Z"
 }

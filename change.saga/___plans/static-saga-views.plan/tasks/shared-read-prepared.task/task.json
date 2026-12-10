@@ -46,6 +46,6 @@
     "within_two_days": true,
     "reason": "About two human developer days: one HTTPS resolver over the already-defined artifact format, cancellation and verification tests using httptest. It does not change handlers, rendering or publication."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:57:55.647136Z"
 }
