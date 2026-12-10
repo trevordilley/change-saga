@@ -99,3 +99,16 @@ as evidence and asserts missing prose never appears successful. The corrected
 check passed with 39 GETs and zero page errors; the earlier adapter-error-selector
 mistake and diagnostic evidence are documented in `docs/shared-minio-local.md`.
 A pass in this mode is explicitly **not final acceptance**.
+
+`TestSharedHostedMinIOHOMEBeforeHeldHistory` is the stricter early-order check.
+It uses the existing typed `sharedWatch.selectSurface` notification to hold the
+first `SurfaceHistory` `/api/history` need **before** `acquireRequest` or native
+`DescribeSurface` can read old trees. It leaves the normal nil-client native
+publisher intact, wraps only the normal runtime constructor with a nil client,
+and requires HOME entry/bootstrap/native-envelope acceptance in actual MinIO
+before running the `history-home` browser mode. The held owner stays unacquired
+through the browser check. The owned native run is then cancelled and reaped;
+every non-cancellation leaf in its returned aggregate remains a test failure.
+This test does not claim completed history or a completed selection. It is
+expected to fail against the old family-before-earlyStages ordering and must
+pass on root's exact accepted ordering fix before final integration.

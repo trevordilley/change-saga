@@ -7,8 +7,8 @@ import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 const output=process.argv[2], origin='http://127.0.0.1:18080';
 const require=createRequire(process.env.STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE),{chromium}=require('playwright');
-const existingMode=process.argv[3]==='existing-native';
-if(existingMode&&process.env.CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE!=='1')throw new Error('Explicit existing native browser opt-in required');
+const existingMode=process.argv[3]==='existing-native',historyMode=process.argv[3]==='history-home';
+if((existingMode||historyMode)&&process.env.CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE!=='1')throw new Error('Explicit existing native browser opt-in required');
 const fixture=JSON.parse(await readFile(join(existingMode?process.env.CHANGE_SAGA_HOSTED_MINIO_EXISTING:output,'initial.json'),'utf8'));
 let browser,browserServer,page;
 const evidence={scope:'Actual selected native fixture -> accepted SDK -> existing MinIO -> ordinary nginx -> Chrome. No backend/export/canonical acceptance.',requests:[],errors:[],samples:[],contexts:[fixture.Context],sourceCommits:[fixture.Commit]};
@@ -16,7 +16,7 @@ const pendingResponses=[];
 function phase(value){evidence.phase=value;writeFileSync(join(output,'phase.json'),JSON.stringify({phase:value,at:new Date().toISOString()}));}
 async function bounded(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error(label)),ms))]);}finally{clearTimeout(timer);}}
 async function waitFile(name){return bounded((async()=>{for(;;){try{return JSON.parse(await readFile(join(output,name),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}await new Promise(r=>setTimeout(r,100));}})(),120000,'Missing native milestone '+name);}
-const watchdog=setTimeout(()=>{evidence.passed=false;evidence.failure='Exceeded180s in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));writeFileSync(join(output,'release-first'),'watchdog');writeFileSync(join(output,'release-technical'),'watchdog');void browserServer?.kill().catch(()=>{});setTimeout(()=>process.exit(1),1000);},existingMode?90000:180000);
+const watchdog=setTimeout(()=>{evidence.passed=false;evidence.failure='Exceeded180s in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));writeFileSync(join(output,'release-first'),'watchdog');writeFileSync(join(output,'release-technical'),'watchdog');void browserServer?.kill().catch(()=>{});setTimeout(()=>process.exit(1),1000);},existingMode||historyMode?45000:180000);
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{evidence.passed=false;evidence.failure='Owned probe cancelled in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));void bounded(browser?.close()||Promise.resolve(),5000,'signal close timeout').catch(()=>{}).then(()=>browserServer?.kill()).catch(()=>{}).finally(()=>process.exit(1));});
 try{
  phase('existing-origin-browser');
@@ -29,7 +29,11 @@ try{
  async function settled(p,c){await p.waitForFunction(()=>!!document.querySelector('[data-saga-static-notice]')||!!document.querySelector('[data-saga-static-error]'));assert.equal(await p.locator('[data-saga-static-error]').count(),0,await p.locator('body').innerText());assert.equal(await p.evaluate(()=>__changeSagaStaticRequests.hosted.context),c.Context);assert(await p.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));}
  async function htmxReady(){await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);}
  async function clickPath(path){const link=page.locator(`a[href="${origin+fixture.Base+path.replace(/^\//,'')}"]`).first();assert(await link.count(),'native link absent: '+path);await link.click();}
- if(existingMode){
+ if(historyMode){
+ phase('native-HOME-before-first-history-owner');await page.goto(origin+fixture.Base);await settled(page,fixture);await htmxReady();await page.waitForFunction(()=>document.body.dataset.shellReady==='true');assert.match(await page.locator('#page').innerText(),/Capture/);assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.context),fixture.Context);
+ const styles=await page.locator('link[rel="stylesheet"]').evaluateAll(nodes=>nodes.map(n=>({href:n.href,integrity:n.integrity,sheet:!!n.sheet})));assert(styles.some(s=>s.href.startsWith(origin+'/hosted/')&&s.integrity.startsWith('sha256-')&&s.sheet));assert(await page.evaluate(()=>[...document.scripts].every(s=>!s.src||s.async===false)));assert(await page.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));await Promise.all(pendingResponses);assert(evidence.requests.every(r=>r.method==='GET'));assert(evidence.requests.every(r=>r.url.startsWith(origin+'/hosted/')||r.url===origin+'/favicon.ico'));assert.deepEqual(evidence.errors,[]);
+ evidence.samples.push({case:'actual native HOME, scripts, CSS/SRI and callbacks before any first history owner acquisition',styles,url:page.url()});await page.screenshot({path:join(output,'HOME-before-held-history.png'),fullPage:true});evidence.passed=true;evidence.finalAcceptance=false;console.log(JSON.stringify({passed:true,scope:'HOME before first held history owner',requests:evidence.requests.length}));
+ }else if(existingMode){
  phase('existing-real-native-HOME');await page.goto(origin+fixture.Base);await settled(page,fixture);await htmxReady();const immutableConfig=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
  phase('existing-ready-native-HX-core');await clickPath(fixture.HeldPath);await page.waitForURL(u=>u.pathname===fixture.Base+fixture.HeldPath.slice(1));
  await page.waitForFunction(()=>document.querySelector('#page')?.textContent?.includes('Core'));assert.equal(await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests)),immutableConfig);assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.context),fixture.Context);

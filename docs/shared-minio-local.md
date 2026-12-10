@@ -275,3 +275,32 @@ fixture mode has its own 90-second watchdog, armed through bounded close and
 owned kill fallback. Runtime/prerequisite and pending-entry fixes, two-context
 reuse and successful original-link/reload acceptance still await root's exact
 accepted baseline.
+
+The stricter `TestSharedHostedMinIOHOMEBeforeHeldHistory` now gates the first
+native `SurfaceHistory` `/api/history` typed selection before owner acquisition
+or `DescribeSurface` can touch old trees. It leaves the default nil-client
+native publisher intact and uses the actual runtime constructor, MinIO and
+nginx. Once accepted ordering makes HOME available, its `history-home` browser
+mode will verify native shell readiness, scripts and CSS/SRI while that owner
+is still held. Cancelling the bounded owned call is permitted only after the
+observation; every non-cancellation error leaf remains a failure.
+
+On unchanged production `e2b9264`, managed job
+`bfa5fdea-bb5f-4a70-85be-5a5db4d81cd3`, PID `89667`, ran
+`05:41:23Z`–`05:41:51Z` and **exited 1 as the negative control should**. The
+focused test took `1.79s` (package `2.190s`): first history target `other` was
+held before acquisition, HOME returned **404**, and **zero HOME native units**
+had completed. Source commit was `41bf922430d40b1a51839c2a1cef6c98ef026a9b`.
+The owned worker was cancelled/reaped, retaining the preceding genuine
+`surface is not completed` alongside cancellation errors and recording
+`onlyCancellation: false`; that prerequisite error was not hidden by a generic
+cancellation pass. No browser was launched because the prerequisite assertion
+failed. The same two-minute managed job then verified all three gated tests
+skip without opt-in and the package passed (`0.381s`). Exact command was the
+active wrapper plus explicit local opt-in and fresh output directory, running
+only `^TestSharedHostedMinIOHOMEBeforeHeldHistory$` with `-p=1 -parallel=2
+-count=1 -timeout=90s -v`, then the normal default-skip regex. Evidence remains
+in `/tmp/sharedhosted-minio-e2b9264-held-history{.log,/history-held.json,
+/history-worker-result.json,/initial.json}` and adjacent `-skip.log`.
+Root's accepted early-stage ordering fix is still required for the positive
+history-held integration check; no WIP or production changes were imported.
