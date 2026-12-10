@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-review-rectangle-edits-annotation-anchor-1",
+  "test_case": "urn:change-saga:change-saga:test-case:review-annotation-anchor",
+  "test_revision": "sha256:cb1b592ca0fb26be848d6f0e6712efd934154e3272da96aa7bbb80e55448c6ab",
+  "role": "test_implementation",
+  "steps": [
+    "resize-window"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/pull-request-review.spec.ts",
+      "start": 354,
+      "end": 369,
+      "digest": "sha256:da93ce385a0a171d0888f740f0ecafc5b9c038154692fe3738837413d998057a"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:32.784143Z"
+}
