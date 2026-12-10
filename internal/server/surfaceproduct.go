@@ -172,11 +172,12 @@ func CaptureProductDataset(ctx context.Context, s ProductPageSources) (*ProductD
 		return nil, fmt.Errorf("complete product capture requires a complete related-review index")
 	}
 	d := &ProductDataset{pages: map[ProductPageArgs]ProductPageContent{}, sections: map[string]productSectionInputs{}, sagaID: s.Document.Manifest.ID}
+	graph := productGraphCapture(s)
 	add := func(a ProductPageArgs) error {
 		if _, ok := d.pages[a]; ok {
 			return nil
 		}
-		c, e := captureProductContent(ctx, s, a)
+		c, e := captureProductContentWithGraph(ctx, s, a, graph)
 		if e != nil {
 			return e
 		}

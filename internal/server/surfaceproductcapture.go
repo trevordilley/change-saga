@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
 	"github.com/twentyideas/changesaga/internal/coderef"
@@ -100,7 +101,26 @@ func CaptureProductPage(ctx context.Context, s ProductPageSources, request Surfa
 	return content, e
 }
 
+// All pages in one capture observe the same native sources. Build their shared
+// graph and currency receipts once, while the selected readers are alive. Only
+// each page's consumed observations enter its owned inputs; the graph itself
+// never escapes capture or becomes a process-wide cache.
+func productGraphCapture(s ProductPageSources) func() (*appGraph, map[string]capturedAppRelationObservation) {
+	return sync.OnceValues(func() (*appGraph, map[string]capturedAppRelationObservation) {
+		graph, observations := captureAppGraph(s.Document, s.Records, s.Quality)
+		byID := make(map[string]capturedAppRelationObservation, len(observations))
+		for _, observation := range observations {
+			byID[observation.Input.Relation.ID] = observation
+		}
+		return graph, byID
+	})
+}
+
 func captureProductContent(ctx context.Context, s ProductPageSources, a ProductPageArgs) (ProductPageContent, error) {
+	return captureProductContentWithGraph(ctx, s, a, productGraphCapture(s))
+}
+
+func captureProductContentWithGraph(ctx context.Context, s ProductPageSources, a ProductPageArgs, captureGraph func() (*appGraph, map[string]capturedAppRelationObservation)) (ProductPageContent, error) {
 	if e := ctx.Err(); e != nil {
 		return ProductPageContent{}, e
 	}
@@ -272,7 +292,7 @@ func captureProductContent(ctx context.Context, s ProductPageSources, a ProductP
 		}
 		r.Document.FeatureThemes = []*saga.FeatureTheme{theme}
 	case ProductTest:
-		g := newAppGraph(s.Document, s.Records, s.Quality)
+		g, _ := captureGraph()
 		t := g.findTestCase(a.ID)
 		if t == nil {
 			return c, errAppPageNotFound
@@ -381,11 +401,7 @@ func captureProductContent(ctx context.Context, s ProductPageSources, a ProductP
 			targets[rel.From], targets[rel.To] = true, true
 		}
 	}
-	graph, observations := captureAppGraph(s.Document, s.Records, s.Quality)
-	byID := map[string]capturedAppRelationObservation{}
-	for _, observation := range observations {
-		byID[observation.Input.Relation.ID] = observation
-	}
+	graph, byID := captureGraph()
 	for _, relation := range r.Records.Relations {
 		observation, ok := byID[relation.ID]
 		if !ok {
