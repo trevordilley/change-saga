@@ -145,3 +145,97 @@ Final gateway container is `13b3f64d0a2b9cd14c4df861682b1216a16bd9421d79c9657669
 A concrete pre-upload follow-up confirmed `StaticEntries` always emits an empty root `.nojekyll` (`staticrouteentries.go:249`), which suffix-only MIME fallback previously refused. Only that exact marker receives the explicit transport MIME above. Its source bytes must be empty and its manifest digest is checked normally; the native `VerifyStaticExport` step in `upload-site.sh` is unchanged. The synthetic complete file table now includes the marker and checks the actual mocked upload tuple `(b"", "text/plain; charset=utf-8")` plus SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`. Wrong digest, nonempty marker (even with a matching digest), unrelated dotfiles and unknown extensions are refused before any upload or activation. Manifest-last and failure-preserves-routing checks include the marker transfer.
 
 The follow-up command was `hivecontrol exec oneshot 2m -- env GOTOOLCHAIN=go1.26.6 GOMEMLIMIT=512MiB python3 dev/shared-minio/check-local.py`, using the same agent's context immediately before `--`. Managed job `9ea89a14-f32b-4a35-9223-74c1e6e14b40` queued at `04:28:01Z`, ran `04:28:13Z`–`04:28:14Z`, and **exited 0**. This reran only the bounded synthetic transport/refusal/upload-order/rollback tests; it performed no real site upload, nginx/container mutation, export, Go build, full smoke or TLS/browser repeat. Earlier real nginx/MinIO mechanics evidence remains applicable to the unchanged gateway configuration. The marker follow-up is folded into the same single correction commit on parent `d0448154`.
+
+## Scoped progressive native acceptance attempt
+
+At exact accepted parent `e2b9264dc7e198b9025c793ad881a1dfd1c10159`, the
+new gated `internal/server/sharedhostedminio_test.go` and browser probe used
+actual committed `watchNarrativeFixture` selections, the normal native
+preparation/runtime, nil-client SDK publication, existing MinIO and the
+unchanged ordinary nginx gateway. There was no custom origin/backend, response
+replacement, copied native deployment, fetch/XHR replacement, cloud resource,
+service recreation, volume reset or trust installation. This is bounded fixture
+evidence, not literal-repository or canonical acceptance.
+
+All managed commands used this worker's own host-provided context immediately
+before `--`, the active correction checkout's `with-local-env.sh`, Go 1.26.6,
+`GOMEMLIMIT=512MiB`, `-p=1 -parallel=2 -count=1`, and existing loopback services.
+The eight-minute jobs ran only
+`go test ./internal/server -run '^TestSharedHostedMinIONativeAcceptance$'
+-timeout=6m -v` with explicit local opt-in, installed Playwright and a fresh
+absolute evidence directory. The wrapper supplied fake local credentials,
+empty AWS files and the explicit loopback SDK endpoint; guards ran before SDK
+configuration discovery. No queued/running job was duplicated.
+
+- Job `0690d7c0-cd98-4540-a7f2-434e609ed630`, PID `99449`, ran
+  `2026-12-10T05:19:37Z`–`05:20:30Z`, exited **1**. HOME's actual native raw
+  bytes, unchanged descriptor/status/native media/headers and all runtime
+  bootstrap bytes/MIME passed. The fixture incorrectly expected `/features`
+  before product acquisition; native traversal prepares those directories
+  later. It failed before launching a browser. Source commit was
+  `ccff07d327d8e92c69649805d9333e851456d751`; retained evidence is
+  `/tmp/sharedhosted-minio-e2b9264-first{.log,/initial.json}`.
+- Sequential corrected job `3c7e1ca4-8c6c-46d3-add5-08404b2d00eb`, PID `26858`,
+  ran `05:22:51Z`–`05:27:39Z`, exited **1**; test time was `261.49s`, package
+  time `261.857s`. It held the real `/features/core` product owner, then
+  delegated actual capture; a second real technical-owner hold allowed
+  observation after directory traversal without changing traversal. All
+  original nil-client native publications reached actual MinIO. Source commit
+  was `7fba1f2107b04e1770525df68db475eeda8e773d`, context
+  `context:v1:sha256:df7cc7b6438ee805a7042618e2ef9d5efd6e211e4d916dd190984362d106f1d7`.
+  Exact native envelope/raw-byte checks passed HOME Full, all sixteen actual
+  `/features` shell/query variants and all four `/features/core` shell variants.
+- Chrome `159.0.8154.59` issued **35 GET requests**, with **zero page errors**.
+  It browsed real native HOME while product capture was held, followed the
+  original `/features/core` link to an honest visible pending/retry error,
+  loaded actual derived CSS with SRI and actual packaged fonts, and preserved
+  global fetch/XHR. Direct navigation and reload of the held Full route both
+  returned **404** at this parent. The pending-state screenshot was visually
+  inspected. Browser continuation failed its `120s` native-milestone wait;
+  directory readiness arrived afterward. No successful HX/lazy continuation,
+  ready direct reload or two-context browser result is claimed.
+- Native preparation itself completed with **six joined `surface is not
+  completed` errors**, rather than a timeout. All **147** native completion
+  envelopes remain in `native-first.json`. The earliest six units are fragment,
+  history and deprecation reads for the `other` and `story` narrative targets.
+  A real gateway GET audit found **selection 200, binding 404, ready 404** for
+  every one of those six exact canonical selectors. Their original native
+  cache objects/descriptors were published. The inferred cause is the runtime
+  `deliveryUnits` early `assets == nil` prerequisite refusal before native
+  infrastructure acquisition, with no later retry in this plain selection.
+  Root owns that runtime correction; this worker did not remove these reads,
+  normalize the failure, fake readiness or edit production code.
+
+Full failure evidence is retained at `/tmp/sharedhosted-minio-e2b9264-second.log`
+and `/tmp/sharedhosted-minio-e2b9264-second/`: `native-failure.json`,
+`native-first.json`, `six-native-readiness.json`, `browser-evidence.json`,
+`browser.log`, `initial.json`, `first-ready.json`, `phase.json` and
+`held-native-product.png`. The first-ready milestone means the independently
+observed product/directory stage, not complete native selection success.
+
+The independent strict native-cache read check then passed in managed job
+`9d5b43a8-e406-45af-8869-06907216c4d8` (two-minute bound). It ran only
+`TestSharedHostedMinIOExistingNativeRead` with a 90-second Go timeout, using
+this worker's retained actual SDK descriptor/body evidence and a fresh real Git
+fixture (`79e141daf7ed6449abeed48f5a39f3ac3c84f67a`). Two isolated normal owner
+cache locations each performed exactly the native input descriptor GET then
+output object GET over strict CA/hostname-verified HTTPS, with **zero observed
+projection renders**. Test time was `1.09s`, package time `1.484s`. The shared
+input was `input:v1:sha256:de9612c2e1fc68d882a1ad115d197e1f01760cd95e25b41382bcfbf689cbf914`.
+This proves existing direct-input native reuse despite missing hosted readiness;
+it does not imply the hosted lazy route is ready. On macOS the existing reader
+transport seam loaded only the command-local CA; default macOS CLI trust is
+still unproven, separate from the earlier Linux production-default proof.
+
+The same managed job ran both new tests without opt-in: both skipped before
+SDK/network discovery and the package passed (`0.412s`). Logs are
+`/tmp/sharedhosted-minio-e2b9264-readers.log` and
+`/tmp/sharedhosted-minio-e2b9264-skip.log`; detailed read paths and source are in
+`/tmp/sharedhosted-minio-e2b9264-readers/{cold-readers,read-source}.json`.
+
+Final progressive acceptance is **blocked** pending root's exact accepted
+runtime/prerequisite and native-outcome/pending-entry baseline. Two committed
+hosted contexts, original-link recovery/reload, actual SDK raw-object PUT reuse
+counts and the later browser assertions are implemented probe targets but were
+not reached and are not passing evidence. `/current/` remains an independently
+unpublished export, and no complete manifest or full-site success is claimed.
