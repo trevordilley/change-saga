@@ -14,6 +14,10 @@ const (
 	sharedReconcileLimit  = 100000
 	sharedReconcileUnits  = 64
 	sharedReconcileVerify = time.Minute
+	// Includes strict selected-context acquisition, which can exceed two
+	// minutes in a real Saga with many saved review ranges. Unit count, network
+	// deadlines and immediate shutdown cancellation stay independently bounded.
+	sharedReconcilePassBudget = 10 * time.Minute
 )
 
 var errSharedReconcileYield = errors.New("selected reconciliation yielded between units")

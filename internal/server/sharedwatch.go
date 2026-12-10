@@ -98,7 +98,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 				}
 				r.start()
 				r.current = func() bool { return generation.Load() == job.generation }
-				runCtx, cancelRun := context.WithTimeout(ctx, 2*time.Minute)
+				runCtx, cancelRun := context.WithTimeout(ctx, sharedReconcilePassBudget)
 				err := hooks.prepare(runCtx, job.selection)
 				cancelRun()
 				r.finish(err)

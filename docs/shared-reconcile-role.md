@@ -9,7 +9,12 @@ incomplete contexts receive retry opportunities with a five-second exponential
 delay capped at a minute. The instance-local tick and clock seams allow these
 bounds to be exercised without provider configuration or wall-clock sleeps.
 
-A pass has a two-minute cancellation budget and attempts at most 64 native units.
+A pass has a ten-minute cancellation budget, including strict selected-context
+acquisition, and attempts at most 64 native units. The literal repository with
+25 saved reviews exceeded the former two-minute budget before reaching unit
+preparation; repeated cancellation could not make that acquisition complete.
+This does not extend the publisher's separate 30-second deadline or delay
+shutdown cancellation.
 The finite traversal and disposable progress map retain at most 100,000 request
 identities, with no queued bodies. A sweep remembers units already attempted so
 that previously accepted units cannot starve unstarted work when their recheck
