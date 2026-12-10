@@ -68,11 +68,7 @@ type TestPlanCommand struct {
 	Cwd     string `json:"cwd,omitempty"`
 }
 
-type TestPlanGap struct {
-	Code    string `json:"code"`
-	Target  string `json:"target"`
-	Message string `json:"message"`
-}
+type TestPlanGap = quality.TemplateGap
 
 // TestSelectionOptions selects one scope. Against/Head is an exact Git comparison,
 // including release ranges; a named Review is only a range adapter.
@@ -169,7 +165,7 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 	}
 	result := s.selectQualityTests(ctx, review, rng, changes, resolver, inherited, options)
 	if sourceErr != nil {
-		result.Gaps = append(result.Gaps, TestPlanGap{"source_unavailable", s.saga.Manifest.Source.Repository, sourceErr.Error()})
+		result.Gaps = append(result.Gaps, TestPlanGap{Code: "source_unavailable", Target: s.saga.Manifest.Source.Repository, Message: sourceErr.Error()})
 		result.Complete = false
 	}
 	after, err := snapshotTree(s.saga.Root)
@@ -190,7 +186,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		Strategy: "whole-story selection through recorded dependencies, plus tests whose own evidence changed; no inferred dependencies",
 		Stories:  []TestPlanStory{}, Tests: []PlannedTest{}, Commands: []string{}, Gaps: []TestPlanGap{}}
 	gaps := map[TestPlanGap]bool{}
-	gap := func(code, target, message string) { gaps[TestPlanGap{code, target, message}] = true }
+	gap := func(code, target, message string) {
+		gaps[TestPlanGap{Code: code, Target: target, Message: message}] = true
+	}
 	links := LinksFromCurrency(s.requirements, s.currency)
 	decks := append([]*saga.Deck{}, s.saga.Decks...)
 	if review.Deck != nil {
@@ -286,7 +284,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		for _, bank := range s.quality.Banks {
 			for _, entry := range bank.Tests {
 				for _, mapping := range entry.Cases {
-					visit(mapping.TestCase, []saga.CodeFile{{Path: quality.BankPath(bank.ID) + "#" + entry.ID, References: append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...)}})
+					visit(mapping.TestCase, []saga.CodeFile{{Path: quality.BankPath(bank.ID) + "#" + entry.ID, References: append(append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...), bank.TemplateCode...)}})
 				}
 			}
 		}
@@ -633,6 +631,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		return a.Message < b.Message
 	})
 	result.Complete = len(result.Gaps) == 0
+	finalizeBankTemplates(&result)
 	if options.LegacyFallback && len(s.quality.Executions) == 0 {
 		result.Commands = uniqueSorted(result.Commands)
 	}

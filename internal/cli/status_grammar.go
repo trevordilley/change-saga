@@ -19,6 +19,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/grammar"
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/nextaction"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -639,6 +640,11 @@ func livingSpec() map[string]any {
 			"self":        "only the source target is asserted to address the requirement",
 			"descendants": "a deck or slide source reaches contained Items and their code references",
 		},
+		"quality_execution_template": map[string]any{
+			"language": "Go text/template", "writer": "quality bank set --from FILE|-", "consumer": "quality exec", "output": "exact authored template bytes after interpolation; no --format/--json override, automatic shell wrapper, execution or result recording", "helpers": []string{"join", "json", "shquote", "lines"},
+			"data":          map[string]any{"Bank": []string{"ID", "Title", "Platform", "Runtime"}, "Tests": "selected automated entries in bank order, with ID, Title, Level, Selector, selected Cases, exact Code and ImplementationUnderTest, Current source assessment and Issues; inactive or stale definition mappings excluded", "Selectors": "nonempty authored selector values, deduplicated in selected entry order; never inferred", "Cases": "selected canonical cases with TestCase, Title, Stories, Criteria, Reasons", "Blocks": "needed documentation blocks in authored order, including transitive earlier needs and shared setup; each exposes Current, Issues and SelectedTests", "Against": "resolved base commit", "Head": "resolved source head commit", "Complete": "whether recorded selection has no gaps", "Gaps": []string{"Code", "Target", "Message"}},
+			"compatibility": "banks without a template remain readable; missing templates are explicit selection gaps and no output format is fabricated", "multiple_banks": "each bank is interpolated once; outputs are concatenated in bank order without added separators; list --json keeps them separate", "limits": map[string]int{"template_bytes": quality.MaxTemplateBytes, "output_bytes_per_bank": quality.MaxTemplateOutputBytes},
+		},
 		"coverage": map[string]any{
 			"axes":        axes,
 			"axis_rules":  grammar.AxisRules(),
@@ -650,7 +656,7 @@ func livingSpec() map[string]any {
 			"exceptions":          "a cited, revision-pinned decision that one axis does not apply to one criterion; never excuses changed-source accounting",
 			"changed_source":      "every changed atom must be owned by some target; transitivity proves criteria reach code but cannot prove nothing else changed",
 			"review_coverage":     "every changed line of a review's own range must be covered by its deck's Items; reported per review with next actions, never part of the exit status or the documentation's coverage",
-			"staleness":           "Staleness derives from explicit content/relation/source pins and selectors; source movement is remapped through existing currency machinery. Quality staleness includes test-definition and criterion relation pins, exact test_implementation and implementation_under_test source pins, bank case/step mappings and relevant execution block dependencies. Canonical cases are project-wide; explicit unit/integration/e2e classification and platform live on automated test-bank entries. Per-platform E2E reports do not infer one platform from another. Uses existing content and source currency; unchanged selected dependencies remain current after unrelated edits. Stale mappings/evidence cannot establish CURRENT E2E coverage. Never silently refresh pins; Git owns documentation history.",
+			"staleness":           "Staleness derives from explicit content/relation/source pins and selectors; source movement is remapped through existing currency machinery. Quality staleness includes test-definition and criterion relation pins, exact test_implementation and implementation_under_test source pins, bank case/step mappings and relevant bank template/source and execution block dependencies. Canonical cases are project-wide; explicit unit/integration/e2e classification and platform live on automated test-bank entries. Per-platform E2E reports do not infer one platform from another. Uses existing content and source currency; unchanged selected dependencies remain current after unrelated edits. Stale mappings/evidence cannot establish CURRENT E2E coverage. Never silently refresh pins; Git owns documentation history.",
 			"no_reducing_numbers": true,
 		},
 		"coverage_report": map[string]any{

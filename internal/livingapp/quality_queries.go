@@ -106,7 +106,12 @@ func (s *session) executionResult(query Query) (Result, error) {
 			issues := currency[b.ID]
 			blocks = append(blocks, map[string]any{"content": b, "mapping_issues": issues, "source_currency": "not_assessed; use quality list/exec/coverage or status with a source checkout"})
 		}
-		rows = append(rows, map[string]any{"target": e.Target(s.quality.SagaID), "feature": e.Feature, "title": e.Title, "blocks": blocks})
+		rows = append(rows, map[string]any{"target": e.Target(s.quality.SagaID), "feature": e.Feature, "title": e.Title, "blocks": blocks, "template": func() string {
+			if e.Bank != nil {
+				return e.Bank.Template
+			}
+			return ""
+		}()})
 	}
 	start, end, page, err := s.page(query.Operation, normalizedQueryKey(query.Filters), query.Cursor, query.Limit, len(rows))
 	if err != nil {

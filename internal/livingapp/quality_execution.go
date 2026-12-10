@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/quality"
 )
@@ -13,12 +14,18 @@ import (
 // order. An invocation is included once even when it maps several selected cases.
 // Identical text in different documents/blocks is intentionally distinct context.
 type ExecutionSelection struct {
-	Source   string                   `json:"source"`
-	Feature  string                   `json:"feature"`
-	Title    string                   `json:"title"`
-	Bank     string                   `json:"bank,omitempty"`
-	Platform string                   `json:"platform,omitempty"`
-	Blocks   []SelectedExecutionBlock `json:"blocks"`
+	Source          string                   `json:"source"`
+	Feature         string                   `json:"feature"`
+	Title           string                   `json:"title"`
+	Bank            string                   `json:"bank,omitempty"`
+	Platform        string                   `json:"platform,omitempty"`
+	Runtime         string                   `json:"runtime,omitempty"`
+	Template        string                   `json:"template,omitempty"`
+	TemplateCurrent bool                     `json:"template_current"`
+	TemplateTests   []quality.TemplateTest   `json:"template_tests,omitempty"`
+	TemplateIssues  []string                 `json:"template_issues"`
+	Output          string                   `json:"output,omitempty"`
+	Blocks          []SelectedExecutionBlock `json:"blocks"`
 }
 type SelectedExecutionBlock struct {
 	quality.ExecutionBlock
@@ -34,16 +41,49 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 		plan.Tests[i].Commands = []TestPlanCommand{}
 	}
 	mapped := map[string]bool{}
-	gap := func(code, target, message string) { plan.Gaps = append(plan.Gaps, TestPlanGap{code, target, message}) }
+	gap := func(code, target, message string) {
+		plan.Gaps = append(plan.Gaps, TestPlanGap{Code: code, Target: target, Message: message})
+	}
 	plan.Execution = []ExecutionSelection{}
 	plan.Commands = []string{}
 	for _, e := range s.quality.Executions {
 		row := ExecutionSelection{Source: e.Target(s.quality.SagaID), Feature: e.Feature, Title: e.Title, Blocks: []SelectedExecutionBlock{}}
 		if e.Bank != nil {
+			row.Runtime = e.Bank.Runtime
+			row.Template = e.Bank.Template
+			row.TemplateCurrent = e.Bank.Template != ""
+			row.TemplateIssues = []string{}
+			for _, ref := range e.Bank.TemplateCode {
+				at := resolver.Resolve(ctx, ref, head)
+				if !at.Current() || at.Provisional {
+					row.TemplateCurrent = false
+					row.TemplateIssues = append(row.TemplateIssues, "stale template dependency: "+ref.Location().String())
+				}
+			}
+			for _, entry := range e.Bank.Tests {
+				eligible := false
+				mappings := []quality.ExecutionMapping{}
+				for _, m := range entry.Cases {
+					if selected[m.TestCase] != nil && len(quality.BankTestIssues(s.quality, *e.Bank, entry, m, "", func(qualityRef coderef.Reference) bool { return true })) == 0 {
+						eligible = true
+						mappings = append(mappings, m)
+					}
+				}
+				if eligible {
+					entry.Cases = mappings
+					issues := []string{}
+					for _, m := range entry.Cases {
+						if selected[m.TestCase] != nil {
+							issues = append(issues, quality.ResolveBankTestIssues(ctx, s.quality, *e.Bank, entry, m, "", resolver, head)...)
+						}
+					}
+					row.TemplateTests = append(row.TemplateTests, quality.TemplateTest{AutomatedTest: entry, Current: len(issues) == 0, Issues: uniqueSorted(issues)})
+				}
+			}
 			row.Bank = e.ID
 			row.Platform = e.Platform
 		}
-		relevant := all
+		relevant := all || len(row.TemplateTests) > 0
 		for _, b := range e.Blocks {
 			for _, m := range b.Tests {
 				if selected[m.TestCase] != nil {
@@ -94,7 +134,7 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 						block.Issues = append(block.Issues, why...)
 						continue
 					}
-					if strings.TrimSpace(b.Shell) == "" {
+					if strings.TrimSpace(b.Shell) == "" && row.Template == "" {
 						gap("instructions_only", m.TestCase, "Execution mapping refers to prose instructions; no runnable shell is authored.")
 						continue
 					}
@@ -125,27 +165,47 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 			}
 			block.Issues = uniqueSorted(block.Issues)
 			block.Current = len(block.Issues) == 0
-			if block.Current && b.Kind == "invocation" && strings.TrimSpace(b.Shell) != "" {
+			if row.Template == "" && block.Current && b.Kind == "invocation" && strings.TrimSpace(b.Shell) != "" {
 				for _, u := range block.SelectedTests {
 					mapped[u] = true
 					selected[u].Commands = append(selected[u].Commands, TestPlanCommand{Command: b.Shell, Source: row.Source + "#" + b.ID, Cwd: b.Cwd})
 				}
 			}
 			row.Blocks = append(row.Blocks, block)
-			if block.Current && b.Shell != "" {
+			if row.Template == "" && block.Current && b.Shell != "" {
 				plan.Commands = append(plan.Commands, b.Shell)
+			}
+		}
+		if e.Bank != nil {
+			if row.Template == "" {
+				gap("missing_execution_template", row.Source, "This bank has no authored output template; quality exec has nothing to interpolate.")
+			}
+			for _, issue := range row.TemplateIssues {
+				gap("stale_execution_template", row.Source, issue)
+			}
+			if row.Template != "" {
+				if row.TemplateCurrent {
+					for _, entry := range row.TemplateTests {
+						for _, m := range entry.Cases {
+							if selected[m.TestCase] != nil {
+								mapped[m.TestCase] = true
+							}
+						}
+					}
+				}
 			}
 		}
 		plan.Execution = append(plan.Execution, row)
 	}
 	for _, test := range plan.Tests {
 		if !mapped[test.TestCase] {
-			gap("missing_command", test.TestCase, "No current authored shell invocation maps this exact test definition; inspect execution instructions and gaps.")
+			gap("missing_command", test.TestCase, "No current authored invocation or bank output template maps this exact test definition; inspect selection gaps.")
 		}
 	}
 }
 
-// TestPlanScript emits only; it never invokes a shell. Each document is isolated
+// TestPlanScript is the legacy ordered-block helper; quality exec does not use it.
+// It emits only and never invokes a shell. Each document is isolated
 // from the others while setup variables/functions persist within its session.
 // All prose and gaps survive as comments. Cwd applies to one block, never leaks.
 func TestPlanScript(plan ReviewTestPlan) string {

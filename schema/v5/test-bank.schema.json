@@ -11,8 +11,7 @@
     "id",
     "title",
     "platform",
-    "tests",
-    "blocks"
+    "tests"
   ],
   "properties": {
     "$schema": {
@@ -124,6 +123,10 @@
             "items": {
               "$ref": "#/$defs/code_reference"
             }
+          },
+          "selector": {
+            "type": "string",
+            "description": "Optional authored runner selector, suite, label or path. Never inferred from IDs or evidence paths."
           }
         }
       }
@@ -134,6 +137,21 @@
       "items": {
         "$ref": "#/$defs/block"
       }
+    },
+    "template": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1048576,
+      "pattern": "\\S",
+      "description": "Authored Go text/template output. quality exec interpolates selected Tests/Selectors/Cases/Blocks, Bank, Against, Head, Complete and Gaps. Functions: join, json, shquote, lines. No execution or CLI output-format wrapper."
+    },
+    "template_code": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "$ref": "#/$defs/code_reference"
+      },
+      "description": "Exact source dependencies of this output template only."
     }
   },
   "$defs": {
@@ -306,5 +324,17 @@
         ]
       }
     }
-  }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "template"
+      ]
+    },
+    {
+      "required": [
+        "blocks"
+      ]
+    }
+  ]
 }

@@ -357,10 +357,12 @@ func (b *inventoryBuilder) app(inputs livingapp.StatusInputs) {
 	for _, execution := range inputs.Quality.Executions {
 		node := &Node{URN: execution.Target(b.sagaID), Kind: "quality_execution", Title: execution.Title, Feature: execution.Feature, Files: []string{execution.Path()}, Text: execution.Title}
 		if execution.Bank != nil {
+			node.Text += "\n\nOutput template\n" + execution.Bank.Template
+			node.Code = append(node.Code, execution.Bank.TemplateCode...)
 			node.Kind = "test_bank"
 			for _, entry := range execution.Bank.Tests {
 				target := quality.AutomatedTestTarget(b.sagaID, execution.ID, entry.ID)
-				automated := &Node{URN: target, Kind: "automated_test", Title: entry.Title, Files: []string{execution.Path()}, Text: execution.Platform + "\n" + entry.Level + "\n" + entry.Title, State: string(entry.State), Code: append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...)}
+				automated := &Node{URN: target, Kind: "automated_test", Title: entry.Title, Files: []string{execution.Path()}, Text: execution.Platform + "\n" + entry.Level + "\n" + entry.Title + "\nSelector: " + entry.Selector, State: string(entry.State), Code: append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...)}
 				for _, m := range entry.Cases {
 					automated.Links = append(automated.Links, m.TestCase)
 					automated.Text += "\n" + m.TestCase + "\n" + m.TestRevision + "\n" + strings.Join(m.Steps, ",")

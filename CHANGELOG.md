@@ -15,7 +15,10 @@ tool, and what they have to do about it.
 - **Quality:** Maintain project-wide cases under Overview → Quality and platform/runtime
   automated test banks under Automated testing. Entries classify implementations
   as unit/integration/E2E and link several platform implementations to the same case;
-  author reusable execution documentation,
+  author the bank’s output template (runner commands, scripts, JSON or lists).
+  `quality exec` interpolates selected test metadata without a format override or
+  CLI-added wrapper; `quality list --json` supplies diagnostics. Missing templates
+  are explicit gaps, and older banks remain readable. Author reusable documentation,
   map suite or custom shell commands to canonical cases, and use `quality list`
   or `quality exec` to select from exact Git ranges, stories, criteria, reviews
   or all cases. Emission never runs tests. `quality coverage` separately counts

@@ -43,7 +43,7 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 		{ID: "setup", Kind: "setup", Shell: "export APP_ENV=test"},
 		{ID: "suite", Kind: "invocation", Cwd: ".", Shell: "touch '" + marker + "'\n./scripts/queue-suite.sh --label durable", Tests: []quality.ExecutionMapping{{TestCase: test, TestRevision: pin}}},
 	}}
-	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "web", Title: value.Title, Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{{ID: "queue", Title: "Durability suite", Level: "e2e", Cases: value.Blocks[1].Tests, Code: doc.TestCases[0].Evidence[0].Code}}, Blocks: value.Blocks}
+	bank := quality.TestBank{Template: "#!/bin/sh\n{{range .Blocks}}{{if .Current}}{{.Shell}}\n{{end}}{{end}}", Schema: quality.BankSchemaURL, Version: 5, ID: "web", Title: value.Title, Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{{ID: "queue", Title: "Durability suite", Level: "e2e", Cases: value.Blocks[1].Tests, Code: doc.TestCases[0].Evidence[0].Code}}, Blocks: value.Blocks}
 	bank.Blocks[1].Tests = nil
 	bank.Blocks[1].AutomatedTests = []string{"queue"}
 
@@ -72,7 +72,7 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := Quality(context.Background(), []string{"exec", "--story", story, "--repo", f.repo, "--format", "sh", f.root}, &out); err != nil {
+	if err := Quality(context.Background(), []string{"exec", "--story", story, "--repo", f.repo, f.root}, &out); err != nil {
 		t.Fatal(err, out.String())
 	}
 	if !strings.HasPrefix(out.String(), "#!/bin/sh\n") || !strings.Contains(out.String(), marker) || strings.Contains(out.String(), "selected cases") {
@@ -97,7 +97,7 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 }
 
 func TestQualitySelectionErrorsProduceSingleJSON(t *testing.T) {
-	for _, args := range [][]string{{"list", "--json", "missing.saga"}, {"exec", "--unknown", "--json", "missing.saga"}, {"coverage", "--format", "json", "missing.saga"}} {
+	for _, args := range [][]string{{"list", "--json", "missing.saga"}, {"coverage", "--json", "missing.saga"}} {
 		var out bytes.Buffer
 		err := Quality(context.Background(), args, &out)
 		var status *StatusError
@@ -130,5 +130,17 @@ func TestQualityPlannedManualCasesRemainDiscoverableWithoutSource(t *testing.T) 
 	}
 	if !found {
 		t.Fatal(plan.Gaps)
+	}
+}
+
+func TestQualityExecRejectsFormatOverridesWithCleanStdout(t *testing.T) {
+	for _, flags := range [][]string{{"--format", "sh"}, {"--format", "json"}, {"--json"}} {
+		var out bytes.Buffer
+		args := append([]string{"exec", "--all"}, flags...)
+		args = append(args, "missing.saga")
+		err := Quality(context.Background(), args, &out)
+		if err == nil || out.Len() != 0 {
+			t.Fatalf("format override accepted or polluted stdout: %v %q", err, out.String())
+		}
 	}
 }

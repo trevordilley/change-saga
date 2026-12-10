@@ -87,3 +87,48 @@ func TestBankPublishedSchemaMatchesWriter(t *testing.T) {
 		t.Fatal("schema accepted execution result")
 	}
 }
+
+func TestBankTemplateRoundTripAndInertRendering(t *testing.T) {
+	root := newQualitySaga(t, false)
+	bank := testBankFixture()
+	bank.Blocks = nil
+	bank.Tests[0].Selector = "Category=Smoke"
+	bank.Template = "dotnet test --filter {{shquote (join .Selectors \"|\")}}\n"
+	if _, err := SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(bank, doc.Banks[0]) {
+		t.Fatal("template/selector changed")
+	}
+	output, err := RenderBankTemplate(bank.Template, TemplateData{Selectors: []string{"Category=Smoke", "Name=O'Brien"}})
+	if err != nil || output != "dotnet test --filter 'Category=Smoke|Name=O'\"'\"'Brien'\n" {
+		t.Fatalf("interpolation: %q %v", output, err)
+	}
+	for _, body := range []string{"{{", "{{exec \"touch marker\"}}", "{{.Unknown}}"} {
+		bad := bank
+		bad.Template = body
+		if ValidateBank(bad, "checkout") == nil {
+			t.Fatalf("invalid template accepted: %s", body)
+		}
+	}
+	// Old bank documents remain readable; emission needs an explicit template.
+	bank.Template = ""
+	bank.Blocks = []ExecutionBlock{}
+	if _, err := SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBankTemplateProseLinesAndOutputLimit(t *testing.T) {
+	output, err := RenderBankTemplate("{{range lines .Bank.Title}}# {{.}}\n{{end}}", TemplateData{Bank: TemplateBank{Title: "Setup\nEnvironment"}})
+	if err != nil || output != "# Setup\n# Environment\n" {
+		t.Fatalf("prose interpolation: %q %v", output, err)
+	}
+	if output, err = RenderBankTemplate("prefix{{.Bank.Title}}", TemplateData{Bank: TemplateBank{Title: strings.Repeat("x", MaxTemplateOutputBytes)}}); err == nil || output != "" {
+		t.Fatal("over-limit or partial output escaped renderer")
+	}
+}

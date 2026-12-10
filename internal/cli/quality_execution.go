@@ -43,11 +43,10 @@ func qualityExecutionSet(args []string, out io.Writer, stdin io.Reader) error {
 func qualityRead(ctx context.Context, operation string, args []string, out io.Writer) (resultErr error) {
 	var usage bytes.Buffer
 	machine := jsonFlagRequested(args)
-	for i, arg := range args {
-		if arg == "--format=json" || (arg == "--format" && i+1 < len(args) && args[i+1] == "json") {
-			machine = true
-		}
+	if operation == "exec" {
+		machine = false
 	}
+
 	defer func() {
 		if resultErr == nil {
 			return
@@ -62,7 +61,7 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 				return
 			}
 			resultErr = &StatusError{Code: 1}
-		} else if usage.Len() > 0 {
+		} else if usage.Len() > 0 && (operation != "exec" || errors.Is(resultErr, flag.ErrHelp)) {
 			_, _ = io.Copy(out, &usage)
 		}
 	}()
@@ -76,8 +75,11 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	platform := flags.String("platform", "", "explicit authored platform ID")
 	head := flags.String("head", "", "source view; default HEAD (selection requires --against)")
 	repo := flags.String("repo", "", "separate source checkout")
-	format := flags.String("format", "text", "text or json; exec also supports sh")
-	jsonOutput := flags.Bool("json", false, "machine-readable JSON")
+	format := "text"
+	jsonOutput := new(bool)
+	if operation != "exec" {
+		jsonOutput = flags.Bool("json", false, "machine-readable JSON")
+	}
 	if operation == "coverage" {
 		feature = flags.String("feature", "", "coverage feature ID or URN")
 	} else {
@@ -94,10 +96,7 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 		return fmt.Errorf("usage: %s", commandUsage[name])
 	}
 	if *jsonOutput {
-		*format = "json"
-	}
-	if *format != "text" && *format != "json" && (*format != "sh" || operation != "exec") {
-		return fmt.Errorf("invalid --format for %s", name)
+		format = "json"
 	}
 	if operation == "coverage" {
 		if *against != "" || *story != "" || *criterion != "" || *review != "" || *all {
@@ -107,7 +106,7 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 		if err != nil {
 			return err
 		}
-		if *format == "json" {
+		if format == "json" {
 			return writeJSON(out, report)
 		}
 		_, err = io.WriteString(out, report.Text())
@@ -120,11 +119,22 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	if err != nil {
 		return err
 	}
-	switch *format {
+	if operation == "exec" {
+		output, err := livingapp.QualityExecOutput(plan)
+		if err != nil {
+			return err
+		}
+		if _, err = io.WriteString(out, output); err != nil {
+			return err
+		}
+		if !plan.Complete {
+			return &StatusError{Code: 3}
+		}
+		return nil
+	}
+	switch format {
 	case "json":
 		err = writeJSON(out, plan)
-	case "sh":
-		_, err = io.WriteString(out, livingapp.TestPlanScript(plan))
 	default:
 		fmt.Fprintf(out, "%d selected cases across %d stories\n%s\n", len(plan.Tests), len(plan.Stories), plan.Strategy)
 		for _, t := range plan.Tests {
@@ -142,9 +152,6 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 			for _, c := range t.Commands {
 				fmt.Fprintf(out, "  Invocation: %s (cwd %q)\n%s\n", c.Source, c.Cwd, c.Command)
 			}
-		}
-		if operation == "exec" {
-			fmt.Fprintln(out, "\n"+livingapp.TestPlanScript(plan))
 		}
 		for _, g := range plan.Gaps {
 			fmt.Fprintf(out, "%s: %s — %s\n", g.Code, g.Target, g.Message)

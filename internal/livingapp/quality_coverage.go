@@ -232,6 +232,23 @@ func (s *session) qualityCoverage(ctx context.Context, resolver coverage.Resolve
 	executionIssues := map[string][]string{}
 	for _, e := range s.quality.Executions {
 		currency := quality.ResolveExecutionCurrency(ctx, s.quality, e, resolver, head)
+		if e.Bank != nil && e.Bank.Template != "" {
+			issues := quality.TemplateIssues(*e.Bank, func(ref coderef.Reference) bool {
+				at := resolver.Resolve(ctx, ref, head)
+				return at.Current() && !at.Provisional
+			})
+			for _, entry := range e.Bank.Tests {
+				for _, mapping := range entry.Cases {
+					why := append([]string{}, issues...)
+					if len(why) == 0 {
+						bindings[mapping.TestCase] = append(bindings[mapping.TestCase], executionBinding{e.Bank, entry, mapping})
+					} else {
+						executionIssues[mapping.TestCase] = append(executionIssues[mapping.TestCase], why...)
+					}
+				}
+			}
+			continue
+		}
 		for _, b := range e.Blocks {
 			for _, m := range b.Tests {
 				why := currency[b.ID][m.TestCase]

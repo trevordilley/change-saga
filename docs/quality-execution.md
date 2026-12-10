@@ -12,10 +12,10 @@ select and emit them mechanically from a Git diff, without AI assistance:
 
 ```sh
 change-saga quality list --against v1.0 --head v1.1 --json change.saga
-change-saga quality exec --against main --head HEAD --format sh change.saga > selected-tests.sh
+change-saga quality exec --against main --head HEAD change.saga > selected-tests.sh
 change-saga quality list --story STORY_ID --json change.saga
-change-saga quality exec --criterion CRITERION_URN --format json change.saga
-change-saga quality exec --all --format sh change.saga
+change-saga quality list --criterion CRITERION_URN --json change.saga
+change-saga quality exec --all change.saga
 ```
 
 Comparisons are exact `against..head` comparisons, including release tags. They do
@@ -27,15 +27,24 @@ source → dependency → story traversal, plus cases whose own evidence or exec
 dependencies intersect the changed code. It never infers dependencies from
 names or nearby files. Unmapped changes remain gaps.
 
-`list` returns selected cases, reasons, criterion/story identities, exact source
-evidence, invocation mappings and gaps. `exec` emits instructions; **it never
-executes commands**, invokes a test runner, or records results. JSON retains the
-ordered `execution[].blocks` with their context; the compatibility `commands`
-array is a text index, not a substitute for that context. Exit 3 means the
-selection is partial. Script stdout contains only the script; a partial script
-retains the gaps as comments and the available current instructions. Callers
-choose how to handle exit 3 before using a partial selection. Inspect scripts
-before choosing to run them.
+`list --json` returns selected cases, reasons, criterion/story identities, exact
+source evidence, invocation mappings, rendered bank outputs and gaps. `exec`
+interpolates the selected data into each bank's authored `template` and emits
+**exactly that text**. The bank defines the output: shell, PowerShell, a runner
+command, JSON, a file list or any other authored text. There is no `--format` or
+`--json` override on `exec`, no CLI-chosen wrapper and no automatic execution.
+
+Exit 3 means partial selection; inspect `quality list --json` for gaps. Templates
+can expose `.Gaps` in their own output. Exit 0 reports no selection gaps, never a
+passing result. The CLI never inserts comments or a failure guard into the bank's
+text. Missing templates and stale template dependencies stay explicit; no format
+is fabricated. An old bank without a template remains readable.
+
+Each selected bank is interpolated once, with selected automated entries in its
+authored order. Its `.Selectors` are deduplicated; the same canonical case can
+still select implementations from several banks. With no bank/platform filter,
+outputs are concatenated in bank order **without added separators**. Each template
+must supply any separator it needs; `list --json` retains separate bank outputs.
 
 ## Author execution documentation
 
@@ -60,7 +69,7 @@ change-saga quality test-case add --id checkout --from case.json change.saga
 change-saga quality bank set --from web-bank.json --dry-run --json change.saga
 change-saga quality bank set --from web-bank.json change.saga
 change-saga query quality-banks --saga change.saga --platform web
-change-saga quality exec --against main --platform web --format sh change.saga
+change-saga quality exec --against main --platform web change.saga
 change-saga quality list --story checkout --bank web --json change.saga
 ```
 
@@ -94,7 +103,8 @@ case content digests from `query quality` and exact code pins from committed sou
           "path": "tests/checkout.spec.ts",
           "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
         }
-      ]
+      ],
+      "selector": "checkout-smoke"
     }
   ],
   "blocks": [
@@ -126,7 +136,8 @@ case content digests from `query quality` and exact code pins from committed sou
       "kind": "cleanup",
       "shell": "./scripts/remove-fixtures.sh"
     }
-  ]
+  ],
+  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}# {{.Code}}: {{.Target}} \u2014 {{.Message}}\n{{end}}saga_source_root=$PWD\n(\nset -e\n{{range .Blocks}}# {{.Kind}}: {{.ID}}\n{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{if and .Current .Shell}}{{if .Cwd}}(\ncd \"$saga_source_root\"/{{shquote .Cwd}}\n{{.Shell}}\n)\n{{else}}{{.Shell}}\n{{end}}{{end}}{{end}})\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n"
 }
 ```
 
@@ -145,35 +156,60 @@ case-level `automation` and `level` remain readable, but bank entries establish
 modern implemented E2E classification; old automation is never guessed to be E2E.
 Upgrade strict older readers before using project Quality or test banks.
 
-Blocks retain array order. All instructions, setup and cleanup blocks are shared
-by that document's selected invocations and included once. A selected invocation
-appears once even if several selected cases map to it. Put identical suite commands
-in one block with several mappings. Distinct authored blocks/documents retain their
-contexts; text equality alone cannot prove their side effects redundant.
+## Bank interpolation contract
 
-A document is one shell session, isolated from other documents. The emitted
-session uses `set -e`; author explicit shell error handling or a wrapper where
-needed. Shell variables,
-functions and directory changes persist when a block omits `cwd`. An explicit
-`cwd` runs only that block in a subshell, relative to the source checkout root.
-Start the emitted script there. Earlier prerequisite blocks can be included with
-`"needs": ["earlier-block-id"]`; dependency inclusion is transitive, and output
-still uses the authored array order. Forward/cyclic needs are invalid. Independent
-invocations may be omitted when not selected; declare prerequisites explicitly or
-put them in shared setup. Cleanup is an ordered final command, not a trap: it is
-not guaranteed after a failing command. Use an authored shell trap or wrapper when
-failure cleanup is required. The emitter does not interpret or rearrange shell.
+The template is Go `text/template`, validated by `quality bank set --dry-run`.
+Unknown syntax, functions and bindings are errors. Rendering only produces text;
+templates receive no filesystem, network, environment lookup or process API.
+The input is:
 
-An invocation may contain prose instead of shell, to reference instructions or
-manual work. It remains discoverable and reports `instructions_only` rather than
-fabricating a runnable command. Canonical cases without a mapped bank implementation and manual portions stay explicit in direct selection. Missing commands, broken links, stale definitions, stale exact source
-pins and unmapped code likewise remain visible.
+| Binding | Value |
+| --- | --- |
+| `.Bank` | `ID`, `Title`, `Platform`, `Runtime` |
+| `.Tests` | Selected automated entries in bank order: `ID`, `Title`, `Level`, authored `Selector`, selected `Cases`, exact `Code`/`ImplementationUnderTest`, `Current` source assessment and `Issues` |
+| `.Selectors` | Nonempty authored selectors, deduplicated in entry order; never guessed from names or paths |
+| `.Cases` | Selected canonical cases with `TestCase`, `Title`, `Stories`, `Criteria`, `Reasons` |
+| `.Blocks` | Needed documentation blocks in authored order, with `Current`, `Issues`, `SelectedTests` |
+| `.Against`, `.Head` | Resolved comparison commits |
+| `.Complete`, `.Gaps` | Selection completeness and gaps (`Code`, `Target`, `Message`) |
+
+Helpers are `join` (string array then separator), `json`, `shquote` (POSIX shell
+argument quoting), and `lines` (split prose into lines), plus standard template
+operations such as `range`, `if` and `printf`. Use the quoting appropriate to the
+bank's chosen output; `shquote` does not imply shell is the required format.
+Templates are bounded to 1 MiB and output to 16 MiB per bank.
+
+A selector can be a suite, label, runner ID or path. It is authored explicitly;
+source evidence alone does not invent a runner selector. For example, a bank with
+selectors `Category=Smoke` and `Category=Refund` can define:
+
+```gotemplate
+dotnet test --filter {{shquote (join .Selectors "|")}}
+```
+
+The interpolated output is `dotnet test --filter 'Category=Smoke|Category=Refund'`.
+A bank that supplies `{{json .Selectors}}` instead emits a JSON array directly.
+No format argument changes either template. Blocks are optional when a bank's
+template works directly from the selected test metadata.
+
+Blocks remain reusable documentation/data. Shared instructions/setup/cleanup are
+included once; selected invocation blocks and transitive earlier `needs` remain
+in authored array order. Forward/cyclic dependencies are invalid. `.Blocks`
+exposes each block's prose, shell text, cwd and currency; the **authored template**
+decides how to emit them. The example above explicitly implements a shell session,
+`set -e`, source-root cwd subshells and prose/gap comments. Those are authored
+choices, not a CLI shell format. A template using `.Selectors` need not use blocks.
+Cleanup and environment/manual instructions belong to the bank's template or
+documentation; use an authored trap/wrapper if needed. No execution engine is
+introduced. Missing/manual portions and stale/unmapped candidates remain in list
+output and exit status; selected candidates never prove coverage or correctness.
 
 ## Reassess relevant changes
 
 Quality staleness includes case definitions and criterion relation pins, exact
 `test_implementation` and `implementation_under_test` source evidence, and
-execution mappings. Optional block `code` contains the existing exact source
+execution mappings. Optional `template_code` pins the runner/configuration on which
+the whole output template actually depends. Optional block `code` contains the existing exact source
 reference shape (`commit`, `path`, `digest`, optional `start`/`end` and `note`):
 use it for the custom runner, configuration or setup script on which that block
 actually depends. Pin the narrowest content that matters. Existing source

@@ -2,6 +2,7 @@ package quality
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -18,19 +19,22 @@ const BankSchemaURL = "https://changesaga.dev/schema/v5/test-bank.schema.json"
 // Its entries may implement the same canonical case on different platforms.
 // Blocks retain the execution documentation's ordered shell semantics.
 type TestBank struct {
-	Schema      string           `json:"$schema"`
-	Version     int              `json:"version"`
-	ID          string           `json:"id"`
-	Title       string           `json:"title"`
-	Platform    string           `json:"platform"`
-	Runtime     string           `json:"runtime,omitempty"`
-	Description string           `json:"description,omitempty"`
-	Tests       []AutomatedTest  `json:"tests"`
-	Blocks      []ExecutionBlock `json:"blocks"`
+	Schema       string              `json:"$schema"`
+	Version      int                 `json:"version"`
+	ID           string              `json:"id"`
+	Title        string              `json:"title"`
+	Platform     string              `json:"platform"`
+	Runtime      string              `json:"runtime,omitempty"`
+	Description  string              `json:"description,omitempty"`
+	Template     string              `json:"template,omitempty"`
+	TemplateCode []coderef.Reference `json:"template_code,omitempty"`
+	Tests        []AutomatedTest     `json:"tests"`
+	Blocks       []ExecutionBlock    `json:"blocks,omitempty"`
 }
 type AutomatedTest struct {
 	ID                      string              `json:"id"`
 	Title                   string              `json:"title"`
+	Selector                string              `json:"selector,omitempty"`
 	Level                   string              `json:"level"`
 	State                   LifecycleState      `json:"state,omitempty"`
 	Cases                   []ExecutionMapping  `json:"cases"`
@@ -83,8 +87,11 @@ func ValidateBank(bank TestBank, sagaID string) error {
 	if bank.Schema != BankSchemaURL || bank.Version != Version || !qualityid.ValidID(bank.ID) || strings.TrimSpace(bank.Title) == "" || !qualityid.ValidID(bank.Platform) {
 		return fmt.Errorf("bank requires schema, version, stable id, title and platform")
 	}
-	if bank.Blocks == nil {
+	if bank.Blocks == nil && bank.Template == "" {
 		return fmt.Errorf("bank requires an explicit blocks array; use [] for missing instructions")
+	}
+	if len(bank.TemplateCode) > MaxReferencesPerRecord {
+		return fmt.Errorf("too many template dependencies")
 	}
 	if bank.Tests == nil || len(bank.Tests) > MaxTestCases {
 		return fmt.Errorf("bank requires a bounded tests array")
@@ -147,7 +154,15 @@ func ValidateBank(bank TestBank, sagaID string) error {
 		}
 		e.Blocks[i].Tests = maps
 	}
-	return ValidateExecution(e, sagaID)
+	if err := ValidateExecution(e, sagaID); err != nil {
+		return err
+	}
+	for _, ref := range bank.TemplateCode {
+		if err := coderef.Validate(ref); err != nil {
+			return err
+		}
+	}
+	return ValidateBankTemplate(bank)
 }
 func loadBanks(doc *Document) error {
 	dir := filepath.Join(doc.Root, RootDir, "banks")
@@ -291,4 +306,18 @@ func (e Execution) Key() string {
 		return e.ID
 	}
 	return e.Feature
+}
+
+// Preserve explicit empty documentation arrays on old banks while allowing a
+// template-only bank to omit blocks altogether.
+func (bank TestBank) MarshalJSON() ([]byte, error) {
+	type plain TestBank
+	value := struct {
+		plain
+		Blocks *[]ExecutionBlock `json:"blocks,omitempty"`
+	}{plain: plain(bank)}
+	if bank.Blocks != nil {
+		value.Blocks = &bank.Blocks
+	}
+	return json.Marshal(value)
 }

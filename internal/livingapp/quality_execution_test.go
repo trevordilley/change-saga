@@ -291,7 +291,7 @@ func TestQualityScriptIsParseableWithoutExecutingAuthoredInstructions(t *testing
 
 func bankTestPlanFixture() (*session, TestSelectionOptions) {
 	s, o := executableTestPlanFixture()
-	bank := quality.TestBank{ID: "web", Title: "Web verification", Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{}}
+	bank := quality.TestBank{Template: "{{range .Blocks}}{{if .Current}}{{.Shell}}\n{{end}}{{end}}", ID: "web", Title: "Web verification", Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{}}
 	for _, id := range []string{"unit", "e2e", "unrelated"} {
 		for _, test := range s.quality.TestCases {
 			if test.Identity.ID != id {

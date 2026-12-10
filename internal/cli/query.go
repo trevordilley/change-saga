@@ -596,7 +596,7 @@ func querySchemaFor(operation string) querySchemaDescription {
 		"relations":            {"data.relations"},
 		"traceability":         {"data.criteria", "data.unlinked_code_evidence"},
 		"quality-execution":    {"data.execution", "data.execution[].blocks[].mapping_issues", "data.execution[].blocks[].source_currency"},
-		"quality-banks":        {"data.banks", "data.banks[].automated_tests"},
+		"quality-banks":        {"data.banks", "data.banks[].content.template", "data.banks[].content.template_code", "data.banks[].content.tests[].selector", "data.banks[].automated_tests"},
 		"quality":              {"data.test_cases", "data.test_cases[].content.level", "data.test_cases[].verifies", "data.test_cases[].evidence"},
 		"quality-runs":         {"data.test_cases"},
 		"readiness":            {"data.summary", "data.requirements"},

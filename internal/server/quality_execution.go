@@ -15,6 +15,9 @@ type executionPageView struct {
 	Feature                        traceLink
 	Blocks                         []executionBlockView
 	Platform, Runtime, Description string
+	TemplateBody                   string
+	TemplateCode                   []*termCodeView
+	TemplateIssues                 []string
 	Implementations                []automatedEntryView
 }
 type executionBlockView struct {
@@ -42,10 +45,20 @@ func (a *app) executionPage(ctx context.Context, graph *appGraph, feature string
 		}
 		page := &executionPageView{Title: e.Title, Target: e.Target(graph.quality.SagaID), Feature: traceLink{Title: "Quality", Href: "/quality"}, Platform: e.Platform}
 		if e.Bank != nil {
+			page.TemplateBody = e.Bank.Template
+			page.TemplateCode = a.referenceCode(ctx, e.Bank.TemplateCode, "bank template")
+			page.TemplateIssues = quality.TemplateIssues(*e.Bank, func(ref coderef.Reference) bool {
+				for _, code := range a.referenceCode(ctx, []coderef.Reference{ref}, "bank template") {
+					if code.Stale || code.Integrity == "unavailable" {
+						return false
+					}
+				}
+				return true
+			})
 			page.Runtime = e.Bank.Runtime
 			page.Description = e.Bank.Description
 			for _, test := range e.Bank.Tests {
-				entry := automatedEntryView{ID: test.ID, Title: test.Title, Level: test.Level, Code: a.referenceCode(ctx, test.Code, "automated test implementation"), Product: a.referenceCode(ctx, test.ImplementationUnderTest, "implementation under test")}
+				entry := automatedEntryView{ID: test.ID, Title: test.Title, Level: test.Level, Selector: test.Selector, Code: a.referenceCode(ctx, test.Code, "automated test implementation"), Product: a.referenceCode(ctx, test.ImplementationUnderTest, "implementation under test")}
 				for _, m := range test.Cases {
 					link := graph.link(m.TestCase)
 					link.Note = "Pinned definition: " + m.TestRevision
@@ -91,7 +104,7 @@ const executionTemplates = `
 <header class="page-heading"><p class="app-page-kind">Quality · Automated testing</p><h1>{{.Title}}</h1><p class="essay-subtext">Authored instructions for verifying canonical test cases.</p></header>
 <section class="essay-abstract"><p>These instructions describe how to run verification. They contain no execution results. Suite commands may cover several human-readable cases; their exact mappings and source pins remain visible.</p></section>
 {{if .Platform}}<p>Platform: <strong>{{.Platform}}</strong>{{if .Runtime}} · Runtime: {{.Runtime}}{{end}}</p>{{end}}{{if .Description}}<p>{{.Description}}</p>{{end}}
-<div class="essay-body">{{if .Implementations}}<section class="app-page-section"><h2>Automated implementations</h2>{{range .Implementations}}<section id="test-{{.ID}}"><h3>{{.Title}}</h3><p><code>{{.ID}}</code> · {{.Level}}</p>{{template "trace-links" .Cases}}<details class="reading-details"><summary>Exact implementation evidence</summary>{{if .Code}}<h4>Exact test implementation</h4>{{template "reference-code" .Code}}{{end}}{{if .Product}}<h4>Implementation under test</h4>{{template "reference-code" .Product}}{{end}}</details></section>{{end}}</section>{{end}}{{range .Blocks}}<section class="app-page-section" id="{{.ID}}" data-execution-block="{{.ID}}"><h2>{{.ID}}</h2><p class="app-page-kind">{{.Kind}}{{if .Cwd}} · Working directory: <code>{{.Cwd}}</code> (from source root; this block only){{end}}</p>
+<div class="essay-body">{{if .TemplateBody}}<section class="app-page-section" data-bank-template><h2>Output template</h2><p><code>quality exec</code> interpolates the selected tests into this authored template. The bank supplies every output byte; no output format or shell wrapper is chosen by the CLI.</p><div class="fragment-markdown"><pre><code>{{.TemplateBody}}</code></pre></div>{{range .TemplateIssues}}<p class="requirements-conflict">{{.}}</p>{{end}}{{if .TemplateCode}}<details class="reading-details"><summary>Exact template dependencies</summary>{{template "reference-code" .TemplateCode}}</details>{{end}}</section>{{else}}<p>No output template authored; execution documentation remains readable.</p>{{end}}{{if .Implementations}}<section class="app-page-section"><h2>Automated implementations</h2>{{range .Implementations}}<section id="test-{{.ID}}"><h3>{{.Title}}</h3><p><code>{{.ID}}</code> · {{.Level}}</p>{{if .Selector}}<p>Runner selector: <code>{{.Selector}}</code></p>{{end}}{{template "trace-links" .Cases}}<details class="reading-details"><summary>Exact implementation evidence</summary>{{if .Code}}<h4>Exact test implementation</h4>{{template "reference-code" .Code}}{{end}}{{if .Product}}<h4>Implementation under test</h4>{{template "reference-code" .Product}}{{end}}</details></section>{{end}}</section>{{end}}{{range .Blocks}}<section class="app-page-section" id="{{.ID}}" data-execution-block="{{.ID}}"><h2>{{.ID}}</h2><p class="app-page-kind">{{.Kind}}{{if .Cwd}} · Working directory: <code>{{.Cwd}}</code> (from source root; this block only){{end}}</p>
 {{if .Prose}}<div class="fragment-markdown">{{.Prose}}</div>{{end}}{{if .Issues}}<div class="requirements-conflict" role="alert">{{range .Issues}}<p>{{.}}</p>{{end}}</div>{{end}}
 {{if .Needs}}<p>Requires earlier blocks: {{range .Needs}}<a href="#{{.}}">{{.}}</a> {{end}}</p>{{end}}
 {{if .Shell}}<div class="fragment-markdown"><pre><code class="language-sh">{{.Shell}}</code></pre></div>{{end}}
@@ -112,9 +125,9 @@ func (a *app) executionCurrency(ctx context.Context, graph *appGraph, e quality.
 }
 
 type automatedEntryView struct {
-	ID, Title, Level string
-	Cases            []traceLink
-	Code, Product    []*termCodeView
+	ID, Title, Level, Selector string
+	Cases                      []traceLink
+	Code, Product              []*termCodeView
 }
 
 func executionDocumentHref(e quality.Execution) string {

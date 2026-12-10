@@ -98,6 +98,12 @@ func (a *assembler) indexQuality() {
 	}
 
 	for _, e := range a.in.Quality.Executions {
+		if e.Bank != nil && e.Bank.Template != "" {
+			issues := quality.TemplateIssues(*e.Bank, func(ref coderef.Reference) bool { return len(a.in.QualityCode[ref.Key()].Current) > 0 })
+			if len(issues) > 0 {
+				a.markStale(e.Target(a.in.SagaID)+"#template", "quality_execution", historySource, issues, nil, nil)
+			}
+		}
 		currency := quality.ExecutionCurrency(a.in.Quality, e, func(ref coderef.Reference) bool { return len(a.in.QualityCode[ref.Key()].Current) > 0 })
 		for _, b := range e.Blocks {
 			issues := currency[b.ID]

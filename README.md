@@ -792,8 +792,9 @@ remain separate from documentation inspection pins.
 | Command | What it does |
 | --- | --- |
 | `quality test-case add` / `revise` / `set-state` / `remove` | Test cases with ordered steps, linked to the criteria they verify. |
-| `quality execution set` | Author ordered prose and shell instructions; suite commands explicitly map canonical cases. |
-| `quality list` / `exec` | Select from an exact Git diff, story, criterion, review, or all cases; emit instructions without executing them. |
+| `quality bank set` | Author a platform test bank, exact implementation mappings, runner selectors and its output template. |
+| `quality execution set` | Compatibility authoring for legacy prose and shell instructions. |
+| `quality list` / `exec` | Select from a Git diff or story; list explains mappings/gaps, while exec interpolates bank-owned templates without executing. |
 | `quality coverage` | Count definition coverage, current implemented E2E coverage, and execution availability separately. |
 | `quality policy set` | Set the test kinds a criterion requires (default positive, negative and edge). |
 | `quality evidence add` | Attach test code, the code under test, or run artifacts to a test case. |

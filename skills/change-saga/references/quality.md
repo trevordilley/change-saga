@@ -79,20 +79,33 @@ case definition pins (optional stable step IDs). A case can have many implementa
 across banks; suites/labels can implement many cases without per-function catalogs.
 Classification belongs to the entry, not the human-readable canonical case.
 
-Ordered blocks carry Markdown prose and inert POSIX shell for setup, invocations,
+Author the bank’s `template` to determine quality exec output completely. Go
+text/template receives Bank (ID/Title/Platform/Runtime), selected Tests, deduplicated
+authored Selectors, canonical Cases, needed ordered Blocks, Against/Head and
+Complete/Gaps. Helpers: join, json, shquote and lines. A selector is explicit runner
+metadata (suite/label/ID/path), never guessed from source. The template may emit
+shell, PowerShell, JSON, a file list or custom instructions. No --format or --json
+override exists on exec, and the CLI adds no wrapper, comments or output separators.
+Use list --json for structured diagnostics/separate bank outputs. Missing templates
+and stale template_code dependencies are gaps; no format is fabricated. Dry-run
+validates template syntax/functions/bindings. Rendering never executes text.
+
+Optional ordered blocks carry Markdown prose and inert POSIX shell for setup, invocations,
 manual/environment requirements and optional cleanup. Invocation `automated_tests`
 references entry IDs. Shared setup appears once; declared earlier `needs`, block
-order, document shell state and per-block source-relative cwd survive emission.
+order and currency survive as template input; the authored template must implement
+its intended shell state and cwd semantics. Blocks are optional for templates that
+work directly from selected test metadata.
 A custom wrapper can invoke any ecosystem (.NET, JVM, Node, native, etc.); pin its
 relevant dependencies and never infer coverage from runner names or paths.
 
 `quality list` / `quality exec` select by exact --against/--head comparison
 (including release tags), story, criterion (explicitly whole-story), all cases,
 or optional review adapter. --bank/--platform filters choose runner contexts.
-Use JSON for selected cases, reasons, links, exact source, mappings and gaps;
---format sh emits only, never executes. Do not run arbitrary emitted commands
+Use list --json for selected cases, reasons, links, exact source, mappings and gaps;
+exec interpolates the bank-owned template, never executes. Do not run arbitrary emitted commands
 automatically. Missing/stale mappings, source, manual steps and unmapped changes
-stay explicit. Exit 3 is partial; emitted current instructions retain gap comments.
+stay explicit. Exit 3 is partial; templates can emit .Gaps using their own syntax.
 
 `quality coverage` reports accepted current criteria in non-archived built/planned
 features, including zero-test stories. It distinguishes definition presence,
@@ -105,7 +118,7 @@ implementation scope; per-platform counts prevent iOS implying Android. No platf
 support policy is guessed. No run results are used and coverage never means passed.
 
 Quality staleness includes case/criterion definition pins, bank case/step mappings,
-exact test and product source and relevant block dependencies. Reuse existing
+exact test and product source and relevant template_code/block dependencies. Reuse existing
 source currency; unchanged dependencies remain current after irrelevant edits.
 Inspect `status --json`, `query quality-banks`, list and coverage; reassess only
 relevant pins explicitly. Never silently refresh. Git owns current-record history.

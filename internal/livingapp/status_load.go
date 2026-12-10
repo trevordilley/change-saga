@@ -135,6 +135,9 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 		}
 	}
 	for _, bank := range inputs.Quality.Banks {
+		for _, ref := range bank.TemplateCode {
+			inputs.QualityCode[ref.Key()] = resolveQualitySource(ctx, ref, options.Changes.HeadOID, options.Resolver)
+		}
 		for _, test := range bank.Tests {
 			for _, ref := range append(append([]coderef.Reference{}, test.Code...), test.ImplementationUnderTest...) {
 				inputs.QualityCode[ref.Key()] = resolveQualitySource(ctx, ref, options.Changes.HeadOID, options.Resolver)

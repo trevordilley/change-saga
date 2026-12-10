@@ -69,6 +69,7 @@ case = json.loads(run(cli, "query", "quality", "--saga", saga))["data"]["test_ca
 execution = {
     "$schema": "https://changesaga.dev/schema/v5/test-bank.schema.json",
     "version": 5,
+    "template": '#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}# {{.Code}}: {{.Target}} — {{.Message}}\n{{end}}saga_source_root=$PWD\n(\nset -e\n{{range .Blocks}}# {{.Kind}}: {{.ID}}\n{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{if and .Current .Shell}}{{if .Cwd}}(\ncd "$saga_source_root"/{{shquote .Cwd}}\n{{.Shell}}\n)\n{{else}}{{.Shell}}\n{{end}}{{end}}{{end}})\nsaga_execution_status=$?\nif [ "$saga_execution_status" -ne 0 ]; then exit "$saga_execution_status"; fi\n',
     "id": "posix",
     "platform": "posix",
     "runtime": "POSIX sh",
@@ -88,7 +89,7 @@ execution = {
 author("quality", "bank", "set", "--from", root / "execution.json")
 # Missing sibling criteria deliberately produce partial output.
 result = subprocess.run([str(cli), "quality", "exec", "--against", base, "--head", head,
-                         "--format", "sh", "--repo", str(root), str(saga)], cwd=root,
+                         "--repo", str(root), str(saga)], cwd=root,
                         text=True, capture_output=True, check=False)
 if result.returncode not in (0, 3):
     raise RuntimeError(result.stderr or result.stdout)

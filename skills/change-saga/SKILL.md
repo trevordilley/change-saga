@@ -361,7 +361,10 @@ For diff-based runnable instructions use `quality list` and `quality exec`; auth
 project Quality → Automated testing banks with platform/runtime contexts,
 classified automated entries and exact canonical case/source pins. Human-readable
 cases live in the project catalog and can span stories/platforms; suite/label
-entries avoid per-function catalogs. Use --bank/--platform for runner scope.
+entries avoid per-function catalogs. Banks own their output template: quality exec
+interpolates selected Tests/Selectors/Cases/Blocks and comparison/gap data without
+choosing a format or executing it. Use list --json for diagnostics, and
+--bank/--platform for runner scope.
 Use `quality coverage` for explicit CURRENT implemented E2E counts, independent
 of definition presence and execution instruction availability. Quality staleness
 includes definitions/criterion pins, exact test/product source evidence and

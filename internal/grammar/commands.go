@@ -55,10 +55,10 @@ func repeatable(name, value, description string, isRequired bool) Flag {
 // are byte-identical to the CLI's own usage lines; a CLI test enforces that
 // and that every declared flag is accepted by the real flag set.
 var commands = []Command{
-	{Name: "quality bank set", Status: StatusImplemented, Mutates: true, Writes: []string{"test-bank"}, Usage: "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>", Summary: "Author a project-wide platform test bank: classified automated implementations with exact case/source pins and ordered inert runner instructions. Suites/labels can map many cases.", Positionals: []string{"<saga>"}, Flags: []Flag{required("from", "FILE|-", "complete test bank"), boolean("dry-run", "validate without publishing"), boolean("json", "machine readable")}},
+	{Name: "quality bank set", Status: StatusImplemented, Mutates: true, Writes: []string{"test-bank"}, Usage: "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>", Summary: "Author a project-wide platform bank: classified implementations, exact case/source pins, explicit runner selectors and the output template interpolated by quality exec. Optional blocks supply ordered documentation data. Rendering never executes.", Positionals: []string{"<saga>"}, Flags: []Flag{required("from", "FILE|-", "complete test bank"), boolean("dry-run", "validate without publishing"), boolean("json", "machine readable")}},
 	{Name: "quality execution set", Status: StatusImplemented, Mutates: true, Writes: []string{"quality-execution"}, Usage: "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>", Summary: "Author ordered Markdown and POSIX shell execution documentation; suite invocations explicitly map multiple canonical test-case pins. Never executes or records results.", Positionals: []string{"<saga>"}, Flags: []Flag{required("feature", "ID", "legacy feature execution guide"), required("from", "FILE|-", "complete execution document"), boolean("dry-run", "validate without publishing"), boolean("json", "machine readable")}},
 	{Name: "quality list", Status: StatusImplemented, Usage: "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--bank ID|URN] [--platform ID] [--json] <saga>", Summary: "Recorded dependency traversal with explicit whole-story selection, invocation mappings and gaps; never executes tests or reads results.", Positionals: []string{"<saga>"}, Flags: qualitySelectionFlags(false)},
-	{Name: "quality exec", Status: StatusImplemented, Usage: "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--bank ID|URN] [--platform ID] [--repo PATH] [--format text|json|sh] [--json] <saga>", Summary: "Emit authored ordered execution instructions, never execute. Stale mappings and source evidence remain explicit. Partial scripts retain gap comments; CLI exit 3 leaves completeness policy with the caller.", Positionals: []string{"<saga>"}, Flags: qualitySelectionFlags(true)},
+	{Name: "quality exec", Status: StatusImplemented, Usage: "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--bank ID|URN] [--platform ID] [--repo PATH] <saga>", Summary: "Interpolate selected tests into authored bank templates. Banks own all output text; no format override or automatic wrappers. Exit 3 means gaps; quality list --json exposes diagnostics. Never executes.", Positionals: []string{"<saga>"}, Flags: qualitySelectionFlags(true)},
 	{Name: "quality coverage", Status: StatusImplemented, Usage: "change-saga quality coverage [--bank ID|URN] [--platform ID] [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>", Summary: "Accepted criteria denominator including zero-test stories; distinguish current definitions, implemented explicit E2E cases, and execution availability. No run result dependency.", Positionals: []string{"<saga>"}, Flags: []Flag{optional("bank", "ID|URN", "test bank scope"), optional("platform", "ID", "platform scope"), optional("feature", "ID|URN", "optional feature scope"), optional("head", "REV", "source view; default HEAD"), optional("repo", "PATH", "source checkout"), boolean("json", "machine readable")}},
 	{
 		Name: "apply-slide", Status: StatusImplemented, Mutates: true,
@@ -932,10 +932,16 @@ var commands = []Command{
 	},
 }
 
-func qualitySelectionFlags(script bool) []Flag {
+func qualitySelectionFlags(templateOutput bool) []Flag {
 	flags := []Flag{optional("bank", "ID|URN", "selected automated test bank"), optional("platform", "ID", "selected platform"), optional("against", "REV", "exact Git base; release ranges use the same comparison"), optional("head", "REV", "explicit comparison head; default HEAD"), optional("story", "ID|URN", "whole-story selection"), optional("criterion", "URN", "whole-story selection from criterion"), optional("review", "ID", "optional review range adapter"), boolean("all", "all current cases"), optional("repo", "PATH", "source checkout"), boolean("json", "machine readable")}
-	if script {
-		flags = append(flags, optional("format", "text|json|sh", "emit only; never execute"))
+	if templateOutput {
+		filtered := []Flag{}
+		for _, f := range flags {
+			if f.Name != "json" {
+				filtered = append(filtered, f)
+			}
+		}
+		flags = filtered
 	}
 	return flags
 }

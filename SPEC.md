@@ -788,7 +788,18 @@ implementations across banks. Suite/label entries avoid per-function inventories
 Ordered prose/setup/invocation/cleanup blocks keep stable IDs; invocations reference
 `automated_tests` entry IDs. Per-block source-relative subshell cwd, earlier-block
 needs and exact block source dependencies preserve existing execution semantics.
-No commands execute and no pin refresh occurs on read.
+A bank's optional `template` is authored Go text/template. `quality exec` supplies
+Bank metadata, selected Tests and deduplicated authored Selectors, canonical Cases,
+needed ordered Blocks, Against/Head commits and Complete/Gaps. It emits exactly
+interpolated text; banks define shell/runner/JSON/list output themselves. Helpers
+are join, json, shquote and lines; there is no filesystem/network/process API.
+Optional template_code holds exact dependencies of that template. Selectors are
+optional per-entry runner IDs/labels/paths, never inferred. Blocks may be omitted
+when a template uses test metadata directly. Each selected bank renders once;
+multiple outputs concatenate in bank order without inserted separators. list --json
+retains separate outputs and diagnostics. Missing templates remain explicit gaps;
+old banks still load and no output format is fabricated. spec.quality_execution_template
+publishes the binding contract. No commands execute and no pin refresh occurs on read.
 
 Native routes are `/quality`, `/quality/test-cases`, `/quality/automated-testing`
 and `/quality/banks/<id>`. `quality bank set --from FILE|- [--dry-run] [--json]`
@@ -799,7 +810,8 @@ remain readable/writable with explicit --feature; unchanged relocation preserves
 identities and pins. Duplicate case IDs across placements are invalid. No platform
 or E2E classification is inferred from legacy case fields, paths, or automation.
 
-`quality execution set --feature ID --from FILE|- [--dry-run] [--json]` authors it;
+`quality execution set --feature ID --from FILE|- [--dry-run] [--json]` remains the
+legacy guide writer; `quality bank set` authors bank templates.
 `query quality-execution` pages documents with definition-pin issues and explicitly
 unassessed source currency. `quality list` and `quality exec` take exactly one of
 `--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`, or
@@ -807,11 +819,13 @@ unassessed source currency. `quality list` and `quality exec` take exactly one o
 reviews adapt their existing range resolution. Selection reuses review test-plan's
 recorded dependency traversal and conservatively selects whole stories. JSON
 returns cases, reasons, story/criterion links, source evidence, ordered invocation
-mappings and gaps. `exec --format sh` emits only, with clean stdout and shared
-setup once; dependency closure preserves authored order and cwd semantics.
-Documents have isolated shell sessions. One mapped block appears once for several
-selected cases; distinct authored contexts remain distinct. Exit 3 means partial;
-partial scripts retain available instructions and gap comments, leaving completeness policy to callers. No tests are executed.
+mappings and gaps. `exec` interpolates each bank’s authored `template` and emits its exact output,
+with no --format/--json override or CLI-added wrapper. Blocks remain ordered input
+data, including needed prerequisites and shared setup; the template controls shell,
+working-directory and cleanup syntax when those apply. One mapped block appears once for several
+selected cases; distinct authored contexts remain distinct. Templates receive
+explicit completeness/gap data and CLI exit 3 reports partial output; the CLI
+does not alter authored text. No tests are executed.
 
 Quality staleness includes definitions/criterion pins, exact test implementation
 and implementation-under-test source pins, and relevant execution mappings and
