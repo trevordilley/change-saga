@@ -15,13 +15,15 @@ import (
 )
 
 type sharedHostedFixture struct {
-	Context fragmentcache.SnapshotContext
-	Specs   []SurfaceSpec
-	Units   []SharedHostedUnit
-	Pages   map[string][]SharedHostedUnit
-	Assets  []SharedHostedUnit
-	Lazy    SharedHostedUnit
-	Root    string
+	Context      fragmentcache.SnapshotContext
+	Specs        []SurfaceSpec
+	Units        []SharedHostedUnit
+	Pages        map[string][]SharedHostedUnit
+	Assets       []SharedHostedUnit
+	Lazy         SharedHostedUnit
+	Root         string
+	Requests     []SurfaceRequest
+	PageProducer SurfaceProducer
 }
 
 // Actual owned native Plan/page-shell/asset/deprecation producers, without a
@@ -32,6 +34,10 @@ func newSharedHostedFixture(t *testing.T) sharedHostedFixture {
 }
 func newSharedHostedFixtureTitle(t *testing.T, title string) sharedHostedFixture {
 	t.Helper()
+	return newSharedHostedFixtureCapture(t, title, false)
+}
+func newSharedHostedFixtureCapture(t *testing.T, title string, holdWork bool) sharedHostedFixture {
+	t.Helper()
 	sources := planSurfaceFixture(t)
 	sources.Document.Plans[0].Title = title
 	sources.Document.Plans[0].Deck.Slides = nil
@@ -40,13 +46,18 @@ func newSharedHostedFixtureTitle(t *testing.T, title string) sharedHostedFixture
 	dataset := mustPlanDataset(t, sources)
 	shell := PageShellData{SagaID: "app", SagaTitle: "Hosted native fixture", ShellVersion: "hosted-native", PageTitle: "Plans", Nav: []*navNodeView{{Title: "Plans", Href: "/plans", NodeID: "nav-plans"}, {Title: "Work", Href: "/plans/work", NodeID: "nav-work"}}}
 	producer := dataset.PageProducer(shell)
-	fixture := sharedHostedFixture{Context: surfaceContext(""), Pages: map[string][]SharedHostedUnit{}, Root: sources.Document.Root}
+	fixture := sharedHostedFixture{Context: surfaceContext(""), Pages: map[string][]SharedHostedUnit{}, Root: sources.Document.Root, PageProducer: producer}
 	fixture.Context.Snapshot = fragmentcache.SnapshotIdentity{Kind: fragmentcache.CommittedSnapshot, Commit: strings.Repeat("a", 40)}
 	fixture.Context.SagaID = "app"
 	for _, args := range []PlanPageArgs{{}, {Plan: "work"}, {Plan: "work", Section: "tasks", Task: "first"}} {
 		for _, rep := range []Representation{RepresentationFull, RepresentationHXKeptShell, RepresentationHXReplacementShell} {
+			request := PageShellRequest(PlanPageRequest(args), rep, PageStaticReadOnly)
+			fixture.Requests = append(fixture.Requests, request)
+			if holdWork && request.LogicalPath == "/plans/work" {
+				continue
+			}
 			preparer := SurfacePreparer{Producer: producer}
-			spec, err := preparer.DescribeSurface(t.Context(), CapturedViewContext{}, PageShellRequest(PlanPageRequest(args), rep, PageStaticReadOnly))
+			spec, err := preparer.DescribeSurface(t.Context(), CapturedViewContext{}, request)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -70,6 +81,7 @@ func newSharedHostedFixtureTitle(t *testing.T, title string) sharedHostedFixture
 		if asset.Inputs.Class != AssetNative {
 			continue
 		}
+		fixture.Requests = append(fixture.Requests, asset.Request)
 		spec, err := assetPreparer.DescribeSurface(t.Context(), CapturedViewContext{}, asset.Request)
 		if err != nil {
 			t.Fatal(err)
@@ -91,6 +103,7 @@ func newSharedHostedFixtureTitle(t *testing.T, title string) sharedHostedFixture
 	if err != nil {
 		t.Fatal(err)
 	}
+	fixture.Requests = append(fixture.Requests, spec.SurfaceRequest)
 	fixture.Lazy = SharedHostedUnit{spec, result}
 	fixture.Specs = append(fixture.Specs, spec)
 	fixture.Units = append(fixture.Units, fixture.Lazy)

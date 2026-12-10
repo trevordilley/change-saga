@@ -6,12 +6,13 @@
  const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  function createProvider(source,base,hooks){
-  if(source.adapter!=='shared-hosted-v1'||!/^context:v1:sha256:[a-f0-9]{64}$/.test(source.context)||!Array.isArray(source.routes))fail('invalid captured context');
-  const refs=new Map(),completed=new Set(),delivery={revision:0,shells:[],resources:[],styles:[]};
+  const declared=source.adapter==='shared-hosted-v2';
+  if(!['shared-hosted-v1','shared-hosted-v2'].includes(source.adapter)||!/^context:v1:sha256:[a-f0-9]{64}$/.test(source.context)||!Array.isArray(source.routes))fail('invalid captured context');
+  const refs=new Map(),bound=new Map(),completed=new Set(),delivery={revision:0,shells:[],resources:[],styles:[]};
   const snapshot=()=>Object.freeze({revision:delivery.revision,shells:Object.freeze([...delivery.shells]),resources:Object.freeze([...delivery.resources]),styles:Object.freeze([...delivery.styles])});
   let currentDelivery=snapshot();
   for(const ref of source.routes){
-   if(!ref||typeof ref.key!=='string'||refs.has(ref.key)||!ref.selector||!/^input:v1:sha256:[a-f0-9]{64}$/.test(ref.expected_input)||!ref.surface||!ref.renderer||!hooks.path(ref.receipt_url)||!ref.receipt_url.startsWith(base+'_saga/shared-hosted/'+source.context.slice(-64)+'/routes/'))fail('invalid captured route binding');
+   if(!ref||typeof ref.key!=='string'||refs.has(ref.key)||!ref.selector||(!declared&&!/^input:v1:sha256:[a-f0-9]{64}$/.test(ref.expected_input))||(declared&&(ref.expected_input!==undefined&&ref.expected_input!==''||!hooks.path(ref.binding_url)||!ref.binding_url.startsWith(base+'_saga/shared-hosted/'+source.context.slice(-64)+'/bindings/')))||!ref.surface||!ref.renderer||!hooks.path(ref.receipt_url)||!ref.receipt_url.startsWith(base+'_saga/shared-hosted/'+source.context.slice(-64)+'/routes/'))fail('invalid captured route binding');
    if(hooks.key(ref.request.path,ref.request.query||{},ref.request.representation)!==ref.key)fail('captured request key differs');
    refs.set(ref.key,freeze(ref));
   }
@@ -20,21 +21,42 @@
    const error=new Error('This captured route is not ready. Retry this request after publication.');
    error.name='SharedHostedNotReady';error.prepare=signal=>ensure(key,signal);return error;
   }
+  const aborted=signal=>{if(signal?.aborted)throw signal.reason??new DOMException('Aborted','AbortError');};
+  async function readRecord(url,signal,limit,label){
+   aborted(signal);
+   const response=await nativeFetch(url,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal});
+   if(response.status===404)return null;
+   if(response.status!==200||response.redirected||!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')||''))fail(label+' fetch failed ('+response.status+')');
+   const text=await response.text();if(text.length>limit)fail('oversized '+label);aborted(signal);return JSON.parse(text);
+  }
+  async function ensureBinding(key,signal){
+   aborted(signal);
+   const ref=refs.get(key);if(!ref)fail('request is outside captured context: '+key);
+   if(!declared)return ref;
+   if(bound.has(key))return bound.get(key);
+   const binding=await readRecord(ref.binding_url,signal,1024*1024,'input binding');
+   if(!binding)throw pending(key);
+   if(binding.adapter!=='shared-hosted-input-binding-v1'||binding.context!==source.context||binding.key!==key||binding.selector!==ref.selector||!equal(binding.surface,ref.surface)||!equal(binding.renderer,ref.renderer)||!/^input:v1:sha256:[a-f0-9]{64}$/.test(binding.expected_input))fail('input binding differs from captured context/selector/renderer');
+   const owner=freeze({...ref,expected_input:binding.expected_input}),prior=bound.get(key);
+   if(prior&&!equal(prior,owner))fail('conflicting immutable input binding');
+   aborted(signal);bound.set(key,owner);return owner;
+  }
   async function ensure(key,signal){
    if(signal?.aborted)throw signal.reason??new DOMException('Aborted','AbortError');
    if(completed.has(key))return;
    const ref=refs.get(key);if(!ref)fail('request is outside captured context: '+key);
-   // Missing/error receipts are never retained. no-store also defeats stale
-   // browser negative caching; origin/CDN must use zero negative-cache TTL.
-   const response=await nativeFetch(ref.receipt_url,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal});
-   if(response.status===404)throw pending(key);
-   if(response.status!==200||response.redirected||!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')||''))fail('receipt fetch failed ('+response.status+')');
-   const text=await response.text();if(text.length>64*1024*1024)fail('oversized receipt');
-   const receipt=JSON.parse(text);
+   // Missing binding/ready records are never retained. Both remain exact
+   // context-scoped immutable objects on the trusted publication origin.
+   await ensureBinding(key,signal);
+   const receipt=await readRecord(ref.receipt_url,signal,64*1024*1024,'ready receipt');
+   if(!receipt)throw pending(key);
    if(receipt.adapter!==source.adapter||receipt.context!==source.context||receipt.key!==key||!Array.isArray(receipt.entries)||!receipt.entries.length||!Array.isArray(receipt.shells)||!Array.isArray(receipt.resources)||!Array.isArray(receipt.styles))fail('receipt differs from captured context/request');
+   // Only this requested unit's mandatory closure is bound. An unrelated
+   // declared owner may still be undescribed while this page opens.
+   await Promise.all(receipt.entries.map(entry=>ensureBinding(entry?.key,signal)));
    const batch=new Map();
    for(const entry of receipt.entries){
-    const owner=refs.get(entry?.key);
+    const owner=declared?bound.get(entry?.key):refs.get(entry?.key);
     if(!owner||batch.has(entry.key)||owner.selector!==entry.selector||owner.expected_input!==entry.expected_input||!equal(owner.surface,entry.descriptor?.surface)||!equal(owner.renderer,entry.descriptor?.renderer))fail('receipt differs from native selector/input/renderer');
     hooks.validateEntry(entry);hooks.checkEntry(entry);batch.set(entry.key,entry);
    }
@@ -65,7 +87,7 @@
    }
    completed.add(key);delivery.revision++;currentDelivery=snapshot();
   }
-  return Object.freeze({pending,ensure,reference:key=>refs.get(key),delivery:()=>currentDelivery,routes:source.routes});
+  return Object.freeze({pending,ensure,reference:key=>bound.get(key)||refs.get(key),delivery:()=>currentDelivery,routes:source.routes});
  }
  globalThis.ChangeSagaSharedHosted=Object.freeze({createProvider});
 })();

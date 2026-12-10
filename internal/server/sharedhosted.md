@@ -185,54 +185,102 @@ native input/output while retaining the old launcher. It tests the delivery
 contract using actual owned native fixture results; it does not simulate or
 claim native acquisition lifecycle or browser failure-recovery acceptance.
 
-The exact incremental extension seam for root is a separately versioned typed
-selection contract and immutable expected-input binding, ahead of the existing
-ready-receipt provider:
+The declaration/input-binding extension is now implemented separately as
+`shared-hosted-v2`; v1 remains the finite successfully described-spec mode.
+The required progressive runtime should use the v2 APIs below when a declared
+owner may initially fail. It does not need to reissue the original view to
+recover that already-declared owner. The v1 guard above remains valid for v1.
 
-1. Retain a normal native `SurfaceRequest`/need **before** owned-input capture.
-   A Go `CaptureSharedHostedSelection` adapter can validate its closed native
-   DTO/schema, canonical selector, `NativeStaticRequest` key and
-   `staticNativeSurfaceIdentity` surface/renderer without fabricating inputs or
-   a completed descriptor. The immutable bootstrap lists those selection
-   contracts, including unresolved ones, and gets query names from the same
-   native contract. A proposed selection record is `{key, request, selector,
-   surface, renderer}`; it intentionally makes no expected-input/output claim.
-2. After the owner successfully describes/settles the same selection in the
-   captured context, a Go `PrepareSharedHostedInputBinding` adapter can validate
-   the actual owned spec with the existing admission/fingerprint checks and
-   exact selection/surface/renderer binding. Prepare an owned derived JSON
-   record `{adapter, context, key, selector, surface, renderer, expected_input}`
-   at `base + _saga/shared-hosted/<context-digest>/bindings/<request-key-digest>.json`.
-   Publish it through the accepted conditional record protocol. Absence means
-   not-yet-bound; no permanent failure body is stored at this immutable key.
-   This requires the original context/facts commitment to be established;
-   unknown or mutable facts cannot be filled in under an old context key.
-   Successful publication fixes one expected input for that exact captured
-   context/selection. A different input must not overwrite it; changed consumed
-   facts require the correct new context identity.
-3. Extend the optional hosted provider, not the content renderer or native
-   descriptor protocol. For an unresolved declared selection, its asynchronous
-   preparation first loads/validates that context-scoped binding against the
-   frozen selector/surface/renderer, then loads the existing ready receipt.
-   Once bound, the current exact `expected_input == descriptor.input`, native
-   response-envelope and body-digest checks still apply unchanged. Only then
-   expose the entry to the synchronous resolver and resume the existing HTMX
-   continuation. Binding/ready 404s stay visible and retryable without polling
-   or negative caching. The publisher orders binding before ready advertisement;
-   mandatory resources still precede receipt and entry.
+## Declared selections and immutable input bindings (v2)
 
-Those proposed APIs and the unresolved-selection provider mode are an extension
-seam, **not implemented in v1**. They need a new owned adapter identity and
-focused origin-only tests for Describe failure, successful reconciliation,
-unchanged bootstrap bytes, retry from the original link, foreign-context/facts/
-renderer rejection and cancellation before claiming original-view recovery.
-The binding endpoint is an ordinary immutable object on the trusted publication
-origin; it is not a live native API. The browser must not invent DTO equivalences,
-relax descriptor checks or accept a different renderer merely because a receipt
-exists. If even the typed selection declaration cannot be obtained initially,
-root needs an explicit native-owner need/declaration seam first; this proposal
-does not authorize unknown URLs or guess a catalog from JSON/HTML. Until that
-exists, retain the acquisition failure and use the explicit new-view v1 path.
+`CaptureSharedHostedSelection(request SurfaceRequest)` creates an opaque,
+sealed declaration before Describe. It uses the existing canonical typed
+selector decoder, `NativeStaticRequest`, native query contract and
+`staticNativeSurfaceIdentity`. It accepts no owned inputs or fingerprint and
+rejects unknown schemas, live shells and private code implementation inputs.
+`selection.Request()` and `selection.NativeRequest()` return detached typed
+requests for the normal native owner/reconciler. This is a native need
+contract, not a guessed URL, completed spec or native descriptor.
+
+`SurfacePreparer.PrepareSharedHostedSelections(ctx, snapshot, selections,
+SharedHostedOptions)` freezes the entire declared set, including owners that
+have failed Describe. The existing optional ObjectBasePath and native
+absence/redirect/anchor metadata contracts remain available. V2 route refs
+contain native key/request/selector/surface/renderer, `binding_url` and
+`receipt_url`; they intentionally omit `expected_input`. The immutable
+bootstrap can therefore exist before those owners' inputs are known.
+
+After the original native owner successfully describes **and settles** a spec
+against the same captured tree/consumed facts,
+`PrepareSharedHostedInputBinding(ctx, snapshot, projection, spec)` checks its
+normal owning input schema/fingerprint and exact frozen selection, surface and
+renderer. It prepares `SharedHostedInputBindingProjection{Binding, Artifact}`.
+The artifact is owned derived JSON with adapter
+`shared-hosted-input-binding-v1`, context, native request key, canonical selector,
+native surface/renderer and the actual `expected_input`. Its immutable path is
+`<view>_saga/shared-hosted/<context-digest>/bindings/<native-request-key-hash>.json`.
+It makes no body/output/readiness claim and does not create a native descriptor
+for missing inputs. Its process-local seal also binds the original catalog.
+
+Persist the binding artifact with the original owner's normal `EnsurePersist`
+and publish it with the accepted conditional record helper. A binding may be
+published before its body is ready; the ready receipt remains absent. Successful
+publication fixes one expected input for that exact context/selection. A retry
+with different consumed facts must use the correct new context, rather than
+overwrite the old binding. The API takes an actual owned native spec, not a
+caller-supplied raw input-key string. As with native publication, the captured
+snapshot argument is the caller's acquisition contract: the reconciler must
+supply the settled spec from that exact selected capture, retaining its normal
+context/facts guards. No unknown or mutable facts can be filled under an old
+context key. A different renderer cannot satisfy the frozen declaration.
+
+`SharedHostedReadyOptions.Bindings` supplies the exact sealed binding for every
+included unit in v2. Ready assembly rejects missing/edited/foreign bindings,
+foreign native inputs and normal descriptor/body/response mismatches.
+`SharedHostedReady.InputBindings` and `ready.Artifacts()` carry the required
+binding closure before objects, ready receipt and entry. The existing
+`NewSharedHostedPublication` wrapper publishes common bootstrap, input bindings,
+mandatory objects, receipt and entry in order under the same total deadline
+and immutable conditional protocol. V1 callers keep their existing APIs and
+provide no bindings. Only the requested unit's immediate prerequisite closure
+must be bound; unrelated declared/lazy owners can remain unavailable.
+
+The optional provider's v2 path first fetches the exact context-scoped binding
+and verifies its key/selector/surface/renderer against the frozen declaration.
+It then fetches the normal ready receipt and loads/validates bindings for every
+included entry before exposing any entry. Exact bound input equals descriptor
+input, finite HTTP metadata and body SHA checks remain unchanged in the same
+request/navigation/HTMX machinery. The provider retains validated positive
+bindings in private state; it never mutates the frozen bootstrap config.
+Missing binding or readiness is a visible, retryable request failure with no
+negative caching or polling. AbortSignal cancellation applies during binding
+fetches, and native HTMX uses its existing saved continuation after readiness.
+The metadata paths are ordinary immutable objects on the trusted publication
+origin, not new application endpoints or a second content renderer.
+
+`TestSharedHostedDeclaredOwnerOriginalLinkBrowser` uses a controlled availability
+wrapper around the actual native Plan PageProducer. All three work-page
+representations initially fail Describe and have no spec/input fingerprint in
+the fixture. Other native pages/assets browse from a concrete file origin.
+After source-root removal, the same captured owner successfully describes and
+renders its real native units. The test advances publication through missing
+binding, binding-only and ready stages, then retries the **same original native
+link**, verifies real HX/title/history handling, reloads that URL, and checks
+that bootstrap/config bytes and published bootstrap objects never changed.
+It also cancels a held binding fetch and retries, rejects foreign binding
+context/selector/renderer/input, and rejects a ready descriptor carrying an
+input different from its binding. Go tests reject edited ownership receipts,
+invalid declarations and immutable binding drift. This is a native-producer
+component proof; actual watcher/runtime, selected-repository and MinIO/gateway
+integration remain root-owned acceptance.
+
+V2 authorizes only the initial explicit typed declarations. If even a native
+need/declaration cannot be obtained initially, retain that acquisition failure:
+neither the browser nor uploader may invent a selection from JSON/HTML or
+silently mark the successful subset complete. A newly discovered declaration
+still needs an explicit new immutable view/catalog. V2 solves temporary failure
+of an already-declared owner with established context/facts, not unknown
+declarations, changed facts or producer-version substitution.
 
 The v1 initial-description guard passed the focused Go 1.26.6 race run in
 `/tmp/sharedhosted-initial-description-limit.log` (3.494s, `-p=1 -parallel=2
@@ -355,3 +403,18 @@ The mapper/accepted-helper check passed the bounded Go 1.26.6 race run in
 `/tmp/sharedhosted-opaque-key-mapper.log` (server 4.654s, fragmentcache 1.226s).
 It includes hosted publication ordering/mutation checks and the accepted raw-key
 unit cases. No browser, actual MinIO or gateway checks were repeated here.
+
+Checked v2 declaration/binding delivery:
+`/tmp/sharedhosted-binding-final.log` passed the combined bounded Go 1.26.6
+race selector in 49.760s, including v2, v1 hosted, two-context reuse and finite
+request/HTMX browser regressions. The original-link report
+`/tmp/sharedhosted-input-binding-final/browser-evidence.json` passed five samples,
+108 GETs, three failed then three successful native Describe calls, unchanged
+bootstrap and no page errors. Two-context reuse remained four samples/73 GETs;
+finite request browser cases and the 26-sample native HTMX compositor probe also
+passed. After aligning the input-binding writer with the provider's 1-MiB
+metadata bound, `/tmp/sharedhosted-binding-seal-final.log` passed the targeted
+binding/owned-input/reconciliation guards in 8.519s. The browser binding
+cancellation test holds an actual metadata fetch, aborts it before an entry can
+install, and verifies a subsequent explicit retry succeeds. No live native API,
+watcher, MinIO, source-fetch or generic gateway work was added by this delivery.
