@@ -189,7 +189,8 @@ func TestSharedPublishRejectsBeforeConfigOrSDK(t *testing.T) {
 		{"wrong output", func(_ *SnapshotContext, _ *Descriptor, b *[]byte) { *b = []byte("missing or corrupt local bytes") }},
 		{"missing body", func(_ *SnapshotContext, _ *Descriptor, b *[]byte) { *b = nil }},
 		{"schema", func(_ *SnapshotContext, d *Descriptor, _ *[]byte) { d.Version++ }},
-		{"renderer", func(c *SnapshotContext, _ *Descriptor, _ *[]byte) { c.Renderer.ID = "different" }},
+		{"context renderer", func(c *SnapshotContext, _ *Descriptor, _ *[]byte) { c.Renderer.ID = "" }},
+		{"native renderer", func(_ *SnapshotContext, d *Descriptor, _ *[]byte) { d.Renderer.ID = "" }},
 		{"metadata", func(_ *SnapshotContext, d *Descriptor, _ *[]byte) { d.Status = 202 }},
 	}
 	for _, tc := range cases {

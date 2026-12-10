@@ -3,8 +3,10 @@
 `NewSharedPublishUnit(captured, descriptor, body)` owns one native fragment's
 bytes and metadata, validates its supported native descriptor and digest, and
 constructs the exact native context/surface entry through `captured.Key()`.
-The context must explicitly name committed Saga and source snapshots, with the
-same renderer as the descriptor. The caller must prepare or independently match
+The context must explicitly name committed Saga and source snapshots. Its view
+renderer and the descriptor's native producer renderer validate independently;
+assets, code and inspectors can have different renderers in the same context.
+The caller must prepare or independently match
 the descriptor against immutable captured inputs; setting a committed tag on
 live working files or passing a HEAD hint does not establish that contract.
 There is no raw ContextKey constructor. Dependencies remain the native explicit

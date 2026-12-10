@@ -62,7 +62,9 @@ func NewSharedPublishUnit(captured SnapshotContext, descriptor Descriptor, body 
 		(captured.Source != nil && captured.Source.Snapshot.Kind != CommittedSnapshot) {
 		return nil, ErrSharedPublishUnit
 	}
-	if supportedDescriptor(descriptor) != nil || descriptor.Renderer != captured.Renderer || int64(len(body)) > MaxSharedObjectBytes {
+	// The context's renderer identifies the selected view, while each native
+	// producer owns its descriptor renderer. Both validate independently.
+	if supportedDescriptor(descriptor) != nil || int64(len(body)) > MaxSharedObjectBytes {
 		return nil, ErrSharedPublishUnit
 	}
 	body = bytes.Clone(body)
