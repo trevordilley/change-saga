@@ -28,6 +28,7 @@ type selectedNativeCatalog struct {
 	inspectorProducer   SurfaceProducer
 	visitPrivateSurface func(context.Context, SurfaceSpec, SurfaceProducer) error
 	assets              *AssetInventory
+	priorityAssets      map[string]bool
 	acquireRequest      func(context.Context, SurfaceRequest) error
 	selectSurface       func(context.Context, CapturedViewContext, CatalogSurface) error
 	observeAbsence      func(context.Context, SurfaceSpec) error

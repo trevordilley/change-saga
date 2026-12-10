@@ -402,6 +402,21 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 			}
 		}
 	}
+	// The already prepared parent identifies its immediate delivery closure.
+	// Retain only those request keys for catalog ordering, before missing native
+	// cache entries return pending. This neither creates requests nor bypasses
+	// their ordinary competing-owner/check/render/persistence path.
+	if result.Asset == nil && strings.HasPrefix(result.MediaType, "text/html") {
+		if r.native.priorityAssets == nil {
+			r.native.priorityAssets = map[string]bool{}
+		}
+		for key := range needed {
+			if !r.native.priorityAssets[key] && len(r.native.priorityAssets) >= 100000 {
+				return nil, nil, nil, fmt.Errorf("native immediate asset priorities exceed finite bound")
+			}
+			r.native.priorityAssets[key] = true
+		}
+	}
 	keys := make([]string, 0, len(selected))
 	for key := range selected {
 		keys = append(keys, key)
