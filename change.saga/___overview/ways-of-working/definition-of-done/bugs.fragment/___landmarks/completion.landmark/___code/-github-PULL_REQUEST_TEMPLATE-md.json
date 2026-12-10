@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "start": 6,
+      "end": 18,
+      "digest": "sha256:0ef797dd13d9d952e1331521774639af8186912a9b5c6a0e2f6c4116419f3347",
+      "note": "Checkable fix and verification"
+    }
+  ]
+}

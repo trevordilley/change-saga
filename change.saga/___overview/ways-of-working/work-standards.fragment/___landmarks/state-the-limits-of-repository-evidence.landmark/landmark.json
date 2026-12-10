@@ -1,7 +1,7 @@
 {
   "version": 2,
   "id": "state-the-limits-of-repository-evidence",
-  "label": "Known policy gaps",
+  "label": "Tool mappings and remaining decisions",
   "selector": {
     "type": "heading",
     "heading_id": "state-the-limits-of-repository-evidence"

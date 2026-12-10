@@ -528,6 +528,8 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /design-system", application.page)
 	page("GET /ways-of-working", application.page)
 	page("GET /ways-of-working/work-standards", application.page)
+	page("GET /ways-of-working/definition-of-done", application.page)
+	page("GET /ways-of-working/definition-of-done/{workKind}", application.page)
 	page("GET /technical/pages/{essay}", application.page)
 	page("GET /technical/whiteboards/{board}", application.namedWhiteboardPage)
 	page("GET /technical/{kind}/{id}", application.technicalDefinitionPage)
@@ -1079,6 +1081,19 @@ func templateFuncs() template.FuncMap {
 }
 
 func (a *app) page(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == workStandardsPath {
+		destination := definitionOfDonePath
+		if r.URL.RawQuery != "" {
+			destination += "?" + r.URL.RawQuery
+		}
+		if r.Header.Get("HX-Request") == "true" {
+			w.Header().Set("HX-Redirect", destination)
+			w.WriteHeader(http.StatusNoContent)
+		} else {
+			http.Redirect(w, r, destination, http.StatusFound)
+		}
+		return
+	}
 	if rejectLegacyContentSelector(w, r) {
 		return
 	}
@@ -1240,7 +1255,12 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "persona", id: r.PathValue("persona")}, true
 	case path == "/flags":
 		return appRoute{kind: "flags"}, true
-	case path == waysOfWorkingPath || path == workStandardsPath:
+	case strings.HasPrefix(path, definitionOfDonePath+"/") && r.PathValue("workKind") != "":
+		if _, ok := applayout.WorkKindTitle(r.PathValue("workKind")); ok {
+			return appRoute{kind: "ways-of-working", id: r.PathValue("workKind")}, true
+		}
+		return appRoute{}, false
+	case path == waysOfWorkingPath || path == workStandardsPath || path == definitionOfDonePath:
 		return appRoute{kind: "ways-of-working"}, true
 	case path == designSystemPath:
 		return appRoute{kind: "designsystem"}, true
@@ -1447,7 +1467,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	case "flags":
 		data.Flags = flagsDirectory(graph, directoryQuery(r))
 	case "ways-of-working":
-		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == workStandardsPath, scope)
+		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == workStandardsPath || r.URL.Path == definitionOfDonePath, route.id, scope)
 	case "designsystem":
 		data.DesignSystemMode = true
 		if len(designRoot.Fragments)+len(designRoot.Children) > 0 {

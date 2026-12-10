@@ -262,3 +262,8 @@ Feature `query context` includes an optional `feature.overview` descriptor
 in `query requirements` and expanded context is optional authored Markdown,
 not a generated summary. Earlier values come from Git commits. Missing prose
 remains missing; never derive personas from old titles.
+
+Definition of Done has fixed Features, Tasks and Bugs workflow essays. Discover
+them at `query overview` → `data.definition_of_done`, or through `query children`
+on the overview essay target. Their parent is that essay; read each with the
+normal `query fragment` and evidence queries.

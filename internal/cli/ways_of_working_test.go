@@ -19,6 +19,14 @@ func TestWaysOfWorkingAuthoringAndQueryDiscovery(t *testing.T) {
 	for _, text := range []string{"## Evidence\n\nCheck actual behavior.", "## Evidence\n\nKeep actual behavior readable."} {
 		run(t, Overview, "set-work-standards", "--text", text, "--subtext", "Shared expectations", "--abstract", "Evidence supports judgment.", root)
 	}
+	for _, kind := range []string{"features", "tasks", "bugs"} {
+		for _, body := range []string{"## Definition\n\nRules await context.", "## Definition\n\nCompletion rules await context."} {
+			run(t, Overview, "set-work-standards", "--kind", kind, "--text", body, root)
+		}
+	}
+	if err := Overview(context.Background(), []string{"set-work-standards", "--kind", "notes", "--text", "No arbitrary work kinds.", root}, &bytes.Buffer{}); err == nil {
+		t.Fatal("undefined work-kind writer accepted")
+	}
 	for _, id := range []string{"version-control-strategy", "reviewing-work", "releasing-work"} {
 		run(t, AddDeck, "--role", "ways-of-working", "--objective", "Explain the process.", root, id)
 	}
@@ -51,11 +59,31 @@ func TestWaysOfWorkingAuthoringAndQueryDiscovery(t *testing.T) {
 	}
 	var response struct {
 		Data struct {
-			Pages []struct{ Title, Target string } `json:"ways_of_working"`
+			Pages []struct{ Title, Target string }         `json:"ways_of_working"`
+			Kinds []struct{ Title, Target, Parent string } `json:"definition_of_done"`
 		} `json:"data"`
 	}
 	if err = json.Unmarshal(out.Bytes(), &response); err != nil || len(response.Data.Pages) != 4 {
 		t.Fatalf("discovery: %v %s", err, out.String())
+	}
+	if len(response.Data.Kinds) != 3 {
+		t.Fatalf("work kinds missing: %s", out.String())
+	}
+	for i, kind := range response.Data.Kinds {
+		if kind.Title != []string{"Features", "Tasks", "Bugs"}[i] || kind.Parent != doc.WaysOfWorking.Standards.Target {
+			t.Fatalf("workflow hierarchy: %+v", kind)
+		}
+		out.Reset()
+		if err = Query(ctx, []string{"fragment", "--target", kind.Target, "--saga", root, "--repo", fixture.repo}, &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out.Reset()
+	if err = Query(ctx, []string{"children", "--parent", doc.WaysOfWorking.Standards.Target, "--saga", root, "--repo", fixture.repo}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"title":"Features"`) {
+		t.Fatalf("workflow children missing: %s", out.String())
 	}
 	for _, args := range [][]string{
 		{"children", "--parent", doc.WaysOfWorking.Deck("reviewing-work").Target},
@@ -78,5 +106,15 @@ func TestWaysOfWorkingAuthoringAndQueryDiscovery(t *testing.T) {
 	out.Reset()
 	if err = Spec([]string{"--json"}, &out); err != nil || !strings.Contains(out.String(), "ways-of-working-standards.schema.json") {
 		t.Fatalf("spec: %v", err)
+	}
+}
+
+func TestWaysOfWorkingTextSpecDiscoversWorkKinds(t *testing.T) {
+	var out bytes.Buffer
+	if err := Spec(nil, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "--kind features|tasks|bugs") || !strings.Contains(out.String(), "data.definition_of_done") {
+		t.Fatal("text spec omitted work-kind authoring and discovery")
 	}
 }

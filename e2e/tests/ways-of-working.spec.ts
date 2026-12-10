@@ -11,11 +11,16 @@ function cli(repo: SagaRepositories, ...args: string[]): void {
 
 test("Ways of Working keeps defined pages, native decks and exact evidence across navigation and history", async ({ page, sagaRepositories: repo }) => {
   cli(repo, "overview", "set-work-standards", "--text", "## Verify behavior {#verify}\n\nUse focused checks and human judgment.", "--subtext", "Check behavior.", "--abstract", "Evidence supports judgment.", repo.sagaRoot);
+  for (const kind of ["features", "tasks", "bugs"]) {
+    cli(repo, "overview", "set-work-standards", "--kind", kind, "--text", "## Workflow {#workflow}\n\nEntry and completion rules await context.", repo.sagaRoot);
+  }
   const essay = "urn:change-saga:app:fragment:app-ways-of-working-work-standards";
   // Discover the actual Saga identity instead of depending on this fixture's name.
   const overviewResult = runCLI(repo, ["query", "overview", "--saga", repo.sagaRoot, "--repo", repo.sourceRepo]);
   expect(overviewResult.status, overviewResult.stderr).toBe(0);
   const sagaID = JSON.parse(overviewResult.stdout).data.saga.id as string;
+  const featureWorkflow = JSON.parse(overviewResult.stdout).data.definition_of_done.find((node: { title: string }) => node.title === "Features").target as string;
+  cli(repo, "overview", "set-work-standards", "--text", `## Verify behavior {#verify}\n\nUse focused checks and human judgment.\n\nRead [the feature workflow](${featureWorkflow}).`, repo.sagaRoot);
   const standards = essay.replaceAll(":app:", `:${sagaID}:`).replace("fragment:app-", `fragment:${sagaID}-`);
   cli(repo, "add-landmark", "--target", standards, "--heading-id", "verify", "--label", "Verify behavior", repo.sagaRoot);
   writeFileSync(join(repo.sourceRepo, "process.md"), "# Checks\nInspect behavior before approval.\n");
@@ -53,7 +58,22 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
     await expect(page.getByRole("heading", { name: "Definition of Done", exact: true })).toBeVisible();
     await expect(page.locator("[data-essay-abstract]")).toContainText("Evidence supports judgment.");
     await expect(page.getByText("Use focused checks and human judgment.", { exact: true })).toBeVisible();
+    const essayAnchor = await page.locator("[data-essay-body] .fragment").getAttribute("id");
+    expect(essayAnchor).toBeTruthy();
     expect(await page.evaluate(() => (window as unknown as { wowDocument: Document }).wowDocument === document)).toBe(true);
+    await expect(page.locator("[data-work-kind]")).toHaveCount(3);
+    await page.locator("[data-essay-body]").getByRole("link",{name:"the feature workflow",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"Features",exact:true})).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading",{name:"Definition of Done",exact:true})).toBeVisible();
+    for (const [kind,title] of [["features","Features"],["tasks","Tasks"],["bugs","Bugs"]]) {
+      await page.locator(`[data-work-kind="${title}"] a`).click();
+      await expect(page).toHaveURL(`${server.baseURL}/ways-of-working/definition-of-done/${kind}`);
+      await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+      await expect(page.getByText("Entry and completion rules await context.",{exact:true})).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole("heading",{name:"Definition of Done",exact:true})).toBeVisible();
+    }
     await page.goBack();
     await expect(page.locator("[data-ways-of-working-part]")).toHaveCount(4);
     for (const title of ["Version Control Strategy", "Reviewing Work", "Releasing Work"]) {
@@ -72,7 +92,8 @@ test("Ways of Working keeps defined pages, native decks and exact evidence acros
       await page.locator("[data-theme-toggle]").click();
       await page.goto(server.baseURL + "/ways-of-working");
     }
-    await page.goto(server.baseURL + "/ways-of-working/work-standards");
+    await page.goto(`${server.baseURL}/ways-of-working/work-standards?view=report#${essayAnchor}`);
+    await expect(page).toHaveURL(`${server.baseURL}/ways-of-working/definition-of-done?view=report#${essayAnchor}`);
     await expect(page.getByRole("heading", { name: "Definition of Done", exact: true })).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Definition of Done", exact: true })).toHaveAttribute("aria-current", "page");
   } finally { await stopSagaServer(server); }

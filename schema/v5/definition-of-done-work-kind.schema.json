@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changesaga.dev/schema/v5/definition-of-done-work-kind.schema.json",
+  "title": "Definition of Done work-kind workflow essay",
+  "description": "Optional definition-of-done/{features,tasks,bugs}.fragment/fragment.json beneath Ways of Working. The directory and title identify one fixed kind of work; its workflow, completion expectations, diagrams, source references and tool mappings are authored content. Git owns history.",
+  "allOf": [
+    {"$ref": "../v2/fragment.schema.json"},
+    {"properties": {"title": {"enum": ["Features", "Tasks", "Bugs"]}, "media_type": {"const": "text/markdown"}}, "required": ["title"]}
+  ]
+}

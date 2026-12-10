@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "change-saga-done-features",
+  "title": "Features",
+  "subtext": "Define a capability and what makes its delivery complete.",
+  "abstract": "How this kind of work becomes defined and what makes it complete. Existing repository guidance is cited below; the team workflow rules and tool mapping await additional context.",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 10
+}

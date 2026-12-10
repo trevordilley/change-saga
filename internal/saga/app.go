@@ -121,8 +121,8 @@ func loadAppContent(root string, manifest Manifest, section *Section, options lo
 	if app.waysOfWorking, err = loadWaysOfWorking(root, manifest, options, validation); err != nil {
 		return app, nil, err
 	}
-	if app.waysOfWorking != nil && app.waysOfWorking.Standards != nil {
-		section.Fragments = append(section.Fragments, app.waysOfWorking.Standards)
+	if app.waysOfWorking != nil {
+		section.Fragments = append(section.Fragments, app.waysOfWorking.Essays()...)
 	}
 	if app.designSystem, err = loadReportRoot(root, filepath.Join(root, applayout.DesignSystemDir), manifest, "designsystem", "Design system", options, validation); err != nil {
 		return app, nil, err

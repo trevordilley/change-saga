@@ -350,14 +350,17 @@ items in parallel and merge cleanly.
 
 Overview includes a defined **Ways of Working** area: **Definition of Done**
 (an essay), **Version Control Strategy**, **Reviewing Work** and **Releasing Work**
-(native slide decks). Definition of Done gathers the shared understanding and general
-expectations that guide cross-discipline iteration. Use the area to explain the
+(native slide decks). Definition of Done explains how work becomes defined and
+what makes it complete, with fixed **Features**, **Tasks** and **Bugs** child workflow
+essays. Keep these workflows lightweight; reference Jira or another operational
+workflow when its actual mapping is known. Use the area to explain the
 team's actual SDLC with exact links to contributor guidance, PR templates,
 workflows and scripts. Separate documented
 policy from mechanism, proposed recommendations and unknown settings.
 
 ```sh
-change-saga overview set-work-standards --source standards.md change.saga
+change-saga overview set-work-standards --source done-overview.md change.saga
+change-saga overview set-work-standards --kind bugs --source bug-workflow.md change.saga
 change-saga add-deck --role ways-of-working --objective "Explain how changes reach main." change.saga version-control-strategy
 change-saga query overview --saga change.saga
 ```

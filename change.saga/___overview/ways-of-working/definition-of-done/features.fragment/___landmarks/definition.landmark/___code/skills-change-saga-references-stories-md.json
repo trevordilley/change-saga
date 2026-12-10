@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": "skills/change-saga/references/stories.md",
+      "start": 7,
+      "end": 20,
+      "digest": "sha256:74cc7257d1d2a719b914b99a1b14281e4fdba056092c2a0d059bb638721a0290",
+      "note": "Feature framing"
+    }
+  ]
+}

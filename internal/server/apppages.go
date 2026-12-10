@@ -139,7 +139,12 @@ func onFeaturePageHref(features map[string]string, target, href string) string {
 func fragmentPageHref(fragment *saga.Fragment) string {
 	href := sagaHref(fragment.Target)
 	if fragment.Path == applayout.WaysOfWorkingDir+"/"+applayout.WorkStandards {
-		return workStandardsPath + href
+		return definitionOfDonePath + href
+	}
+	for _, id := range applayout.WorkKindIDs {
+		if fragment.Path == applayout.DefinitionOfDoneDir+"/"+id+".fragment" {
+			return workKindPath(id) + href
+		}
 	}
 	if pkg := strings.TrimPrefix(fragment.Path, applayout.OverviewDir+"/"); applayout.IsTechnicalDesignPart(pkg) {
 		return technicalEssayHref(pkg) + href

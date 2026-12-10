@@ -134,7 +134,7 @@ var commandUsage = map[string]string{
 	"feature add":                   "change-saga feature add --id ID --title TEXT [--description TEXT] [flags] <saga>",
 	"overview":                      "change-saga overview <set-pitch|set-description|set-data-model|set-technical-design|set-work-standards> [flags] <saga>",
 	"overview set-pitch":            "change-saga overview set-pitch (--text TEXT | --source FILE|-) [--json|--quiet] <saga>",
-	"overview set-work-standards":   "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
+	"overview set-work-standards":   "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--kind features|tasks|bugs] [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
 	"overview set-technical-design": "change-saga overview set-technical-design (--text TEXT | --source FILE|-) [--page ID] [--title TEXT] [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
 	"overview set-data-model":       "change-saga overview set-data-model (--text TEXT | --source FILE|-) [--json|--quiet] <saga>",
 	"overview set-description":      "change-saga overview set-description (--text TEXT | --source FILE|-) [--json|--quiet] <saga>",
@@ -432,7 +432,7 @@ var commandDescription = map[string]string{
 	"milestone":                   "Manage shared milestones; features reference their stable IDs.",
 	"feature-theme":               "Author optional product themes: Markdown overview and many-to-many feature membership. Use add-deck --feature-theme ID for the normal rationale deck; theme still controls visual styling.",
 	"feature":                     "Manage durable product domains: add, rename without changing identity, remove an unused feature, or archive one to hide it while keeping its records. A Roadmap feature that augments an existing one is delivered into it with feature deliver. A feature holds report content, stories, design, quality, and an implementation deck. Story identity never names a feature, so story move preserves links.",
-	"overview":                    "Write the overview's formal Markdown essays, including Definition of Done\n(shared understanding and expectations for cross-discipline iteration).\nWays of Working defines the standards essay and Version Control Strategy,\nReviewing Work and Releasing Work process decks (--role ways-of-working).\nThe overview is formal: the project's name (saga.json's title), an elevator pitch, a\ndescription (a short essay), and its terms and vocabulary (\"term\"). Every part\nis optional; an absent part is shown as a gap, never an error.",
+	"overview":                    "Write the overview's formal Markdown essays, including Definition of Done\n(how work becomes defined and what makes it complete). Add --kind\nfeatures|tasks|bugs to write one of its fixed child workflow essays.\nWays of Working defines the standards essay and Version Control Strategy,\nReviewing Work and Releasing Work process decks (--role ways-of-working).\nThe overview is formal: the project's name (saga.json's title), an elevator pitch, a\ndescription (a short essay), and its terms and vocabulary (\"term\"). Every part\nis optional; an absent part is shown as a gap, never an error.",
 	"overview set-pitch":          "Write the elevator pitch: what the application is and who it is for, in a few\nsentences. The first write creates ___overview/pitch.fragment; later writes\nreplace its content.",
 	"overview set-description":    "Write the description: a short essay on what the application does and how it is\norganized. The first write creates ___overview/description.fragment; later\nwrites replace its content.",
 	"term":                        "Define the project's own vocabulary: the words the team says every day that a\nnewcomer cannot decode without context. Definition maturity (unknown, proposed,\nor accepted) is independent of implementation-evidence availability (unknown,\nabsent, partial, or present). Evidence availability never proves implementation;\nunknown is unverified, while absent records an observed gap. A term may be\nbacked by product intent without any code reference. Exact --ref pins are\nwatched for staleness and never count toward changed-line coverage.",
@@ -1528,17 +1528,20 @@ func Spec(args []string, out io.Writer) error {
 			},
 			"theme": theme.Contract(),
 			"ways_of_working": map[string]any{
-				"storage":          applayout.WaysOfWorkingDir,
-				"standards":        applayout.WorkStandards,
-				"standards_schema": "schema/v5/ways-of-working-standards.schema.json",
-				"deck_schema":      "schema/v5/ways-of-working-deck.schema.json",
-				"decks":            applayout.WaysOfWorkingDeckIDs,
-				"deck_storage":     "___slides/<page-id>.deck",
-				"role":             saga.DeckRoleWaysOfWorking,
-				"authoring":        "overview set-work-standards; add-deck --role ways-of-working; apply-slide; deck overview; raw schema-aware edits are equally supported",
-				"evidence":         "optional exact committed references on narrow Items or essay landmarks, including documentation, workflows and scripts; no implementation criterion coverage or review decisions",
-				"query":            "query overview data.ways_of_working; query children/fragment/slide and diagram describe use the returned stable targets",
-				"compatibility":    "optional; no migration for older Sagas. Older readers reject the new Overview directory and deck role; never strip it for them",
+				"storage":           applayout.WaysOfWorkingDir,
+				"standards":         applayout.WorkStandards,
+				"standards_schema":  "schema/v5/ways-of-working-standards.schema.json",
+				"work_kinds":        applayout.WorkKindIDs,
+				"work_kind_storage": "definition-of-done/<kind>.fragment",
+				"work_kind_schema":  "schema/v5/definition-of-done-work-kind.schema.json",
+				"deck_schema":       "schema/v5/ways-of-working-deck.schema.json",
+				"decks":             applayout.WaysOfWorkingDeckIDs,
+				"deck_storage":      "___slides/<page-id>.deck",
+				"role":              saga.DeckRoleWaysOfWorking,
+				"authoring":         "overview set-work-standards; add-deck --role ways-of-working; apply-slide; deck overview; raw schema-aware edits are equally supported",
+				"evidence":          "optional exact committed references on narrow Items or essay landmarks, including documentation, workflows and scripts; no implementation criterion coverage or review decisions",
+				"query":             "query overview data.ways_of_working and data.definition_of_done; query children/fragment/slide and diagram describe use the returned stable targets",
+				"compatibility":     "optional; no migration for older Sagas. Older readers reject the new Overview directory and deck role; never strip it for them",
 			},
 			"deck_overview": map[string]any{
 				"authoring":     "deck overview (--deck TARGET | --review ID) (--file JSON [--dry-run] | --check) [--json] <saga>",
@@ -1575,7 +1578,7 @@ func Spec(args []string, out io.Writer) error {
 		})
 	}
 	fmt.Fprint(out, specText)
-	fmt.Fprintln(out, "\nWays of Working: optional ___overview/ways-of-working/work-standards.fragment essay and ___slides/{version-control-strategy,reviewing-work,releasing-work}.deck (role ways-of-working). Use overview set-work-standards, add-deck --role ways-of-working, apply-slide and deck overview, or schema-aware raw edits. Discover page targets with query overview data.ways_of_working. Older readers reject the new directory/role; existing Sagas need no migration.")
+	fmt.Fprintln(out, "\nWays of Working: optional ___overview/ways-of-working/work-standards.fragment essay and ___slides/{version-control-strategy,reviewing-work,releasing-work}.deck (role ways-of-working). Use overview set-work-standards for Definition of Done; --kind features|tasks|bugs writes its fixed child workflow essays at definition-of-done/<kind>.fragment. Use add-deck --role ways-of-working, apply-slide and deck overview, or schema-aware raw edits. Discover page targets with query overview data.ways_of_working and data.definition_of_done, then query children on the overview essay. Older readers reject the new directory/role; existing Sagas need no migration.")
 	return nil
 }
 

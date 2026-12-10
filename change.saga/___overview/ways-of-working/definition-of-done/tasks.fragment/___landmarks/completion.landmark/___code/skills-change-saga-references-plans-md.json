@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": "skills/change-saga/references/plans.md",
+      "start": 59,
+      "end": 61,
+      "digest": "sha256:589d898d9bf5c402da27b0a68e7dae252b8a7e2ea244428e5e94739da68ca3d9",
+      "note": "Done reports completion"
+    }
+  ]
+}

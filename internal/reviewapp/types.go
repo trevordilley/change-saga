@@ -170,6 +170,7 @@ type Overview struct {
 	Source            SourceSnapshot   `json:"source"`
 	Root              Node             `json:"root"`
 	WaysOfWorking     []Node           `json:"ways_of_working"`
+	DefinitionOfDone  []Node           `json:"definition_of_done"`
 	OverviewFragments []Node           `json:"overview_fragments"`
 	Chapters          []ChapterSummary `json:"chapters"`
 	Decks             []ChapterSummary `json:"decks,omitempty"`

@@ -47,7 +47,8 @@ decks for implementation and code reviews. All whiteboards share the same diagra
 grammar, nested sections, cross-section connections and current-record contract.
 
 Ways of Working uses native process decks under Overview: Version Control
-Strategy, Reviewing Work and Releasing Work, plus a Definition of Done essay.
+Strategy, Reviewing Work and Releasing Work, plus a Definition of Done overview
+essay with fixed Features, Tasks and Bugs workflow essays beneath it.
 See [format](format.md#ways-of-working). Use role `ways-of-working` and normal
 `apply-slide`/`deck overview` authoring. Curated exact evidence is optional;
 process Items do not need implementation criterion links or changed-line coverage.

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "id": "verify-behavior-with-the-right-checks",
-  "label": "Verification within iteration",
+  "label": "Verification practice",
   "selector": {
     "type": "heading",
     "heading_id": "verify-behavior-with-the-right-checks"

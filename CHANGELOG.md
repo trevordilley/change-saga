@@ -13,7 +13,7 @@ tool, and what they have to do about it.
 ### Added
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done
-  essay for cross-discipline iteration and native Version Control Strategy,
+  overview essay with Features, Tasks and Bugs workflow children, and native Version Control Strategy,
   Reviewing Work and Releasing Work process decks, with exact references to documentation, workflows and scripts.
   CLI/spec/query discovery and the native reader share the existing essay,
   diagram and evidence machinery. Existing Sagas need no migration. Older

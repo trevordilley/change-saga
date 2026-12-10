@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "change-saga-done-bugs",
+  "title": "Bugs",
+  "subtext": "Define a problem and what establishes that its fix is complete.",
+  "abstract": "How this kind of work becomes defined and what makes it complete. Existing repository guidance is cited below; the team workflow rules and tool mapping await additional context.",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 30
+}

@@ -817,12 +817,14 @@ func reviewerSeat(reviewer saga.ReviewerIdentity) string {
 // opens its page in the overview's vocabulary.
 func recordHref(document *saga.Saga, record string) string {
 	prefix := "urn:change-saga:" + document.Manifest.ID + ":"
-	if w := document.WaysOfWorking; w != nil && w.Standards != nil {
-		if record == w.Standards.Target {
-			return workStandardsPath + sagaHref(record)
-		}
-		if id, ok := strings.CutPrefix(record, w.Standards.Target+":landmark:"); ok {
-			return workStandardsPath + sagaHref(w.Standards.Target) + "--" + id
+	if w := document.WaysOfWorking; w != nil {
+		for _, essay := range w.Essays() {
+			if record == essay.Target {
+				return fragmentPageHref(essay)
+			}
+			if id, ok := strings.CutPrefix(record, essay.Target+":landmark:"); ok {
+				return fragmentPageHref(essay) + "--" + id
+			}
 		}
 	}
 	if planID := saga.PlanIDOf(record); planID != "" {

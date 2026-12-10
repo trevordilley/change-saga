@@ -1,7 +1,7 @@
 {
   "version": 2,
   "id": "connected-iterations",
-  "label": "Connected, focused iteration",
+  "label": "Work kinds and focused records",
   "selector": {
     "type": "heading",
     "heading_id": "connected-iterations"

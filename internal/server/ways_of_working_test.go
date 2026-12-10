@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -10,7 +12,7 @@ import (
 )
 
 func TestWaysOfWorkingNativeDirectoryAndEssay(t *testing.T) {
-	for _, path := range []string{waysOfWorkingPath, workStandardsPath} {
+	for _, path := range []string{waysOfWorkingPath, definitionOfDonePath} {
 		code, body := dogfoodPage(t, path)
 		if code != 200 || !strings.Contains(body, `data-ways-of-working-page`) {
 			t.Fatalf("%s = %d", path, code)
@@ -52,12 +54,43 @@ func TestWaysOfWorkingNavAndEvidenceLinks(t *testing.T) {
 			t.Fatalf("page %d: %+v", i, area.Children[i])
 		}
 	}
+	if len(area.Children[0].Children) != 3 {
+		t.Fatal("work kinds are not nested beneath Definition of Done")
+	}
+	for i, id := range applayout.WorkKindIDs {
+		title, _ := applayout.WorkKindTitle(id)
+		node := area.Children[0].Children[i]
+		if node.Title != title || node.Href != workKindPath(id) {
+			t.Fatalf("workflow navigation: %+v", node)
+		}
+		code, body := dogfoodPage(t, workKindPath(id))
+		if code != 200 || !strings.Contains(body, "Definition of Done") || !strings.Contains(body, title) {
+			t.Fatalf("workflow page %s: %d", id, code)
+		}
+		if got := fragmentPageHref(doc.WaysOfWorking.WorkKind(id)); !strings.HasPrefix(got, workKindPath(id)+"#") {
+			t.Fatalf("workflow record href %s", got)
+		}
+		fragment := doc.WaysOfWorking.WorkKind(id)
+		if got := (&app{}).recordPage(context.Background(), doc, fragment.Target); got != fragmentPageHref(fragment) {
+			t.Fatalf("workflow URN href %s", got)
+		}
+		for _, landmark := range fragment.Landmarks {
+			if got := (&app{}).recordPage(context.Background(), doc, landmark.Target); !strings.HasPrefix(got, workKindPath(id)+"#") {
+				t.Fatalf("workflow landmark href %s", got)
+			}
+		}
+	}
+	for _, path := range []string{definitionOfDonePath + "/notes", definitionOfDonePath + "/features/extra"} {
+		if code, _ := dogfoodPage(t, path); code != 404 {
+			t.Fatalf("undefined workflow route %s: %d", path, code)
+		}
+	}
 	essay := doc.WaysOfWorking.Standards
-	if got := fragmentPageHref(essay); got != workStandardsPath+sagaHref(essay.Target) {
+	if got := fragmentPageHref(essay); got != definitionOfDonePath+sagaHref(essay.Target) {
 		t.Fatalf("essay link %s", got)
 	}
 	app := &app{}
-	if got := app.recordPage(context.Background(), doc, essay.Target); got != workStandardsPath+sagaHref(essay.Target) {
+	if got := app.recordPage(context.Background(), doc, essay.Target); got != definitionOfDonePath+sagaHref(essay.Target) {
 		t.Fatalf("record essay link %s", got)
 	}
 	for _, deck := range doc.WaysOfWorking.Decks {
@@ -77,6 +110,24 @@ func TestWaysOfWorkingNavAndEvidenceLinks(t *testing.T) {
 		}
 		if report := deck.OverviewReport(); len(report.UncoveredSlides) > 0 {
 			t.Fatalf("uncited slides: %+v", report)
+		}
+	}
+}
+
+func TestWaysOfWorkingLegacyEssayRedirect(t *testing.T) {
+	for _, partial := range []bool{false, true} {
+		r := httptest.NewRequest(http.MethodGet, workStandardsPath+"?view=report", nil)
+		if partial {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := httptest.NewRecorder()
+		(&app{}).page(w, r)
+		if partial {
+			if w.Code != http.StatusNoContent || w.Header().Get("HX-Redirect") != definitionOfDonePath+"?view=report" {
+				t.Fatalf("partial legacy link: %d %v", w.Code, w.Header())
+			}
+		} else if w.Code != http.StatusFound || w.Header().Get("Location") != definitionOfDonePath+"?view=report" {
+			t.Fatalf("legacy link: %d %v", w.Code, w.Header())
 		}
 	}
 }

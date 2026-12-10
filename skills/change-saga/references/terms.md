@@ -14,8 +14,9 @@ purpose and boundaries. Missing areas are growth suggestions, not automatic bloc
 Ways of Working has four fixed pages: Definition of Done (a Markdown essay),
 Version Control Strategy, Reviewing Work and Releasing Work (native process decks).
 See [the exact layout and authoring contract](format.md#ways-of-working). This is
-SDLC guidance, not arbitrary Overview navigation. Definition of Done gathers the shared
-understanding and general expectations for cross-discipline iteration. Describe documented policy and
+SDLC guidance, not arbitrary Overview navigation. Definition of Done explains how work becomes defined and what makes it complete,
+with fixed Features, Tasks and Bugs child workflow essays. Keep workflow rules and
+any Jira mappings grounded in actual supplied context. Describe documented policy and
 mechanisms honestly; preserve unknown settings and do not invent agreements.
 
 Recover wording from the user and authoritative project material. Do not

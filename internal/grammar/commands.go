@@ -159,10 +159,10 @@ var commands = []Command{
 		Positionals: sagaOnly,
 	},
 	{
-		Name: "overview set-work-standards", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-work-standards"},
-		Usage:       "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
-		Summary:     "write the defined Ways of Working standards essay, preserving stable identity and Git history",
-		Flags:       []Flag{optional("text", "TEXT", "Markdown body; exclusive with source"), optional("source", "FILE|-", "Markdown file or stdin"), optional("subtext", "TEXT", "one-line essay subtext; omitted preserves it"), optional("abstract", "MARKDOWN", "separate abstract; omitted preserves it"), jsonFlag, {Name: "quiet", Description: "suppress successful output"}},
+		Name: "overview set-work-standards", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-work-standards", "definition-of-done-work-kind"},
+		Usage:       "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--kind features|tasks|bugs] [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
+		Summary:     "write the Definition of Done overview or its fixed Features, Tasks or Bugs workflow essay",
+		Flags:       []Flag{optional("kind", "features|tasks|bugs", "work-kind workflow; omit for the Definition of Done overview"), optional("text", "TEXT", "Markdown body; exclusive with source"), optional("source", "FILE|-", "Markdown file or stdin"), optional("subtext", "TEXT", "one-line essay subtext; omitted preserves it"), optional("abstract", "MARKDOWN", "separate abstract; omitted preserves it"), jsonFlag, {Name: "quiet", Description: "suppress successful output"}},
 		Positionals: sagaOnly,
 	},
 	{

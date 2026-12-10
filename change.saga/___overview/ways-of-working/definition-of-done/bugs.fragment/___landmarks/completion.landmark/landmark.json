@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "completion",
+  "label": "Completion evidence",
+  "selector": {
+    "type": "heading",
+    "heading_id": "completion"
+  },
+  "target": ""
+}

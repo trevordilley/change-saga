@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": "skills/change-saga/references/plans.md",
+      "start": 24,
+      "end": 46,
+      "digest": "sha256:66c12da5d1e02483955992aafe2d982cc1246407270443ac193e2f6a64e90058",
+      "note": "Existing Plan Task practice"
+    }
+  ]
+}

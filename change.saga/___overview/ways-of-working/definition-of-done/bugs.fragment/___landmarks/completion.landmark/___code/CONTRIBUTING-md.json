@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": "CONTRIBUTING.md",
+      "start": 121,
+      "end": 124,
+      "digest": "sha256:3b79649dc5eedb7d4728f95328a7f381350e6fa08b4bc0ebfab88b7e64764d47",
+      "note": "Regression test expectation"
+    }
+  ]
+}
