@@ -17,23 +17,24 @@ import (
 // callback. The registry holds described inputs, never a complete manifest or a
 // queue of ready bodies. Export alone binds transport routes and closes a site.
 type selectedNativeCatalog struct {
-	capture             *staticCapture
-	declarationOwner    *staticExportShellOwner
-	initialized         bool
-	assetExpectations   map[string][]CapturedAsset
-	inspectorPins       map[string]bool
-	families            []StaticNativeFamily
-	pages               []ReadSurfaceCatalog
-	inspectors          *TechnicalInspectorDataset
-	inspectorProducer   SurfaceProducer
-	visitPrivateSurface func(context.Context, SurfaceSpec, SurfaceProducer) error
-	assets              *AssetInventory
-	priorityAssets      map[string]bool
-	acquireRequest      func(context.Context, SurfaceRequest) error
-	selectSurface       func(context.Context, CapturedViewContext, CatalogSurface) error
-	observeAbsence      func(context.Context, SurfaceSpec) error
-	stages              []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
-	earlyStages         []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	capture                  *staticCapture
+	declarationOwner         *staticExportShellOwner
+	initialized              bool
+	assetExpectations        map[string][]CapturedAsset
+	inspectorPins            map[string]bool
+	families                 []StaticNativeFamily
+	pages                    []ReadSurfaceCatalog
+	inspectors               *TechnicalInspectorDataset
+	inspectorProducer        SurfaceProducer
+	visitPrivateSurface      func(context.Context, SurfaceSpec, SurfaceProducer) error
+	assets                   *AssetInventory
+	priorityAssets           map[string]bool
+	acquireRequest           func(context.Context, SurfaceRequest) error
+	acquireAssetExpectations func(context.Context) error
+	selectSurface            func(context.Context, CapturedViewContext, CatalogSurface) error
+	observeAbsence           func(context.Context, SurfaceSpec) error
+	stages                   []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	earlyStages              []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
 var _ SurfaceProducer = (*selectedNativeCatalog)(nil)
@@ -433,6 +434,69 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		failures = append(failures, fmt.Errorf("%d additional native surfaces incomplete", failureCount-len(failures)))
 	}
 	return errors.Join(append(failures, ctx.Err())...)
+}
+
+// Delivery may reuse completed native bytes in a fresh catalog, but must first
+// acquire every competing owner for non-reserved or unknown resource keys. This
+// hook is the same finite native inventory acquisition used by ordinary visits.
+func (n *selectedNativeCatalog) acquireDeliveryAssetInputs(ctx context.Context, needed map[string]bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if n.acquireAssetExpectations == nil {
+		// Strict/synthetic catalogs can only use their existing registry below.
+		return nil
+	}
+	reserved := map[string]bool{}
+	if n.assets != nil {
+		for _, asset := range n.assets.Assets {
+			if !sharedNativeInfrastructureRequest(asset.Request) || asset.Inputs.Class != AssetNative || asset.Inputs.Provenance != sharedNativeInfrastructureProvenance(asset.Request) {
+				continue
+			}
+			logical, err := NativeStaticRequest(asset.Request)
+			if err != nil {
+				return err
+			}
+			key, err := logical.Key()
+			if err != nil {
+				return err
+			}
+			reserved[key] = true
+		}
+	}
+	for key := range needed {
+		if !reserved[key] {
+			return n.acquireAssetExpectations(ctx)
+		}
+	}
+	return ctx.Err()
+}
+
+// Re-admission uses current captured expectations, never an old spec or a
+// singleton inventory owner. It performs no visit, render or persistence.
+func (n *selectedNativeCatalog) describeDeliveryAsset(ctx context.Context, request SurfaceRequest) (SurfaceSpec, error) {
+	if request.Kind != SurfaceAsset && request.Kind != SurfaceVisual {
+		return SurfaceSpec{}, fmt.Errorf("delivery requires an existing native asset request")
+	}
+	key, err := request.canonical()
+	if err != nil {
+		return SurfaceSpec{}, err
+	}
+	if n.acquireRequest != nil {
+		if err := n.acquireRequest(ctx, request); err != nil {
+			return SurfaceSpec{}, err
+		}
+	}
+	if n.acquireAssetExpectations != nil && len(n.assetExpectations[string(key)]) == 0 {
+		return SurfaceSpec{}, ErrSurfaceNotCompleted
+	}
+	if err := n.registerExpectedInputs(ctx, request, string(key)); err != nil {
+		return SurfaceSpec{}, err
+	}
+	if _, ok := n.capture.registry.specs[string(key)]; !ok {
+		return SurfaceSpec{}, ErrSurfaceNotCompleted
+	}
+	return n.DescribeSurface(ctx, n.capture.selected.View, request)
 }
 
 // Validate all known native expectations for this selector before its first

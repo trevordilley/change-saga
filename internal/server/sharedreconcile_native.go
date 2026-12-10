@@ -420,6 +420,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		assetsPrepared = true
 		return nil
 	}
+	n.acquireAssetExpectations = acquireAssets
 	// This predescribed native endpoint is acquired only after its actual
 	// selection is announced. Registry ownership survives callback cleanup.
 	decks := func(ctx context.Context) error {

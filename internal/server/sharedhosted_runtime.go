@@ -304,7 +304,6 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 	if r.native.assets == nil {
 		return nil, nil, nil, ErrSurfaceNotCompleted
 	}
-	inventory.ExternalLinks = append([]ExternalAssetLink{}, r.native.assets.ExternalLinks...)
 	// Immediate native resource URLs select captured owners. Expand their exact
 	// package/dependency and scheme receipts, never unrelated HTML/page bodies.
 	needed := map[string]bool{}
@@ -342,46 +341,47 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 			}
 		}
 	}
-	selected := map[string]CapturedAsset{}
-	for changed := true; changed; {
-		changed = false
-		for _, asset := range r.native.assets.Assets {
-			internal := asset.ResourceURL == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil || asset.Inputs.Provenance == AssetDiagramSource)
-			if asset.ResourceURL == "" && !internal {
-				continue
-			}
-			logical, err := NativeStaticRequest(asset.Request)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			key, err := logical.Key()
-			if err != nil || !needed[key] {
-				continue
-			}
-			id, err := asset.Request.canonical()
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			if _, exists := selected[string(id)]; exists {
-				continue
-			}
-			selected[string(id)] = asset
-			changed = true
-			for _, sibling := range r.native.assets.Assets {
-				if !internal && asset.Inputs.Class != AssetNative && sibling.ResourceURL != "" && sibling.Request.CanonicalArgs.(AssetArgs).Package == asset.Request.CanonicalArgs.(AssetArgs).Package {
-					request, err := NativeStaticRequest(sibling.Request)
-					if err != nil {
-						return nil, nil, nil, err
-					}
-					if err = add(request); err != nil {
-						return nil, nil, nil, err
-					}
+	// A fresh catalog must refresh all competing asset expectations before
+	// expanding this closure; baseline capture alone is not owner admission.
+	seeds := needed
+	var selected map[string]CapturedAsset
+	for pass := 0; ; pass++ {
+		needed = make(map[string]bool, len(seeds))
+		for key := range seeds {
+			needed[key] = true
+		}
+		if err := r.native.acquireDeliveryAssetInputs(ctx, needed); err != nil {
+			return nil, nil, nil, err
+		}
+		inventory.ExternalLinks = append([]ExternalAssetLink{}, r.native.assets.ExternalLinks...)
+		selected = map[string]CapturedAsset{}
+		for changed := true; changed; {
+			changed = false
+			for _, asset := range r.native.assets.Assets {
+				internal := asset.ResourceURL == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil || asset.Inputs.Provenance == AssetDiagramSource)
+				if asset.ResourceURL == "" && !internal {
+					continue
 				}
-			}
-			if strings.HasPrefix(asset.Inputs.MediaType, "text/css") || strings.HasPrefix(asset.Inputs.MediaType, "image/svg+xml") || asset.Inputs.Composition != nil {
-				for _, font := range r.native.assets.Assets {
-					if font.Inputs.Class == AssetNative && font.Inputs.Provenance == AssetNativeFont {
-						request, err := NativeStaticRequest(font.Request)
+				logical, err := NativeStaticRequest(asset.Request)
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				key, err := logical.Key()
+				if err != nil || !needed[key] {
+					continue
+				}
+				id, err := asset.Request.canonical()
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				if _, exists := selected[string(id)]; exists {
+					continue
+				}
+				selected[string(id)] = asset
+				changed = true
+				for _, sibling := range r.native.assets.Assets {
+					if !internal && asset.Inputs.Class != AssetNative && sibling.ResourceURL != "" && sibling.Request.CanonicalArgs.(AssetArgs).Package == asset.Request.CanonicalArgs.(AssetArgs).Package {
+						request, err := NativeStaticRequest(sibling.Request)
 						if err != nil {
 							return nil, nil, nil, err
 						}
@@ -390,16 +390,42 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 						}
 					}
 				}
-			}
-			for _, dependency := range asset.Inputs.Dependencies {
-				request, err := NativeStaticRequest(dependency)
-				if err != nil {
-					return nil, nil, nil, err
+				if strings.HasPrefix(asset.Inputs.MediaType, "text/css") || strings.HasPrefix(asset.Inputs.MediaType, "image/svg+xml") || asset.Inputs.Composition != nil {
+					for _, font := range r.native.assets.Assets {
+						if font.Inputs.Class == AssetNative && font.Inputs.Provenance == AssetNativeFont {
+							request, err := NativeStaticRequest(font.Request)
+							if err != nil {
+								return nil, nil, nil, err
+							}
+							if err = add(request); err != nil {
+								return nil, nil, nil, err
+							}
+						}
+					}
 				}
-				if err = add(request); err != nil {
-					return nil, nil, nil, err
+				for _, dependency := range asset.Inputs.Dependencies {
+					request, err := NativeStaticRequest(dependency)
+					if err != nil {
+						return nil, nil, nil, err
+					}
+					if err = add(request); err != nil {
+						return nil, nil, nil, err
+					}
 				}
 			}
+		}
+		// A dependency of reserved infrastructure can itself need the full
+		// owner gate. If that gate refreshes inventory, expand from the original
+		// seeds again, using this same closure logic and current dependencies.
+		before := r.native.assets
+		if err := r.native.acquireDeliveryAssetInputs(ctx, needed); err != nil {
+			return nil, nil, nil, err
+		}
+		if r.native.assets == before {
+			break
+		}
+		if pass != 0 {
+			return nil, nil, nil, fmt.Errorf("native delivery inventory changed after owner acquisition")
 		}
 	}
 	// The already prepared parent identifies its immediate delivery closure.
@@ -424,11 +450,11 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 	sort.Strings(keys)
 	for _, key := range keys {
 		asset := selected[key]
-		owned, ok := r.native.capture.registry.specs[key]
-		if !ok {
-			return nil, nil, nil, ErrSurfaceNotCompleted
+		owned, err := r.native.describeDeliveryAsset(ctx, asset.Request)
+		if err != nil {
+			return nil, nil, nil, err
 		}
-		completed, err := r.completed(ctx, owned.spec)
+		completed, err := r.completed(ctx, owned)
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -437,7 +463,7 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 		// Source/check DTOs must be verified in the normal store and retained
 		// in package ownership, without acquiring a public route or object URL.
 		if asset.ResourceURL != "" && key != spec.canonicalRequest {
-			units = append(units, SharedHostedUnit{Spec: owned.spec, Result: completed})
+			units = append(units, SharedHostedUnit{Spec: owned, Result: completed})
 		}
 		logical, _ := NativeStaticRequest(asset.Request)
 		logicalKey, _ := logical.Key()

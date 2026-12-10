@@ -289,3 +289,73 @@ replaced injected priorities, and explicit default/light/dark receipt checks plu
 live-map mutation cover required rendition completion and frozen drain ranks.
 No further baseline, literal acquisition/export, service restart or bucket write
 was performed by this worker.
+
+## Fresh current-owner admission before cached delivery
+
+An actual second native catalog previously left an early cached `/decks` parent
+pending: the first catalog's normal Prepare/EnsurePersist completed all required
+assets, but the second registry had not visited the authored SVG/source selectors.
+The intentional red is retained at
+`/tmp/sharedreconcile-decks-fresh-catalog-regression.log` (1.663s). It proved exact
+current-input normal-store hits for six required selectors/all12owner expectations,
+zero fresh native renders/asset visits, and four missing registry specs: three
+SVG schemes and their internal JSON source. Font specs were already registered.
+
+`acquireAssetExpectations` exposes only the existing lazy `acquireAssets` closure.
+`acquireDeliveryAssetInputs` runs that complete technical/inspector/wrapper gate
+for a non-reserved or unknown required key. Known actual reserved native keys
+keep HOME's infrastructure-only path. Runtime then expands its existing package/
+scheme/font/internal-source closure from the refreshed inventory. If expansion
+reveals a non-reserved dependency and that gate refreshes inventory, the same
+closure logic runs again from original immediate seeds, at most twice. It does
+not retain old inventory membership or invent a request. External links also come
+from the refreshed inventory.
+
+For each selected required current asset, `describeDeliveryAsset` runs existing
+request acquisition and every `registerExpectedInputs` expectation before reading
+the current registry and verifying the normal-store completion. Actual lazy
+catalogs require a captured expectation. Strict/synthetic nil-hook catalogs can
+use only already registered specs; they do not acquire a singleton producer.
+Neither helper renders, prepares, persists, publishes or mutates visit/seen.
+Ordinary later native visits remain responsible for missing completions. Existing
+priority metadata stays recorded before missing native cache returns, and known
+source/check DTOs stay internal.
+
+`TestSharedReconcileDecksFreshCatalogCachedDelivery` creates an actual native deck
+with a mandatory generated SVG and internal JSON source. The prior catalog uses
+normal native enumeration/checks/Prepare/EnsurePersist. Each fresh catalog then
+attempts the exact cached parent before any non-infrastructure asset visit:
+
+* Same current inputs and an initially partial public inventory both reach
+  actual `unitReady` and an exact parent Ready receipt, with six required native
+  cache units and no added native projection/asset visit. Unknown immediate
+  seeds force the full gate to restore the actual current owner inventory.
+* Consistently changed current input, a missing current owner, a missing normal
+  JSON cache descriptor, conflicting competing owner, full owner-gate refusal
+  and cancellation all refuse without a Ready record. Pending inputs retain
+  their native priority keys. No prior spec is used as current authority.
+* Normal actual HOME Full delivery is checked before each fresh `/decks` attempt;
+  reserved-only HOME performs zero full competing-owner gate calls.
+
+Focused managed Go1.26.6 / GOMEMLIMIT512MiB / `-p=1 -parallel=2 -count=1
+-timeout=4m`, each under a5m host bound:
+
+```
+-run '^(TestSharedReconcileDecksFreshCatalogCachedDelivery|TestSharedReconcileEarlyNativeFullAndAssetsBeforeHeldOwner|TestSharedReconcileDecks(EarlyRootsBeforeHomeProse|RequiredAssetsBeforeDeferred|HostedPendingResourceRetry)|TestSharedReconcileLazyCompetingAssetExpectationBeforeYield|TestSharedHostedRuntimeInternalAssetPrerequisite|TestSharedHostedRuntimePendingParentPriorities)$'
+```
+
+PASS **60.217s**, `/tmp/sharedreconcile-decks-fresh-fixed-1.log`: actual two-catalog
+cases3.42s, prior hosted retry5.01s, prose ordering1.87s, required asset priority
+0.97s, early HOME before held product/technical44.98s, competing refusal2.86s,
+internal prerequisite0.45s and pending-priority0.29s. After adding explicit normal
+HOME zero-full-gate assertions and a gate-refusal case, ONLY the changed fresh
+regression was rerun: PASS **4.441s**, test4.09s,
+`/tmp/sharedreconcile-decks-fresh-final.log`. All eight cases have zero additional
+native renders/non-infrastructure visits; two produce real in-memory conditional
+publisher Ready receipts. No production code changed between these checks.
+
+This is actual-native fixture/component evidence, not a literal or MinIO/browser
+acceptance run. No root files/services, SDK network, bucket writes, authored Saga,
+new queue/protocol/scheduler or old prerequisite imports were changed. The owned
+patch is packaged against exact root941 while preserving its separate delivery
+retry and completed-rendition settlement code outside the changed closure.
