@@ -54,6 +54,7 @@
     "within_two_days": true,
     "reason": "About two human developer days: one S3 HeadObject/PutObject/GetObject adapter over the existing artifact format, conditional-write/error/ordering tests and bounded cancellation. Configuration, watcher and complete export are separate Tasks."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted owned immutable selected-fragment S3 publication unit over native records; validates committed Saga/source and exact descriptor/body before SDK, object then descriptor then context-entry ordering, checksum+length+container-type HEAD proof, conditional PUT SHA256/IfNoneMatch, bounded exact 412 comparison and 409 retries, lazy cancellable SDK factory and safe errors. Worker b8692878 imported455ebc59; root1de22b09 validates context/native producer renderers independently. Worker fake SDK/HTTP race PASS1.607s (/tmp/shared-publish-race.log). Root combined frozen b8032152 34-top-level/114-subtest race PASS4.045s (/tmp/static-saga-shared-transfer-integration-race.log), including publish/read/store interop and later-context entry-only PUT reuse. Zero live relabeling, manifest/scheduler/cloud provisioning, remote overwrite or cleanup. No real AWS account/bucket/credentials/provider/CDN visibility claim; runtime integration and immutable selected watcher remain later Tasks.",
   "created_at": "2026-12-08T06:57:55.682459Z"
 }

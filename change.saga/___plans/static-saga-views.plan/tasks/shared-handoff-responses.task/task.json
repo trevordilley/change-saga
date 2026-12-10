@@ -63,6 +63,6 @@
     "within_two_days": true,
     "reason": "About 1.5 human developer days: compose the two transport helpers at the common prepared-surface seam and extend the existing bounded post-response handoff, with focused request ordering tests. All surface producers already exist in prior phases."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-08T06:57:55.715319Z"
 }

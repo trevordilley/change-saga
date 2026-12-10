@@ -46,6 +46,7 @@
     "within_two_days": true,
     "reason": "About two human developer days: one HTTPS resolver over the already-defined artifact format, cancellation and verification tests using httptest. It does not change handlers, rendering or publication."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Accepted bounded current-input HTTPS reader and committed prefetch over native Descriptor/Entry/Fragment records and common keys; owned independent persistence candidate, local zero-HTTP hit, one deadline across redirects and all bodies, strict schemas/media/framing/byte bounds, no foreground mutation/rendering. Worker e88cdfc3 imported d1c1a346; root b8032152 passes native producer renderer explicitly in prefetch. Worker TLS suite PASS2.085s with initial fixture corrections retained (/tmp/sharedread-verified.log). Root frozen b8032152 combined SharedRead/Publish/Keys/Transfer race PASS4.045s (/tmp/static-saga-shared-transfer-integration-race.log), including native metadata publication/TLS read/normal-store reuse and distinct producer renderer, wrong renderer refusal, absent new-context direct-input reuse. Tests use fake TLS/SDK only; no CDN/WAN/provider/account or live endpoint acceptance claim. Response integration remains separate.",
   "created_at": "2026-12-08T06:57:55.647136Z"
 }
