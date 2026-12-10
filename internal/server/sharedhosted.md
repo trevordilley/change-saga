@@ -134,11 +134,14 @@ An exact retry verifies already published objects through the existing shared
 protocol. The caller still uses its normal original-owner `EnsurePersist` for
 prepared results; this wrapper retains no cache or source handles.
 
-The root-owned record constructor's safe-key policy remains authoritative.
-In particular, its current validation excludes literal percent, question mark
-and hash characters. An incompatible mapping fails before publication; the
-integration must supply compatible concrete placements or a root-owned policy
-extension for authored filenames requiring those literal S3 key characters.
+The root-owned record constructor's raw-key policy remains authoritative.
+Accepted correction `6a0c9c92` preserves spaces, literal percent, question mark,
+hash, Unicode and literal `%2e%2e` segments as opaque UTF-8 S3 key characters.
+Controls, actual traversal/absolute paths, ambiguous slash forms and bounds
+still reject before publication. URL escaping belongs to the delivery mapper:
+for an escaped HTTP artifact path, decode the path exactly once when mapping
+to a raw S3 key, then hand that exact key to the storage API. Do not parse it as
+a URL, turn question/hash characters into URL fields, or unescape it again.
 
 Publisher composition checks: `/tmp/sharedhosted-publish-checked.log` passed
 focused `SharedHosted|SharedPublish|SharedTransfer` under the same Go 1.26.6 race
@@ -301,7 +304,11 @@ With the fixture's explicit `keyForPath = strings.TrimPrefix(path, "/")` and
 `team/hosted/project/…`. Root can mount a trusted hosted gateway prefix onto
 those exact concrete keys, or supply a different explicit agreeing mapping.
 Artifact `Path`, media and bytes are returned by the preparation APIs; the
-gateway need not infer them. Browser query/hash state remains with entry and
+gateway need not infer them. The reference paths above are ASCII; if a package
+artifact path contains escaped filenames, an explicit mapper can use
+`url.PathUnescape(strings.TrimPrefix(path, "/"))` once instead of a second
+escaping or decoding pass. A literal `%2e%2e` filename segment is represented
+as `%252e%252e` in the HTTP path and remains literal `%2e%2e` in the raw S3 key. Browser query/hash state remains with entry and
 navigation machinery, not S3 `versionId` or another storage query selector.
 Directory-index/query normalization and gateway CSP/header behavior remain
 root-owned integration work; no MinIO/gateway fix or actual hosted-site
@@ -331,3 +338,20 @@ progressive probe still passed six samples/122 GETs, and finite request and
 HTMX browser regressions passed with the optional field omitted. The first
 new probe run failed only an overly specific expected error-message assertion
 for a malformed object root; the canonical path validator already rejected it.
+
+
+## Opaque package filenames at the storage boundary
+
+`TestSharedHostedOpaquePackageKeyMappingDecodesOnce` prepares a real native
+passive asset and sealed package delivery with `%2e%2e/café % ?#.txt`, creates
+its owned hosted receipt/publication, and maps the escaped artifact path once.
+The accepted conditional publisher receives the exact raw UTF-8 key, body and
+MIME. This checks the delivery mapper seam; root's separate actual MinIO/HTTPS
+check validates the real SDK/transport mechanics. The worker imported only the
+accepted record-helper correction and its unit-test changes, retaining the
+absence of the dependency-bearing MinIO test file from this isolated checkout.
+
+The mapper/accepted-helper check passed the bounded Go 1.26.6 race run in
+`/tmp/sharedhosted-opaque-key-mapper.log` (server 4.654s, fragmentcache 1.226s).
+It includes hosted publication ordering/mutation checks and the accepted raw-key
+unit cases. No browser, actual MinIO or gateway checks were repeated here.
