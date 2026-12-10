@@ -159,7 +159,9 @@ type Slide struct {
 	AuthoringCreatedAt time.Time `json:"-"`
 	// Diagram names the structured source the current transaction revision
 	// rendered its SVG from. Hand-authored slides have none.
-	Diagram *DiagramSource `json:"-"`
+	Diagram                 *DiagramSource `json:"-"`
+	inactiveDiagramDigest   string
+	inactiveDiagramElements map[string]bool
 }
 
 type Item struct {

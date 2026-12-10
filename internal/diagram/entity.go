@@ -155,7 +155,7 @@ func (r *renderer) entity(e Element, style Style, g *node) error {
 	// The header and bounds stay shared. An explicitly authored summary can
 	// replace the field body in a viewer; standalone SVG still shows all rows.
 	fields := g
-	if e.Summary != "" {
+	if e.Summary != "" && !r.fixedDetail {
 		fields = g.add("g", "data-diagram-detail", "entity")
 		summary := g.add("g", "data-diagram-summary", "entity", "style", "display:none")
 		padding := math.Max(entityPadding, style.FontSize*.35)

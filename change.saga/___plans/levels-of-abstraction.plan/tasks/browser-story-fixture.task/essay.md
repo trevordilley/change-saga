@@ -47,3 +47,43 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Verification evidence (2026-12-09)
+
+The production scene regression now compares summary/frame world regions and
+contained child bounds across forward and reverse travel; persistent Identity
+keeps its world bounds and DOM identity. Every CLI-selected static anchor is
+compared to the active interactive reduced-motion projection, including edge
+endpoints. The Details control cannot resurrect inactive summary/edge paint or
+hide fixed detailed fields. Complete saved source and initial level remain intact.
+
+The nine scene tests ran in Chromium, Firefox and WebKit: the first run passed
+25/27 cases; two WebKit failures exposed fractional synthetic wheel rounding at
+an exact midpoint. The browser tests now cross to depth .505 and check
+complementary near-half opacity; exact midpoint math remains covered by shared
+Go/JavaScript vectors. The six projection/focus cases then passed in all three
+engines. Other cases passed in the original run, including the new region/static
+parity test. Earlier Chromium prototype tests passed as recorded in
+experience-review.md. Light/dark and desktop/narrow captures are produced by the
+gauge and scene specs. These are automated browser observations, not physical
+hardware or human intuitive-feel proof.
+
+## Hidden hover regression follow-up
+
+The user reported mouseovers for elements outside the current abstraction level.
+A real-pointer Chromium regression reproduced hidden root connections at computed
+opacity 0.07 instead of 0: relationship trace CSS overrode the SVG semantic
+opacity attribute. Trace owners and edges now require current visibility and
+interaction eligibility. Trace opacity multiplies the scene opacity, retaining
+zero and partial fades. Each edge defaults its own multiplier so containing
+source opacity is not inherited and applied twice.
+
+Hidden frame/source clicks are consumed before focus or global documentation
+handlers; membership inspection also rejects abstraction-inactive targets.
+The expanded regression checks real hover, keyboard tracing, hidden plain/nested
+source elements, inactive frame clicks and both active/muted partial fades. It
+passes in Chromium, Firefox and WebKit (3 cases, 21.5s). Four focused Chromium
+legacy-trace/projection/membership/focus cases also passed (16.1s); focused Go
+lifecycle/runtime checks passed (0.268s) and Node typecheck passed. This records
+a specific reproduced defect and its software checks, not physical gesture/feel
+proof or a human acceptance pass. Authored documents and exact pins are untouched.

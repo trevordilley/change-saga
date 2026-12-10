@@ -463,6 +463,18 @@ func uniqueEntityPins(sagaID string, pins []DocumentationLink, members map[Docum
 	return nil
 }
 
+// Structured opted-in sources own their complete binding registry. Some bound
+// elements are absent from the selected static SVG; boundERDDiagram validates all
+// bindings against source on every ingress. LoadInventory then regenerates that
+// exact selected SVG and checks its digest. Manual and legacy visuals still must
+// carry every binding ID in the SVG itself.
+func portableVisualBindings(v TechnicalRevision) []Binding {
+	if v.Diagram != nil && v.Diagram.Abstraction != nil {
+		return nil
+	}
+	return v.Bindings
+}
+
 // checkVisualAsset verifies the pinned offline SVG exists with its digest,
 // references nothing external, and contains every bound element.
 func checkVisualAsset(packageDir string, visual Visual, bindings []Binding) error {
@@ -490,7 +502,7 @@ var (
 	xlinkNamespace = "http://www.w3.org/1999/xlink"
 	xmlNamespace   = "http://www.w3.org/XML/1998/namespace"
 	visualElements = setOf("svg", "g", "defs", "symbol", "use", "title", "desc", "metadata", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "textpath", "a", "marker", "lineargradient", "radialgradient", "stop", "clippath", "mask", "pattern", "style")
-	visualAttrs    = setOf("id", "class", "style", "type", "media", "version", "role", "lang", "href",
+	visualAttrs    = setOf("pointer-events", "id", "class", "style", "type", "media", "version", "role", "lang", "href",
 		"x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "dx", "dy", "width", "height", "d", "points", "pathlength",
 		"transform", "viewbox", "preserveaspectratio", "rotate", "textlength", "lengthadjust", "startoffset", "method", "spacing", "side",
 		"fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",

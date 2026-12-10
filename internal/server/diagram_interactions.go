@@ -4,7 +4,8 @@ package server
 // Items or interpreting arbitrary artwork as entity/evidence metadata.
 const diagramInteractionsJavaScript = `
   const diagramNoteTemplates = new WeakMap();
-  function prepareDiagramInteractions(root, {interactionRoot = root, signal, affordance, templates} = {}) {
+  const diagramMemberships = new WeakMap();
+  function prepareDiagramInteractions(root, {interactionRoot = root, signal, affordance, templates, membership} = {}) {
     if (!root || signal?.aborted) return;
     const controls = new Set();
     const notes = [];
@@ -15,9 +16,11 @@ const diagramInteractionsJavaScript = `
       // Only the shared grammar promises that a direct desc is an authored
       // note. Opaque source SVG descriptions are not silently reclassified.
       const authored = templates?.get(node.dataset.instancePath);
+      const member = membership?.get(node.dataset.instancePath);
       const text = !templates && node.hasAttribute('data-diagram-kind') ? q(':scope > desc', node)?.textContent?.trim() : '';
-      if (!bound && !node.hasAttribute('data-whiteboard-element') && !text && !authored) continue;
+      if (!bound && !node.hasAttribute('data-whiteboard-element') && !text && !authored && !member) continue;
       controls.add(node);
+      if (member) diagramMemberships.set(node,member);
       node.classList.add('diagram-interaction');
       if (authored) { diagramNoteTemplates.set(node,authored); notes.push(node); continue; }
       if (!text) continue;
@@ -33,7 +36,7 @@ const diagramInteractionsJavaScript = `
     let hovered = null, focused = null;
     const controlFor = target => {
       const node = target?.closest?.('.diagram-interaction');
-      return controls.has(node) && !node.closest('[aria-hidden="true"],[hidden],[inert]') ? node : null;
+      return controls.has(node) && !node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]') ? node : null;
     };
     const paint = node => node?.classList.toggle('diagram-interaction-active', !paused() && (node === hovered || node === focused));
     const reveal = (node, pointer = null) => {
@@ -74,6 +77,23 @@ const diagramInteractionsJavaScript = `
     };
     const listeners = [['pointerover', enter], ['pointermove', enter], ['pointerout', leave], ['focusin', focus], ['focusout', blur]];
     for (const [type, handler] of listeners) root.addEventListener(type, handler);
+    let lastCamera='', cameraTimer=0;
+    const cameraPaint = event => {
+      const {view,rect}=event.detail;
+      const key=[view.x,view.y,view.width,view.height,rect.width,rect.height].join(',');
+      if (key===lastCamera) return;
+      const previous=lastCamera;lastCamera=key;
+      if (!previous) return;
+      clear();clearTimeout(cameraTimer);
+      // Reposition keyboard feedback after camera work settles. Hover feedback
+      // waits for a fresh pointer inspection at the new position.
+      cameraTimer=setTimeout(()=>{
+        if (paused()) return;
+        focused=controlFor(document.activeElement);paint(focused);
+        if (focused) affordance?.resume(focused);
+      },100);
+    };
+    if (membership) interactionRoot.addEventListener('whiteboard:paint',cameraPaint);
     const observer = new MutationObserver(() => {
       if (paused()) clear();
       else {
@@ -86,8 +106,9 @@ const diagramInteractionsJavaScript = `
     observer.observe(interactionRoot, {attributes:true, attributeFilter:['data-whiteboard-interacting']});
     const cleanup = () => {
       clear(); observer.disconnect();
+      clearTimeout(cameraTimer);interactionRoot.removeEventListener('whiteboard:paint',cameraPaint);
       for (const [type, handler] of listeners) root.removeEventListener(type, handler);
-      for (const node of controls) node.classList.remove('diagram-interaction', 'diagram-interaction-active');
+      for (const node of controls) { node.classList.remove('diagram-interaction', 'diagram-interaction-active'); diagramMemberships.delete(node); }
       for (const node of notes) { diagramNoteTemplates.delete(node); delete node.dataset.noteDismissed; }
       signal?.removeEventListener('abort', cleanup);
     };
@@ -99,6 +120,7 @@ const diagramInteractionsJavaScript = `
   // used by implementation slides. No camera loop calls this helper.
   const diagramAffordanceOwners = new WeakMap();
   const diagramAffordanceLifetimes = new WeakMap();
+  let diagramAffordanceSerial=0;
   function diagramAffordanceActionIsCurrent(node) {
     const bar = node?.closest?.('[data-diagram-affordance]');
     if (!bar) return () => true;
@@ -121,6 +143,8 @@ const diagramInteractionsJavaScript = `
     document.body.append(bar);
     const cache = new Map(), inflight = new Map();
     let owner = null, hideTimer = 0, pending = 0, touch = false, quietFocus = false, dismissed = null;
+    const membershipID='diagram-membership-'+(++diagramAffordanceSerial);
+    let describedBy=null;
     const viewport = root.closest('[data-whiteboard-viewport]');
     const inside = target => target instanceof Node && (owner?.contains(target) || bar.contains(target) || notePopover?.contains(target));
     function clear(focusTarget = null) {
@@ -128,6 +152,10 @@ const diagramInteractionsJavaScript = `
       const ownsNote = noteOwner && bar.contains(noteOwner);
       const losesFocus = bar.contains(document.activeElement) || (ownsNote && notePopover?.contains(document.activeElement));
       if (ownsNote) hideNote();
+      if (owner&&describedBy!==null) {
+        if (describedBy) owner.setAttribute('aria-describedby',describedBy);else owner.removeAttribute('aria-describedby');
+      }
+      describedBy=null;
       bar.hidden = true; bar.replaceChildren(); owner = null;
       diagramAffordanceOwners.delete(bar); diagramAffordanceLifetimes.delete(bar);
       const destination = focusTarget || (losesFocus ? viewport : null);
@@ -177,10 +205,11 @@ const diagramInteractionsJavaScript = `
       // Keep hover actions beside the point the reader is inspecting, rather
       // than a distant label or card corner. The strip stays put while entered.
       // Keyboard focus keeps the cached authored geometry; neither reads SVG.
-      const flip = atPointer && pointer.clientX > innerWidth-180;
-      bar.style.transform = flip ? 'translateX(-100%)' : '';
-      bar.style.left = (atPointer ? pointer.clientX+(flip ? -4 : 4) : Math.max(8,Math.min(innerWidth-180,box.right-160)))+'px';
-      bar.style.top = Math.max(8,Math.min(innerHeight-40,atPointer ? pointer.clientY-14 : box.top+3))+'px';
+      const size=bar.getBoundingClientRect(), width=size.width||180, height=size.height||40;
+      const flip = atPointer && pointer.clientX > innerWidth-width-8;
+      bar.style.transform = '';
+      bar.style.left = Math.max(8,Math.min(innerWidth-width-8,atPointer ? pointer.clientX+(flip ? -width-4 : 4) : box.right-width))+'px';
+      bar.style.top = Math.max(8,Math.min(innerHeight-height-8,atPointer ? pointer.clientY-14 : box.top+3))+'px';
       return true;
     }
     async function show(node, pointer = null) {
@@ -196,8 +225,17 @@ const diagramInteractionsJavaScript = `
       clear(); owner = node; const request = ++pending;
       diagramAffordanceOwners.set(bar,node); diagramAffordanceLifetimes.set(bar,{});
       bar.setAttribute('aria-label','Actions for '+(node.getAttribute('aria-label') || 'element'));
+      const membership=diagramMemberships.get(node);
+      if (membership) {
+        const body=document.createElement('div');body.className='diagram-level-membership';body.dataset.abstractionMembershipInfo='';
+        body.id=membershipID;describedBy=node.getAttribute('aria-describedby')||'';
+        node.setAttribute('aria-describedby',[describedBy,membershipID].filter(Boolean).join(' '));
+        for (const [i,line] of membership.entries()) { const part=document.createElement(i===0?'strong':'p');part.textContent=line;body.append(part); }
+        bar.append(body);
+      }
       addNote(node);
       bar.hidden = false;
+      place(node,pointer);
       if (node.dataset.documentationTarget || node.dataset.whiteboardElement) { bar.setAttribute('aria-busy','true'); }
       try {
         const html = await materialize(node);
@@ -207,6 +245,7 @@ const diagramInteractionsJavaScript = `
         // The shared story control carries its inert, ID-addressable panel
         // template; it lives only as long as this active strip.
         bar.removeAttribute('aria-busy');
+        place(node,pointer);
       } catch (error) {
         if (request !== pending || signal.aborted) return;
         bar.removeAttribute('aria-busy');
@@ -236,7 +275,7 @@ const diagramInteractionsJavaScript = `
     const click = event => {
       const node = event.target.closest?.('.diagram-interaction');
       const tapped = touch; touch = false;
-      if (!node || !root.contains(node) || (!tapped && node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element'))) return;
+      if (!node || !root.contains(node) || node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]') || (!tapped && node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element'))) return;
       event.preventDefault(); event.stopPropagation(); void show(node);
     };
     const pointerdown = event => {touch = event.pointerType === 'touch';};

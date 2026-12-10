@@ -54,6 +54,9 @@
       "items": {
         "$ref": "#/$defs/element"
       }
+    },
+    "abstraction": {
+      "$ref": "#/$defs/abstraction"
     }
   },
   "$defs": {
@@ -752,6 +755,9 @@
           "minimum": 1,
           "maximum": 1000,
           "description": "When the element appears in the document's reveal; requires reveal. Defaults to its reading order among semantic elements; a decorative element without a step appears with its group, or from the start. Equal steps appear together, gaps cost no time, and no element appears before its group."
+        },
+        "abstraction": {
+          "$ref": "#/$defs/elementAbstraction"
         }
       },
       "allOf": [
@@ -965,8 +971,127 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "abstraction": {
+                "required": [
+                  "level_map"
+                ]
+              }
+            },
+            "required": [
+              "abstraction"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "frame"
+              }
+            }
+          }
         }
       ]
+    },
+    "abstraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "levels"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "initial_level": {
+          "$ref": "#/$defs/identifier"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "zoom"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              },
+              "zoom": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "elementAbstraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/identifier"
+        },
+        "through": {
+          "$ref": "#/$defs/identifier"
+        },
+        "expands": {
+          "$ref": "#/$defs/identifier"
+        },
+        "level_map": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 32,
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][a-z0-9-]{0,63}$": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        }
+      }
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "elements": {
+            "contains": {
+              "required": [
+                "abstraction"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "abstraction"
+        ]
+      }
+    }
+  ]
 }

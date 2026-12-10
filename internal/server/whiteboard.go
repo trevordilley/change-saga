@@ -22,6 +22,8 @@ type whiteboardView struct {
 	Role                  string
 	DeprecationTarget     string
 	Metadata              string
+	Abstraction           string
+	Levels                []diagram.AbstractionLevel
 	Viewport              string
 	Visual                template.HTML
 	Name, Revision        string
@@ -34,6 +36,9 @@ type whiteboardView struct {
 	Prototypes            []whiteboardPrototypeView
 	Notes                 []whiteboardNoteView
 }
+
+// MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
+func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
 
 type whiteboardNoteView struct {
 	Path    string
@@ -125,6 +130,10 @@ func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revi
 	}
 	geometryJSON, _ := json.Marshal(geometry)
 	view.Metadata = string(geometryJSON)
+	view.Abstraction = whiteboardAbstractionMetadata(resolved.Revision.Document, resolved.Composition)
+	if resolved.Revision.Document.Abstraction != nil {
+		view.Levels = resolved.Revision.Document.Abstraction.Levels
+	}
 	for _, item := range description.Elements {
 		if item.Element.Kind == "group" && item.Element.Shape == "section" && item.Bounds != nil {
 			title := item.Element.Label
@@ -167,7 +176,7 @@ var diagramPaintStyle = regexp.MustCompile(`^(?:(?:fill|stroke|flood-color|color
 
 var diagramMetadata = func() map[string]bool {
 	result := map[string]bool{}
-	for _, name := range strings.Fields("data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
+	for _, name := range strings.Fields("pointer-events data-abstraction-transform data-abstraction-frame data-abstraction-representation data-abstraction-fixed-detail data-abstraction-interactive data-abstraction-membership data-abstraction-scope data-abstraction-source data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
 		result[name] = true
 	}
 	return result
@@ -298,7 +307,7 @@ const whiteboardTemplates = `
 {{define "plan-whiteboard"}}{{with .Whiteboard}}{{template "whiteboard-start" .}}<p>{{.Description}}</p>{{template "whiteboard-end" .}}{{end}}{{end}}
 {{define "whiteboard-start"}}
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
-<div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}">{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
+<div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}"{{if .Abstraction}} data-whiteboard-abstraction="{{.Abstraction}}"{{end}}>{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
 <div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}" aria-label="{{.Title}} prototype" hidden>
 <header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button><a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
 {{if .Notice}}<p class="whiteboard-prototype-notice" role="status">{{.Notice}}</p>{{end}}
@@ -317,15 +326,22 @@ const whiteboardTemplates = `
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
 </div></details></header>
+{{if .Levels}}<aside class="whiteboard-abstraction-gauge whiteboard-overlay" data-abstraction-gauge aria-label="Levels of abstraction">
+<strong>Levels of abstraction</strong>
+{{if gt (len .Levels) 1}}<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track"><i data-abstraction-marker></i></div><span>concrete</span></div>
+<div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{.MaxLevelIndex}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
+{{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}
+</aside><p class="sr-only" role="status" aria-live="polite" data-abstraction-announcement></p>{{end}}
 <div class="whiteboard-toolbar whiteboard-overlay" role="toolbar" aria-label="Whiteboard navigation" hidden data-whiteboard-toolbar>
 <button type="button" data-whiteboard-zoom="-1" aria-label="Zoom out whiteboard" title="Zoom out (-)">−</button>
 <output data-whiteboard-level aria-live="polite"></output>
 <button type="button" data-whiteboard-zoom="1" aria-label="Zoom in whiteboard" title="Zoom in (+)">+</button>
-{{if .Viewport}}<button type="button" data-whiteboard-home>Start here</button>{{end}}
+{{if or .Viewport .Levels}}<button type="button" data-whiteboard-home>Start here</button>{{end}}
 <button type="button" data-whiteboard-replay hidden>Replay</button>
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
+{{if .Levels}}<label>Go to level <select data-abstraction-level-request>{{range .Levels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label><button type="button" data-abstraction-level-go title="Go to the shown level at the current camera center">Go</button>{{end}}
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
@@ -344,12 +360,28 @@ const whiteboardTemplates = `
 `
 
 const whiteboardStyles = `
+.whiteboard-viewport [data-abstraction-interactive="false"],.whiteboard-viewport [data-abstraction-interactive="false"] *{pointer-events:none!important}
+.whiteboard-abstraction-gauge{top:80px;right:20px;width:124px;padding:10px;pointer-events:none;font-size:11px;line-height:1.4}
+.whiteboard-abstraction-gauge strong{display:block;font-size:12px}
+.whiteboard-abstraction-gauge [data-abstraction-level-name]{display:block;margin:7px 0 0;overflow-wrap:anywhere;font-weight:600}
+.whiteboard-abstraction-gauge>span,.abstraction-axis>span{color:var(--muted)}
+.abstraction-axis{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
+.abstraction-track{position:relative;height:72px;width:2px;margin:4px;background:var(--line)}
+.abstraction-track i{position:absolute;left:-5px;top:var(--abstraction-position,0%);width:12px;height:3px;transform:translateY(-50%);background:var(--accent)}
+@media(max-width:760px){.whiteboard-abstraction-gauge{top:96px;right:12px;width:116px;padding:8px}.whiteboard:has([data-abstraction-gauge]) .whiteboard-sources{top:96px;bottom:auto;left:12px;right:auto;max-width:calc(100% - 152px)}}
+.diagram-level-membership{max-width:min(300px,calc(100vw - 32px));font-size:12px;line-height:1.45;padding:4px 6px;color:var(--ink)}
+.diagram-level-membership p{margin:3px 0 0}
+.diagram-affordance:has(.diagram-level-membership){flex-wrap:wrap;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 4px 18px #0002;pointer-events:none}
+.diagram-affordance:has(.diagram-level-membership) :is(button,a,.landmark-affordance){pointer-events:auto}
+.diagram-affordance .diagram-level-membership{flex:1 1 100%}
 .whiteboard-viewport [data-prototype-badge]{fill:var(--ink);font:600 18px var(--ui);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .whiteboard-prototype-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .whiteboard-prototype{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;box-sizing:border-box;border:2px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--ink);font:16px var(--ui);pointer-events:none;cursor:default;overflow:hidden}
 .whiteboard-prototype[hidden]{display:none}
 .whiteboard-prototype header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .whiteboard-prototype header strong{font-size:20px}
+.whiteboard-prototype header strong[role="button"]{pointer-events:auto;cursor:help}
+.whiteboard-prototype header strong[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .whiteboard-prototype-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .whiteboard-prototype button,.whiteboard-prototype a{pointer-events:auto;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:3px;text-decoration:none;cursor:pointer}
 .whiteboard-prototype button:hover,.whiteboard-prototype a:hover{border-color:var(--accent)}
@@ -423,3 +455,21 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-sources{bottom:136px;right:12px;max-width:calc(100% - 24px)}
 }
 `
+
+// The canvas receives the same compiled scene on both rendering paths. These
+// values are runtime metadata, never a replacement for the authored document.
+func whiteboardAbstractionMetadata(doc diagram.Document, c *diagram.Composition) string {
+	scene := c.Abstraction()
+	if scene == nil {
+		return ""
+	}
+	value := struct {
+		Width       float64                   `json:"width"`
+		Height      float64                   `json:"height"`
+		Viewport    *diagram.Box              `json:"viewport,omitempty"`
+		Abstraction *diagram.Abstraction      `json:"abstraction,omitempty"`
+		Scene       *diagram.AbstractionScene `json:"scene"`
+	}{doc.Width, doc.Height, doc.Viewport, doc.Abstraction, scene}
+	data, _ := json.Marshal(value)
+	return string(data)
+}

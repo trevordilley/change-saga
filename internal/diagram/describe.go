@@ -8,20 +8,22 @@ import (
 
 // Summary is one semantic element in the reading view.
 type Summary struct {
-	Source      *SourceReference `json:"source,omitempty"`
-	Summary     string           `json:"summary,omitempty"`
-	Visibility  string           `json:"visibility,omitempty"`
-	ID          string           `json:"id"`
-	Kind        string           `json:"kind"`
-	Shape       string           `json:"shape,omitempty"`
-	Label       string           `json:"label,omitempty"`
-	Detail      string           `json:"detail,omitempty"`
-	Description string           `json:"description,omitempty"`
-	Note        string           `json:"note,omitempty"`
-	From        string           `json:"from,omitempty"`
-	To          string           `json:"to,omitempty"`
-	Parent      string           `json:"parent,omitempty"`
-	Icon        string           `json:"icon,omitempty"`
+	Abstraction    *ElementAbstraction `json:"abstraction,omitempty"`
+	AuthoredLevels []AbstractionLevel  `json:"authored_levels,omitempty"`
+	Source         *SourceReference    `json:"source,omitempty"`
+	Summary        string              `json:"summary,omitempty"`
+	Visibility     string              `json:"visibility,omitempty"`
+	ID             string              `json:"id"`
+	Kind           string              `json:"kind"`
+	Shape          string              `json:"shape,omitempty"`
+	Label          string              `json:"label,omitempty"`
+	Detail         string              `json:"detail,omitempty"`
+	Description    string              `json:"description,omitempty"`
+	Note           string              `json:"note,omitempty"`
+	From           string              `json:"from,omitempty"`
+	To             string              `json:"to,omitempty"`
+	Parent         string              `json:"parent,omitempty"`
+	Icon           string              `json:"icon,omitempty"`
 	// An edge's terminators and end labels, when they say more than a plain
 	// arrow: ERD cardinality, UML ends, or a start marker.
 	Tail           string   `json:"tail,omitempty"`
@@ -46,14 +48,16 @@ var Omitted = []string{"geometry", "styles", "decorative_elements", "fragment_ma
 // Description is the single reading projection behind every describe format.
 // It cannot rebuild the drawing and is not an editable syntax.
 type Description struct {
-	Elements   []Summary `json:"elements"`
-	Offset     int       `json:"offset"`
-	Total      int       `json:"total"`
-	NextOffset int       `json:"next_offset"`
-	HasMore    bool      `json:"has_more"`
-	Omitted    []string  `json:"omitted"`
-	Reveal     string    `json:"reveal,omitempty"`
-	Steps      int       `json:"steps,omitempty"`
+	Abstraction            *Abstraction            `json:"abstraction,omitempty"`
+	Elements               []Summary               `json:"elements"`
+	Offset                 int                     `json:"offset"`
+	Total                  int                     `json:"total"`
+	NextOffset             int                     `json:"next_offset"`
+	HasMore                bool                    `json:"has_more"`
+	Omitted                []string                `json:"omitted"`
+	Reveal                 string                  `json:"reveal,omitempty"`
+	Steps                  int                     `json:"steps,omitempty"`
+	AbstractionDiagnostics []AbstractionDiagnostic `json:"abstraction_diagnostics,omitempty"`
 }
 
 // Describe projects the semantic (non-decorative) elements of d in document
@@ -65,7 +69,7 @@ func Describe(d Document, offset, limit int) Description {
 		if e.Decorative {
 			continue
 		}
-		summary := Summary{Source: e.Source, Summary: e.Summary, Visibility: e.Visibility, ID: e.ID, Kind: e.Kind, Shape: describedShape(e.Shape), Label: e.Label, Detail: e.Detail, Description: e.Description, Note: e.Note, From: e.From, To: e.To, Parent: e.Parent, Icon: e.Icon, TailLabel: e.TailLabel, HeadLabel: e.HeadLabel, Fields: e.Fields, FromField: e.FromField, ToField: e.ToField, About: e.About, Members: sectionMembers(d, e), Step: reveal.step[e.ID], Code: e.Code, Language: e.Language, LineNumbers: e.LineNumbers, HighlightLines: append([]int(nil), e.HighlightLines...)}
+		summary := Summary{Abstraction: e.Abstraction, AuthoredLevels: authoredAbstractionLevels(d, e), Source: e.Source, Summary: e.Summary, Visibility: e.Visibility, ID: e.ID, Kind: e.Kind, Shape: describedShape(e.Shape), Label: e.Label, Detail: e.Detail, Description: e.Description, Note: e.Note, From: e.From, To: e.To, Parent: e.Parent, Icon: e.Icon, TailLabel: e.TailLabel, HeadLabel: e.HeadLabel, Fields: e.Fields, FromField: e.FromField, ToField: e.ToField, About: e.About, Members: sectionMembers(d, e), Step: reveal.step[e.ID], Code: e.Code, Language: e.Language, LineNumbers: e.LineNumbers, HighlightLines: append([]int(nil), e.HighlightLines...)}
 		if e.Tail != "none" {
 			summary.Tail = e.Tail
 		}
@@ -76,7 +80,7 @@ func Describe(d Document, offset, limit int) Description {
 	}
 	offset = max(0, min(offset, len(all)))
 	end := min(offset+max(limit, 0), len(all))
-	return Description{Elements: all[offset:end], Offset: offset, Total: len(all), NextOffset: end, HasMore: end < len(all), Omitted: append([]string{}, Omitted...), Reveal: d.Reveal, Steps: reveal.steps}
+	return Description{Abstraction: d.Abstraction, Elements: all[offset:end], Offset: offset, Total: len(all), NextOffset: end, HasMore: end < len(all), Omitted: append([]string{}, Omitted...), Reveal: d.Reveal, Steps: reveal.steps, AbstractionDiagnostics: d.AbstractionDiagnostics()}
 }
 
 var textSections = []struct{ kind, heading string }{{"prototype", "Prototypes"}, {"frame", "Frames"}, {"connection", "Connections"}, {"section", "Sections"}, {"group", "Groups"}, {"node", "Nodes"}, {"edge", "Edges"}, {"text", "Text"}, {"code", "Code examples"}, {"graphic", "Graphics"}, {"note", "Notes"}}
@@ -84,6 +88,10 @@ var textSections = []struct{ kind, heading string }{{"prototype", "Prototypes"},
 // WriteText renders the elements as compact Graphviz-like reading text in
 // sections, preserving document order within each section.
 func (v Description) WriteText(b *strings.Builder) {
+	WriteAbstractionRegistry(b, v.Abstraction)
+	for _, diagnostic := range v.AbstractionDiagnostics {
+		fmt.Fprintf(b, "\n%s.%s: %s\n", diagnostic.Element, diagnostic.Field, diagnostic.Message)
+	}
 	if v.Reveal != "" {
 		fmt.Fprintf(b, "\nReveal: %s in %d steps; step=N is when an element appears, equal steps together.\n", v.Reveal, v.Steps)
 	}
@@ -137,6 +145,7 @@ func (v Description) WriteText(b *strings.Builder) {
 				fmt.Fprintf(b, " step=%d", e.Step)
 			}
 			b.WriteString("\n")
+			WriteElementAbstraction(b, e.Abstraction)
 			if e.Code != "" {
 				fmt.Fprintf(b, "    language: %s\n    code: %s\n", Plain(e.Language), strconv.Quote(e.Code))
 				if e.LineNumbers {

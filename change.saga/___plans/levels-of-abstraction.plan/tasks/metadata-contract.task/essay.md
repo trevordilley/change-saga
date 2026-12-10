@@ -1,7 +1,7 @@
 # Add optional abstraction metadata to the drawing contract {#task-overview}
 
-Deliver the existing story `author-abstraction-ranges` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `author-abstraction-ranges` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -48,3 +48,40 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+Implementation commit: `e53d0884` adds the optional types/schema/Contract and
+compatibility documentation. Later validation hardening in `657165c9` rejects
+null metadata and unsafe indistinguishable camera widths. Legacy canonical
+round-trip and unsupported-metadata tests passed. This is a domain contract
+increment; production authoring, presentation and input integration are pending.
+
+These checks do not pass a checkpoint or establish the human Assumptions and
+Expectations. The original baseline code pins remain intact.
+
+## Source ingress follow-up {#source-ingress-follow-up}
+
+`f36a7ae3` extends strict metadata checks to every Document JSON ingress,
+including full-source publication and nested inventory drawings. Rejected null
+metadata leaves file hashes unchanged. Focused and final pinned Go suites passed;
+this does not establish the whole-Saga compatibility Assumption.
+
+## Independent data review follow-up
+
+The separate Claude review prompted failing-then-passing regressions for
+unrelated operations through the focused command, null/empty metadata through
+general add/update, invalid clone decoding, suppressed effective membership and
+missing selected-level export context. Core corrections are in e639f352 with
+a diagnostic clarification in 872ab637. Exact owning implementation/test pins
+are appended here. Data-review-followup.md records the bounded checks, remaining
+notes and disputed Describe-alias claim; no assumption or human gate is passed.
+
+Focused diagram/requirements/CLI checks passed (0.473s/0.895s/2.301s), as did
+full diagram/requirements/Saga checks (0.710s/35.388s/1.832s). The clean full CLI rerun passed
+(106.133s) after correcting an old help expectation and freezing the bundled
+guide to avoid a packaging-test race. Task state and original human wording
+are preserved; this is implementation/evidence maintenance, not acceptance.
+
+Final server checks passed (8.666s). Saga validation has zero errors with the
+identical 269 baseline warning records; all appended exact code pins match.

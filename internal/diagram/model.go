@@ -162,6 +162,7 @@ type Element struct {
 	Visibility        string              `json:"visibility,omitempty"`
 	DetailScale       float64             `json:"detail_scale,omitempty"`
 	Bends             []Point             `json:"bends,omitempty"`
+	Abstraction       *ElementAbstraction `json:"abstraction,omitempty"`
 }
 
 // Document is the complete diagram source. Elements are ordered: that order
@@ -172,10 +173,11 @@ type Document struct {
 	Height     float64 `json:"height"`
 	Background string  `json:"background,omitempty"`
 	// Viewport is the authored opening region; it never changes the rendered SVG.
-	Viewport *Box             `json:"viewport,omitempty"`
-	Reveal   string           `json:"reveal,omitempty"`
-	Styles   map[string]Style `json:"styles,omitempty"`
-	Elements []Element        `json:"elements"`
+	Viewport    *Box             `json:"viewport,omitempty"`
+	Reveal      string           `json:"reveal,omitempty"`
+	Styles      map[string]Style `json:"styles,omitempty"`
+	Elements    []Element        `json:"elements"`
+	Abstraction *Abstraction     `json:"abstraction,omitempty"`
 }
 
 // DefaultStyles are available to every Document. A Document style with the
@@ -225,6 +227,23 @@ func (d Document) Element(id string) (Element, bool) {
 		return d.Elements[index], true
 	}
 	return Element{}, false
+}
+
+// UnmarshalJSON applies the additive metadata contract on every source ingress,
+// including nested inventory documents and complete-source publication. A strict
+// top-level decoder alone cannot detect null metadata hidden by nil pointers.
+func (d *Document) UnmarshalJSON(data []byte) error {
+	type wireDocument Document
+	var wire wireDocument
+	if err := decodeStrict(data, &wire); err != nil {
+		return err
+	}
+	value := Document(wire)
+	if err := checkAbstractionEncoding(data, value); err != nil {
+		return err
+	}
+	*d = value
+	return nil
 }
 
 // Decode strictly reads exactly one Document.
@@ -283,6 +302,7 @@ func (d Document) Validate() error {
 		add("background must be #rrggbb, none, or a colour token such as @diagram-canvas")
 	}
 	validateReveal(d, add)
+	validateAbstraction(d, add)
 	if len(d.Elements) > MaxElements {
 		add("a diagram may contain at most %d elements", MaxElements)
 	}
@@ -525,7 +545,8 @@ func Contract() map[string]any {
 		"default_styles":       styles,
 		"colors":               "a style colour, and the background, is #rrggbb, none, or a colour token from change-saga spec's theme written @name (such as @diagram-primary-fill or @accent); a token follows light and dark mode and a theme, a hex colour stays as authored; the default styles, palette, and the default background (#fafaf8) paint with diagram tokens",
 		"color_tokens":         colorTokenNames(),
-		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "bends"},
+		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "bends", "abstraction"},
+		"abstraction":          abstractionContract(),
 		"reveal_modes":         RevealModes(),
 		"terminators":          TerminatorNames(),
 		"composition": map[string]any{

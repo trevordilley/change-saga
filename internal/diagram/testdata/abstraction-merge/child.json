@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "width": 200,
+  "height": 100,
+  "abstraction": {
+    "version": 1,
+    "initial_level": "system",
+    "levels": [
+      {
+        "id": "abstract",
+        "name": "Overview",
+        "zoom": 1
+      },
+      {
+        "id": "system",
+        "name": "Detail",
+        "zoom": 2
+      }
+    ]
+  },
+  "elements": [
+    {
+      "id": "outer",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Overview",
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 100,
+      "style": "normal",
+      "abstraction": {
+        "through": "abstract"
+      }
+    },
+    {
+      "id": "inner",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Detail",
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 100,
+      "style": "normal",
+      "abstraction": {
+        "from": "system",
+        "expands": "outer"
+      }
+    }
+  ]
+}

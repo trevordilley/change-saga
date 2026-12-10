@@ -42,12 +42,92 @@
       "end": 575,
       "digest": "sha256:9df5c4099e368c3667c116ec483b2eea1e4caa020c04f9e8feba5db5e5187b00",
       "note": "ResizeObserver currently re-fits Home/Fit views."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 393,
+      "end": 453,
+      "digest": "sha256:3de457988e95c3225995cd688e3c486de9bb4d81f5e8dd5645279db647c87865",
+      "note": "Shared camera math for Home/Fit, physical zoom, normalized pointer anchoring and distinct level requests."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 580,
+      "end": 592,
+      "digest": "sha256:877686619722057bf5ac95d3fd8af256abc6c44e982888d7349544f6c39661fe",
+      "note": "Resize preserves center/world width for every board and ignores zero sizes."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 46,
+      "end": 78,
+      "digest": "sha256:8f88b1997bb866440cd6f59d74129973ad9b549f40073d9506babd66487352f9",
+      "note": "Feature-detected gesture fallback, one input stream per gesture and page-lifetime cleanup."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 66,
+      "end": 95,
+      "digest": "sha256:1eedacf55688c3008caf11f5dfea7700cef413ab7c8015b6aaa2677f186c8f41",
+      "note": "Production ordinary/one/many camera checks; physical input observations still pending."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 128,
+      "end": 143,
+      "digest": "sha256:23e2a6fe845fd839eec3ef13e24910011f3ef8ba0838ecd315ba029adc255ee5",
+      "note": "Synthetic gesture/wheel overlap in both orders, not proof of physical Safari delivery."
+    },
+    {
+      "commit": "937bc145be8428493c87b48073b2c44a222aceba",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 66,
+      "end": 106,
+      "digest": "sha256:9ffff3043db90c4159650731b15d909e5825e0ba9840c139fd2e17e02a02a972",
+      "note": "Follow-up camera coverage: Home without an opening region and world center/width preservation for ordinary, one-level and multi-level resize."
+    },
+    {
+      "commit": "fae0c32d9c6a6bfec190cccb93821ddf6df27754",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 605,
+      "end": 615,
+      "digest": "sha256:8b185367802538bcc57b549ff7de110312398bf05ca2ac1c0b51b5af6a8d669d",
+      "note": "Only actual viewport dimension changes cancel focus flights; zero-sized observations preserve camera and unload hidden sessions."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 409,
+      "end": 479,
+      "digest": "sha256:b8b120cec52fbac8b5079af409c39f09bb9203058d5ec522e1f9dbad39954c2c",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 610,
+      "end": 641,
+      "digest": "sha256:44ca9095c1aa40ded7a568a8bedb12126380a8c831d9b14b1e861b1b227f49c9",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
+    },
+    {
+      "commit": "265206f4fb7d05b9b5faf469878d787ef8af709a",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 111,
+      "end": 123,
+      "digest": "sha256:08de97d4729960b5d1fc7a166f7a4be198b7f2a930fa444422bc3f97aa05ba37",
+      "note": "Independent runtime-review follow-up: deferred initial Home, cached aspect-derived Fit limits, short-gesture deduplication and initial gauge maximum."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:49:44.663427Z"
 }

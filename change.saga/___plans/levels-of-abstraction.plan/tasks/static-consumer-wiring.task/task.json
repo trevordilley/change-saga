@@ -41,12 +41,36 @@
       "end": 112,
       "digest": "sha256:5f58ccc4d9e55961de3930cf5a79032b5e9aedf8001f281632becbd47a77c05c",
       "note": "Independent Plan Data Model composition/whiteboard builder."
+    },
+    {
+      "commit": "ca772f0d2c9dd9d685b91b538d48db4a98d6f9da",
+      "path": "internal/cli/whiteboard_export_test.go",
+      "start": 15,
+      "end": 78,
+      "digest": "sha256:190c31a29af99492dd5617ff03bffae60db8502365a201a747b9e0ad473abe0b",
+      "note": "Public selected export, source hashes, external destination and failure preservation."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/requirements/whiteboard_export.go",
+      "start": 1,
+      "end": 40,
+      "digest": "sha256:48942ecf8483607345d09b74566589148fb4f15e299b7f545eb85efd61dbb697",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/cli/whiteboard_export_test.go",
+      "start": 15,
+      "end": 84,
+      "digest": "sha256:5a7998ce49b492ad9d4b36de873d03c29bceb4aa527755388aa46b3eea447f4e",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:49:53.422732Z"
 }

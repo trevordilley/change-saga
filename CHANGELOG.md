@@ -19,6 +19,14 @@ tool, and what they have to do about it.
   diagram and evidence machinery. Existing Sagas need no migration. Older
   readers reject the new directory/role; upgrade them to read authored pages.
 
+- **Format (in development, not yet releasable):** Optional version-1 drawing
+  `abstraction` metadata defines stable named levels, inclusive element ranges,
+  semantic expansion and frame level maps without changing drawing v1 or Saga v5.
+  Existing drawings remain readable without rewriting; strict older readers reject
+  opted-in drawings and must be upgraded before authoring them. Preserve exact
+  pins. Reader, authoring and export integration remain gated by the Levels of
+  abstraction Plan; the metadata contract alone is not feature delivery.
+
 - **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
   prototypes by exact content digest. Technical Design whiteboards show lightweight
   portable previews, automatically run visible supported HTML in the canvas, and open the full

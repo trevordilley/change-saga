@@ -34,12 +34,52 @@
       "end": 354,
       "digest": "sha256:65b15ca812717d9025403f19cdce4603b0846e169277d43bd3a96684e127774b",
       "note": "Existing overview/detail decoration scale gate must be disabled in abstraction mode."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 8,
+      "end": 42,
+      "digest": "sha256:1774a1dea796c68da435fd0146fbd1fd763ac195e2b797da665d8069f0be5a10",
+      "note": "Retained semantic paint projection through cached domain math and compiled source ownership."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "internal/diagram/abstraction_projection.js",
+      "start": 89,
+      "end": 106,
+      "digest": "sha256:258404bd74cba79dfec4b3e825bd8444144aac27f03e76b091dea359f5e7b2ab",
+      "note": "Cached scene index and Go/JavaScript projector parity, including decorative interaction ownership."
+    },
+    {
+      "commit": "4c7d88bb90dec76a15bf2246a2d1e057ad066d1d",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 97,
+      "end": 126,
+      "digest": "sha256:279955d18d0c438021eca83779110339260204bb9fd054adcf4ffd4b8b5e0106",
+      "note": "Reverse replacement travel, mapped/clamped/frozen sources, endpoint opacity, fixed detail and reduced motion."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/styles.go",
+      "start": 751,
+      "end": 759,
+      "digest": "sha256:abdd885bfa13327a6debd955a822a879846397681a65d35fc3aedde7e2f78e12",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 63,
+      "end": 80,
+      "digest": "sha256:1a69f67db451773084a5893b3a1b841a37779e8d14b7a78b705d48140eec8189",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:49:46.407793Z"
 }

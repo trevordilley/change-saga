@@ -2,6 +2,8 @@ package grammar
 
 // Whiteboards use the shared diagram source but own editable current documents.
 var whiteboardCommands = []Command{
+	{Name: "whiteboard export", Status: StatusImplemented, Usage: "change-saga whiteboard export --id ID [--level ID] --output FILE.svg <saga>", Summary: "export one deterministic authored level without changing the board or its exact source pins; defaults to initial/first", Flags: []Flag{required("id", "ID", "stable whiteboard identity"), optional("level", "ID", "root level ID; defaults to authored initial/first"), required("output", "FILE.svg", "destination SVG file")}, Positionals: sagaOnly},
+	{Name: "whiteboard abstraction edit", Status: StatusImplemented, Mutates: true, Writes: []string{"whiteboard"}, Usage: "change-saga whiteboard abstraction edit --id ID --expected-content-digest DIGEST --from FILE|- [--dry-run] [--json] <saga>", Summary: "atomically apply shared level/range/expansion/map operations to one digest-pinned whiteboard; dry run resolves without writes", Flags: []Flag{required("id", "ID", "stable whiteboard identity"), required("expected-content-digest", "DIGEST", "observed exact content digest"), required("from", "FILE|-", "shared diagram operation array"), {Name: "dry-run", Description: "validate without writing"}, jsonFlag}, Positionals: sagaOnly},
 	{
 		Name: "whiteboard publish", Status: StatusImplemented, Mutates: true,
 		Writes:  []string{"whiteboard"},

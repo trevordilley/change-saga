@@ -64,35 +64,39 @@ func (t Transform) local(p Point) Point { return Point{(p.X - t.X) / t.ScaleX, (
 // Instance identifies a particular appearance, even when a source is repeated.
 // From/To/About are canonical board paths; Bounds and Transform are board-space.
 type Instance struct {
-	Path      string           `json:"path"`
-	Parent    string           `json:"parent,omitempty"`
-	Element   Element          `json:"element"`
-	Source    *SourceReference `json:"source,omitempty"`
-	Bounds    *Box             `json:"bounds,omitempty"`
-	Transform Transform        `json:"transform"`
-	Opaque    bool             `json:"opaque,omitempty"`
-	From      string           `json:"from,omitempty"`
-	To        string           `json:"to,omitempty"`
-	About     string           `json:"about,omitempty"`
-	scope     string
+	Abstraction *AbstractionInstance `json:"abstraction_state,omitempty"`
+	Path        string               `json:"path"`
+	Parent      string               `json:"parent,omitempty"`
+	Element     Element              `json:"element"`
+	Source      *SourceReference     `json:"source,omitempty"`
+	Bounds      *Box                 `json:"bounds,omitempty"`
+	Transform   Transform            `json:"transform"`
+	Opaque      bool                 `json:"opaque,omitempty"`
+	From        string               `json:"from,omitempty"`
+	To          string               `json:"to,omitempty"`
+	About       string               `json:"about,omitempty"`
+	scope       string
 }
 
 type CompositionDescription struct {
-	Focus       string     `json:"focus,omitempty"`
-	Width       float64    `json:"width"`
-	Height      float64    `json:"height"`
-	Elements    []Instance `json:"elements"`
-	Connections []Instance `json:"connections"`
-	Context     []Instance `json:"context"`
+	AbstractionScopes      []AbstractionScope      `json:"abstraction_scopes,omitempty"`
+	AbstractionDiagnostics []AbstractionDiagnostic `json:"abstraction_diagnostics,omitempty"`
+	Focus                  string                  `json:"focus,omitempty"`
+	Width                  float64                 `json:"width"`
+	Height                 float64                 `json:"height"`
+	Elements               []Instance              `json:"elements"`
+	Connections            []Instance              `json:"connections"`
+	Context                []Instance              `json:"context"`
 }
 
 // Composition is a snapshot shared by rendering and inspection. Resolution is
 // bounded, detects recursive revision cycles, and never imports storage APIs.
 type Composition struct {
-	document  Document
-	instances []Instance
-	index     map[string]int
-	sources   map[string]ResolvedSource
+	document    Document
+	instances   []Instance
+	index       map[string]int
+	sources     map[string]ResolvedSource
+	abstraction *AbstractionScene
 }
 
 const maxCompositionInstances = 10000
@@ -379,6 +383,9 @@ func ResolveComposition(d Document, resolver Resolver) (*Composition, error) {
 			}
 		}
 	}
+	if err := c.compileAbstraction(); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 func (c *Composition) add(i Instance) error {
@@ -425,11 +432,21 @@ func (c *Composition) Describe(focus string) (CompositionDescription, error) {
 			return out, fmt.Errorf("unknown focus %q; SVG internals require explicit bindings", focus)
 		}
 	}
+	states := map[string]*AbstractionInstance{}
+	if c.abstraction != nil {
+		out.AbstractionScopes = c.abstraction.Scopes
+		out.AbstractionDiagnostics = c.abstraction.Diagnostics
+		for i := range c.abstraction.Instances {
+			state := &c.abstraction.Instances[i]
+			states[state.Path] = state
+		}
+	}
 	selected := func(p string) bool { return focus == "" || p == focus || strings.HasPrefix(p, focus+"/") }
 	for _, i := range c.instances {
 		if i.Element.Decorative {
 			continue
 		}
+		i.Abstraction = states[i.Path]
 		// Remove drawing-only fragments from the inspection projection.
 		i.Element.Fragment = ""
 		if selected(i.Path) || (i.About != "" && selected(i.About)) {

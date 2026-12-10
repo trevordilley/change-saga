@@ -205,7 +205,7 @@ func markdownAnchorSuggestion(value string) string {
 	return suggestion
 }
 
-func validateLandmark(value Landmark, fragment *Fragment, result *Validation) {
+func validateLandmark(value Landmark, fragment *Fragment, result *Validation, selectedOut ...bool) {
 	if value.Version != CurrentVersion {
 		addIssue(result, "error", value.Path, "landmark version must be 2")
 	}
@@ -237,7 +237,7 @@ func validateLandmark(value Landmark, fragment *Fragment, result *Validation) {
 		}
 		if !ValidMarkdownAnchor(selector.ElementID) {
 			addIssue(result, "error", value.Path, "element landmark requires a stable element_id")
-		} else if content, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil && !containsElementID(string(content), selector.ElementID) {
+		} else if content, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil && !containsElementID(string(content), selector.ElementID) && !(len(selectedOut) > 0 && selectedOut[0]) {
 			addIssue(result, "error", value.Path, fmt.Sprintf("element_id %q does not appear in the fragment entrypoint", selector.ElementID))
 		}
 		if selector.HeadingID != "" || selector.Exact != "" || selector.Prefix != "" || selector.Suffix != "" || selector.Width != 0 || selector.Height != 0 || selector.X != 0 || selector.Y != 0 {

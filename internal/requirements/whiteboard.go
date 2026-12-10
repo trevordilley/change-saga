@@ -451,7 +451,7 @@ func resolveWhiteboard(root, sagaID string, v WhiteboardRevision) (*ResolvedWhit
 	if err != nil {
 		return nil, err
 	}
-	svg, err := composition.Render(diagram.Options{Title: v.Name})
+	svg, err := composition.Render(diagram.Options{Title: v.Name, Interactive: true})
 	if err != nil {
 		return nil, err
 	}

@@ -63,11 +63,16 @@ func (a *app) enhanceWhiteboardSources(inventory requirements.Inventory, resolve
 			capabilities[item.Path] = capability
 			continue
 		}
+		fixed := detail.attr("data-abstraction-fixed-detail") == "true"
+		if item.Opaque && fixed {
+			capabilities[item.Path] = capability
+			continue
+		}
 		if !item.Opaque {
 			capability.Mode = "structured"
 			capability.Note = "Structured diagram; fields can be expanded. Notes and reveal steps are available only when authored; slide-fragment landmarks are not part of an ERD source."
 			detail.walkSource(func(n *presentationSVG) {
-				if n.attr("data-field") != "" {
+				if n.attr("data-field") != "" && !fixed {
 					n.set("data-diagram-detail", "field")
 					n.set("display", "none")
 					n.set("aria-hidden", "true")
@@ -227,7 +232,7 @@ func (n *presentationSVG) walk(visit func(*presentationSVG)) {
 func (n *presentationSVG) walkSource(visit func(*presentationSVG)) {
 	visit(n)
 	for _, child := range n.children {
-		if child.attr("data-frame-path") == "" {
+		if child.attr("data-frame-path") == "" && child.attr("data-abstraction-frame") == "" {
 			child.walkSource(visit)
 		}
 	}

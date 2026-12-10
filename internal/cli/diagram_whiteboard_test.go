@@ -137,7 +137,7 @@ func TestWhiteboardCLIRejectsInvalidCommandBeforeLoadingSaga(t *testing.T) {
 		{"missing id", []string{"get", "missing.saga"}, "requires --id"},
 		{"removed kind", []string{"get", "--kind=erd", "missing.saga"}, "flag provided but not defined"},
 		{"path traversal", []string{"get", "--id=../outside", "missing.saga"}, "requires --id"},
-		{"unsupported edit", []string{"edit", "--id", "data-model", "missing.saga"}, "whiteboards support publish, get, describe, check"},
+		{"unsupported edit", []string{"edit", "--id", "data-model", "missing.saga"}, "whiteboards support abstraction, export, publish, get, describe, check"},
 		{"unknown operation", []string{"delete", "--id", "data-model", "missing.saga"}, "usage: change-saga whiteboard"},
 		{"old selector in new family", []string{"get", "--whiteboard", "erd", "missing.saga"}, "flag provided but not defined"},
 	} {

@@ -330,6 +330,7 @@ reference. When a task crosses rows, combine only those rows.
 | Author Components, Systems, data entities, ERDs, their relationships, or pinned Item documentation links | [Query](references/query.md), then [diagrams and evidence](references/diagrams.md) |
 | Author technical design: an approach essay, supporting pages, and ERD, Infrastructure, Data flows and Architecture whiteboards | [Query](references/query.md), then [diagrams and evidence](references/diagrams.md) |
 | Author diagrams, implementation/review decks, narrative fragments, landmarks, exact code evidence, or claims | [Query](references/query.md), then [diagrams and evidence](references/diagrams.md) |
+| Author named levels of abstraction, visibility ranges, summary/detail replacement, frame maps, or selected-level SVG | [Levels of abstraction](references/levels-of-abstraction.md) |
 | Render slides and run mechanical visual QA | [Diagrams and evidence](references/diagrams.md) |
 | Categorize features by optional product themes, author rationale overviews and decks | [Product themes](references/feature-themes.md) |
 | Theme the reviewer and its slides: brand colours, fonts, dark mode | [Theming](references/theme.md) |

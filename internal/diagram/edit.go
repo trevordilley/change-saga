@@ -28,13 +28,35 @@ type Operation struct {
 }
 
 // OperationNames lists supported operations for discovery.
-var OperationNames = []string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas"}
+var OperationNames = append([]string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas"}, abstractionOperationNames...)
 
 // DecodeOperations strictly reads a JSON array of operations.
 func DecodeOperations(data []byte) ([]Operation, error) {
 	var operations []Operation
 	if err := decodeStrict(data, &operations); err != nil {
 		return nil, err
+	}
+	var raw []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	for i, op := range operations {
+		if rawElement := raw[i]["element"]; len(rawElement) > 0 {
+			var element struct {
+				Abstraction json.RawMessage `json:"abstraction"`
+			}
+			if err := json.Unmarshal(rawElement, &element); err != nil {
+				return nil, fmt.Errorf("operation %d element: %w", i, err)
+			}
+			if err := rejectNullAbstraction(element.Abstraction, "element.abstraction"); err != nil {
+				return nil, fmt.Errorf("operation %d: %w", i, err)
+			}
+		}
+		if IsAbstractionOperation(op.Op) {
+			if err := validateAbstractionOperationFields(raw[i], op.Op); err != nil {
+				return nil, fmt.Errorf("operation %d: %w", i, err)
+			}
+		}
 	}
 	return operations, nil
 }
@@ -43,11 +65,26 @@ func DecodeOperations(data []byte) ([]Operation, error) {
 // whose rendering may have changed. It checks each operation's own shape;
 // callers validate the complete result with Validate.
 func Edit(d Document, operations []Operation) (Document, []string, error) {
-	d = clone(d)
+	var err error
+	d, err = clone(d)
+	if err != nil {
+		return Document{}, nil, fmt.Errorf("copy document before edit: %w", err)
+	}
 	changed := map[string]bool{}
+	abstractionEdited := false
 	for index, op := range operations {
 		fail := func(format string, args ...any) (Document, []string, error) {
 			return Document{}, nil, fmt.Errorf("operation %d (%s): %s", index, op.Op, fmt.Sprintf(format, args...))
+		}
+		if IsAbstractionOperation(op.Op) {
+			if err := editAbstraction(&d, op); err != nil {
+				return fail("%v", err)
+			}
+			abstractionEdited = true
+			for _, e := range d.Elements {
+				changed[e.ID] = true
+			}
+			continue
 		}
 		switch op.Op {
 		case "add":
@@ -63,7 +100,9 @@ func Edit(d Document, operations []Operation) (Document, []string, error) {
 					return fail("before names unknown element %s", op.Before)
 				}
 			}
-			d.Elements = append(d.Elements[:position], append([]Element{*op.Element}, d.Elements[position:]...)...)
+			element := *op.Element
+			omitEmptyAbstraction(&element)
+			d.Elements = append(d.Elements[:position], append([]Element{element}, d.Elements[position:]...)...)
 			changed[op.Element.ID] = true
 		case "update":
 			position := d.Index(op.ID)
@@ -203,6 +242,11 @@ func Edit(d Document, operations []Operation) (Document, []string, error) {
 			return fail("unknown operation; use one of %v", OperationNames)
 		}
 	}
+	if abstractionEdited {
+		if err := d.Validate(); err != nil {
+			return Document{}, nil, fmt.Errorf("abstraction batch final state: %w", err)
+		}
+	}
 	for _, id := range bubbleDependents(d, changed) {
 		changed[id] = true
 	}
@@ -229,6 +273,11 @@ func patch(e Element, set json.RawMessage) (Element, error) {
 		if !elementFields[key] {
 			return Element{}, fmt.Errorf("unknown element field %q", key)
 		}
+		if key == "abstraction" {
+			if err := rejectNullAbstraction(value, "set.abstraction"); err != nil {
+				return Element{}, err
+			}
+		}
 		if string(value) == "null" {
 			delete(merged, key)
 			continue
@@ -240,6 +289,7 @@ func patch(e Element, set json.RawMessage) (Element, error) {
 	if err := decodeStrict(data, &updated); err != nil {
 		return Element{}, err
 	}
+	omitEmptyAbstraction(&updated)
 	return updated, nil
 }
 
@@ -277,12 +327,24 @@ func extent(e Element, name string) float64 {
 	return e.Height
 }
 
-func clone(d Document) Document {
-	data, _ := json.Marshal(d)
+func omitEmptyAbstraction(e *Element) {
+	a := e.Abstraction
+	if a != nil && a.From == "" && a.Through == "" && a.Expands == "" && a.LevelMap == nil {
+		e.Abstraction = nil
+	}
+}
+
+func clone(d Document) (Document, error) {
+	data, err := json.Marshal(d)
+	if err != nil {
+		return Document{}, err
+	}
 	var copied Document
-	_ = json.Unmarshal(data, &copied)
+	if err := json.Unmarshal(data, &copied); err != nil {
+		return Document{}, err
+	}
 	if copied.Elements == nil {
 		copied.Elements = []Element{}
 	}
-	return copied
+	return copied, nil
 }

@@ -1,7 +1,7 @@
 # Create the representative board and browser spec before reader integration {#task-overview}
 
-Deliver the existing story `explore-abstraction-depth` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `explore-abstraction-depth` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -46,3 +46,17 @@ listed here is evidence that the proposed implementation has already passed.
 1 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+`a86b47f6` adds the reusable production fixture and initial browser spec.
+Node 22.22.3 typecheck and the final Chromium fixture test passed, with no page
+errors, real loaded metadata and a working counter. Zero/one/many screenshots
+were inspected. Existing Chromium exact-instance navigation and live-prototype
+session-retention regressions also passed. The retained copy runs at
+http://127.0.0.1:7357/technical/whiteboards/abstraction-many. Camera-to-depth,
+gauge, hover and accessibility acceptance remain later work.
+
+The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
+passed. These observations do not pass the next human checkpoint or establish
+the human Assumptions and Expectations. Original baseline pins remain exact.

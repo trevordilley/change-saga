@@ -33,12 +33,20 @@
       "end": 374,
       "digest": "sha256:85be03ec85d1e092de054d31cafabbd97ec202aa68f978366aee9effb241ada2",
       "note": "Publication validates and resolves a board under the Saga lock before writing current content."
+    },
+    {
+      "commit": "55ff9ce7cb07bbfbd613af25c72b9de2798a87cc",
+      "path": "internal/cli/abstraction_compatibility_test.go",
+      "start": 14,
+      "end": 81,
+      "digest": "sha256:e10de502cb666c20c5db20f1d74726f5ebe4b4fee4226e7c3c29b3a1ec6adfb1",
+      "note": "Read hashes and incremental adoption without neighbor/source changes."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:49:55.000495Z"
 }

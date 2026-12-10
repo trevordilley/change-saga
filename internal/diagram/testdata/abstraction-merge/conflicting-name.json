@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "width": 1000,
+  "height": 800,
+  "abstraction": {
+    "version": 1,
+    "initial_level": "system",
+    "levels": [
+      {
+        "id": "abstract",
+        "name": "Landscape",
+        "zoom": 1
+      },
+      {
+        "id": "system",
+        "name": "Systems",
+        "zoom": 2
+      },
+      {
+        "id": "detail",
+        "name": "Storage boundaries",
+        "zoom": 4
+      },
+      {
+        "id": "code",
+        "name": "Code",
+        "zoom": 8
+      }
+    ]
+  },
+  "elements": [
+    {
+      "id": "summary",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Summary",
+      "x": 100,
+      "y": 50,
+      "width": 400,
+      "height": 200,
+      "style": "normal",
+      "abstraction": {
+        "through": "abstract"
+      }
+    },
+    {
+      "id": "mapped",
+      "kind": "frame",
+      "label": "Mapped source",
+      "x": 100,
+      "y": 50,
+      "width": 400,
+      "height": 200,
+      "style": "normal",
+      "source": {
+        "target": "urn:change-saga:merge-fixture:erd:child",
+        "revision": "sha256:fd5f113a3df9a78d5484ca26471e20746d7aef7f5bf442c37272160f3bc62b55"
+      },
+      "abstraction": {
+        "from": "system",
+        "expands": "summary",
+        "level_map": {
+          "abstract": "system",
+          "system": "detail"
+        }
+      }
+    },
+    {
+      "id": "frozen",
+      "kind": "frame",
+      "label": "Frozen source",
+      "x": 550,
+      "y": 50,
+      "width": 400,
+      "height": 200,
+      "style": "normal",
+      "source": {
+        "target": "urn:change-saga:merge-fixture:erd:child",
+        "revision": "sha256:fd5f113a3df9a78d5484ca26471e20746d7aef7f5bf442c37272160f3bc62b55"
+      }
+    },
+    {
+      "id": "identity",
+      "kind": "node",
+      "shape": "entity",
+      "label": "Identity",
+      "x": 100,
+      "y": 400,
+      "width": 200,
+      "height": 120,
+      "style": "normal",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid"
+        }
+      ]
+    }
+  ]
+}

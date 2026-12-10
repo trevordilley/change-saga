@@ -1,7 +1,7 @@
 # Expose level membership for plain and nested elements {#task-overview}
 
-Deliver the existing story `see-and-select-abstraction-level` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `see-and-select-abstraction-level` through the bounded change below. The
+completion evidence below records implemented canonical membership inspection.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -46,3 +46,30 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+The browser derives authored names, effective board memberships, frozen/mapped
+source explanations and endpoint/frame restrictions from the full compiled
+canonical instance index. Native interaction registration includes evidence-free
+nodes, repeated imports, frames, unbounded groups and connections. It retains
+existing note/evidence controls without manufacturing links. Keyboard placement
+uses cached authored geometry, including a child union for unbounded groups;
+connection hit regions retain native tracing. Camera changes clear transient
+feedback and restore current keyboard inspection after settling. Hidden
+representations cannot open membership through touch inspection.
+
+The final Chromium membership check passed, including focus, touch, named
+memberships, frames/groups, endpoint restriction, evidence-free content and
+card bounds at a narrow dark viewport. Light and narrow dark screenshots were
+inspected. A legacy overview/entity/note whiteboard interaction regression passed
+after the native helper changes. The full pinned Go diagram/server suites passed
+before the final small follow-ups; focused server/application JavaScript checks
+and Node 22.22.3 typecheck then passed. The Home follow-up and camera resize checks
+also passed, including boards without an authored opening region and ordinary,
+one-level and multi-level resize.
+
+This completes the bounded membership implementation. Final focus transfer,
+iframe lifetime and the depth gauge remain separate Tasks. No observation here
+proves physical pinch, human assumptions, or passes experience review. Exact
+implementation pins supplement the original baseline references.

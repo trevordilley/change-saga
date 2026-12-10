@@ -433,7 +433,7 @@ func LoadInventory(root, sagaID string, sources ...currentrecord.GitSource) (Inv
 					return d, err
 				}
 				if content.Visual != nil {
-					if err := checkVisualAsset(p.dir, *content.Visual, content.Bindings); err != nil {
+					if err := checkVisualAsset(p.dir, *content.Visual, portableVisualBindings(content)); err != nil {
 						return d, err
 					}
 				}
@@ -457,7 +457,7 @@ func LoadInventory(root, sagaID string, sources ...currentrecord.GitSource) (Inv
 					return d, fmt.Errorf("%s: revision intent requires inventory format 2; run inventory adopt-format explicitly", path)
 				}
 				if v.Visual != nil {
-					if err := checkVisualAsset(p.dir, *v.Visual, v.Bindings); err != nil {
+					if err := checkVisualAsset(p.dir, *v.Visual, portableVisualBindings(v)); err != nil {
 						return d, fmt.Errorf("%s: %w", path, err)
 					}
 				}
@@ -529,7 +529,7 @@ func LoadInventory(root, sagaID string, sources ...currentrecord.GitSource) (Inv
 			if err != nil {
 				return d, fmt.Errorf("ERD %s revision %s: %w", record.Target, revision.ID, err)
 			}
-			if err := ValidateVisual(rendered, revision.Visual.Digest, revision.Bindings); err != nil {
+			if err := ValidateVisual(rendered, revision.Visual.Digest, portableVisualBindings(revision)); err != nil {
 				return d, fmt.Errorf("ERD %s revision %s structured diagram does not match its visual: %w", record.Target, revision.ID, err)
 			}
 		}

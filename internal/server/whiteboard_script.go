@@ -10,7 +10,7 @@ const whiteboardJavaScript = `
     const states = qa('[data-whiteboard-prototype]', board).map(panel => ({
       panel, box:geometry.get(panel.dataset.whiteboardPrototype)?.bounds,
       preview:[...q('[data-prototype-body]',panel).childNodes],
-      visible:false, version:0, request:null, frame:null, failed:false
+      visible:false, interactive:true, version:0, request:null, frame:null, failed:false
     }));
     const navigation = q('[data-prototype-navigation]',board);
     let navigating = false;
@@ -19,8 +19,8 @@ const whiteboardJavaScript = `
       board.dataset.prototypeNavigation = String(value);
       navigation?.setAttribute('aria-pressed',String(value));
       for (const state of states) if (state.frame) {
-        state.frame.inert = value;
-        state.frame.tabIndex = value ? -1 : 0;
+        state.frame.inert = value || !state.interactive;
+        state.frame.tabIndex = value || !state.interactive ? -1 : 0;
       }
     }
     function unmount(state) {
@@ -56,7 +56,7 @@ const whiteboardJavaScript = `
         }
         const frame = document.createElement('iframe');
         frame.setAttribute('sandbox','allow-scripts'); frame.title = state.panel.getAttribute('aria-label');
-        frame.inert = navigating; frame.tabIndex = navigating ? -1 : 0;
+        frame.inert = navigating || !state.interactive; frame.tabIndex = navigating || !state.interactive ? -1 : 0;
         frame.src = state.panel.dataset.prototypeFrameUrl;
         frame.addEventListener('load',()=>{if(state.frame === frame) state.panel.dataset.prototypeLoaded = 'true';},{once:true});
         q('[data-prototype-load-error]',state.panel)?.remove();
@@ -81,10 +81,17 @@ const whiteboardJavaScript = `
     },{capture:true,signal});
     setNavigation(false);
     return {
-      paint(view, rect, scale) {
+      paint(view, rect, scale, projection) {
         for (const state of states) {
           const {panel,box} = state;
-          const show = box && box.x+box.width > view.x && box.x < view.x+view.width && box.y+box.height > view.y && box.y < view.y+view.height;
+          const semantic=projection?.get(panel.dataset.whiteboardPrototype);
+          state.interactive=semantic?.interactive ?? true;
+          panel.style.opacity=String(semantic?.opacity ?? 1);
+          panel.inert=!state.interactive;
+          panel.setAttribute('aria-hidden',String(!state.interactive));
+          if (!state.interactive && panel.contains(document.activeElement)) viewport.focus({preventScroll:true});
+          if (state.frame) {state.frame.inert=navigating||!state.interactive;state.frame.tabIndex=state.frame.inert?-1:0;}
+          const show = (!semantic||semantic.opacity>0) && box && box.x+box.width > view.x && box.x < view.x+view.width && box.y+box.height > view.y && box.y < view.y+view.height;
           if (!show) {
             if (state.visible) unmount(state);
             state.visible = false; panel.hidden = true;
@@ -111,10 +118,26 @@ const whiteboardJavaScript = `
       qa('image', svg).forEach(drawing => drawing.setAttribute('role', 'img'));
       const original = svg.viewBox.baseVal;
       const bounds = {x: original.x, y: original.y, width: original.width, height: original.height};
-      const openingJSON = q('[data-whiteboard-metadata]', board).dataset.whiteboardOpening;
+      const metadataNode=q('[data-whiteboard-metadata]', board);
+      const openingJSON = metadataNode.dataset.whiteboardOpening;
       const opening = openingJSON ? JSON.parse(openingJSON) : bounds;
-      let view = {...bounds}, focused = '', fitted = false, atStart = true, motion = 0, render = 0, interactionTimer = 0;
+      const abstractionData=metadataNode.dataset.whiteboardAbstraction ? JSON.parse(metadataNode.dataset.whiteboardAbstraction) : null;
+      const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
+      const scene=prepareAbstractionScene(board,svg,abstractionData);
+      prepareAbstractionGauge(board,abstractionData,pageScope.signal);
+      // Host labels expose membership without taking input away from the app.
+      for (const panel of qa('[data-whiteboard-prototype]',board)) if (scene?.membership.has(panel.dataset.whiteboardPrototype)) {
+        const label=q('header strong',panel);label.dataset.instancePath=panel.dataset.whiteboardPrototype;
+        label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Inspect '+label.textContent);
+        label.addEventListener('keydown',event=>{
+          if (event.key!=='Enter'&&event.key!==' ') return;
+          event.preventDefault();event.stopPropagation();label.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+        },{signal:pageScope.signal});
+      }
+      const A=ChangeSagaAbstraction;
+      let view = {...bounds}, focused = '', fitted = false, pendingHome = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
+      let viewportAvailable=viewportRect.width>0&&viewportRect.height>0;
       const frameRows = qa('[data-whiteboard-frame]', board);
       const geometry = new Map(JSON.parse(q('[data-whiteboard-metadata]', board).dataset.whiteboardMetadata).map(item => [item.path,item]));
       const prototypeView = prepareWhiteboardPrototypes(board, viewport, geometry, focus);
@@ -124,7 +147,9 @@ const whiteboardJavaScript = `
       // detail at the current camera or focus, unless the reader overrides it.
       let detailMode = 'auto';
       const detailPresentations = [];
+      const fixedDetail = node => Boolean(node.closest('[data-abstraction-fixed-detail="true"]'));
       function registerDetail(node, summary = false) {
+        if (fixedDetail(node)) return;
         const entity = node.closest('[data-instance-path]');
         const path = entity?.dataset.instancePath || '';
         detailPresentations.push({node, summary, path,
@@ -134,12 +159,15 @@ const whiteboardJavaScript = `
           field:node.hasAttribute('data-field'), shown:undefined});
       }
       for (const field of qa('[data-field]', svg)) {
+        if (fixedDetail(field)) continue;
         field.style.display = 'none'; field.setAttribute('aria-hidden','true');
       }
       for (const node of qa('[data-diagram-detail="entity"]', svg)) {
+        if (fixedDetail(node)) continue;
         node.style.display = 'none'; node.setAttribute('aria-hidden','true');
       }
       for (const node of qa('[data-diagram-summary="entity"]', svg)) {
+        if (fixedDetail(node)) continue;
         node.style.display = ''; node.setAttribute('aria-hidden','false');
       }
       const select = q('[data-whiteboard-focus]', board);
@@ -154,7 +182,7 @@ const whiteboardJavaScript = `
       // exact authored children. Endpoints and source identity never move.
       function prepareEntitySummaries(path) {
       for (const entry of entityEntries) {
-        if (entry.owner !== path || entry.ready) continue;
+        if (entry.owner !== path || entry.ready || fixedDetail(entry.entity)) continue;
         entry.ready = true;
         const {entity,box} = entry;
         if (!(box.width > 0 && box.height > 0)) continue;
@@ -218,18 +246,18 @@ const whiteboardJavaScript = `
         // Include outlying structured annotations and nested frames even when
         // their authored detail visibility is initially off.
         for (const [child,item] of geometry) if (child.startsWith(path+'/')) extent = union(extent,item.bounds);
-        return {frame,path,detail,summary,extent,contentBox,scale:Math.abs((meta?.transform.scale_x || 1)*(matrix?.a || 1)),threshold:Number(frame.dataset.detailScale || .6)};
+        return {frame,path,detail,summary,extent,contentBox,fixed:fixedDetail(frame),scale:Math.abs((meta?.transform.scale_x || 1)*(matrix?.a || 1)),threshold:Number(frame.dataset.detailScale || .6)};
       });
       const byFrame = new Map(frameStates.map(state => [state.path,state]));
       // Cache native entity/section extents with the existing decoration visibility
       // states. Camera updates only compare boxes and update changed visibility.
-      const decorations = qa('[data-diagram-kind="prototype"], [data-diagram-kind="node"], [data-diagram-kind="group"], [data-visibility], [data-diagram-kind="annotation"], [data-diagram-kind="sticky"], [data-diagram-kind="text"], [data-diagram-kind="code"], [data-diagram-kind="graphic"]',svg).map(node => {
+      const decorations = qa('[data-diagram-kind="prototype"], [data-diagram-kind="node"], [data-diagram-kind="group"], [data-visibility], [data-diagram-kind="annotation"], [data-diagram-kind="sticky"], [data-diagram-kind="text"], [data-diagram-kind="code"], [data-diagram-kind="graphic"]',svg).filter(node => !fixedDetail(node)).map(node => {
         const meta = geometry.get(node.dataset.instancePath);
         let extent = union(meta?.bounds,worldBox(node.getBBox(),meta?.transform));
         if (node.dataset.diagramKind === 'group') for (const [path,item] of geometry) if (path.startsWith(node.dataset.instancePath+'/')) extent = union(extent,item.bounds);
         return {node,owner:byFrame.get(node.parentElement?.closest('[data-frame-path]')?.dataset.framePath),visibility:node.dataset.visibility,bounds:extent};
       });
-      const connections = qa('[data-instance-path][data-from][data-to]', svg).map(node => ({node,detail:q('[data-connection-detail]',node),overview:q('[data-connection-overview]',node),meta:geometry.get(node.dataset.instancePath),line:q('[data-connection-detail] > path',node)}));
+      const connections = qa('[data-instance-path][data-from][data-to]', svg).filter(node => !fixedDetail(node)).map(node => ({node,detail:q('[data-connection-detail]',node),overview:q('[data-connection-overview]',node),meta:geometry.get(node.dataset.instancePath),line:q('[data-connection-detail] > path',node)}));
       const revealNodes = qa('[data-reveal-step]',svg);
       const revealPaths = revealNodes.map(node => node.closest('[data-instance-path]')?.dataset.instancePath);
       const mode = q('[data-whiteboard-mode]',board), replay = q('[data-whiteboard-replay]',board), fitButton = q('[data-whiteboard-fit]',board);
@@ -261,8 +289,9 @@ const whiteboardJavaScript = `
         });
       }
       function renderScene() {
-        if (!(viewportRect.width > 0 && viewportRect.height > 0)) { prototypeView.dispose(); return; }
+        if (!viewportAvailable) { prototypeView.dispose(); return; }
         attribute(svg,'viewBox',[view.x,view.y,view.width,view.height].join(' '));
+        if (scene?.paint(view)) controlsDirty=true;
         const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
         text(level,Math.round(scale*100)+'%');
         // A screen-space overscan restores content before it enters the view.
@@ -271,6 +300,7 @@ const whiteboardJavaScript = `
         const collapsed = [];
         for (const state of frameStates) {
           const {frame,path,detail,summary} = state;
+          if (state.fixed) { state.detailed = true; state.culled = false; continue; }
           if (!detail) continue;
           const detailed = Boolean(focused && (focused === path || focused.startsWith(path+'/'))) || scale*state.scale >= state.threshold;
           const culled = !intersects(state.extent);
@@ -360,7 +390,7 @@ const whiteboardJavaScript = `
           }
           controlsDirty = false;
         }
-        prototypeView.paint(view, viewportRect, scale);
+        prototypeView.paint(view, viewportRect, scale,scene?.states);
         const sourceRow = rowFor(focused);
         if (evidence.hidden === Boolean(sourceRow)) evidence.hidden = !sourceRow;
         if (sourceRow) {
@@ -378,14 +408,16 @@ const whiteboardJavaScript = `
       }
       // Fit inside the clear area between the floating title and controls,
       // while keeping the SVG and pan surface across the entire canvas.
-      function fitBox(box) {
-        const rect = viewportRect;
-        const summary = q('.whiteboard-description > summary', board).getBoundingClientRect();
-        const toolbar = q('[data-whiteboard-toolbar]', board).getBoundingClientRect();
-        const top = summary.bottom - rect.top + 24, bottom = rect.bottom - toolbar.top + 20;
-        const width = Math.max(1, rect.width - 40), height = Math.max(1, rect.height - top - bottom);
-        const unit = Math.max(box.width / width, box.height / height);
-        return {x:box.x-(width*unit-box.width)/2-20*unit, y:box.y-(height*unit-box.height)/2-top*unit, width:rect.width*unit, height:rect.height*unit};
+      function cameraInsets() {
+        const rect=viewportRect;
+        const heading=q('.whiteboard-description > summary',board)?.getBoundingClientRect();
+        const toolbar=q('[data-whiteboard-toolbar]',board).getBoundingClientRect();
+        const gauge=q('[data-abstraction-gauge]',board)?.getBoundingClientRect();
+        return {left:20,right:gauge?gauge.width+40:20,top:Math.max(20,(heading?.bottom||rect.top)-rect.top+24),bottom:Math.max(20,rect.bottom-toolbar.top+20)};
+      }
+      function fitBox(box) { return A.fitCamera(box,viewportRect.width,viewportRect.height,cameraInsets()) || view; }
+      function refreshFitWidth(insets = cameraInsets()) {
+        fitWidth = A.fitCamera(bounds,viewportRect.width,viewportRect.height,insets)?.width || 0;
       }
       function stopMotion() {
         const moving = Boolean(motion); cancelAnimationFrame(motion); motion = 0;
@@ -409,12 +441,14 @@ const whiteboardJavaScript = `
       }
       function fit() {
         stopMotion();
-        atStart = false; fitted = true; view = fitBox(bounds); focused = ''; select.value = ''; paint();
+        pendingHome = false; fitted = true; view = fitBox(bounds); fitWidth = view.width; focused = ''; select.value = ''; paint();
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:'', fitted:Boolean(openingJSON)}}));
       }
       function home() {
         stopMotion();
-        atStart = true; fitted = !openingJSON; view = fitBox(opening); focused = ''; select.value = ''; paint();
+        const insets=cameraInsets();refreshFitWidth(insets);
+        const destination = A.homeCamera(cameraDocument,viewportRect.width,viewportRect.height,insets);
+        pendingHome = !destination; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:''}}));
       }
       function focus(path, fitAll = false) {
@@ -423,21 +457,23 @@ const whiteboardJavaScript = `
         if (!box) return home();
         const {x,y,width,height} = box;
         if (!(width > 0 && height > 0)) return;
-        atStart = false; focused = path; fitted = false; select.value = path;
+        pendingHome = false; focused = path; fitted = false; select.value = path;
         travel(fitBox({x: x - 24, y: y - 24, width: width + 48, height: height + 48}));
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path}}));
       }
       function zoom(factor, clientX, clientY) {
         stopMotion();
-        fitted = false; atStart = false;
-        const nextWidth = Math.max(Math.max(1, bounds.width / 512), Math.min(bounds.width * 2, view.width * factor));
-        factor = nextWidth / view.width;
-        const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
-        let anchor = {x: view.x + view.width / 2, y: view.y + view.height / 2};
-        if (clientX !== undefined) anchor = {x:view.x+(clientX-viewportRect.left-(viewportRect.width-view.width*scale)/2)/scale,y:view.y+(clientY-viewportRect.top-(viewportRect.height-view.height*scale)/2)/scale};
-        view = {x: anchor.x + (view.x - anchor.x) * factor, y: anchor.y + (view.y - anchor.y) * factor, width: nextWidth, height: view.height * factor};
+        fitted = false; pendingHome = false;
+        const ax=Number.isFinite(clientX)?(clientX-viewportRect.left)/viewportRect.width:.5;
+        const ay=Number.isFinite(clientY)?(clientY-viewportRect.top)/viewportRect.height:.5;
+        view=A.zoomCamera(cameraDocument,view,factor,ax,ay,viewportRect.width,viewportRect.height,fitWidth) || view;
         paint();
       }
+      const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
+      board.addEventListener('whiteboard:level-request',event=>{
+        const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
+        if (!destination)return;stopMotion();pendingHome=false;fitted=false;view=destination;paint();
+      },{signal:pageScope.signal});
       q('[data-whiteboard-fit]', board).addEventListener('click', fit);
       q('[data-whiteboard-replay]', board).addEventListener('click', () => replayDiagramReveal(board));
       q('[data-whiteboard-home]', board)?.addEventListener('click', home);
@@ -456,7 +492,7 @@ const whiteboardJavaScript = `
         else if (event.key === '0' || event.key === 'Escape') fit();
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
-          fitted = false; atStart = false;
+          fitted = false; pendingHome = false;
           const dx = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
           const dy = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
           view.x += dx * view.width * .08; view.y += dy * view.height * .08; paint();
@@ -470,9 +506,9 @@ const whiteboardJavaScript = `
         const unitX = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.width : 1;
         const unitY = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.height : 1;
         let dx = event.deltaX * unitX, dy = event.deltaY * unitY;
-        if (event.ctrlKey || event.metaKey) zoom(Math.exp(dy * .002), event.clientX, event.clientY);
+        if (event.ctrlKey || event.metaKey) { if (gestures.wheel(event)) zoom(Math.exp(dy * .002), event.clientX, event.clientY); }
         else {
-          stopMotion(); fitted = false; atStart = false;
+          stopMotion(); fitted = false; pendingHome = false;
           if (event.shiftKey && !dx) { dx = dy; dy = 0; }
           const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
           if (!(scale > 0)) return;
@@ -491,7 +527,7 @@ const whiteboardJavaScript = `
         if (!drag || event.pointerId !== drag.id) return;
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx,dy) < 4) return;
-        fitted = false; atStart = false;
+        fitted = false; pendingHome = false;
         if (!drag.moved) { drag.moved = true; viewport.setPointerCapture(event.pointerId); viewport.classList.add('whiteboard-dragging'); interact(true); }
         const scale = Math.min(viewportRect.width / view.width, viewportRect.height / view.height);
         view.x = drag.start.x - dx / scale; view.y = drag.start.y - dy / scale; paint();
@@ -507,6 +543,9 @@ const whiteboardJavaScript = `
         if (suppressClick) { event.preventDefault(); event.stopPropagation(); return; }
         const node = event.target.closest('[data-instance-path]');
         if (!node) return;
+        if (node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]')) {
+          event.preventDefault(); event.stopPropagation(); return;
+        }
         if (node.hasAttribute('data-whiteboard-action')) {
           event.preventDefault(); event.stopPropagation();
           node.dispatchEvent(new CustomEvent('whiteboard:activate', {bubbles:true})); return;
@@ -524,9 +563,9 @@ const whiteboardJavaScript = `
           const bounds = measured.get(node);
           if (!bounds || !(bounds.width > 0 || bounds.height > 0)) continue;
         }
-        if (node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
+        if (!scene?.membership.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
         node.dataset.whiteboardSelectable = 'true';
-        const control = node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
+        const control = scene?.membership.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
         if (!control) continue;
         if (control !== node) node.setAttribute('role','group');
         control.setAttribute('tabindex','0'); control.setAttribute('role','button');
@@ -544,15 +583,22 @@ const whiteboardJavaScript = `
         return {node,owners};
       });
       const annotationBounds = new Map([...geometry].map(([path,meta]) => [path,meta.bounds || worldBox(meta.label_box,meta.transform)]));
+      // Unbounded authored groups still need a keyboard inspection location.
+      // Canonical paths encode geometric ancestry; cache their child union now.
+      for (const [path,box] of annotationBounds) if (!box) {
+        let extent=null;
+        for (const [child,item] of geometry) if (child.startsWith(path+'/')) extent=union(extent,item.bounds);
+        if (extent) annotationBounds.set(path,extent);
+      }
       for (const [node,box] of measured) {
         if (annotationBounds.get(node.dataset.instancePath)) continue;
         const frame = byFrame.get(node.closest('[data-frame-path]')?.dataset.framePath);
         if (frame?.contentBox) annotationBounds.set(node.dataset.instancePath,{x:frame.contentBox.x+box.x*frame.scale,y:frame.contentBox.y+box.y*frame.scale,width:box.width*frame.scale,height:box.height*frame.scale});
       }
-      const affordance = prepareDiagramAffordance(svg, {signal:pageScope.signal, position:node => {
+      const affordance = prepareDiagramAffordance(viewport, {signal:pageScope.signal, position:node => {
         let box = annotationBounds.get(node.dataset.instancePath);
         if (!box && node.dataset.from && node.dataset.to) {
-          const from = geometry.get(node.dataset.from)?.bounds, to = geometry.get(node.dataset.to)?.bounds;
+          const from = annotationBounds.get(node.dataset.from), to = annotationBounds.get(node.dataset.to);
           if (from && to) box = {x:(from.x+from.width/2+to.x+to.width/2)/2,y:(from.y+from.height/2+to.y+to.height/2)/2,width:0,height:0};
         }
         if (!box) return null;
@@ -563,8 +609,23 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(svg, {interactionRoot:board, signal:pageScope.signal, affordance, templates});
-      const resize = new ResizeObserver(() => { viewportRect = viewport.getBoundingClientRect(); atStart ? home() : fitted ? fit() : paint(); });
+      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
+      const resize = new ResizeObserver(() => {
+        const next=viewport.getBoundingClientRect();
+        if (!(next.width>0&&next.height>0)) {viewportAvailable=false;prototypeView.dispose();return;}
+        viewportAvailable=true;
+        // Overlay labels can wrap during a focus flight. Only an actual
+        // viewport resize cancels that flight and normalizes its world view.
+        const resized=next.width!==viewportRect.width||next.height!==viewportRect.height;
+        viewportRect=next;refreshFitWidth();
+        // A zero-size first layout has no valid Home camera to preserve yet.
+        // Later zero-size observations still leave an initialized camera intact.
+        if (pendingHome) {home();return;}
+        if (resized) {
+          stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;
+        }
+        paint();
+      });
       resize.observe(viewport);
       // Fitting reserves space for these overlays. Their labels can wrap
       // after a camera change even when the viewport itself has not resized.
@@ -576,14 +637,16 @@ const whiteboardJavaScript = `
         stopMotion();
         Object.assign(bounds, event.detail);
         Object.assign(opening, bounds);
+        if (!abstractionData) Object.assign(cameraDocument, {width:bounds.width,height:bounds.height});
         controls = qa('[tabindex]', svg).map(node => ({node, owners:[]}));
         controlsDirty = true;
         // Resizing after a header/drawer update must also keep the reading position.
-        atStart = false; fitted = false;
+        pendingHome = false; fitted = false; refreshFitWidth();
         paint();
       });
       q('[data-whiteboard-toolbar]', board).hidden = false;
       home();
+      matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',paint,{signal:pageScope.signal});
       prepareWhiteboardNavigation(board, focus);
     }
   }

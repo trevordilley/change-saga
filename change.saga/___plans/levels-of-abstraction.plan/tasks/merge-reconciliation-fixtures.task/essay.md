@@ -47,3 +47,18 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Verification evidence (2026-12-09)
+
+Saved base/ours/theirs/result inputs cover compatible stable-ID rename plus
+range/node/edge additions, conflicting removal/order, summary/frame adjacency,
+map order and region bounds. The implementation agent read the complete inputs
+and authored merged.json, retaining both contributions and every source pin.
+Focused diagram tests pass, render every resulting level and assert no mutation.
+
+The exercise is recorded in merge-reconciliation-exercise.md. A schema-valid
+Services versus Storage boundaries name conflict is deliberately left unresolved;
+validation cannot choose product meaning. The controlled child resolver tests
+exact reference preservation, not remote availability. Independently authored
+Saga identity consolidation remains unconfirmed, and the broader human merge
+assumption is not marked supported.

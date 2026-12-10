@@ -48,3 +48,21 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence
+
+Static Options.Level selects a stable root level ID; omission selects the authored
+initial/first level. Unknown IDs and static selection in interactive mode are
+rejected. The same compiled projection picks a discrete source representation,
+including mapped/clamped and frozen sources. Inactive semantic paint is omitted
+before labels or markers are generated. Geometric wrappers remain, so an inactive
+container does not remove active geometric children. Ordinary drawings without
+metadata keep the original rendering path.
+
+The focused static tests passed. Four exact serialized anchor goldens cover
+transforms, endpoints and marker omission; mapped/frozen and one-level cases,
+default initial selection, invalid selection, deterministic bytes and immutable
+source data passed. The broader diagram run exposed an unrelated missing
+label_box in the new merge fixture; that input has been corrected and its rerun
+is pending. The static cases themselves passed in that normal golden-check run.
+These checks do not establish human assumptions or final acceptance.

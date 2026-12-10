@@ -1,7 +1,7 @@
 # Integrate imported representations and both whiteboard render paths {#task-overview}
 
-Deliver the existing story `reveal-contained-diagrams` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `reveal-contained-diagrams` through the bounded change below. The
+completion evidence below records what is implemented and verified.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -47,3 +47,16 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+`c4fdb3e2` integrates independent frame/imported layers, exact connections and
+both named-board/Plan Data Model metadata paths. The first production fixture
+run found an ERD visual-policy rejection of pointer-events. The Task was reopened;
+`f36a7ae3` fixes that path and adds a regression using real ERD publication.
+Subsequent pinned Go and Chromium fixture checks passed. Opaque imports remain
+whole; automatic legacy policies skip fixed detailed scopes.
+
+The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
+passed. These observations do not pass the next human checkpoint or establish
+the human Assumptions and Expectations. Original baseline pins remain exact.

@@ -37,13 +37,69 @@
       "end": 61,
       "digest": "sha256:fa54ff14d29289babc9650ddf0bc1c415e813f993329d851c580029245da0641",
       "note": "Existing positive and negative schema contract checks."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction.go",
+      "start": 13,
+      "end": 37,
+      "digest": "sha256:0e33a69818d3a7bd19bb68d05ab46cdfd46f19437aa058b35bdbea2bc439d8cb",
+      "note": "Implemented optional authored metadata; stable IDs and omitted fields remain distinct from runtime projection."
+    },
+    {
+      "commit": "9aaa1320f051a68f71cb63b6831711dd5ee9dbe6",
+      "path": "internal/diagram/abstraction.go",
+      "start": 39,
+      "end": 105,
+      "digest": "sha256:29025bd27395986411e137eafd40200335b03aaa3aa510993c03aa8ea97b0b4d",
+      "note": "Strict unsupported-version and null-metadata refusal without stripping saved data."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/model.go",
+      "start": 235,
+      "end": 247,
+      "digest": "sha256:038469d5ef47efac27069a4ec8e90014c8727b8dfbb1e7978b52168b94df4840",
+      "note": "Follow-up parity at every Document ingress, including complete-source publication; reject null/unsupported metadata rather than dropping it."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 32,
+      "end": 78,
+      "digest": "sha256:e860972c9537a4b40e5369d08dc0ca5e23fd658746fff6c44dd4cdb7e2e08272",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/abstraction_review_test.go",
+      "start": 9,
+      "end": 56,
+      "digest": "sha256:dfb90b9a90e1490a46615aa5a5ef8f1e33e0d11548ce42605b6bb4a4cac38570",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 261,
+      "end": 307,
+      "digest": "sha256:18ec5deee0d0753f1d7bb0b3be2d0e396d8a8fe4b502a10afcc71f39a8cc2062",
+      "note": "Raw null metadata rejection during general patching and clone marshal/decode error propagation."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 337,
+      "end": 350,
+      "digest": "sha256:36397b71e371152147dcf3d7a72ed43b294ef7946216e1390f62a883880ae206",
+      "note": "Raw null metadata rejection during general patching and clone marshal/decode error propagation."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
-  "created_at": "2026-12-08T20:49:32.863073Z",
-  "depends_on": []
+  "state": "done",
+  "summary": "Added optional Go/schema/Contract metadata, SPEC and in-development Format compatibility note, plus a schema-valid example. Focused Test(Abstraction|Schema|Contract|Decode) passed; legacy canonical round trips preserve bytes and unsupported versions fail. Reader/export behavior is intentionally pending later gated Tasks; assumptions remain unverified.",
+  "created_at": "2026-12-08T20:49:32.863073Z"
 }

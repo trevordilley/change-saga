@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2">
+  <title id="diagram-title">Selected anchor</title>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-normal-fill:#ffffff;--diagram-normal-stroke:#64748b;}@media (prefers-color-scheme:dark){:root{--diagram-normal-fill:#161b22;--diagram-normal-stroke:#6e7681;}}</style>
+  </defs>
+  <g data-abstraction-transform="region" transform="translate(100 50)">
+    <g id="region" data-diagram-kind="group" data-instance-path="region" role="group" aria-label="region" data-abstraction-representation="region" data-abstraction-fixed-detail="true" data-abstraction-scope="" opacity="1" data-abstraction-interactive="true" data-abstraction-membership="abstract,system,detail,code"/>
+    <g data-abstraction-transform="region/summary" transform="translate(0 0)">
+      <g id="summary" data-diagram-kind="node" data-instance-path="region/summary" role="group" aria-label="summary" data-abstraction-representation="region/summary" data-abstraction-fixed-detail="true" data-abstraction-scope="" opacity="1" data-abstraction-interactive="true" data-abstraction-membership="abstract,system">
+        <rect width="400" height="300" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2" style="fill:var(--diagram-normal-fill,#ffffff);stroke:var(--diagram-normal-stroke,#64748b)"/>
+      </g>
+    </g>
+    <g data-abstraction-transform="region/child" transform="translate(20 20)"/>
+  </g>
+  <g data-abstraction-transform="persistent" transform="translate(600 50)">
+    <g id="persistent" data-diagram-kind="node" data-instance-path="persistent" role="group" aria-label="persistent" data-abstraction-representation="persistent" data-abstraction-fixed-detail="true" data-abstraction-scope="" opacity="1" data-abstraction-interactive="true" data-abstraction-membership="abstract,system,detail,code">
+      <rect width="200" height="100" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2" style="fill:var(--diagram-normal-fill,#ffffff);stroke:var(--diagram-normal-stroke,#64748b)"/>
+    </g>
+  </g>
+  <g data-abstraction-transform="link" transform="translate(0 0)"/>
+</svg>

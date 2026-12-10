@@ -33,12 +33,37 @@
       "end": 112,
       "digest": "sha256:5f58ccc4d9e55961de3930cf5a79032b5e9aedf8001f281632becbd47a77c05c",
       "note": "Plan Data Model independently resolves/renders a composition and constructs a whiteboard."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/diagram/composition_render.go",
+      "start": 57,
+      "end": 131,
+      "digest": "sha256:ae4d12b74709ad5630650b0def8ca2289a8e3b867a9797790020847c83ec7f62",
+      "note": "Imported source content is independent of frame-shell paint, with fixed or mapped/frozen semantics."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/server/whiteboard.go",
+      "start": 431,
+      "end": 445,
+      "digest": "sha256:756b659a5fe9ffb8e4526416942dac71df2c357a3471cb248c9f27f72b56b024",
+      "note": "Named whiteboards and Plan Data Model share the same bounded scene contract."
+    },
+    {
+      "commit": "d51f27e2adb4156b6c11ed997d360eea8c7eb76f",
+      "path": "internal/requirements/abstraction_visual_test.go",
+      "start": 13,
+      "end": 38,
+      "digest": "sha256:6f512081da7766f8e20b2eb141f6f0cea1ea34b11192abb75c06cc2d30e61f82",
+      "note": "Actual ERD publication accepts inactive representation metadata while retaining the portable SVG policy."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded split responsibility; see the essay."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Completed both whiteboard render paths and the ERD publication seam. The production browser fixture exposed a missing pointer-events policy entry; added it with an actual ERD-publication regression. Also enforced metadata version/null checks at every Document JSON ingress, including full-source publication, with unchanged-file tests. Latest pinned Go 1.26.6 abstraction/whiteboard CLI/spec checks passed; Chromium fixture publication/load/counter checks passed.",
   "created_at": "2026-12-08T21:47:40.491137Z"
 }

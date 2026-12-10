@@ -1,7 +1,7 @@
 # Project diagram and connection visibility in the browser {#task-overview}
 
-Deliver the existing story `follow-depth-specific-connections` through the bounded change below. This
-is planned implementation, not a claim that the behavior already exists.
+Deliver the existing story `follow-depth-specific-connections` through the bounded change below. The
+implementation evidence below records the completed browser projection.
 
 ## Starting point and intended change {#current-and-change}
 
@@ -47,3 +47,38 @@ listed here is evidence that the proposed implementation has already passed.
 2 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Implementation evidence {#implementation-evidence}
+
+The cached browser projector now uses the same domain math and compiled source
+ownership as static rendering. It updates retained semantic paint in the camera
+animation frame. Reversible replacement travel, mapped/clamped child depth,
+frozen child opening, endpoint-limited edge opacity, fixed detailed fields,
+reduced motion and retained canonical nodes passed Chromium browser checks.
+The Go 1.26.6 focused diagram/server abstraction, whiteboard and application
+JavaScript checks passed, as did Node 22.22.3 typecheck. Three camera/projection
+browser tests passed. The physical wheel midpoint check crosses slightly beyond
+the tie because Chromium delivers wheel deltas as float32; shared Go/JavaScript
+vectors cover the exact tie. This is implementation evidence, not proof of
+physical Safari pinch, human assumptions, focus/prototype acceptance or a passed
+human checkpoint.
+
+## Hidden hover regression follow-up
+
+The user reported mouseovers for elements outside the current abstraction level.
+A real-pointer Chromium regression reproduced hidden root connections at computed
+opacity 0.07 instead of 0: relationship trace CSS overrode the SVG semantic
+opacity attribute. Trace owners and edges now require current visibility and
+interaction eligibility. Trace opacity multiplies the scene opacity, retaining
+zero and partial fades. Each edge defaults its own multiplier so containing
+source opacity is not inherited and applied twice.
+
+Hidden frame/source clicks are consumed before focus or global documentation
+handlers; membership inspection also rejects abstraction-inactive targets.
+The expanded regression checks real hover, keyboard tracing, hidden plain/nested
+source elements, inactive frame clicks and both active/muted partial fades. It
+passes in Chromium, Firefox and WebKit (3 cases, 21.5s). Four focused Chromium
+legacy-trace/projection/membership/focus cases also passed (16.1s); focused Go
+lifecycle/runtime checks passed (0.268s) and Node typecheck passed. This records
+a specific reproduced defect and its software checks, not physical gesture/feel
+proof or a human acceptance pass. Authored documents and exact pins are untouched.

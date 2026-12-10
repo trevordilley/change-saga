@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -64,12 +65,13 @@ func whiteboardMetadataCommand(ctx context.Context, op string, args []string, ou
 }
 
 type whiteboardListEntry struct {
-	ID       string `json:"id"`
-	Target   string `json:"target"`
-	Name     string `json:"name"`
-	Revision string `json:"content_digest"`
-	Role     string `json:"role,omitempty"`
-	Archived bool   `json:"archived"`
+	Abstraction *diagram.Abstraction `json:"abstraction,omitempty"`
+	ID          string               `json:"id"`
+	Target      string               `json:"target"`
+	Name        string               `json:"name"`
+	Revision    string               `json:"content_digest"`
+	Role        string               `json:"role,omitempty"`
+	Archived    bool                 `json:"archived"`
 }
 
 type whiteboardList struct {
@@ -105,7 +107,7 @@ func loadWhiteboardList(root, sagaID string) (whiteboardList, error) {
 		if err != nil {
 			return whiteboardList{}, err
 		}
-		rows = append(rows, whiteboardListEntry{ID: id, Target: target, Name: title, Revision: digest, Role: metadata.Role(id), Archived: metadata.Boards[id].Archived})
+		rows = append(rows, whiteboardListEntry{Abstraction: revision.Document.Abstraction, ID: id, Target: target, Name: title, Revision: digest, Role: metadata.Role(id), Archived: metadata.Boards[id].Archived})
 	}
 	return whiteboardList{Snapshot: metadata.Snapshot(), Roles: metadata.Roles, Whiteboards: rows}, nil
 }
@@ -120,6 +122,7 @@ func writeWhiteboardList(root, sagaID string, jsonOutput bool, out io.Writer) er
 	}
 	for _, row := range result.Whiteboards {
 		fmt.Fprintf(out, "%s: %s (revision %s; role %s; archived %t)\n", row.ID, row.Name, row.Revision, row.Role, row.Archived)
+		diagram.WriteAbstractionRegistry(out, row.Abstraction)
 	}
 	_, err = fmt.Fprintf(out, "Snapshot: %s\n", result.Snapshot)
 	return err

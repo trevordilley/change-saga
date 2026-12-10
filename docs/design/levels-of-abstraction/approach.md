@@ -306,6 +306,10 @@ result atomically, and offers dry run. These are proposed commands/operations,
 not current grammar. Preserve complete source authoring and stable IDs. A validation preview should identify affected references before deleting or
 reordering a level. A visual authoring UI is still an open design question.
 
+The [proposed authoring contract](authoring-contract.proposal.md) supplies concrete
+operation shapes and examples for the first human checkpoint. They remain
+unimplemented until that gate passes.
+
 Static slides and exports need a selected abstraction-level input. The proposed
 default is the authored opening level, evaluated at its anchor with no transition
 fade. Include the level name in export context. Never export the overlaid union

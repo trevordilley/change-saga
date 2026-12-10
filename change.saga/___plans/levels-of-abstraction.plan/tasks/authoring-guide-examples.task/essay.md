@@ -47,3 +47,72 @@ listed here is evidence that the proposed implementation has already passed.
 1.5 human developer day(s), coding without AI help, for this bounded
 change using the cited existing infrastructure. Dependent work is assigned to
 separate Tasks rather than hidden in this estimate.
+
+## Verification evidence (2026-12-09)
+
+The runnable corpus under examples/levels-of-abstraction uses
+one shared operation array through public whiteboard and saved-slide adapters.
+Tests cover add/rename/move/remove, range/expansion edits and clearing/repair,
+expected-digest conflicts and dry run, plus actual registered rich-source map
+and freeze operations with unchanged exact pins. Installed help and the
+repository diagram reference describe export, camera/depth separation, fixed
+legacy detail and limits. The focused CLI suite passed and the broad CLI suite
+passed (176.005s).
+
+These are observations by the implementing agent and executable examples.
+At the initial handoff, separate authoring observations had not yet been
+collected; parser success was not treated as discoverability evidence.
+
+The parent reviewer subsequently performed an actual first whiteboard-authoring
+attempt through help and the README in a disposable Git/Saga fixture. The exact
+report and its limitations are preserved in parent-authoring-observation.json
+and explained in parent-authoring-observation.md. Publish/describe/dry-run/edit/
+stale rejection/explicit and default export behaved as documented, including
+unchanged authored bytes after rejection/dry run and stable IDs. The review found and
+prompted correction of export missing from top-level usage.
+
+This Task now reports complete implementation plus a separate reviewer
+observation. That reviewer had conversation context and was not a newly spawned
+blind agent; no independent saved-slide, rich-map or hardware observation is
+claimed. Automated adapter/map checks stay distinct. The broader human
+discoverability statement remains unverified and no checkpoint is passed.
+
+After the discovery correction, focused help/spec/export/example CLI checks passed
+(1.445s). Saga validation retained zero errors and exactly the same 269 existing
+warning records. All appended code pins match their exact committed line ranges.
+
+## Portable installed guidance follow-up
+
+The user's binary/install-skill question exposed a portability gap: the short
+installed reference linked to repository-only examples. The binary now embeds a
+self-contained levels-of-abstraction reference with complete source and shared
+operations, digest/dry-run steps, selected export, source-map ownership and
+reader behavior. SKILL.md routes abstraction tasks directly to that reference.
+The CLI help points to install-skill; users do not need the source checkout.
+
+The packaging/command/installed-route checks and real installed-input workflow
+test passed with Go 1.26.6 (1.377s). The workflow extracts JSON from the embedded
+skill, publishes it, edits with the observed digest, checks/inspects it and
+exports actual detail SVG from temporary files. Dry-run hashes remain unchanged.
+The skill command checker now recognizes intermediate grammar families such as
+whiteboard abstraction, while still requiring declared leaves/flags. This is
+automated package/CLI evidence, not a new human assumption or gate assessment.
+
+## Independent data review follow-up
+
+The separate Claude review prompted failing-then-passing regressions for
+unrelated operations through the focused command, null/empty metadata through
+general add/update, invalid clone decoding, suppressed effective membership and
+missing selected-level export context. Core corrections are in e639f352 with
+a diagnostic clarification in 872ab637. Exact owning implementation/test pins
+are appended here. Data-review-followup.md records the bounded checks, remaining
+notes and disputed Describe-alias claim; no assumption or human gate is passed.
+
+Focused diagram/requirements/CLI checks passed (0.473s/0.895s/2.301s), as did
+full diagram/requirements/Saga checks (0.710s/35.388s/1.832s). The clean full CLI rerun passed
+(106.133s) after correcting an old help expectation and freezing the bundled
+guide to avoid a packaging-test race. Task state and original human wording
+are preserved; this is implementation/evidence maintenance, not acceptance.
+
+Final server checks passed (8.666s). Saga validation has zero errors with the
+identical 269 baseline warning records; all appended exact code pins match.

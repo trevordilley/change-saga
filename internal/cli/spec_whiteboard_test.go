@@ -74,7 +74,7 @@ func TestSpecExposesImplementedWhiteboardContract(t *testing.T) {
 	if err != nil || !bytes.Equal(actual, expected) {
 		t.Fatalf("whiteboards must retain the shared grammar apart from input/storage: %v", err)
 	}
-	if len(board.Commands) != 10 || board.Commands["publish"] != commandUsage["whiteboard publish"] {
+	if len(board.Commands) != 12 || board.Commands["publish"] != commandUsage["whiteboard publish"] {
 		t.Fatalf("whiteboard commands drifted: %#v", board.Commands)
 	}
 	for _, op := range []string{"list", "rename", "assign-role", "unassign-role", "archive", "restore"} {

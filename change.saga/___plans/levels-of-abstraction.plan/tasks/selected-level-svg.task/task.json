@@ -41,12 +41,20 @@
       "end": 20,
       "digest": "sha256:c75bf3c936d85a914a0e7a62d46349fbffc9f51623b234e1e8f2d6325cba98bc",
       "note": "Composition render currently draws the same tree without a level option."
+    },
+    {
+      "commit": "a409380ea7bdc4fcbb07a7a50727f12e3d260d38",
+      "path": "internal/diagram/abstraction_static_test.go",
+      "start": 11,
+      "end": 132,
+      "digest": "sha256:1298be1f475b897cb548c96ac0e2aabdd79ac1278197a3d600fa350344ecb763",
+      "note": "Deterministic selected-anchor snapshots and mapped/frozen source behavior."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:49:51.898113Z"
 }

@@ -34,12 +34,68 @@
       "end": 77,
       "digest": "sha256:fe09f0aa53600167757ea8f44ba9b50d847063e097f966b20656ddaccbf99438",
       "note": "Existing help/spec alignment checks."
+    },
+    {
+      "commit": "6c88863cfc2fec361de784bc166d4ff14830998a",
+      "path": "examples/levels-of-abstraction/README.md",
+      "start": 1,
+      "end": 92,
+      "digest": "sha256:580d15e446c8ae43dafa800d8ba1a7e24cca5e8bfb7b66e876984053bda33691",
+      "note": "Tested public authoring workflow and explicit observation limits."
+    },
+    {
+      "commit": "6c88863cfc2fec361de784bc166d4ff14830998a",
+      "path": "internal/cli/abstraction_examples_test.go",
+      "start": 30,
+      "end": 213,
+      "digest": "sha256:7896cdae6dbfb3b9eaf7e43976ca08948bdfdf4b85f116779db26984f2110f1e",
+      "note": "Real shared adapters, dry-run/stale guards, registered map/freeze and clear/repair examples."
+    },
+    {
+      "commit": "9f584edfc0c231bf8aaeec31bfa3f37153ef3896",
+      "path": "internal/cli/cli.go",
+      "start": 207,
+      "end": 207,
+      "digest": "sha256:1139a12f629c0ebba280739f29a5557cf83ff11f3f2af96afb14fec79667b79d",
+      "note": "Corrected export discovery omission observed by the separate parent authoring reviewer."
+    },
+    {
+      "commit": "9f584edfc0c231bf8aaeec31bfa3f37153ef3896",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 31,
+      "end": 44,
+      "digest": "sha256:4a46c450ac252cf86b3d9388494c86652311e6a88d434f0b695350379c4f4479",
+      "note": "Corrected export discovery omission observed by the separate parent authoring reviewer."
+    },
+    {
+      "commit": "53d83cebac4d9f1c0e4340189c50de02d7774534",
+      "path": "skills/change-saga/references/levels-of-abstraction.md",
+      "start": 1,
+      "end": 173,
+      "digest": "sha256:1451a990672cfe980d1b29ca9e5e2d4beefc06f0b1d4f32dc7c06cf396a0dfb9",
+      "note": "Portable installed guidance and actual shared-CLI workflow from embedded inputs without repository example files."
+    },
+    {
+      "commit": "53d83cebac4d9f1c0e4340189c50de02d7774534",
+      "path": "internal/cli/installed_abstraction_test.go",
+      "start": 16,
+      "end": 76,
+      "digest": "sha256:504e936b87d2b4f3ef7182bac9796f424e5bf324876065f20ea4d17b06e60f50",
+      "note": "Portable installed guidance and actual shared-CLI workflow from embedded inputs without repository example files."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "skills/change-saga/references/levels-of-abstraction.md",
+      "start": 126,
+      "end": 145,
+      "digest": "sha256:b0c374aea2aeeec51543d9dc40429e42d3f1173cd68ae4ff3d0271cc0577cb71",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-08T20:51:00.40349Z"
 }

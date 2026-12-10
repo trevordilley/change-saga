@@ -46,18 +46,19 @@ const diagramTracingJavaScript = `
     }
     let hovered = null, focused = null, dismissed = null;
     const paused = () => interactionRoot.dataset.whiteboardInteracting === 'true';
+    const available = node => node && !node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]');
     const targetFor = target => {
       // The controls and note live outside the SVG. They still belong to the
       // same instance, so entering them must not drop its relationship trace.
       const control = notePopover?.contains(target) ? noteOwner : target;
       const node = diagramAffordanceOwner(control)?.closest?.('[data-instance-path]');
-      return regions.has(node) && !node.closest('[aria-hidden="true"],[hidden],[inert]') ? node : null;
+      return regions.has(node) && available(node) ? node : null;
     };
     function paint() {
-      const owner = paused() ? null : hovered || focused;
+      const owner = paused() ? null : available(hovered) ? hovered : available(focused) ? focused : null;
       const active = owner && owner !== dismissed ? (edgeSet.has(owner) ? new Set([owner]) : incidents.get(owner) || new Set()) : null;
       for (const edge of edges) {
-        const state = active ? (active.has(edge) ? 'active' : 'muted') : null;
+        const state = active && available(edge) ? (active.has(edge) ? 'active' : 'muted') : null;
         if (state === null) edge.removeAttribute('data-diagram-trace');
         else if (edge.dataset.diagramTrace !== state) edge.setAttribute('data-diagram-trace',state);
       }
