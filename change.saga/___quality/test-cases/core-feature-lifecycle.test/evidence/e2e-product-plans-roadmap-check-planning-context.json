@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-roadmap-check-planning-context",
+  "test_case": "urn:change-saga:change-saga:test-case:core-feature-lifecycle",
+  "test_revision": "sha256:cb4bb4059269103d0dd469e5e42e9d35b4a998475e95389a5fb50f302470ecbd",
+  "role": "test_implementation",
+  "steps": [
+    "check-planning-context"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/roadmap.spec.ts",
+      "start": 25,
+      "end": 33,
+      "digest": "sha256:12591ff054c20a9a2f88dafe4cf4ea1ec4ccf31d72e50b744c342aa1b6bc4dfa"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}

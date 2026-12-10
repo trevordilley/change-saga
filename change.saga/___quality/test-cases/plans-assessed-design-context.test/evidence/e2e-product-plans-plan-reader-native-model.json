@@ -1,0 +1,31 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-plan-reader-native-model",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-assessed-design-context",
+  "test_revision": "sha256:23df49097ccb9b2039ca0c63ffa92153273bf1f1fcf04f9c4be7ab610b8f256f",
+  "role": "test_implementation",
+  "steps": [
+    "native-model"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/plan-reader.spec.ts",
+      "start": 80,
+      "end": 131,
+      "digest": "sha256:79799164e2a53deb0491d2024cc349d3b11de14a18a7eb1ddba4c527729c9342"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/plan-reader.spec.ts",
+      "start": 133,
+      "end": 144,
+      "digest": "sha256:5a85ee790846d85069c679f57505c0a91b711b06181776ece35a837e4de11a9d"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}

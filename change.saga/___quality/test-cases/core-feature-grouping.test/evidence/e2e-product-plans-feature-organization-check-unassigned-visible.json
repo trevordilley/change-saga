@@ -1,0 +1,31 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-feature-organization-check-unassigned-visible",
+  "test_case": "urn:change-saga:change-saga:test-case:core-feature-grouping",
+  "test_revision": "sha256:f99de2bd80a79daadb149032eef20fe0896163c050f28bce873082f352c636a5",
+  "role": "test_implementation",
+  "steps": [
+    "check-unassigned-visible"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/feature-organization.spec.ts",
+      "start": 18,
+      "end": 23,
+      "digest": "sha256:034dee5e09e116d836ee0ccc27973ebb369b5d93578fc7014e9aba85e10a80de"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/feature-organization.spec.ts",
+      "start": 37,
+      "end": 39,
+      "digest": "sha256:2b93ad5fdaa9ab351185a058c3c605e1acef9cecf9d29e1d074fa85784eed886"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}

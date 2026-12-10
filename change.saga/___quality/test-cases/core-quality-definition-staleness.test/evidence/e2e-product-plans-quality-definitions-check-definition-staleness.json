@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-quality-definitions-check-definition-staleness",
+  "test_case": "urn:change-saga:change-saga:test-case:core-quality-definition-staleness",
+  "test_revision": "sha256:ede4f6a3686aa899ae22343f11217a78c576367c811e4772082f217e8ece3f09",
+  "role": "test_implementation",
+  "steps": [
+    "check-definition-staleness"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/quality-definitions.spec.ts",
+      "start": 91,
+      "end": 108,
+      "digest": "sha256:9a728b6cf0627ea5e01e6df70261a33ac25c915b0a86e245f4c0bc3cfee972e4"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}
