@@ -304,3 +304,36 @@ in `/tmp/sharedhosted-minio-e2b9264-held-history{.log,/history-held.json,
 /history-worker-result.json,/initial.json}` and adjacent `-skip.log`.
 Root's accepted early-stage ordering fix is still required for the positive
 history-held integration check; no WIP or production changes were imported.
+
+Root then explicitly accepted ordering/derived-guard correction
+`0d4fe2ceeed19ff700bfdb1f2c9505eab6a1c4d3` (parent `e2b9264`). With the
+owned checkout clean and every owned job exited, only that exact production
+commit was imported, as local cherry-pick
+`327eb23a0995e076fc4684c58b010bc337e5d2d2`. No outcome draft or WIP was imported.
+MinIO and gateway health remained 200; `/current/` remained 503.
+
+The same strict HOME-before-first-history test **passed** against that accepted
+fix in managed two-minute job `a092c34f-347c-48f2-8e76-11fdbe8e4c4f`, PID
+`13790`, `05:43:40Z`–`05:44:11Z`: test **8.52s**, package **8.895s**. Actual
+HOME Full raw bytes, unchanged native descriptor/status/media/headers and every
+runtime bootstrap artifact matched through the ordinary nginx/MinIO path while
+the **first** typed history selector was still held before owner acquisition
+and Describe. The native publisher remained the normal nil-client SDK path.
+Chrome issued **32 GETs**, with **zero page errors**, and verified actual native
+shell readiness, sequential scripts, loaded CSS/SRI and the original context.
+The screenshot was visually inspected; a native Linked code drawer was visible
+and initially blank, so no completed secondary read is inferred. Cancellation
+then reaped only the owned worker: its complete retained error aggregate had
+`onlyCancellation: true`, with no hidden prerequisite error before this hold.
+
+Fixture source commit was `34155477ad7d4eedc281bfae5f567ba0c41e588f`, context
+`context:v1:sha256:8d2ca31ef9cd40a2095425f276d5183e8e1dc97068518d8ba7368c793a7f8211`.
+Evidence is `/tmp/sharedhosted-minio-0d4fe2c-held-history.log` and its adjacent
+directory: `history-held.json`, `history-worker-result.json`, `initial.json`,
+`browser-evidence.json`, `browser-dom.html`, screenshots and browser log.
+The exact focused wrapper/Go command and flags match the preceding negative
+control, adding only the installed Playwright package and a fresh output path.
+This establishes the positive ordering integration for the accepted fix, not
+completed history, a complete fixture selection or canonical acceptance. Final
+pending Full direct/reload and two-context checks still await root's exact
+accepted native-outcome commit.
