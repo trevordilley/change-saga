@@ -418,3 +418,100 @@ binding/owned-input/reconciliation guards in 8.519s. The browser binding
 cancellation test holds an actual metadata fetch, aborts it before an entry can
 install, and verifies a subsequent explicit retry succeeds. No live native API,
 watcher, MinIO, source-fetch or generic gateway work was added by this delivery.
+
+## Optional dynamic declaration mode (v3)
+
+`PrepareSharedHostedDynamicSelections(ctx, snapshot, seeds, options)` captures
+an immutable context and a closed native admission contract. Seeds are optional
+structural metadata, not the maximum selector catalog. The contract derives
+path patterns from `StaticNativeRouteAudit`, query names/default semantics from
+the existing native query policies, and exact renderer identities from
+`staticNativeSurfaceIdentity` applied to typed owning-factory requests. Each
+pattern has explicit native kind/representation owners. No wildcard renderer,
+unknown query admission, DTO-to-URL inference or second content renderer exists.
+Admission authorizes only a trusted metadata lookup; it asserts no input/output.
+
+For the root's native hooks, use this sequence:
+
+1. `declareSurfaces`: capture each seed with `CaptureSharedHostedSelection` and
+   prepare the v3 bootstrap once. `NewSharedHostedBootstrapPublication(snapshot,
+   projection, keyForPath)` can publish it while every route is still unready.
+2. `selectSurface`: capture the exact typed native need, then call
+   `PrepareSharedHostedSelectionDeclaration(ctx, snapshot, projection, selection)`
+   before acquisition/Describe. It returns a sealed `SharedHostedSelectionProjection`
+   with an owned JSON artifact at `.../<context>/selections/<sha256(key)>.json`.
+   `NewSharedHostedSelectionPublication` freezes common bootstrap + declaration.
+   The declaration binds context, native request/key/selector/surface/renderer
+   and deterministic binding/ready addresses. It contains no expected input.
+3. Once the owning native Describe succeeds, call
+   `PrepareSharedHostedDynamicInputBinding(ctx, snapshot, projection, declaration,
+   spec)`. `NewSharedHostedInputBindingPublication` orders bootstrap, selection
+   declaration, then exact owned-input binding. Failed Describe supplies no
+   binding or native descriptor. Unknown source/global facts must be captured
+   by their native owner before this call; this adapter does not acquire them.
+4. `unitReady`: only after native origin acceptance, supply completed native
+   `Units`, their `Declarations`, and exact `Bindings` to
+   `PrepareSharedHostedReady`. Include the mandatory asset/delivery closure.
+   `NewSharedHostedPublication` freezes the whole sequence before placement/I/O:
+   bootstrap, selection declarations, input bindings, raw/package prerequisites,
+   ready receipt, then optional entry. All publication stages use the accepted
+   conditional/checksum/budget engine. Conflict never overwrites old facts.
+
+The browser first admits the normalized request using the Go contract, then
+fetches its immutable selection declaration, owned-input binding and ready
+closure from the trusted same origin. Every missing stage yields the existing
+explicit retry action with no polling, negative cache or bootstrap overwrite.
+The provider hashes the exact native key solely to address metadata. It does
+not derive native selectors or request URLs from arbitrary JSON. Successful
+metadata is retained only after validation; cancelled work installs no entry.
+
+Native absence/record redirect/anchor receipts supplied at bootstrap retain
+their existing finite behavior. This API does not dynamically add new absence,
+redirect or anchor-index outcome metadata. In v3 an otherwise valid locator
+missing from an optional partial anchor index remains pending its exact native
+selection; it must not become a fabricated unknown-anchor 404. Root can compose
+further typed native outcome metadata separately. Finite v1/v2 behavior is
+unchanged, including their explicit absence/redirect/locate receipts.
+
+### Raw response containers
+
+For all hosted modes, non-asset native body objects now have a separate owned
+`native-container` receipt delivering `application/octet-stream`. Their bytes
+and output digest are identical to the native response. Native input, surface,
+renderer, status, media and headers stay exact in the ready descriptor/envelope;
+the ordinary verified transport reconstructs the native Response. Raw placement
+is addressed by native output plus **delivery MIME**, so equal inert bodies
+share an object across view prefixes without altering native cache identities.
+Script/CSS/font and passive asset objects keep actual MIME and SRI. Active
+authored originals remain inert package payloads. A raw HTML `.bin` is never a
+public executable document.
+
+The v3 component fixture uses actual Plan/page-shell/asset producers and an
+initially unavailable native owner, an empty-selector bootstrap, and detached
+concrete files. The new probe reuses installed Chrome159 and native HTMX. It
+covers original-link declaration404 -> binding404 -> ready404 -> native success,
+unchanged bootstrap/direct reload, cancellation, foreign metadata/input rejects,
+and unsupported family/query rejection before network I/O. The focused native
+cursor check discovers a real `ComparisonSurfaceProducer` continuation after
+bootstrap and preserves its input/key/body/status/media/pagination metadata.
+These are component proofs; watch hooks, real MinIO delivery and canonical
+product acceptance remain the integration agent's responsibility.
+
+Checked component evidence for v3:
+
+- `/tmp/sharedhosted-dynamic-final-check.log`: bounded Go1.26.6 race selector
+  `^TestSharedHostedDynamic|^TestStaticRequestsHeaderlessBrowser$` passed in
+  22.454s, including the real native `queue.go` file-diff continuation.
+- `/tmp/sharedhosted-dynamic-final/browser-evidence.json`: Chrome159 passed
+  nine samples/311 GETs, three failed then three successful native Describe
+  calls, unchanged bootstrap, and zero page errors or native endpoint GETs.
+- `/tmp/sharedhosted-finite-chrome159-check.log`: final ownership/prefix guards
+  and finite request probe passed in 4.101s. The installed Chrome159 finite
+  probe passed eleven cases/15 GETs; no browser installation was performed.
+- The combined focused race regression also passed the existing v1 six-sample
+  browser, v2 five-sample recovery browser, two-context four-sample browser
+  (nine reused asset receipts, twenty raw PUTs), twenty-six native HTMX cases,
+  and shared publisher/transfer checks. Its initial new code-list cursor fixture
+  had only one product file; the corrected real line-pagination fixture passed
+  the final selector above. This component result does not close the canonical
+  human gate or assert a real-MinIO/watch/literal-export acceptance result.

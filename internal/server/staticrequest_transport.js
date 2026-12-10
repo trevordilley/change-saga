@@ -58,8 +58,8 @@
       if (!representations.has(representation)) fail('unsupported representation');
       const originalPath = path;
       path = canonicalPath(path);
-      const known = config.query_names[path] || [];
-      const firstNames = config.query_names[originalPath] || [];
+      const known = config.query_names[path] || globalThis.ChangeSagaSharedHosted?.queryNames(config.hosted,path) || [];
+      const firstNames = config.query_names[originalPath] || globalThis.ChangeSagaSharedHosted?.queryNames(config.hosted,originalPath) || [];
       const page = pageRepresentations.has(representation) && !originalPath.startsWith('/api/');
       const assetHint = representation === 'asset' && (originalPath.startsWith('/f/') || originalPath.includes('/visual/'));
       const q = Object.create(null);
@@ -285,6 +285,7 @@
           if (cut <= 0) break;
           owner = owner.slice(0,cut);
         }
+        if(anchor&&provider&&config.hosted?.adapter==='shared-hosted-v3')throw provider.pending(requestKey);
         return resolved({kind:'native-anchor-error',response:{status:anchor ? 404 : 400,media_type:'text/plain; charset=utf-8',headers:[{name:'X-Content-Type-Options',value:'nosniff'}]},body:(anchor ? 'unknown anchor' : 'missing anchor')+'\n'});
       }
       if (provider) {const error=provider.pending(requestKey);error.logicalResolution=resolved({kind:'pending'});throw error;}

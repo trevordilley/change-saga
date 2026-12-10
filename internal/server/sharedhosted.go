@@ -37,9 +37,10 @@ type SharedHostedRoute struct {
 	BindingURL    string                 `json:"binding_url,omitempty"`
 }
 type SharedHostedConfig struct {
-	Adapter string                   `json:"adapter"`
-	Context fragmentcache.ContextKey `json:"context"`
-	Routes  []SharedHostedRoute      `json:"routes"`
+	Adapter   string                      `json:"adapter"`
+	Context   fragmentcache.ContextKey    `json:"context"`
+	Routes    []SharedHostedRoute         `json:"routes"`
+	Admission []SharedHostedAdmissionRule `json:"admission,omitempty"`
 }
 type SharedHostedOptions struct {
 	BasePath string
@@ -214,9 +215,10 @@ type SharedHostedReadyOptions struct {
 	// active-document isolation, stylesheet rewriting and font contracts.
 	Units []SharedHostedUnit
 	// Required exact input bindings for included units in declaration mode.
-	Bindings    []SharedHostedInputBindingProjection
-	Packages    *StaticPackageProjection
-	NativeFonts []PrepareResult
+	Declarations []SharedHostedSelectionProjection
+	Bindings     []SharedHostedInputBindingProjection
+	Packages     *StaticPackageProjection
+	NativeFonts  []PrepareResult
 }
 type SharedHostedReadyReceipt struct {
 	Adapter   string                     `json:"adapter"`
@@ -232,6 +234,7 @@ type SharedHostedReady struct {
 	Entry *StaticRequestArtifact
 	// Objects must be durably published before Receipt. Active originals are
 	// inert asset_payload data only and never appear among HTTP object files.
+	Selections    []StaticRequestArtifact
 	InputBindings []StaticRequestArtifact
 	Objects       []StaticRequestArtifact
 	Receipt       StaticRequestArtifact
@@ -241,7 +244,8 @@ type SharedHostedReady struct {
 
 // Artifacts returns prerequisites, ready receipt and finally the public entry.
 func (r SharedHostedReady) Artifacts() []StaticRequestArtifact {
-	artifacts := append([]StaticRequestArtifact{}, r.InputBindings...)
+	artifacts := append([]StaticRequestArtifact{}, r.Selections...)
+	artifacts = append(artifacts, r.InputBindings...)
 	artifacts = append(artifacts, r.Objects...)
 	artifacts = append(artifacts, r.Receipt)
 	if r.Entry != nil {
@@ -260,7 +264,7 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		return SharedHostedReady{}, err
 	}
 	config := projection.Requests.Config
-	if config.Hosted == nil || (config.Hosted.Adapter != SharedHostedAdapter && config.Hosted.Adapter != SharedHostedDeclarationsAdapter) || contextKey != projection.Context || config.Hosted.Context != contextKey {
+	if config.Hosted == nil || (config.Hosted.Adapter != SharedHostedAdapter && config.Hosted.Adapter != SharedHostedDeclarationsAdapter && config.Hosted.Adapter != SharedHostedDynamicAdapter) || contextKey != projection.Context || config.Hosted.Context != contextKey {
 		return SharedHostedReady{}, fmt.Errorf("hosted ready context differs")
 	}
 	encoded, _ := json.Marshal(config)
@@ -277,6 +281,25 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 	for _, ref := range config.Hosted.Routes {
 		refs[ref.Key] = ref
 	}
+	if config.Hosted.Adapter == SharedHostedDynamicAdapter {
+		seenDeclarations := map[string]bool{}
+		for _, declaration := range options.Declarations {
+			if err := sharedHostedValidateSelection(projection, declaration); err != nil {
+				return SharedHostedReady{}, err
+			}
+			ref := declaration.Declaration.Route
+			if seenDeclarations[ref.Key] {
+				return SharedHostedReady{}, fmt.Errorf("duplicate native selection declaration")
+			}
+			seenDeclarations[ref.Key] = true
+			if old, exists := refs[ref.Key]; exists && old.Selector != ref.Selector {
+				return SharedHostedReady{}, fmt.Errorf("conflicting native declaration")
+			}
+			refs[ref.Key] = ref
+		}
+	} else if len(options.Declarations) > 0 {
+		return SharedHostedReady{}, fmt.Errorf("selection objects require dynamic mode")
+	}
 	target, ok := refs[key]
 	if !ok {
 		return SharedHostedReady{}, fmt.Errorf("request is outside captured hosted catalog")
@@ -284,9 +307,9 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 	receipt := SharedHostedReadyReceipt{Adapter: config.Hosted.Adapter, Context: contextKey, Key: key, Entries: []StaticRequestEntry{}, Shells: []StaticHTMXShellEntry{}, Resources: []StaticNavigationResource{}, Styles: []StaticNavigationStyle{}}
 	ready := SharedHostedReady{Objects: []StaticRequestArtifact{}}
 	bound := map[string]SharedHostedInputBindingProjection{}
-	if config.Hosted.Adapter == SharedHostedDeclarationsAdapter {
+	if config.Hosted.Adapter == SharedHostedDeclarationsAdapter || config.Hosted.Adapter == SharedHostedDynamicAdapter {
 		for _, binding := range options.Bindings {
-			if err := sharedHostedValidateInputBinding(projection, binding); err != nil {
+			if err := sharedHostedValidateInputBindingWithRefs(projection, binding, refs); err != nil {
 				return ready, err
 			}
 			k := binding.Binding.Key
@@ -310,7 +333,7 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		}
 		k, _ := logical.Key()
 		ref, ok := refs[k]
-		if ok && config.Hosted.Adapter == SharedHostedDeclarationsAdapter {
+		if ok && (config.Hosted.Adapter == SharedHostedDeclarationsAdapter || config.Hosted.Adapter == SharedHostedDynamicAdapter) {
 			binding, exists := bound[k]
 			if !exists {
 				return ready, fmt.Errorf("missing exact declared input binding for %s", k)
@@ -334,7 +357,11 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		if objectRoot == "" {
 			objectRoot = config.BasePath + sharedHostedNamespace + "objects/"
 		}
-		path := objectRoot + strings.TrimPrefix(string(result.OutputDigest), "sha256:") + "/" + staticDocumentHash([]byte(result.MediaType)) + ".bin"
+		deliveryMedia := result.MediaType
+		if result.Asset == nil {
+			deliveryMedia = "application/octet-stream"
+		}
+		path := objectRoot + strings.TrimPrefix(string(result.OutputDigest), "sha256:") + "/" + staticDocumentHash([]byte(deliveryMedia)) + ".bin"
 		entry := StaticRequestEntry{Key: k, Request: logical, Selector: ref.Selector, ExpectedInput: ref.ExpectedInput, Descriptor: *result.descriptor, Response: response, ObjectURL: path}
 		if result.Asset != nil && authoredClass(result.MediaType) == AssetActive {
 			if err := validateStaticDocumentAsset(result); err != nil {
@@ -342,7 +369,14 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 			}
 			entry.AssetPayload = &StaticRequestAssetPayload{Bytes: bytes.Clone(result.Body)}
 		} else {
-			ready.Objects = append(ready.Objects, StaticRequestArtifact{Path: path, Result: result})
+			object := StaticRequestArtifact{Path: path, Result: result}
+			if result.Asset == nil {
+				object, e = p.prepareSharedHostedArtifact(ctx, config.BasePath, "native-container", path, result.Body, deliveryMedia)
+				if e != nil {
+					return ready, e
+				}
+			}
+			ready.Objects = append(ready.Objects, object)
 		}
 		receipt.Entries = append(receipt.Entries, entry)
 		if logical.Representation == RepresentationHXKeptShell || logical.Representation == RepresentationHXReplacementShell {
@@ -363,6 +397,19 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 	}
 	sort.Strings(bindingKeys)
 	for _, k := range bindingKeys {
+		if config.Hosted.Adapter == SharedHostedDynamicAdapter {
+			found := false
+			for _, declaration := range options.Declarations {
+				if declaration.Declaration.Route.Key == k {
+					ready.Selections = append(ready.Selections, declaration.Artifact)
+					found = true
+					break
+				}
+			}
+			if !found {
+				return SharedHostedReady{}, fmt.Errorf("missing native selection declaration for %s", k)
+			}
+		}
 		ready.InputBindings = append(ready.InputBindings, bound[k].Artifact)
 	}
 	if !seen[key] {
@@ -532,7 +579,7 @@ func (i sharedHostedInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValue
 	return []fragmentcache.InputValue{{Name: "shared-hosted-delivery", Value: b}}, e
 }
 func sharedHostedRenderer() fragmentcache.Renderer {
-	return fragmentcache.Renderer{ID: SharedHostedAdapter + "/" + staticDocumentHash(append(bytes.Clone(sharedHostedProvider), []byte("\x00owned-delivery-v2\x00"+SharedHostedInputBindingAdapter+"\x00"+StaticEntryAdapter+"\x00"+sharedHostedEntryTemplateIdentity)...)), FormatVersion: 1}
+	return fragmentcache.Renderer{ID: SharedHostedAdapter + "/" + staticDocumentHash(append(bytes.Clone(sharedHostedProvider), []byte("\x00owned-delivery-v3-container\x00"+SharedHostedDynamicAdapter+"\x00"+SharedHostedSelectionDeclarationAdapter+"\x00"+SharedHostedInputBindingAdapter+"\x00"+StaticEntryAdapter+"\x00"+sharedHostedEntryTemplateIdentity)...)), FormatVersion: 1}
 }
 func (p SurfacePreparer) prepareSharedHostedArtifact(ctx context.Context, base, kind, path string, body []byte, media string) (StaticRequestArtifact, error) {
 	if path == "" {
@@ -566,7 +613,7 @@ func (sharedHostedProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (S
 		return SurfaceResponse{}, err
 	}
 	i, ok := s.OwnedInputs.(sharedHostedInputs)
-	if !ok || i.Adapter != SharedHostedAdapter || !staticDocumentBasePath(i.Base) || i.Kind != "provider" && i.Kind != "ready" && i.Kind != "entry" && i.Kind != "input-binding" {
+	if !ok || i.Adapter != SharedHostedAdapter || !staticDocumentBasePath(i.Base) || i.Kind != "provider" && i.Kind != "ready" && i.Kind != "entry" && i.Kind != "input-binding" && i.Kind != "selection" && i.Kind != "native-container" {
 		return SurfaceResponse{}, fmt.Errorf("hosted delivery requires typed inputs")
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: i.Media, Body: bytes.Clone(i.Body)}, nil

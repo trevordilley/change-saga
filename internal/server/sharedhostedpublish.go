@@ -80,6 +80,65 @@ func NewSharedHostedPublication(captured fragmentcache.SnapshotContext, projecti
 	if err != nil || binding != ready.binding || ready.binding == "" {
 		return nil, ErrSharedHostedPublication
 	}
+	stages := make([]string, len(delivery))
+	for i := range stages {
+		stages[i] = "prerequisite"
+	}
+	index := len(stages) - 1
+	if ready.Entry != nil {
+		stages[index] = "entry"
+		index--
+	}
+	stages[index] = "ready receipt"
+	return newSharedHostedPublicationArtifacts(projection, delivery, stages, keyForPath)
+}
+
+// NewSharedHostedBootstrapPublication publishes a progressive launcher before
+// any owner has described inputs or completed a native route.
+func NewSharedHostedBootstrapPublication(captured fragmentcache.SnapshotContext, projection SharedHostedProjection, keyForPath func(string) (string, error)) (*SharedHostedPublication, error) {
+	key, err := sharedHostedContext(captured)
+	if err != nil || key != projection.Context {
+		return nil, ErrSharedHostedPublication
+	}
+	return newSharedHostedPublicationArtifacts(projection, nil, nil, keyForPath)
+}
+
+// NewSharedHostedSelectionPublication publishes an exact need before Describe.
+func NewSharedHostedSelectionPublication(captured fragmentcache.SnapshotContext, projection SharedHostedProjection, selection SharedHostedSelectionProjection, keyForPath func(string) (string, error)) (*SharedHostedPublication, error) {
+	key, err := sharedHostedContext(captured)
+	if err != nil || key != projection.Context {
+		return nil, ErrSharedHostedPublication
+	}
+	if err = sharedHostedValidateSelection(projection, selection); err != nil {
+		return nil, err
+	}
+	return newSharedHostedPublicationArtifacts(projection, []StaticRequestArtifact{selection.Artifact}, []string{"selection declaration"}, keyForPath)
+}
+
+// NewSharedHostedInputBindingPublication orders declaration before owned input.
+func NewSharedHostedInputBindingPublication(captured fragmentcache.SnapshotContext, projection SharedHostedProjection, selection SharedHostedSelectionProjection, binding SharedHostedInputBindingProjection, keyForPath func(string) (string, error)) (*SharedHostedPublication, error) {
+	key, err := sharedHostedContext(captured)
+	if err != nil || key != projection.Context {
+		return nil, ErrSharedHostedPublication
+	}
+	if err = sharedHostedValidateSelection(projection, selection); err != nil {
+		return nil, err
+	}
+	refs := map[string]SharedHostedRoute{selection.Declaration.Route.Key: selection.Declaration.Route}
+	if err = sharedHostedValidateInputBindingWithRefs(projection, binding, refs); err != nil {
+		return nil, err
+	}
+	return newSharedHostedPublicationArtifacts(projection, []StaticRequestArtifact{selection.Artifact, binding.Artifact}, []string{"selection declaration", "input binding"}, keyForPath)
+}
+func newSharedHostedPublicationArtifacts(projection SharedHostedProjection, delivery []StaticRequestArtifact, stages []string, keyForPath func(string) (string, error)) (*SharedHostedPublication, error) {
+	if keyForPath == nil || len(stages) != len(delivery) {
+		return nil, ErrSharedHostedPublication
+	}
+	if err := sharedHostedValidateProjection(projection); err != nil {
+		return nil, err
+	}
+	common := projection.Artifacts()
+	var err error
 	// Detach every body before invoking a caller-supplied placement callback.
 	// That callback cannot change a later record by reusing an original buffer.
 	for i := range common {
@@ -88,7 +147,6 @@ func NewSharedHostedPublication(captured fragmentcache.SnapshotContext, projecti
 	for i := range delivery {
 		delivery[i].Result.Body = bytes.Clone(delivery[i].Result.Body)
 	}
-	hasEntry := ready.Entry != nil
 	base := projection.Requests.Config.BasePath
 	objectBase := projection.Requests.Config.ObjectBasePath
 	publication := &SharedHostedPublication{}
@@ -126,17 +184,7 @@ func NewSharedHostedPublication(captured fragmentcache.SnapshotContext, projecti
 		}
 	}
 	for i, a := range delivery {
-		stage := "prerequisite"
-		receiptIndex := len(delivery) - 1
-		if hasEntry {
-			receiptIndex--
-		}
-		if i == receiptIndex {
-			stage = "ready receipt"
-		} else if i > receiptIndex {
-			stage = "entry"
-		}
-		if err = add(a, stage); err != nil {
+		if err = add(a, stages[i]); err != nil {
 			return nil, err
 		}
 	}

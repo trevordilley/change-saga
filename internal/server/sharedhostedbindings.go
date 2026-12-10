@@ -162,14 +162,24 @@ func sharedHostedValidateInputBinding(p SharedHostedProjection, b SharedHostedIn
 	if err := sharedHostedValidateProjection(p); err != nil {
 		return err
 	}
-	if p.Requests.Config.Hosted.Adapter != SharedHostedDeclarationsAdapter || b.Binding.Adapter != SharedHostedInputBindingAdapter || b.Binding.Context != p.Context || b.Binding.ExpectedInput.Validate() != nil || p.Requests.Initializer.Result.descriptor == nil || b.catalogInput != p.Requests.Initializer.Result.descriptor.Input {
+	refs := map[string]SharedHostedRoute{}
+	for _, ref := range p.Requests.Config.Hosted.Routes {
+		refs[ref.Key] = ref
+	}
+	return sharedHostedValidateInputBindingWithRefs(p, b, refs)
+}
+func sharedHostedValidateInputBindingWithRefs(p SharedHostedProjection, b SharedHostedInputBindingProjection, refs map[string]SharedHostedRoute) error {
+	if err := sharedHostedValidateProjection(p); err != nil {
+		return err
+	}
+	if (p.Requests.Config.Hosted.Adapter != SharedHostedDeclarationsAdapter && p.Requests.Config.Hosted.Adapter != SharedHostedDynamicAdapter) || b.Binding.Adapter != SharedHostedInputBindingAdapter || b.Binding.Context != p.Context || b.Binding.ExpectedInput.Validate() != nil || p.Requests.Initializer.Result.descriptor == nil || b.catalogInput != p.Requests.Initializer.Result.descriptor.Input {
 		return fmt.Errorf("input binding differs from captured declaration catalog")
 	}
 	seal, err := sharedHostedInputBindingSeal(p.Context, b)
 	if err != nil || seal != b.seal || b.seal == "" {
 		return fmt.Errorf("edited owned input binding")
 	}
-	for _, ref := range p.Requests.Config.Hosted.Routes {
+	for _, ref := range refs {
 		if ref.Key == b.Binding.Key {
 			if ref.Selector != b.Binding.Selector || ref.Surface != b.Binding.Surface || ref.Renderer != b.Binding.Renderer || ref.BindingURL != b.Artifact.Path {
 				return fmt.Errorf("input binding differs from native selector/renderer")
@@ -207,22 +217,26 @@ func (p SurfacePreparer) PrepareSharedHostedInputBinding(ctx context.Context, ca
 			if ref.Selector != spec.canonicalRequest || ref.Surface != spec.Surface || ref.Renderer != spec.Renderer {
 				return SharedHostedInputBindingProjection{}, fmt.Errorf("owned spec differs from frozen native declaration")
 			}
-			binding := SharedHostedInputBinding{SharedHostedInputBindingAdapter, key, requestKey, ref.Selector, ref.Surface, ref.Renderer, spec.InputFingerprint}
-			body, err := json.Marshal(binding)
-			if err != nil {
-				return SharedHostedInputBindingProjection{}, err
-			}
-			if int64(len(body)) > fragmentcache.MaxSharedRecordBytes {
-				return SharedHostedInputBindingProjection{}, fmt.Errorf("input binding exceeds metadata record limit")
-			}
-			artifact, err := p.prepareSharedHostedArtifact(ctx, projection.Requests.Config.BasePath, "input-binding", ref.BindingURL, body, "application/json; charset=utf-8")
-			if err != nil {
-				return SharedHostedInputBindingProjection{}, err
-			}
-			out := SharedHostedInputBindingProjection{Binding: binding, Artifact: artifact, catalogInput: projection.Requests.Initializer.Result.descriptor.Input}
-			out.seal, err = sharedHostedInputBindingSeal(key, out)
-			return out, err
+			return p.prepareSharedHostedInputBinding(ctx, projection, spec, ref)
 		}
 	}
 	return SharedHostedInputBindingProjection{}, fmt.Errorf("owned spec is outside declared selections")
+}
+
+func (p SurfacePreparer) prepareSharedHostedInputBinding(ctx context.Context, projection SharedHostedProjection, spec SurfaceSpec, ref SharedHostedRoute) (SharedHostedInputBindingProjection, error) {
+	binding := SharedHostedInputBinding{SharedHostedInputBindingAdapter, projection.Context, ref.Key, ref.Selector, ref.Surface, ref.Renderer, spec.InputFingerprint}
+	body, err := json.Marshal(binding)
+	if err != nil {
+		return SharedHostedInputBindingProjection{}, err
+	}
+	if int64(len(body)) > fragmentcache.MaxSharedRecordBytes {
+		return SharedHostedInputBindingProjection{}, fmt.Errorf("input binding exceeds metadata record limit")
+	}
+	artifact, err := p.prepareSharedHostedArtifact(ctx, projection.Requests.Config.BasePath, "input-binding", ref.BindingURL, body, "application/json; charset=utf-8")
+	if err != nil {
+		return SharedHostedInputBindingProjection{}, err
+	}
+	out := SharedHostedInputBindingProjection{Binding: binding, Artifact: artifact, catalogInput: projection.Requests.Initializer.Result.descriptor.Input}
+	out.seal, err = sharedHostedInputBindingSeal(projection.Context, out)
+	return out, err
 }
