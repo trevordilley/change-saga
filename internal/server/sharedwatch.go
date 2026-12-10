@@ -35,6 +35,9 @@ type sharedWatchHooks struct {
 	// Exact native selector admission precedes owner acquisition/Describe. It
 	// carries no input fingerprint or readiness claim; unitReady binds later.
 	selectSurface func(context.Context, CapturedViewContext, CatalogSurface) error
+	// Bounded structural native needs, from already captured identity metadata,
+	// are available together before any demand owner or Describe traversal.
+	declareSurfaces func(context.Context, CapturedViewContext, []CatalogSurface) error
 }
 
 func (a *app) watchSharedCommits(ctx context.Context) {
@@ -368,6 +371,16 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 			if a.sharedWatch != nil {
 				if native, ok := catalog.(*selectedNativeCatalog); ok {
 					native.selectSurface = a.sharedWatch.selectSurface
+					if a.sharedWatch.declareSurfaces != nil {
+						needs, declarationErr := native.DeclaredSurfaces(ctx)
+						if declarationErr == nil {
+							declarationErr = a.sharedWatch.declareSurfaces(ctx, selected.View, needs)
+						}
+						recordFailure(declarationErr)
+						if reconcile != nil && declarationErr != nil {
+							reconcile.bootstrap(declarationErr)
+						}
+					}
 				}
 			}
 			preparer := SurfacePreparer{Producer: producer, Store: store, Shared: a.narratives.shared, ValidateContext: validate}

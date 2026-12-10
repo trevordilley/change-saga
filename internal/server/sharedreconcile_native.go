@@ -39,7 +39,7 @@ type sharedNativeCaptureHooks struct {
 
 func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts, doc *saga.Saga, tmpl *template.Template, comparisons ComparisonSurfaceProducer, landing ReviewLandingMetadata, visit func(context.Context, *selectedNativeCatalog) error) error {
 	c := &staticCapture{document: doc, deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}, lazy: true, registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
-	n := &selectedNativeCatalog{capture: c}
+	n := &selectedNativeCatalog{capture: c, declarationOwner: facts.declarations}
 	shell := func(ctx context.Context, v CapturedViewContext, r SurfaceRequest) (PageShellData, error) {
 		return facts.Shell(ctx, v, r)
 	}

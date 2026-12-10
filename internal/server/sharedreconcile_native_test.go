@@ -250,8 +250,41 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 	targetKey, originalLink := "", ""
 	var contextKey fragmentcache.ContextKey
 	pass, captures, bindings := 1, 0, 0
+	declarationCalls := 0
+	declared := map[string]bool{}
+	var firstDeclarations []CatalogSurface
 	fail := true
 	a.sharedWatch = &sharedWatchHooks{
+		declareSurfaces: func(_ context.Context, _ CapturedViewContext, needs []CatalogSurface) error {
+			declarationCalls++
+			if captures != pass-1 || bindings != 0 {
+				t.Error("declarations waited for a demand owner or binding")
+			}
+			declared = map[string]bool{}
+			products := 0
+			for _, need := range needs {
+				key, err := need.Request.canonical()
+				if err != nil {
+					return err
+				}
+				if declared[string(key)] || need.Use != ReadSurfaceUtility || need.Asset != nil {
+					t.Error("invalid/duplicate pre-Describe declaration")
+				}
+				declared[string(key)] = true
+				if need.Request.Kind == SurfaceProductPage {
+					products++
+				}
+			}
+			if products < 2 {
+				t.Error("declaration froze at first owner rather than including later product selectors", products)
+			}
+			if pass == 1 {
+				firstDeclarations = needs
+			} else if !reflect.DeepEqual(firstDeclarations, needs) {
+				t.Error("owner recovery changed immutable structural declaration selectors")
+			}
+			return nil
+		},
 		selectSurface: func(_ context.Context, view CapturedViewContext, surface CatalogSurface) error {
 			if surface.Use != ReadSurfaceUtility || surface.Asset != nil {
 				t.Error("pre-Describe invented completion metadata", surface)
@@ -265,6 +298,9 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 				t.Error("duplicate typed selection in one pass", id)
 			}
 			selected[id] = pass
+			if surface.Request.Kind == SurfaceProductPage && !declared[id] {
+				t.Error("product selection was absent from pre-owner declaration")
+			}
 			if surface.Request.Kind == SurfaceProductPage && targetKey == "" {
 				target, targetKey = surface.Request, id
 				if _, ok := target.CanonicalArgs.(ProductPageArgs); !ok {
@@ -324,6 +360,9 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 		if err != nil {
 			return ProductPageContent{}, err
 		}
+		if declarationCalls != pass {
+			t.Error("native owner preceded complete structural declaration callback")
+		}
 		if selected[string(key)] != pass {
 			t.Error("native product owner ran before exact typed selection callback")
 		}
@@ -349,7 +388,7 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 	if err := a.prepareSharedSelection(ctx, selection); err != nil {
 		t.Fatal(err)
 	}
-	if selected[targetKey] != 2 || captures != 2 || bindings != 1 {
+	if selected[targetKey] != 2 || captures != 2 || bindings != 1 || declarationCalls != 2 {
 		t.Fatal("same original selector did not recover", captures, bindings)
 	}
 	t.Logf("pre-Describe typed need survived failed native owner and later bound exact inputs at original link %s, same captured context", originalLink)

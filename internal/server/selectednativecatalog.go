@@ -18,6 +18,7 @@ import (
 // queue of ready bodies. Export alone binds transport routes and closes a site.
 type selectedNativeCatalog struct {
 	capture           *staticCapture
+	declarationOwner  *staticExportShellOwner
 	initialized       bool
 	assetExpectations map[string][]CapturedAsset
 	inspectorPins     map[string]bool

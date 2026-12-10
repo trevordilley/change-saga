@@ -56,13 +56,18 @@ reconciliation worker does not use that suppression.
 
 ## Hosted publication integration seam
 
-The watcher exposes three instance-local callbacks for root's separately accepted
+The watcher exposes four instance-local callbacks for root's separately accepted
 hosted implementation:
 
 - `selectionReady(context.Context, CapturedViewContext) error` runs after strict
   captured fact binding and before native traversal. It can conditionally publish
   the detached bootstrap even if a native owner is unavailable. An error leaves
   the pass incomplete while independent native units continue.
+- `declareSurfaces(context.Context, CapturedViewContext, []CatalogSurface) error`
+  receives a bounded structural declaration list at native factory entry, before
+  demand traversal. It reuses identity metadata already captured by the original
+  global facts/shell owner; root need not recapture metadata. It provides typed
+  selectors only, not Describe inputs or a complete dependency graph.
 - `selectSurface(context.Context, CapturedViewContext, CatalogSurface) error`
   reports the exact existing typed request after canonical catalog admission but
   before its owner acquisition or Describe. It supplies no input fingerprint,
@@ -306,3 +311,63 @@ repair/convergence, TLS reuse and status cases also passed. Formatting and
 `git diff --check` pass. This is native selection/binding seam evidence; actual
 hosted immutable need/binding records and browsable bootstrap remain root/hosted
 integration work, with no canonical Task/human completion asserted here.
+
+
+## Follow-up: structural declaration list at factory entry
+
+A per-request callback alone can wait behind an earlier held owner before the
+next selector is discovered. The factory now also exposes `DeclaredSurfaces(ctx)`
+and wires its result into `sharedWatchHooks.declareSurfaces` before normal catalog
+traversal. Root can publish the initial immutable selection/bootstrap contract
+inside this callback rather than in the earlier view-only `selectionReady` hook.
+The earlier hook remains available for independent prerequisites.
+
+The original global native facts owner retains its already captured document,
+requirements, quality, inventory, prototype and whiteboard identity metadata.
+Declaration reuses that owner, including its original list of whiteboard IDs;
+there is no second metadata or source scan in factory entry. Existing native
+identity helpers/catalogs and typed request factories supply directory/product/
+technical selectors, structural Plan/review variants, narrative/section needs and
+nonordinary fragment selectors. No demand owner, source-code capture, renderer,
+ready body, input key, asset completion record or alternative route parser is
+used to produce the list. Canonical deduplication enforces the existing
+100,000-selector ceiling before the callback sees a list.
+
+This is a finite structural declaration list, not the complete native dependency
+closure. For example the existing ComparisonSurfaceProducer catalog itself uses
+Describe to derive pagination. Those deeper continuation and peer selectors stay
+on the incremental `selectSurface` seam before their demand Describe. Root's
+hosted contract must accommodate these admissions and must not freeze its scope
+to only successfully described units or infer a complete website. `unitReady`
+continues to bind exact validated inputs and owned bytes only after native origin
+acceptance. A declaration callback failure leaves bootstrap work incomplete while
+independent native contribution can continue; cancellation prevents demand
+traversal.
+
+The changes are a clean child of
+`b7e52f31f8e4b6017f37b7322c4a5b26986f48b4`. New files are
+`sharedreconcile_declarations.go` and its tests. Narrow existing edits retain the
+callback-scoped metadata owner in native facts, expose/wire the declaration
+callback, and extend the owned original-link recovery regression. No hosted,
+root/main, protocol, routing, renderer or human-state changes were imported.
+
+Verification used own-context managed one-shots with the existing Go 1.26.6,
+512 MiB memory limit, race, `-p=1 -parallel=2 -count=1` limits:
+
+- `/tmp/shared-reconcile-declarations-first.log`: new declaration and selection
+  cases passed under race; server 30.558s.
+- `/tmp/shared-reconcile-declarations-final.log`: passed under race, server
+  52.097s, after reusing the global owner's original whiteboard ID list. Selector
+  `SharedReconcileDeclaration|SharedReconcileDeclared|SharedReconcileSelection|SharedReconcileLazyProductDemand|SharedReconcileNativeOwnerFailure`,
+  150-second Go / three-minute managed host limits. Metadata declarations matched
+  36 actual native primary page selectors including Plan and saved review. The
+  declaration callback ran with zero product captures, zero renders, zero binds
+  and zero publications. The complete declaration list stayed identical across a
+  real native owner failure and later successful binding at the original link.
+  Existing exact eager/demand term-code inputs and strict missing-owner rejection
+  passed in the same run.
+
+Formatting and `git diff --check` pass. The earlier full reconciliation/status/
+publisher race aggregate evidence remains above; this follow-up reran the focused
+native declaration, selection, parity and strict-owner boundaries it changes.
+No literal export or hosted browser proof was repeated or claimed.

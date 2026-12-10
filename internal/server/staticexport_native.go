@@ -159,7 +159,7 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	return StaticCaptureFacts{View: selected.View, Landing: landing, Checkpoints: checkpoints, PlanComparisons: plans, RelatedReviews: related, Newness: newness, Shell: shell.capture}, selected.ValidateSourceInputs(ctx)
+	return StaticCaptureFacts{View: selected.View, Landing: landing, Checkpoints: checkpoints, PlanComparisons: plans, RelatedReviews: related, Newness: newness, Shell: shell.capture, declarations: shell}, selected.ValidateSourceInputs(ctx)
 }
 
 type staticExportShellOwner struct {
@@ -175,6 +175,7 @@ type staticExportShellOwner struct {
 	merged      map[string]bool
 	theme       *theme.File
 	documents   []whiteboardDocumentView
+	boardIDs    []string
 	boards      map[string]*whiteboardView
 	boardVisual map[string]bool
 }
@@ -184,6 +185,7 @@ func (s *staticExportShellOwner) whiteboardDocuments() ([]whiteboardDocumentView
 	if err != nil {
 		return nil, err
 	}
+	s.boardIDs = append([]string(nil), ids...)
 	var documents []whiteboardDocumentView
 	for _, id := range ids {
 		if s.metadata.Boards[id].Archived {

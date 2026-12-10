@@ -20,6 +20,8 @@ import (
 // from selected OIDs, and related review intersections must be complete.
 // The later command owns obtaining these facts from the normal native owner.
 type StaticCaptureFacts struct {
+	// Callback-scoped metadata already acquired by the original native facts owner.
+	declarations    *staticExportShellOwner
 	DeckContent     func(context.Context, CapturedViewContext, *saga.Saga) (StaticDeckContent, error)
 	View            CapturedViewContext
 	Landing         ReviewLandingMetadata
