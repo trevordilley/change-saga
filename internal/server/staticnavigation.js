@@ -123,11 +123,13 @@
     else {
       let path=new URL(value,location.href).pathname;
       if (!nativePath && !placed && prefix && (path===prefix || path.startsWith(prefix+'/'))) path=path.slice(prefix.length)||'/';
-      // Representation selection comes from the completed native catalog, not
-      // a second endpoint taxonomy or another resolver/mapping pass.
-      candidates=[...new Set([...entries,...globalThis.__changeSagaStaticRequests.native_absences]
+      // Use completed native receipts or the hosted provider's closed native
+      // owner rules. Selection/input/readiness still resolve once below; this
+      // does not create a second endpoint taxonomy or mapper pipeline.
+      const captured=[...entries,...requests.preparedEntries(),...globalThis.__changeSagaStaticRequests.native_absences]
         .filter(entry=>entry.request.path===path).map(entry=>entry.request.representation)
-        .filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
+        .concat(globalThis.ChangeSagaSharedHosted?.representations?.(globalThis.__changeSagaStaticRequests.hosted,path)||[]);
+      candidates=[...new Set(captured.filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
     }
     if (candidates.length !== 1) fail('missing or ambiguous captured caller response '+value);
     const request = nativePath || placed ? {path:value} : {url:/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : logicalURL(value)};

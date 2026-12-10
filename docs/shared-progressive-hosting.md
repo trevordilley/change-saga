@@ -57,10 +57,23 @@ they do not repeat native source acquisition for every file. The original native
 preparation guards remain intact, and one fresh native-facts check precedes each
 derived origin advertisement.
 
+Native lazy callers obtain their response representation from already completed
+receipts or the same closed Go admission rules carried by the hosted provider.
+The shared resolver still validates the exact request once and fetches its
+selection, input and readiness records; an empty initial catalog is not treated
+as an unsupported native reader.
+
+The worker also publishes the selected document's native anchor lookup and the
+actual observing `/api/change` absence. These are typed native outcome records,
+not failed result descriptors. Record/chapter aliases are observed from links
+actually emitted by completed native HTML. Their exact native redirect metadata
+precedes an ordinary launcher entry, so direct links retain query/hash and can
+wait for the destination. This does not enumerate the complete history graph.
+
 This integration is not a completed publication checkpoint. The literal repo
 export has not finished, and actual MinIO/browser acceptance of this runtime is
-pending. Dynamic native absence, redirect and anchor outcome composition and
-the newly merged optional main-branch reading routes also need final integration.
+pending. The newly merged optional main-branch reading routes also need explicit
+integration.
 The existing complete export remains the separate closed and independently
 verified operation; progressive readiness never writes its complete manifest.
 
@@ -80,3 +93,15 @@ seconds (`/tmp/static-saga-hosted-early-native-race.log`), including actual HOME
 before held history/product/technical owners, exactly one final guard for the
 detached bootstrap, and the existing changed-native-facts refusal. The complete
 literal export's earlier 60-minute timeout remains a separate failed attempt.
+
+The native caller/outcome integration passed a focused Go1.26.6 race check in
+26.461 seconds (`/tmp/static-saga-hosted-native-outcomes-integration-race2.log`).
+It includes actual selected native outcomes and two Chrome159 component probes:
+ten cases for an implicit lazy HTML caller and late native readiness, and eleven
+cases for native outcome parity and pending direct-link reload/recovery. The
+finite navigation/receipt/store regression passed in 13.374 seconds
+(`/tmp/static-saga-hosted-runtime-final-regression-race.log`). These are bounded
+fixture checks, not a successful literal-repo publication.
+The actual background-worker history-hold case also passed under race in
+14.800 seconds (`/tmp/static-saga-hosted-runtime-history-final-race.log`), with
+native HOME/resources accepted before the held history owner after this wiring.

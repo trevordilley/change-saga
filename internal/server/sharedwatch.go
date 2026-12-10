@@ -405,6 +405,12 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					}
 				}
 				if hosted != nil {
+					anchorErr := hosted.anchors(ctx)
+					recordFailure(anchorErr)
+					if reconcile != nil {
+						reconcile.bootstrap(anchorErr)
+					}
+					native.observeAbsence = hosted.observingAbsence
 					previousSelection := native.selectSurface
 					native.selectSurface = func(ctx context.Context, view CapturedViewContext, surface CatalogSurface) error {
 						var previousErr error

@@ -31,6 +31,11 @@ try{
  assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.adapter),'shared-hosted-v3');
  assert(await page.evaluate(()=>__changeSagaStaticRequests.hosted.routes.length===0));
  const immutableConfig=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
+ phase('implicit-native-lazy-fetch');
+ const lazy=await page.evaluate(async request=>{const query=new URLSearchParams();for(const [name,values]of Object.entries(request.query||{}))for(const value of values)query.append(name,value);const response=await ChangeSagaStaticNavigation.fetch(request.path+(query.size?'?'+query:''),{headers:{Accept:'text/html'}});return {body:await response.text(),status:response.status,media:response.headers.get('Content-Type')};},fixture.Lazy.request);
+ assert.equal(lazy.body,fixture.Lazy.body);assert.equal(lazy.status,fixture.Lazy.status);assert.equal(lazy.media,fixture.Lazy.media);
+ assert.equal(await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests)),immutableConfig);
+ evidence.samples.push({case:'actual native caller without representation resolves ready lazy HTML from empty immutable catalog',request:fixture.Lazy.request,status:lazy.status});
  await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);
  const original=await page.locator(`a[href="${origin+fixture.Base}plans/work"]`).first().getAttribute('href');
  phase('missing-selection-declaration');const first=evidence.requests.length;await page.locator(`a[href="${original}"]`).first().click();await page.getByRole('button',{name:'Retry this captured request'}).waitFor();

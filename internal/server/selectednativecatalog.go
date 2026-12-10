@@ -30,6 +30,7 @@ type selectedNativeCatalog struct {
 	assets              *AssetInventory
 	acquireRequest      func(context.Context, SurfaceRequest) error
 	selectSurface       func(context.Context, CapturedViewContext, CatalogSurface) error
+	observeAbsence      func(context.Context, SurfaceSpec) error
 	stages              []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 	earlyStages         []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
@@ -209,7 +210,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			spec, err = c.withPeerReads(ctx, spec)
 		}
 		if err == nil && c.nativeAbsence(spec) {
-			return nil
+			if n.observeAbsence != nil {
+				recordFailure(n.observeAbsence(ctx, spec))
+			}
+			return ctx.Err()
 		}
 		if err == nil {
 			err = c.registerVisuals(ctx, spec)

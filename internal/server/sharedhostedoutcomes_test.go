@@ -195,8 +195,21 @@ func hostedNativeOutcomesFixture(t *testing.T) hostedNativeOutcomeFixture {
 			if int64(len(out.Artifact.Result.Body)) > fragmentcache.MaxSharedRecordBytes {
 				t.Fatal("unbounded record")
 			}
-			if e = persist([]StaticRequestArtifact{out.Artifact}); e != nil {
+			if e = persist(out.Artifacts()); e != nil {
 				return e
+			}
+			if out.Outcome.Kind == "redirect" {
+				if out.Entry == nil || len(out.Artifacts()) != 2 {
+					t.Fatal("native alias has metadata but no direct entry")
+				}
+				bad := out
+				entry := *out.Entry
+				entry.Result.Body = append(bytes.Clone(entry.Result.Body), ' ')
+				bad.Entry = &entry
+				calls := 0
+				if _, e = NewSharedHostedNativeOutcomePublication(selected.View.Snapshot, projection, bad, func(string) (string, error) { calls++; return "bad", nil }); e == nil || calls != 0 {
+					t.Fatal("edited native alias entry reached placement")
+				}
 			}
 			calls := 0
 			bad := out
@@ -223,6 +236,15 @@ func hostedNativeOutcomesFixture(t *testing.T) hostedNativeOutcomeFixture {
 			}
 			if e = publication.Publish(ctx, options, client); e != nil {
 				return e
+			}
+			if out.Entry != nil {
+				entryKey := "native/" + strings.TrimPrefix(out.Entry.Path, "/")
+				if !bytes.Equal(client.objects[entryKey].body, out.Entry.Result.Body) {
+					t.Fatal("native alias direct entry was not published")
+				}
+				if len(client.puts) < 2 || client.puts[len(client.puts)-2] != "native/"+strings.TrimPrefix(out.Artifact.Path, "/") || client.puts[len(client.puts)-1] != entryKey {
+					t.Fatal("native alias entry preceded its native redirect metadata")
+				}
 			}
 			fixture.OutcomePaths = append(fixture.OutcomePaths, out.Artifact.Path)
 		}

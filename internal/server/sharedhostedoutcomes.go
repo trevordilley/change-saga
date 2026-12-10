@@ -209,15 +209,24 @@ func sharedHostedNativeOutcomePath(config StaticRequestConfig, out SharedHostedN
 type SharedHostedNativeOutcomeProjection struct {
 	Outcome      SharedHostedNativeOutcome
 	Artifact     StaticRequestArtifact
+	Entry        *StaticRequestArtifact
 	catalogInput fragmentcache.InputKey
 	seal         fragmentcache.OutputDigest
+}
+
+func (out SharedHostedNativeOutcomeProjection) Artifacts() []StaticRequestArtifact {
+	artifacts := []StaticRequestArtifact{out.Artifact}
+	if out.Entry != nil {
+		artifacts = append(artifacts, *out.Entry)
+	}
+	return artifacts
 }
 
 func sharedHostedNativeOutcomeSeal(key fragmentcache.ContextKey, out SharedHostedNativeOutcomeProjection) (fragmentcache.OutputDigest, error) {
 	return sharedHostedPublicationBinding(key, struct {
 		Catalog fragmentcache.InputKey
 		Outcome SharedHostedNativeOutcome
-	}{out.catalogInput, out.Outcome}, []StaticRequestArtifact{out.Artifact})
+	}{out.catalogInput, out.Outcome}, out.Artifacts())
 }
 func sharedHostedValidateNativeOutcome(p SharedHostedProjection, out SharedHostedNativeOutcomeProjection) error {
 	if err := sharedHostedValidateProjection(p); err != nil {
@@ -229,6 +238,15 @@ func sharedHostedValidateNativeOutcome(p SharedHostedProjection, out SharedHoste
 	path, err := sharedHostedNativeOutcomePath(p.Requests.Config, out.Outcome)
 	if err != nil || path != out.Artifact.Path || int64(len(out.Artifact.Result.Body)) > fragmentcache.MaxSharedRecordBytes {
 		return ErrSharedHostedPublication
+	}
+	if (out.Entry != nil) != (out.Outcome.Kind == "redirect") {
+		return ErrSharedHostedPublication
+	}
+	if out.Entry != nil {
+		path, body, err := sharedHostedEntryBytes(p, StaticRequest{Path: out.Outcome.Redirect.Path, Representation: RepresentationFull})
+		if err != nil || out.Entry.Path != path || !bytes.Equal(out.Entry.Result.Body, body) {
+			return ErrSharedHostedPublication
+		}
 	}
 	seal, err := sharedHostedNativeOutcomeSeal(p.Context, out)
 	if err != nil || seal == "" || seal != out.seal {
@@ -260,6 +278,12 @@ func (p SurfacePreparer) PrepareSharedHostedNativeOutcome(ctx context.Context, c
 		return SharedHostedNativeOutcomeProjection{}, err
 	}
 	result := SharedHostedNativeOutcomeProjection{Outcome: out, Artifact: artifact, catalogInput: projection.Requests.Initializer.Result.descriptor.Input}
+	if out.Kind == "redirect" {
+		result.Entry, err = p.prepareSharedHostedEntry(ctx, projection, StaticRequest{Path: out.Redirect.Path, Representation: RepresentationFull})
+		if err != nil {
+			return SharedHostedNativeOutcomeProjection{}, err
+		}
+	}
 	result.seal, err = sharedHostedNativeOutcomeSeal(key, result)
 	if err == nil {
 		err = sharedHostedValidateNativeOutcome(projection, result)
@@ -274,5 +298,9 @@ func NewSharedHostedNativeOutcomePublication(captured fragmentcache.SnapshotCont
 	if err = sharedHostedValidateNativeOutcome(projection, out); err != nil {
 		return nil, err
 	}
-	return newSharedHostedPublicationArtifacts(projection, []StaticRequestArtifact{out.Artifact}, []string{"native outcome"}, keyForPath)
+	stages := []string{"native outcome"}
+	if out.Entry != nil {
+		stages = append(stages, "native alias entry")
+	}
+	return newSharedHostedPublicationArtifacts(projection, out.Artifacts(), stages, keyForPath)
 }

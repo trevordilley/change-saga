@@ -150,7 +150,7 @@ func (r *sharedHostedRuntime) selectSurface(ctx context.Context, _ CapturedViewC
 	if err != nil {
 		return err
 	}
-	if err = r.persist(ctx, []StaticRequestArtifact{declaration.Artifact}); err != nil {
+	if err = r.persist(ctx, declaration.Artifacts()); err != nil {
 		return err
 	}
 	publication, err := NewSharedHostedSelectionPublication(r.view.Snapshot, r.projection, declaration, sharedHostedRuntimeKey)
@@ -258,7 +258,10 @@ func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewConte
 	if err != nil {
 		return err
 	}
-	return r.publish(ctx, publication)
+	if err = r.publish(ctx, publication); err != nil {
+		return err
+	}
+	return r.aliases(ctx, result)
 }
 
 func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpec, result PrepareResult) ([]SharedHostedUnit, *AssetInventory, []PrepareResult, error) {

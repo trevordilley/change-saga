@@ -20,6 +20,7 @@ type hostedDynamicFixture struct {
 	Selected      map[string]staticRequestFile
 	HeldSelection string
 	LateRoutes    []SharedHostedRoute
+	Lazy          hostedNativeExpected
 }
 
 func sharedHostedDynamicFixture(t *testing.T) hostedDynamicFixture {
@@ -139,6 +140,11 @@ func sharedHostedDynamicFixture(t *testing.T) hostedDynamicFixture {
 		r, _ := NativeStaticRequest(unit.Spec.SurfaceRequest)
 		publish(indexUnits, r)
 	}
+	lazyRequest, err := NativeStaticRequest(f.Lazy.Spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publish([]SharedHostedUnit{f.Lazy}, lazyRequest)
 	snapshot := func() map[string]staticRequestFile {
 		out := map[string]staticRequestFile{}
 		for k, o := range client.objects {
@@ -241,7 +247,7 @@ func sharedHostedDynamicFixture(t *testing.T) hostedDynamicFixture {
 	if !unchanged {
 		t.Fatal("late owner changed immutable bootstrap")
 	}
-	return hostedDynamicFixture{hostedBindingFixture: hostedBindingFixture{base, projection.Navigation.Launcher.Path, string(key), base + "plans", heldBinding, heldReceipt, initial, bound, final, owner.failed, owner.succeeded, unchanged, projection.Requests.Config}, Selected: selected, HeldSelection: heldSelection, LateRoutes: lateRefs}
+	return hostedDynamicFixture{hostedBindingFixture: hostedBindingFixture{base, projection.Navigation.Launcher.Path, string(key), base + "plans", heldBinding, heldReceipt, initial, bound, final, owner.failed, owner.succeeded, unchanged, projection.Requests.Config}, Selected: selected, HeldSelection: heldSelection, LateRoutes: lateRefs, Lazy: hostedNativeExpected{Request: lazyRequest, Body: string(f.Lazy.Result.Body), Status: f.Lazy.Result.Status, Media: f.Lazy.Result.MediaType}}
 }
 
 func TestSharedHostedDynamicOriginalLinkBrowser(t *testing.T) {
