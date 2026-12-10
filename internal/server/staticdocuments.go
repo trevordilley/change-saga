@@ -37,7 +37,8 @@ const staticDocumentWrapperTemplate = "<!doctype html><html><head><meta charset=
 
 // StaticDocumentSelection selects an exact completed native asset. Paths are
 // canonical escaped, root-relative logical URLs BEFORE Options.BasePath. Both
-// HTML retains its exact native resource route, including extensionless paths.
+// HTML retains its native logical resource route. A URL without an HTML suffix
+// is delivered through a directory index so ordinary static MIME rules work.
 // SVG requires an explicitly selected .html/.htm document route. BaseURL
 // is optional: it is derived from the selected captured ResourceURL, or must
 // match that URL exactly if supplied. It never accepts an authored <base>.
@@ -91,6 +92,7 @@ type staticDocumentData struct {
 
 type staticDocumentPayload struct {
 	Documents map[string]staticDocumentData `json:"documents"`
+	Aliases   map[string]string             `json:"aliases,omitempty"`
 }
 
 // PrepareStaticDocuments uses this preparer's SAME normal cache/store. It does
@@ -295,6 +297,27 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 			return StaticDocumentProjection{}, fmt.Errorf("document artifact routes cannot occupy each other's resource subtree")
 		}
 	}
+	// Keep the captured document/base unchanged, while giving HTML wrappers an
+	// actual HTML filename. The original URL and its ordinary directory redirect
+	// both select that same owned payload; no authored bytes are rewritten.
+	artifactRoutes := make([]string, 0, len(routes))
+	for _, route := range routes {
+		u, _ := url.Parse(route)
+		delivery := staticDocumentDeliveryPath(route, payload.Documents[u.Path].MediaType)
+		artifactRoutes = append(artifactRoutes, delivery)
+		if delivery != route {
+			if payload.Aliases == nil {
+				payload.Aliases = map[string]string{}
+			}
+			physical, _ := url.Parse(delivery)
+			for _, alias := range []string{u.Path + "/", physical.Path} {
+				if _, exists := payload.Documents[alias]; exists {
+					return StaticDocumentProjection{}, fmt.Errorf("HTML directory alias collides with another document")
+				}
+				payload.Aliases[alias] = u.Path
+			}
+		}
+	}
 	producer := staticDocumentProducer{}
 	projector := p
 	projector.Producer = producer
@@ -331,7 +354,7 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		}
 		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: item.path, Kind: item.inputs.Kind, Result: result})
 	}
-	for _, route := range routes {
+	for _, route := range artifactRoutes {
 		result, err := prepare(route, staticDocumentInputs{Kind: StaticDocumentWrapper, InitializerPath: initializerPath, BootstrapPath: bootstrapPath})
 		if err != nil {
 			return StaticDocumentProjection{}, err
@@ -339,6 +362,15 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: route, Kind: StaticDocumentWrapper, Result: result})
 	}
 	return projection, nil
+}
+
+func staticDocumentDeliveryPath(route, mediaType string) string {
+	media, _, _ := mime.ParseMediaType(mediaType)
+	ext := strings.ToLower(path.Ext(route))
+	if media == "text/html" && ext != ".html" && ext != ".htm" {
+		return strings.TrimSuffix(route, "/") + "/index.html"
+	}
+	return route
 }
 
 func staticDocumentPath(value string) bool {
@@ -481,7 +513,7 @@ func staticDocumentInitializer(inertJSON []byte) []byte {
 
 func staticDocumentRenderer() fragmentcache.Renderer {
 	code := append(bytes.Clone(staticDocumentBootstrap), []byte("\x00"+staticDocumentWrapperTemplate+"\x00"+staticDocumentInitializerTemplate)...)
-	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 2}
+	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 3}
 }
 
 type staticDocumentArgs struct {

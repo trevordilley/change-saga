@@ -277,6 +277,7 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 				if _, err := staticDocumentEncoding(raw); err != nil {
 					return fail(err)
 				}
+				entry.Path = staticDocumentDeliveryPath(entry.Path, raw.MediaType)
 				entry.Kind, entry.ActiveOpenPath = StaticPackageDocument, entry.Path
 				if choiceIndex == 0 {
 					documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: resource, BaseURL: resource, Variants: variantSelections})
@@ -296,7 +297,9 @@ func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *A
 				if choiceIndex == 0 {
 					documents.Documents = append(documents.Documents, StaticDocumentSelection{Asset: raw.Asset.Selection, DocumentPath: active, BaseURL: resource, Variants: variantSelections})
 				}
-				if choiceIndex > 0 {
+				// Synthetic native visual URLs can lack an SVG suffix. Give
+				// passive images a real SVG filename on a plain static host.
+				if choiceIndex > 0 || !strings.HasSuffix(strings.ToLower(resource), ".svg") {
 					entry.Path = staticPackageVariantPath(options.BasePath, raw.Asset)
 					entry.PassivePreviewPath = entry.Path
 				}

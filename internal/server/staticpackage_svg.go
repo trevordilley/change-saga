@@ -171,7 +171,7 @@ func (i staticPackageInputs) canonicalSurfaceInputs() ([]fragmentcache.InputValu
 }
 func staticPackageRenderer(kind string) fragmentcache.Renderer {
 	if kind == "resource-manifest" {
-		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v4", FormatVersion: 4}
+		return fragmentcache.Renderer{ID: "static-packages/resource-manifest-v5", FormatVersion: 5}
 	}
 	return fragmentcache.Renderer{ID: "static-packages/svg-image-envelope-v2/" + staticDocumentHash([]byte(staticPackageSVGTemplate)), FormatVersion: 2}
 }

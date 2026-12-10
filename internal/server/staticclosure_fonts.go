@@ -79,6 +79,12 @@ func (v *staticClosureVerifier) verifyPackageFonts() {
 			continue
 		}
 		media, _, _ := mime.ParseMediaType(source.MediaType)
+		if media == "text/html" {
+			expected := staticDocumentDeliveryPath(v.p.BasePath+strings.TrimPrefix(resource.Asset.ResourceURL, "/"), source.MediaType)
+			if resource.Kind != StaticPackageDocument || resource.Path != expected || resource.ActiveOpenPath != expected {
+				v.issue("package-source", "navigation resources", resource.Path, "HTML delivery differs from its native-source directory index")
+			}
+		}
 		if media == "text/css" && source.Asset.Class == AssetNative {
 			v.verifyNativeCSSFonts(resource, source)
 		}

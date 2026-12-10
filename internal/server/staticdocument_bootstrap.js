@@ -26,10 +26,11 @@
   const payload = globalThis.__changeSagaStaticDocuments;
   delete globalThis.__changeSagaStaticDocuments;
   const key = decodeURIComponent(location.pathname); // exactly one decoding
-  if (!payload || !Object.prototype.hasOwnProperty.call(payload.documents, key)) {
+  const selectedKey = payload && Object.prototype.hasOwnProperty.call(payload.aliases || {}, key) ? payload.aliases[key] : key;
+  if (!payload || !Object.prototype.hasOwnProperty.call(payload.documents, selectedKey)) {
     throw new Error("Missing isolated document payload");
   }
-  const selected = payload.documents[key];
+  const selected = payload.documents[selectedKey];
   const requestedScheme = new URLSearchParams(location.search).get('saga_scheme');
   const scheme = requestedScheme === 'light' || requestedScheme === 'dark' ? requestedScheme : '';
   // Selection happens only in the actual opaque authored installation target.

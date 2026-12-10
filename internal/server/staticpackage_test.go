@@ -668,14 +668,15 @@ func TestStaticPackagesExtensionlessPackageAndNativeHTMLRoutes(t *testing.T) {
 					continue
 				}
 				found = true
-				if entry.Kind != StaticPackageDocument || entry.ActiveOpenPath != "/org/repo"+logical || entry.Path != entry.ActiveOpenPath {
+				if entry.Kind != StaticPackageDocument || entry.ActiveOpenPath != "/org/repo"+logical+"/index.html" || entry.Path != entry.ActiveOpenPath {
 					t.Fatal("extensionless HTML lost original native route")
 				}
 				var payload staticDocumentPayload
 				if err := json.Unmarshal(got.Documents.Payload.Body, &payload); err != nil {
 					t.Fatal(err)
 				}
-				if !bytes.Equal(payload.Documents[entry.Path].Bytes, original.Body) || payload.Documents[entry.Path].BaseURL != entry.Path {
+				key := "/org/repo" + logical
+				if !bytes.Equal(payload.Documents[key].Bytes, original.Body) || payload.Documents[key].BaseURL != key || payload.Aliases[entry.Path] != key || payload.Aliases[key+"/"] != key {
 					t.Fatal("extensionless wrapper lost exact native payload/base")
 				}
 				wrapper := false

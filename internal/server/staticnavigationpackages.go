@@ -84,7 +84,11 @@ func staticNavigationPackageResources(requests StaticRequestConfig, projection *
 	deliveries := append(append([]StaticPackageResource{}, projection.Resources...), projection.SchemeVariants...)
 	resources := make([]StaticNavigationResource, 0, len(deliveries))
 	for _, resource := range deliveries {
-		if resource.Path != base+strings.TrimPrefix(resource.Asset.ResourceURL, "/") && (resource.Kind != StaticPackageSVGPreview || resource.Path != staticPackageVariantPath(base, &resource.Asset)) {
+		nativePath := base + strings.TrimPrefix(resource.Asset.ResourceURL, "/")
+		if resource.Kind == StaticPackageDocument {
+			nativePath = staticDocumentDeliveryPath(nativePath, "text/html")
+		}
+		if resource.Path != nativePath && (resource.Kind != StaticPackageSVGPreview || resource.Path != staticPackageVariantPath(base, &resource.Asset)) {
 			return nil, fmt.Errorf("package resource lacks exact native delivery URL")
 		}
 		found := false

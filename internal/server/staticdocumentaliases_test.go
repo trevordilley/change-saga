@@ -14,8 +14,8 @@ func TestStaticDocumentsNativeAliasesAndExtensionlessHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal("legitimate passive aliases blocked complete package", err)
 	}
-	if len(projection.Artifacts) != 3 || projection.Artifacts[2].Path != "/org/repo/pkg/index" {
-		t.Fatal("extensionless native HTML path changed", projection.Artifacts)
+	if len(projection.Artifacts) != 3 || projection.Artifacts[2].Path != "/org/repo/pkg/index/index.html" {
+		t.Fatal("extensionless HTML did not acquire an ordinary directory index")
 	}
 	// Active aliases use the exact original HTML path to select their receipt.
 	alias, _ := staticDocumentAssetAt(t, "index", "/other/index", "text/html; charset=utf-8", page.Body)

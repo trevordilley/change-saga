@@ -137,7 +137,7 @@ func TestStaticPackagesComposeSelectedFontReceipts(t *testing.T) {
 	if !reflect.DeepEqual(before, native) {
 		t.Fatal("font composition mutated native bytes/keys/metadata")
 	}
-	if !bytes.Contains(got.Manifest.Body, []byte(`"font_adaptation"`)) || got.Manifest.descriptor.Renderer.FormatVersion != 4 {
+	if !bytes.Contains(got.Manifest.Body, []byte(`"font_adaptation"`)) || got.Manifest.descriptor.Renderer.FormatVersion != 5 {
 		t.Fatal("new packaging metadata lacks explicit adaptation/version")
 	}
 	raw, err := (SurfacePreparer{}).PrepareStaticPackages(context.Background(), inventory, native, StaticPackageOptions{BasePath: "/org/repo/", Scheme: "dark"})
