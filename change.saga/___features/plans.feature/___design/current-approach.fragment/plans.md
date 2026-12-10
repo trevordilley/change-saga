@@ -20,8 +20,9 @@ An Item's explicit Task record association derives the slide's deduplicated Task
 
 The Tasks view has an explicit Live on/off control. `open --plan ID --tasks
 --live` selects that destination using the ordinary managed reader; navigation
-is separate from server identity. Its existing Saga root and selected source
-checkout remain authoritative. About two seconds after a read finishes, one
+is separate from server identity. Equivalent explicit, omitted and symlinked
+source paths reuse the same physical checkout; different worktrees stay distinct.
+Its existing Saga root and selected source checkout remain authoritative. About two seconds after a read finishes, one
 conditional request checks the native freshness fingerprint. Unchanged state
 returns 304 before loading the Saga, comparing Reviews or rendering the board.
 Changed state renders the same canonical Tasks template as the normal page.
@@ -35,8 +36,10 @@ The browser retains the board and SVG camera surface, replaces the drawing,
 header and drawer templates, then restores the selected path, visible drawer,
 keyboard focus, scroll and expanded details. The camera keeps its current view
 while Fit uses updated bounds. One request and one scheduled check are bounded
-by the existing page lifecycle; Off or navigation aborts them. Failed reads
-leave the last state visible with a disconnected notice and retry. Pinned
+by the existing page lifecycle; Off or navigation aborts them. A persisted
+browser restoration resumes enabled checks. Intentional aborts do not report
+disconnection. Transient failures leave the last state visible with a disconnected
+notice and retry; missing Plans or unavailable openings stop Live explicitly. Pinned
 openings and delivered Plans do not offer Live; static templates have no Live
 capability. The viewer writes no Saga records and has no activity protocol or
 cross-worktree aggregation.[^live]

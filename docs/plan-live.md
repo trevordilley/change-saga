@@ -15,9 +15,12 @@ where normally served. Other worktrees are not aggregated.
 Changes update task titles, state, dependencies, readiness and checkpoint display
 without reloading the page. Selection, the open drawer, camera, focus, scroll and
 expanded details survive. Matching conditional reads do no browser rebuild.
-Failed reads retain the last state with a small disconnected indication and retry.
-Off and navigation stop checks. Pinned `--head` openings, delivered Plans and static
-pages do not offer Live mode.
+Transient read failures retain the last state with a small disconnected indication
+and retry. Removed Plans or unavailable openings stop Live with a clear notice.
+Off and navigation stop checks; a persisted browser page restoration resumes Live
+when it was enabled. Pinned `--head` openings, delivered Plans and static
+pages do not offer Live mode. `--against` comparisons with HEAD can still use
+Live: the comparison supplies code context while the Plan follows the working tree.
 
 A code commit never completes a Task, passes a checkpoint or assesses a human
 expectation. Those remain explicit authored state under the existing rules.

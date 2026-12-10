@@ -2034,7 +2034,9 @@ edits where normally served. Unchanged checks MUST avoid reloading or rebuilding
 the view. Changed state updates Tasks, dependencies, readiness and checkpoints
 while retaining relevant selection, open drawers, camera, focus, scroll and
 expanded details. Off and navigation MUST cancel requests and timers. A small
-disconnected indication retains the last displayed state during failed checks.
+disconnected indication retains the last displayed state during transient failed
+checks. Missing Plans or unavailable openings stop Live with an explicit notice.
+Restoration from the browser page cache resumes checks when Live was enabled.
 
 Ordinary Saga authoring supplies updates. No notification command, activity
 protocol, telemetry, task-owner database, commit requirement or cross-worktree

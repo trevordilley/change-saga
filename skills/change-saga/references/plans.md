@@ -350,7 +350,9 @@ updates, including uncommitted edits the native server serves. The viewer makes
 no writes and needs no notification command. It retains the selected Task or
 story, open detail drawer, camera, focus, scroll and expanded details while
 updating the board. An unchanged check does not rebuild the view. A disconnected
-notice means the last displayed state remains visible while reads retry.
+notice means the last displayed state remains visible while transient failures
+retry. A removed Plan or unavailable opening stops Live with a clear notice.
+Restoring a retained browser page resumes its enabled Live checks.
 
 Follow the selected server's checkout: Live does not aggregate other worktrees.
 Pinned `--head` openings, delivered Plans and static renderings offer no Live

@@ -10,11 +10,11 @@
       "note": "Native freshness and renderer identity validate canonical Plan/Task fragments before loading or rendering unchanged state; reads never author Saga state."
     },
     {
-      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "commit": "4761783b5cad8772478cf8a15a3beab301519fb1",
       "path": "internal/server/planlive.go",
-      "start": 87,
-      "end": 247,
-      "digest": "sha256:d91d4c5cf5fc41c800221c56014b60438f08ac1f4075990c6595e451087ee3eb",
+      "start": 91,
+      "end": 263,
+      "digest": "sha256:9d9be252b94e34154fe4c617ccf85ebb06a77dbd4deddd4a9b110e96c29b8aa6",
       "note": "Explicit Live toggling, sequential bounded reads, cancellation, disconnected indication, and restoration of selection, drawer, details, focus and scroll."
     },
     {
@@ -34,11 +34,11 @@
       "note": "Plan ID/URN selects Overview or Tasks, optionally Live; pinned openings and delivered Plans cannot request Live."
     },
     {
-      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "commit": "fc315bb2b601e905067e99921150f4722b1ad22e",
       "path": "internal/cli/server_runtime.go",
       "start": 70,
-      "end": 86,
-      "digest": "sha256:a22501bc567ad71baf611c239350ed56c89541ec1ffdb7288549e6aa1abe2c76",
+      "end": 88,
+      "digest": "sha256:52adb7cee5487ed0ec38b4cbaad5e52d1ca62d04beea35319dc29278f749cf04",
       "note": "Managed reuse follows the selected source checkout and adds the Plan destination only to browser navigation, preserving runtime identity."
     },
     {
@@ -48,6 +48,14 @@
       "end": 434,
       "digest": "sha256:c05073c4050e9101b9e3d27d146a10810cf05517919550b9e335d58c1f888122",
       "note": "Ordinary Tasks navigation uses the native page read; only explicit Live reads establish full freshness validators."
+    },
+    {
+      "commit": "fc315bb2b601e905067e99921150f4722b1ad22e",
+      "path": "internal/cli/server_runtime.go",
+      "start": 161,
+      "end": 176,
+      "digest": "sha256:19db8d6e4b8d736ecc4db3224097b0f9c6cb2ce4caecc0737eb0108767db8f39",
+      "note": "Native checkout-root discovery and physical-path normalization reuse equivalent source aliases while keeping different worktrees distinct."
     }
   ]
 }
