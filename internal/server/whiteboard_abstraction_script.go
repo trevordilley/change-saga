@@ -112,8 +112,9 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
       },{passive:false,signal});
       viewport.addEventListener('gestureend',event=>{
         if (!state)return;event.preventDefault();cancelAnimationFrame(frame);frame=0;
-        if (state.mode!=='wheel'&&state.factor!==1)zoom(state.factor,state.x,state.y);
-        if (state.mode==='gesture')endedGesture=performance.now();state=null;
+        const appliesGesture=state.mode!=='wheel'&&state.factor!==1;
+        if (appliesGesture)zoom(state.factor,state.x,state.y);
+        if (state.mode==='gesture'||appliesGesture)endedGesture=performance.now();state=null;
       },{passive:false,signal});
     }
     signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);state=null;},{once:true});

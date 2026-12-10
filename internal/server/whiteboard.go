@@ -37,6 +37,9 @@ type whiteboardView struct {
 	Notes                 []whiteboardNoteView
 }
 
+// MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
+func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
+
 type whiteboardNoteView struct {
 	Path    string
 	Popover notePopoverView
@@ -326,7 +329,7 @@ const whiteboardTemplates = `
 {{if .Levels}}<aside class="whiteboard-abstraction-gauge whiteboard-overlay" data-abstraction-gauge aria-label="Levels of abstraction">
 <strong>Levels of abstraction</strong>
 {{if gt (len .Levels) 1}}<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track"><i data-abstraction-marker></i></div><span>concrete</span></div>
-<div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{len .Levels}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
+<div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{.MaxLevelIndex}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
 {{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}
 </aside><p class="sr-only" role="status" aria-live="polite" data-abstraction-announcement></p>{{end}}
 <div class="whiteboard-toolbar whiteboard-overlay" role="toolbar" aria-label="Whiteboard navigation" hidden data-whiteboard-toolbar>
