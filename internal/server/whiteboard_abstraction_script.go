@@ -17,6 +17,9 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     const request=()=>board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:select.value}}));
     select.addEventListener('change',request,{signal});
     q('[data-abstraction-level-go]',board).addEventListener('click',request,{signal});
+    for (const tick of qa('[data-abstraction-tick]',gauge)) tick.addEventListener('click',()=>{
+      board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:tick.dataset.abstractionTick}}));
+    },{signal});
     board.addEventListener('whiteboard:depth',event=>{
       const {depth,level}=event.detail;if (!level) return;
       if (name.textContent!==level.name) name.textContent=level.name;
@@ -51,13 +54,18 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     const paints = qa('[data-abstraction-representation]',svg).map(node=>({node,path:node.dataset.abstractionRepresentation}));
     const sources = qa('[data-abstraction-source]',svg).map(node=>({node,path:node.dataset.abstractionSource}));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let states = new Map(), depth = 0;
+    let states = new Map(), depth = 0, locked = null;
     return {
       membership,
       get states() { return states; },
       get depth() { return depth; },
+      get locked() { return locked; },
+      // A locked depth holds the projection at one named level while the
+      // camera keeps zooming; null lets the camera width choose the depth.
+      lock(value) { locked = value===null||!levels.length ? null : Math.max(0,Math.min(levels.length-1,Math.round(value))); },
+      levelIndex(id) { return levels.findIndex(level=>level.id===id); },
       paint(view) {
-        depth = A.depthForCamera(levels,A.referenceWidth(data),view.width);
+        depth = locked ?? A.depthForCamera(levels,A.referenceWidth(data),view.width);
         const values = project(depth,reduced.matches); states = new Map(values.map(v=>[v.path,v]));
         let changed = false;
         for (const {node,path} of [...paints,...sources]) {

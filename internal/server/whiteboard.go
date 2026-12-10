@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/diagram"
@@ -39,6 +40,25 @@ type whiteboardView struct {
 
 // MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
 func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
+
+type whiteboardLevelTick struct {
+	ID, Name string
+	Position template.CSS
+}
+
+// LevelTicks marks every named level on the gauge track at the same position
+// the runtime marker reaches when the depth equals that level's index.
+func (v whiteboardView) LevelTicks() []whiteboardLevelTick {
+	if len(v.Levels) < 2 {
+		return nil
+	}
+	ticks := make([]whiteboardLevelTick, len(v.Levels))
+	for i, level := range v.Levels {
+		position := strconv.FormatFloat(float64(i)/float64(len(v.Levels)-1)*100, 'f', -1, 64)
+		ticks[i] = whiteboardLevelTick{ID: level.ID, Name: level.Name, Position: template.CSS("--abstraction-tick:" + position + "%")}
+	}
+	return ticks
+}
 
 type whiteboardNoteView struct {
 	Path    string
@@ -322,13 +342,14 @@ const whiteboardTemplates = `
 {{end}}
 {{define "whiteboard-end"}}
 {{if .Prototypes}}<p class="whiteboard-help">Visible supported prototypes run automatically. Navigate canvas lets you pan over them without resetting their state. Leaving the viewport unloads a prototype. Open prototype shows its full page and annotations.</p>{{end}}
-<p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit</p>
+<p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit{{if gt (len .Levels) 1}} · L locks the abstraction level{{end}}</p>
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
 </div></details></header>
 {{if .Levels}}<aside class="whiteboard-abstraction-gauge whiteboard-overlay" data-abstraction-gauge aria-label="Levels of abstraction">
 <strong>Levels of abstraction</strong>
-{{if gt (len .Levels) 1}}<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track"><i data-abstraction-marker></i></div><span>concrete</span></div>
+{{if gt (len .Levels) 1}}<button type="button" class="abstraction-lock" data-abstraction-lock aria-pressed="false" aria-keyshortcuts="L" title="Lock the abstraction level so zooming only changes scale (L)">Lock level</button>
+<div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track">{{range .LevelTicks}}<span class="abstraction-tick" style="{{.Position}}" data-abstraction-tick="{{.ID}}" data-level-name="{{.Name}}" title="{{.Name}}"></span>{{end}}<i data-abstraction-marker></i></div><span>concrete</span></div>
 <div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{.MaxLevelIndex}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
 {{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}
 </aside><p class="sr-only" role="status" aria-live="polite" data-abstraction-announcement></p>{{end}}
@@ -368,6 +389,15 @@ const whiteboardStyles = `
 .abstraction-axis{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
 .abstraction-track{position:relative;height:72px;width:2px;margin:4px;background:var(--line)}
 .abstraction-track i{position:absolute;left:-5px;top:var(--abstraction-position,0%);width:12px;height:3px;transform:translateY(-50%);background:var(--accent)}
+.abstraction-track i{pointer-events:none}
+.abstraction-tick{position:absolute;left:-7px;top:var(--abstraction-tick);width:16px;height:9px;transform:translateY(-50%);pointer-events:auto;cursor:pointer}
+.abstraction-tick::before{content:"";position:absolute;left:3px;top:4px;width:10px;height:1px;background:var(--muted)}
+.abstraction-tick::after{content:attr(data-level-name);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--bg);white-space:nowrap;font-size:11px;opacity:0;pointer-events:none;transition:opacity .12s}
+.abstraction-tick:hover::after{opacity:1}
+.abstraction-tick:hover::before{background:var(--ink)}
+.abstraction-lock{pointer-events:auto;margin-top:6px;width:100%;font-size:11px}
+.abstraction-lock[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.whiteboard[data-abstraction-locked="true"] .abstraction-track i{background:var(--ink)}
 @media(max-width:760px){.whiteboard-abstraction-gauge{top:96px;right:12px;width:116px;padding:8px}.whiteboard:has([data-abstraction-gauge]) .whiteboard-sources{top:96px;bottom:auto;left:12px;right:auto;max-width:calc(100% - 152px)}}
 .diagram-level-membership{max-width:min(300px,calc(100vw - 32px));font-size:12px;line-height:1.45;padding:4px 6px;color:var(--ink)}
 .diagram-level-membership p{margin:3px 0 0}

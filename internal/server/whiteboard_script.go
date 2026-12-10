@@ -470,7 +470,24 @@ const whiteboardJavaScript = `
         paint();
       }
       const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
+      const lockButton=q('[data-abstraction-lock]',board);
+      function setAbstractionLock(on) {
+        if (!scene||!lockButton) return;
+        scene.lock(on ? scene.depth : null);
+        attribute(lockButton,'aria-pressed',on);
+        text(lockButton,on ? 'Level locked' : 'Lock level');
+        attribute(board,'data-abstraction-locked',on);
+        const announcement=q('[data-abstraction-announcement]',board);
+        if (announcement) announcement.textContent=on ? 'Abstraction level locked' : 'Abstraction level follows zoom';
+        paint();
+      }
+      lockButton?.addEventListener('click',()=>setAbstractionLock(scene?.locked===null),{signal:pageScope.signal});
       board.addEventListener('whiteboard:level-request',event=>{
+        if (scene && scene.locked!==null) {
+          const index=scene.levelIndex(event.detail?.id);
+          if (index>=0) { scene.lock(index); paint(); }
+          return;
+        }
         const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
         if (!destination)return;stopMotion();pendingHome=false;fitted=false;view=destination;paint();
       },{signal:pageScope.signal});
@@ -490,6 +507,7 @@ const whiteboardJavaScript = `
         if (event.key === '+' || event.key === '=') zoom(.8);
         else if (event.key === '-' || event.key === '_') zoom(1.25);
         else if (event.key === '0' || event.key === 'Escape') fit();
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) setAbstractionLock(scene?.locked===null);
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
           fitted = false; pendingHome = false;
