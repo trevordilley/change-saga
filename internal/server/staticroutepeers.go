@@ -49,54 +49,80 @@ func canonicalStaticDeprecationQuery(q url.Values) (url.Values, error) {
 // Capture each finite native selector once, retaining all owning input/check
 // DTOs. No rendering, HTML crawl or independently completed body enters capture.
 func (c *staticCapture) ensureDeprecation(ctx context.Context, args DeprecationReadArgs) (SurfaceRequest, error) {
-	request := DeprecationReadRequest(args)
-	key, err := request.canonical()
+	requests, err := c.ensureDeprecations(ctx, []DeprecationReadArgs{args})
 	if err != nil {
 		return SurfaceRequest{}, err
+	}
+	return requests[0], nil
+}
+
+// The native capture API accepts a finite group of selectors and loads its
+// requirements document once. Keep siblings in that group rather than reload
+// the whole selected document for every slide's annotation placeholder.
+func (c *staticCapture) ensureDeprecations(ctx context.Context, selections []DeprecationReadArgs) ([]SurfaceRequest, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(selections) == 0 {
+		return nil, nil
 	}
 	if c.deprecationInputs == nil || c.document == nil {
-		return SurfaceRequest{}, fmt.Errorf("native deprecation owner was not installed")
+		return nil, fmt.Errorf("native deprecation owner was not installed")
 	}
-	if c.deprecationCaptured[string(key)] {
-		return request, ctx.Err()
+	requests := make([]SurfaceRequest, 0, len(selections))
+	var pending []DeprecationReadArgs
+	seen := map[string]bool{}
+	for _, args := range selections {
+		request := DeprecationReadRequest(args)
+		key, err := request.canonical()
+		if err != nil {
+			return nil, err
+		}
+		requests = append(requests, request)
+		if !c.deprecationCaptured[string(key)] && !seen[string(key)] {
+			pending = append(pending, args)
+			seen[string(key)] = true
+		}
 	}
-	captured, err := CaptureSelectedDeprecationReads(ctx, c.selected, c.document, []DeprecationReadArgs{args})
+	if len(pending) == 0 {
+		return requests, nil
+	}
+	captured, err := CaptureSelectedDeprecationReads(ctx, c.selected, c.document, pending)
 	if err != nil {
-		return SurfaceRequest{}, err
+		return nil, err
 	}
 	checks, err := captured.ExpectedInventoryVisualInputs()
 	if err != nil {
-		return SurfaceRequest{}, err
+		return nil, err
 	}
 	if err = c.addVisuals(ctx, checks); err != nil {
-		return SurfaceRequest{}, err
+		return nil, err
 	}
 	for _, row := range captured.reads {
 		spec, err := describeStaticNative(ctx, c.selected.View, captured, row.Request)
 		if err != nil {
-			return SurfaceRequest{}, err
+			return nil, err
 		}
 		if err = c.registry.Register(spec, captured); err != nil {
-			return SurfaceRequest{}, err
+			return nil, err
 		}
 		logical, err := NativeStaticRequest(row.Request)
 		if err != nil {
-			return SurfaceRequest{}, err
+			return nil, err
 		}
 		if err = c.registry.Bind(logical, row.Request); err != nil {
-			return SurfaceRequest{}, err
+			return nil, err
 		}
 		rowKey, err := row.Request.canonical()
 		if err != nil {
-			return SurfaceRequest{}, err
+			return nil, err
 		}
 		if !c.deprecationCaptured[string(rowKey)] {
 			c.deprecationInputs.reads = append(c.deprecationInputs.reads, row)
 		}
 		c.deprecationCaptured[string(rowKey)] = true
 	}
-	c.deprecationCaptured[string(key)] = true
-	return request, ctx.Err()
+	return requests, ctx.Err()
 }
 
 func (c *staticCapture) withPeerReads(ctx context.Context, spec SurfaceSpec) (SurfaceSpec, error) {
@@ -222,12 +248,10 @@ func (c *staticCapture) withPeerReads(ctx context.Context, spec SurfaceSpec) (Su
 	if input, ok := spec.OwnedInputs.(ComparisonSurfaceInputs); ok && input.SelectedPath != "" && !strings.HasSuffix(spec.LogicalPath, "/file-diff") {
 		selections = append(selections, DeprecationReadArgs{Reference: fileLocation(input.Catalog.BaseOID, input.Catalog.HeadOID, input.SelectedPath, false), Compact: true})
 	}
-	for _, selection := range selections {
-		request, err := c.ensureDeprecation(ctx, selection)
-		if err != nil {
-			return SurfaceSpec{}, err
-		}
-		spec.Dependencies = append(spec.Dependencies, request)
+	requests, err := c.ensureDeprecations(ctx, selections)
+	if err != nil {
+		return SurfaceSpec{}, err
 	}
+	spec.Dependencies = append(spec.Dependencies, requests...)
 	return spec, ctx.Err()
 }

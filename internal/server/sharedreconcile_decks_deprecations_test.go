@@ -297,3 +297,66 @@ func TestSharedReconcileDeckSlideDeprecationsBeforeHomeProse(t *testing.T) {
 		})
 	}
 }
+
+func TestStaticRouteDeprecationBatchPreservesNativeSelectors(t *testing.T) {
+	selection, _, _ := sharedDecksFixture(t)
+	err := ReadSelectedSnapshot(t.Context(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		document := mustSelectedDocument(t, selected.SagaRoot)
+		deck := document.DocumentationDecks()[0]
+		args := []DeprecationReadArgs{
+			{Target: deck.Target, Compact: true, Children: true},
+			{Target: deck.Slides[0].Target, Compact: true, Children: true},
+			{Target: deck.Target, Compact: true, Children: true},
+		}
+		capture := &staticCapture{document: document, selected: selected, registry: NewStaticRouteRegistry(), deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}}
+		requests, err := capture.ensureDeprecations(ctx, args)
+		if err != nil {
+			return err
+		}
+		if len(requests) != len(args) {
+			return fmt.Errorf("batch changed requested selector multiplicity")
+		}
+		for index, arg := range args {
+			independent, err := CaptureSelectedDeprecationReads(ctx, selected, document, []DeprecationReadArgs{arg})
+			if err != nil {
+				return err
+			}
+			want, _ := DeprecationReadRequest(arg).canonical()
+			got, _ := requests[index].canonical()
+			if !bytes.Equal(got, want) {
+				return fmt.Errorf("batch reordered native request")
+			}
+			// Compare compact and automatically expanded full-detail inputs to
+			// the same native capture API called independently for each selector.
+			for _, row := range independent.reads {
+				want, err := independent.DescribeSurface(ctx, selected.View, row.Request)
+				if err != nil {
+					return err
+				}
+				got, err := capture.registry.DescribeSurface(ctx, selected.View, row.Request)
+				if err != nil {
+					return err
+				}
+				if got.InputFingerprint != want.InputFingerprint || got.Renderer != want.Renderer || got.Surface != want.Surface {
+					return fmt.Errorf("batch changed native compact/detail identity")
+				}
+			}
+		}
+		before := len(capture.deprecationInputs.reads)
+		if _, err := capture.ensureDeprecations(ctx, args); err != nil {
+			return err
+		}
+		if len(capture.deprecationInputs.reads) != before {
+			return fmt.Errorf("batch duplicated already captured native reads")
+		}
+		canceled, cancel := context.WithCancel(ctx)
+		cancel()
+		if _, err := capture.ensureDeprecations(canceled, args); !errors.Is(err, context.Canceled) {
+			return fmt.Errorf("captured batch ignored cancellation: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
