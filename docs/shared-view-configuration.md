@@ -47,3 +47,18 @@ credentials only when explicitly called with a cancellable background upload
 context. Missing configuration, region or credentials is a background error;
 provider diagnostics are redacted to avoid leaking credential-process output.
 Startup provisions no bucket, CDN, policy, account or authentication session.
+
+The transport primitives use relative, format-owned immutable keys:
+`fragments/<full-input-key>/descriptor`, `objects/<full-output-digest>` and
+`contexts/<full-context-key>/surfaces/<native-surface-hash>/entry`. The surface
+hash uses the same fixed native Surface JSON encoding as the local entry path.
+These are the existing native descriptor/entry records, not website manifests.
+Object containers use `application/octet-stream`; the descriptor retains the
+native response media type, since identical bytes can serve different native
+representations. JSON records use `application/json`.
+
+Shared network reads are bounded to 1 MiB per record and 64 MiB per object.
+These are transport eligibility limits, not new limits on native rendering.
+An oversized remote result must miss and leave ordinary local preparation
+available. Runtime read/upload operations remain subsequent implementation
+work; defining their addresses does not enable synchronization.
