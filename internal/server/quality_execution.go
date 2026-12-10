@@ -87,7 +87,7 @@ func (a *app) executionPage(ctx context.Context, graph *appGraph, feature string
 
 const executionTemplates = `
 {{define "execution-page"}}<article class="app-page reading-page" data-quality-execution-page>
-<nav class="requirements-breadcrumbs" aria-label="Execution breadcrumb">{{with .Feature}}<a href="{{.Href}}">{{.Title}}</a><span>/</span>{{end}}<span>Quality</span><span>/</span><strong>Automated testing</strong></nav>
+<nav class="requirements-breadcrumbs" aria-label="Execution breadcrumb"><a href="/quality">Quality</a><span>/</span><a href="/quality/automated-testing">Automated testing</a><span>/</span><strong>{{.Title}}</strong></nav>
 <header class="page-heading"><p class="app-page-kind">Quality · Automated testing</p><h1>{{.Title}}</h1><p class="essay-subtext">Authored instructions for verifying canonical test cases.</p></header>
 <section class="essay-abstract"><p>These instructions describe how to run verification. They contain no execution results. Suite commands may cover several human-readable cases; their exact mappings and source pins remain visible.</p></section>
 {{if .Platform}}<p>Platform: <strong>{{.Platform}}</strong>{{if .Runtime}} · Runtime: {{.Runtime}}{{end}}</p>{{end}}{{if .Description}}<p>{{.Description}}</p>{{end}}
