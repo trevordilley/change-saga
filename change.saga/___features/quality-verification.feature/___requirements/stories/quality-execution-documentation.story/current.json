@@ -5,11 +5,11 @@
     "acceptance_criteria": [
       {
         "id": "authored-instructions",
-        "statement": "Overview Quality maintains one project-wide platform-agnostic case catalog. Automated testing banks declare platform/runtime contexts, unit/integration/e2e implementations and exact canonical case/step/source mappings; ordered runner instructions retain prose, setup, cwd, environment/manual requirements and cleanup independently of run records."
+        "statement": "Project-wide Quality banks author the output template itself, mapping platform/runtime-specific automated implementations and explicit runner selectors to canonical case/step/source pins. quality exec interpolates selected test data into that template without a format override or CLI-added wrapper; native pages expose the template, setup, cwd and manual requirements as authored documentation."
       },
       {
         "id": "deterministic-selection",
-        "statement": "An explicit Git range, story or criterion, optional named review, or all-case scope yields selected canonical cases, reasons, source evidence, invocation mappings and gaps, with bank/platform filters and shell or JSON emission that needs no AI per selection and never executes tests."
+        "statement": "An explicit Git range, story/criterion, optional review or all-case scope selects related cases and implementations through recorded dependencies, with optional bank/platform filters. list --json exposes reasons, evidence, rendered outputs and gaps; exec emits only the bank templates interpolated with the selection, without executing them or requiring AI for each comparison."
       },
       {
         "id": "quality-currency",

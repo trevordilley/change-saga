@@ -23,8 +23,8 @@
       },
       {
         "id": "emit",
-        "action": "In project Quality, map suite-level automated entries from several platform banks to the same canonical cases; author shared setup, cwd, requirements and prerequisites, then emit JSON and shell containing an inert marker command.",
-        "expected_result": "The project catalog contains one stable case identity across banks and stories. Selection keeps the chosen platform context, suite/setup appear once in authored order and the marker remains unexecuted.",
+        "action": "Author bank output templates that interpolate selected Tests/Selectors/Cases/Blocks, metadata, comparison and gaps. Exercise a .NET filter command, a JSON selector array and an authored shell recipe with setup/cwd and an inert marker; select the same case across banks.",
+        "expected_result": "Every emitted byte is defined by the bank template. Selectors and suite invocations deduplicate within the authored context, entry/block order and source evidence remain visible, --format/--json cannot override exec output and the marker never executes.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:authored-instructions",
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
@@ -33,7 +33,7 @@
       {
         "id": "staleness",
         "action": "Change mapped definition/source pins or a prerequisite, and compare with a change to an unrelated invocation dependency; inspect missing commands and manual/hybrid portions.",
-        "expected_result": "Relevant stale mappings and source evidence remain explicit, unaffected dependencies stay current, and partial scripts retain available instructions and explicit gap comments.",
+        "expected_result": "Relevant stale mappings and source evidence remain explicit, unaffected dependencies stay current, and partial scripts retain available instructions and explicit gap comments. Missing templates, stale template dependencies and invalid bindings are explicit gaps; unrelated documented block dependencies do not silently stale the output template.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:quality-currency"
         ]
