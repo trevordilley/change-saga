@@ -262,6 +262,8 @@
         }
       }
       if (entry) return resolved({kind:'object',entry,objectURL:entry.object_url,response:entry.response});
+      const nativeOutcome = provider?.nativeOutcome(mappedRequest);
+      if (nativeOutcome) return resolved(nativeOutcome);
       const absence = absences.get(requestKey);
       if (absence) return resolved({kind:'native-absence',entry:absence,response:absence,body:absence.body});
       const redirect = redirects.get(path);

@@ -481,31 +481,10 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		return ready, err
 	}
 	if request.Representation == RepresentationFull {
-		file, e := staticEntryFile(request.Path)
-		if e != nil {
-			return ready, e
+		ready.Entry, err = p.prepareSharedHostedEntry(ctx, projection, request)
+		if err != nil {
+			return ready, err
 		}
-		launcher := config.BasePath + staticNavigationNamespace + string(contextKey)[strings.LastIndex(string(contextKey), ":")+1:] + "/index.html"
-		if projection.Navigation.Launcher.Path != launcher {
-			return ready, fmt.Errorf("hosted launcher differs from captured context")
-		}
-		fallback := url.URL{Path: launcher}
-		q := fallback.Query()
-		q.Set(StaticEntryRequestParameter, request.Path)
-		fallback.RawQuery = q.Encode()
-		entry := StaticEntry{LogicalURL: request.Path, Target: launcher, Prefix: strings.TrimSuffix(config.BasePath, "/")}
-		var rendered bytes.Buffer
-		if e = staticEntryTemplate.Execute(&rendered, struct {
-			StaticEntry
-			Fallback string
-		}{entry, fallback.String()}); e != nil {
-			return ready, e
-		}
-		a, e := p.prepareSharedHostedArtifact(ctx, config.BasePath, "entry", config.BasePath+file, rendered.Bytes(), "text/html; charset=utf-8")
-		if e != nil {
-			return ready, e
-		}
-		ready.Entry = &a
 	}
 	ready.catalogInput = projection.Requests.Initializer.Result.descriptor.Input
 	ready.binding, err = sharedHostedPublicationBinding(contextKey, ready.catalogInput, ready.Artifacts())
@@ -636,7 +615,7 @@ func (sharedHostedProducer) RenderSurface(ctx context.Context, s SurfaceSpec) (S
 		return SurfaceResponse{}, err
 	}
 	i, ok := s.OwnedInputs.(sharedHostedInputs)
-	if !ok || i.Adapter != SharedHostedAdapter || !staticDocumentBasePath(i.Base) || i.Kind != "provider" && i.Kind != "ready" && i.Kind != "entry" && i.Kind != "input-binding" && i.Kind != "selection" && i.Kind != "native-container" {
+	if !ok || i.Adapter != SharedHostedAdapter || !staticDocumentBasePath(i.Base) || i.Kind != "provider" && i.Kind != "ready" && i.Kind != "entry" && i.Kind != "input-binding" && i.Kind != "selection" && i.Kind != "native-container" && i.Kind != "native-outcome" {
 		return SurfaceResponse{}, fmt.Errorf("hosted delivery requires typed inputs")
 	}
 	return SurfaceResponse{Completion: SurfaceCompleted, Status: 200, MediaType: i.Media, Body: bytes.Clone(i.Body)}, nil

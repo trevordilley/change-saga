@@ -242,17 +242,28 @@ type SharedHostedSelectionDeclaration struct {
 	Route   SharedHostedRoute        `json:"route"`
 }
 type SharedHostedSelectionProjection struct {
-	Declaration  SharedHostedSelectionDeclaration
-	Artifact     StaticRequestArtifact
+	Declaration SharedHostedSelectionDeclaration
+	Artifact    StaticRequestArtifact
+	// Entry launches bootstrap while this exact Full selection is pending.
+	Entry        *StaticRequestArtifact
 	catalogInput fragmentcache.InputKey
 	seal         fragmentcache.OutputDigest
+}
+
+// Artifacts includes declaration then the optional immutable Full entry.
+func (s SharedHostedSelectionProjection) Artifacts() []StaticRequestArtifact {
+	out := []StaticRequestArtifact{s.Artifact}
+	if s.Entry != nil {
+		out = append(out, *s.Entry)
+	}
+	return out
 }
 
 func sharedHostedSelectionSeal(key fragmentcache.ContextKey, s SharedHostedSelectionProjection) (fragmentcache.OutputDigest, error) {
 	return sharedHostedPublicationBinding(key, struct {
 		Catalog     fragmentcache.InputKey
 		Declaration SharedHostedSelectionDeclaration
-	}{s.catalogInput, s.Declaration}, []StaticRequestArtifact{s.Artifact})
+	}{s.catalogInput, s.Declaration}, s.Artifacts())
 }
 func sharedHostedValidateSelection(p SharedHostedProjection, s SharedHostedSelectionProjection) error {
 	if err := sharedHostedValidateProjection(p); err != nil {
@@ -283,6 +294,15 @@ func sharedHostedValidateSelection(p SharedHostedProjection, s SharedHostedSelec
 	actual, _ := json.Marshal(s.Declaration.Route)
 	if !bytes.Equal(expected, actual) || sharedHostedAdmit(*config.Hosted, ref) != nil || s.Artifact.Path != sharedHostedSelectionPath(config, ref.Key) {
 		return ErrSharedHostedPublication
+	}
+	if (s.Entry != nil) != (ref.Request.Representation == RepresentationFull) {
+		return ErrSharedHostedPublication
+	}
+	if s.Entry != nil {
+		path, body, e := sharedHostedEntryBytes(p, ref.Request)
+		if e != nil || path != s.Entry.Path || !bytes.Equal(body, s.Entry.Result.Body) {
+			return ErrSharedHostedPublication
+		}
 	}
 	for _, seed := range config.Hosted.Routes {
 		if seed.Key == ref.Key {
@@ -336,6 +356,12 @@ func (p SurfacePreparer) PrepareSharedHostedSelectionDeclaration(ctx context.Con
 		return SharedHostedSelectionProjection{}, err
 	}
 	out := SharedHostedSelectionProjection{Declaration: declaration, Artifact: artifact, catalogInput: projection.Requests.Initializer.Result.descriptor.Input}
+	if ref.Request.Representation == RepresentationFull {
+		out.Entry, err = p.prepareSharedHostedEntry(ctx, projection, ref.Request)
+		if err != nil {
+			return SharedHostedSelectionProjection{}, err
+		}
+	}
 	out.seal, err = sharedHostedSelectionSeal(key, out)
 	if err == nil {
 		err = sharedHostedValidateSelection(projection, out)

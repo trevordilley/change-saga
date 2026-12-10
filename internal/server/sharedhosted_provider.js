@@ -40,15 +40,25 @@
    const response=await nativeFetch(url,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal});
    if(response.status===404)return null;
    if(response.status!==200||response.redirected||!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')||''))fail(label+' fetch failed ('+response.status+')');
-   const text=await response.text();if((dynamic?new TextEncoder().encode(text).byteLength:text.length)>limit)fail('oversized '+label);aborted(signal);return JSON.parse(text);
+   let text;
+   if(dynamic){
+    const length=response.headers.get('Content-Length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>limit)){await response.body?.cancel();fail('oversized '+label);}
+    const reader=response.body?.getReader();if(!reader)fail('missing '+label+' stream');
+    const chunks=[];let size=0;
+    try{for(;;){aborted(signal);const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>limit){await reader.cancel();fail('oversized '+label);}chunks.push(part.value);}}
+    finally{reader.releaseLock();}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+   }else{text=await response.text();if(text.length>limit)fail('oversized '+label);}
+   aborted(signal);return JSON.parse(text);
   }
   function admit(key){
    if(typeof key!=='string'||!key.includes(' '))fail('invalid native request key');
    const at=key.indexOf(' '),representation=key.slice(0,at),raw=key.slice(at+1),url=new URL(raw,'https://native.invalid');
    if(!raw.startsWith('/')||raw.startsWith('//')||url.origin!=='https://native.invalid'||url.hash||!hooks.path(url.pathname))fail('invalid native request key');
    const query=Object.fromEntries([...new Set(url.searchParams.keys())].map(name=>[name,url.searchParams.getAll(name)]));
+   const alias=/^\/(?:records|chapters)\/[^/]+$/.test(url.pathname)&&['native-full','native-hx'].includes(representation)&&!url.search;
    const rules=source.admission.filter(rule=>matches(rule.pattern,url.pathname)&&rule.owners.some(owner=>owner.representation===representation));
-   if(!rules.length||!rules.some(rule=>Object.keys(query).every(name=>rule.query_names.includes(name))))fail('request is outside closed native admission contract: '+key);
+   if(!alias&&(!rules.length||!rules.some(rule=>Object.keys(query).every(name=>rule.query_names.includes(name)))))fail('request is outside closed native admission contract: '+key);
    const request={path:url.pathname,query,representation};
    if(hooks.key(request.path,query,representation)!==key)fail('noncanonical admitted request key');
    return {request,rules};
@@ -86,9 +96,76 @@
    if(prior&&!equal(prior,owner))fail('conflicting immutable input binding');
    aborted(signal);bound.set(key,owner);return owner;
   }
+  const nativeRecords=new Map();
+  const closed=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>keys.includes(k));
+  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('');
+  function nativeKind(request){
+   if(request.path==='/api/change'&&request.representation==='native-async')return 'observing-absence';
+   if(request.path==='/api/locate'&&request.representation==='json')return 'anchors';
+   if(/^\/(?:records|chapters)\/[^/]+$/.test(request.path)&&['native-full','native-hx'].includes(request.representation)&&!Object.keys(request.query||{}).length)return 'redirect';
+  }
+  async function ensureNative(key,signal){
+   const admitted=admit(key),request=admitted.request,kind=nativeKind(request);
+   if(!kind)return false;
+   const identity=kind==='redirect'?kind+'-'+await digest(request.path):kind;
+   aborted(signal);if(nativeRecords.has(identity))return true;
+   // Observing requires the exact typed declaration; anchors and aliases use
+   // their original native document observation, without a fake body owner.
+   const ref=kind==='observing-absence'?await ensureSelection(key,signal):null;
+   const record=await readRecord(root+'outcomes/'+identity+'.json',signal,1024*1024,'native outcome');
+   if(!record){if(kind==='observing-absence')return false;throw pending(key);}
+   if(!closed(record,['adapter','context','kind','absence','anchors','redirect','locations'])||record.adapter!=='shared-hosted-native-outcome-v1'||record.context!==source.context||record.kind!==kind||Object.keys(record).length!==(kind==='anchors'?5:4))fail('native outcome differs from captured context/kind');
+   if(kind==='observing-absence'){
+    const a=record.absence;
+    if(!closed(a,['mode','media_type','headers','body','selector','request','expected_input','status','reason'])||a.selector!==ref.selector||hooks.key(a.request?.path,a.request?.query||{},a.request?.representation)!==key||!/^input:v1:sha256:[a-f0-9]{64}$/.test(a.expected_input)||a.mode!=='none'||a.status!==404||a.media_type!=='text/plain; charset=utf-8'||a.body!=='Observing has no change; open the Saga with --against to compare.\n'||a.reason!==a.body.slice(0,-1)||!equal(a.headers,[{name:'X-Content-Type-Options',value:'nosniff'}]))fail('invalid owned observing absence');
+   }else if(kind==='redirect'){
+    const r=record.redirect,chapter=request.path.startsWith('/chapters/');
+    if(!closed(r,['responses','path','target','status','hx_status','hx_redirect'])||r.path!==request.path||typeof r.target!=='string'||!r.target.startsWith('/')||r.target.startsWith('//')||/[\r\n\x00]/.test(r.target)||r.status!==302)fail('invalid native redirect outcome');
+    const variants=[{representation:'native-full',status:302,location:r.target},chapter?{representation:'native-hx',status:204,hx_redirect:r.target}:{representation:'native-hx',status:302,location:r.target},{representation:'native-hx',hx_boosted:true,status:204,hx_redirect:chapter?r.target:r.path}];
+    if(!equal(r.responses,variants)||(chapter?(r.hx_status!==204||r.hx_redirect!==true):r.hx_status!==undefined||r.hx_redirect!==undefined))fail('native redirect variants differ');
+   }else{
+    const index=record.anchors;
+    if(!closed(index,['version','rule','saga_id','root_target','entries','emitted_anchors','input_digest'])||index.version!==1||index.rule!=='native-anchor-exact-then-owner-suffix-v1'||typeof index.saga_id!=='string'||!index.saga_id||typeof index.root_target!=='string'||!index.root_target||!/^sha256:[a-f0-9]{64}$/.test(index.input_digest)||!Array.isArray(index.entries)||!Array.isArray(index.emitted_anchors))fail('invalid native anchor observation');
+    let previous='';for(const entry of index.entries){
+     if(!closed(entry,['anchor','chapter','fragment','selector'])||typeof entry.anchor!=='string'||!entry.anchor||previous&&previous>=entry.anchor||entry.chapter!==undefined&&typeof entry.chapter!=='string'||entry.fragment!==undefined&&typeof entry.fragment!=='string')fail('invalid native anchor entry');
+     let selector;try{selector=JSON.parse(entry.selector);}catch{fail('invalid native anchor selector');}
+     if(!equal(selector,{Kind:'native-reading-index',Representation:'json',LogicalPath:'/api/locate',Args:{Anchor:entry.anchor}}))fail('anchor differs from native selector');previous=entry.anchor;
+    }
+    if(!Array.isArray(record.locations)||record.locations.length!==index.entries.length)fail('missing native anchor locations');
+    for(let i=0;i<record.locations.length;i++){
+     const location=record.locations[i],entry=index.entries[i];
+     if(!closed(location,['chapter','fragment','target'])||Object.values(location).some(value=>typeof value!=='string'||!value)||!!entry.chapter!==!!location.chapter||!!entry.fragment!==!!location.fragment||location.target!==entry.fragment&&!(location.target===undefined&&entry.fragment===undefined))fail('invalid native anchor location');
+    }
+    const unsigned={...index,input_digest:''};
+    // Go json.Marshal escapes HTML and JS separators; use its exact preimage.
+    if('sha256:'+await digest(goJSON(unsigned))!==index.input_digest)fail('native anchor input digest differs');
+   }
+   aborted(signal);const prior=nativeRecords.get(identity);if(prior&&!equal(prior,record))fail('conflicting immutable native outcome');nativeRecords.set(identity,freeze(record));return true;
+  }
+  function goJSON(value){return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));}
+  function nativeOutcome(request){
+   if(!dynamic)return null;
+   const kind=nativeKind(request);if(!kind)return null;
+   const requestKey=hooks.key(request.path,request.query||{},request.representation);admit(requestKey);
+   // Redirect records are indexed by path after validation, no synchronous hash.
+   const record=kind==='redirect'?[...nativeRecords.values()].find(r=>r.kind===kind&&r.redirect.path===request.path):nativeRecords.get(kind);
+   if(!record)return null;
+   if(kind==='observing-absence'&&hooks.key(record.absence.request.path,record.absence.request.query||{},record.absence.request.representation)!==requestKey)return null;
+   if(kind==='observing-absence')return {kind:'native-absence',entry:record.absence,response:record.absence,body:record.absence.body};
+   if(kind==='redirect'){
+    const variant=record.redirect.responses.find(r=>r.representation===request.representation&&!!r.hx_boosted===!!request.hxBoosted);
+    if(!variant)fail('unsupported redirect representation');return {kind:'native-redirect',entry:record.redirect,redirect:variant};
+   }
+   const anchor=request.query?.anchor?.[0]||'',index=record.anchors;let owner=anchor,found;
+   while(owner){found=index.entries.find(entry=>entry.anchor===owner);if(found)break;const cut=owner.lastIndexOf('--');if(cut<=0)break;owner=owner.slice(0,cut);}
+   if(!found)return {kind:'native-anchor-error',response:{status:anchor?404:400,media_type:'text/plain; charset=utf-8',headers:[{name:'X-Content-Type-Options',value:'nosniff'}]},body:(anchor?'unknown anchor':'missing anchor')+'\n'};
+   const location=record.locations[index.entries.indexOf(found)];
+   return {kind:'native-anchor-outcome',response:{status:200,media_type:'application/json',headers:[{name:'Cache-Control',value:'no-store'}]},body:goJSON(location)+'\n'};
+  }
   async function ensure(key,signal){
    if(signal?.aborted)throw signal.reason??new DOMException('Aborted','AbortError');
    if(completed.has(key))return;
+   if(dynamic&&await ensureNative(key,signal))return;
    const ref=await ensureSelection(key,signal);
    // Missing declaration/binding/ready records are never retained. Both remain exact
    // context-scoped immutable objects on the trusted publication origin.
@@ -132,7 +209,7 @@
    }
    completed.add(key);delivery.revision++;currentDelivery=snapshot();
   }
-  return Object.freeze({pending,ensure,reference:key=>bound.get(key)||refs.get(key),delivery:()=>currentDelivery,routes:source.routes});
+  return Object.freeze({pending,ensure,nativeOutcome,reference:key=>bound.get(key)||refs.get(key),delivery:()=>currentDelivery,routes:source.routes});
  }
  globalThis.ChangeSagaSharedHosted=Object.freeze({createProvider,queryNames});
 })();

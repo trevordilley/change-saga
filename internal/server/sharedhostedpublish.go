@@ -112,7 +112,11 @@ func NewSharedHostedSelectionPublication(captured fragmentcache.SnapshotContext,
 	if err = sharedHostedValidateSelection(projection, selection); err != nil {
 		return nil, err
 	}
-	return newSharedHostedPublicationArtifacts(projection, []StaticRequestArtifact{selection.Artifact}, []string{"selection declaration"}, keyForPath)
+	stages := []string{"selection declaration"}
+	if selection.Entry != nil {
+		stages = append(stages, "pending entry")
+	}
+	return newSharedHostedPublicationArtifacts(projection, selection.Artifacts(), stages, keyForPath)
 }
 
 // NewSharedHostedInputBindingPublication orders declaration before owned input.
@@ -128,7 +132,14 @@ func NewSharedHostedInputBindingPublication(captured fragmentcache.SnapshotConte
 	if err = sharedHostedValidateInputBindingWithRefs(projection, binding, refs); err != nil {
 		return nil, err
 	}
-	return newSharedHostedPublicationArtifacts(projection, []StaticRequestArtifact{selection.Artifact, binding.Artifact}, []string{"selection declaration", "input binding"}, keyForPath)
+	delivery := selection.Artifacts()
+	stages := []string{"selection declaration"}
+	if selection.Entry != nil {
+		stages = append(stages, "pending entry")
+	}
+	delivery = append(delivery, binding.Artifact)
+	stages = append(stages, "input binding")
+	return newSharedHostedPublicationArtifacts(projection, delivery, stages, keyForPath)
 }
 func newSharedHostedPublicationArtifacts(projection SharedHostedProjection, delivery []StaticRequestArtifact, stages []string, keyForPath func(string) (string, error)) (*SharedHostedPublication, error) {
 	if keyForPath == nil || len(stages) != len(delivery) {
