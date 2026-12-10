@@ -42,6 +42,14 @@
       "end": 312,
       "digest": "sha256:16d0620bb8eaea5717bb61b131c99e9e76971f8c0ffc179177a7d26d7913f3b4",
       "note": "Production world-region, persistent identity and static-anchor scene regression."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "e2e/tests/whiteboard-abstraction.spec.ts",
+      "start": 314,
+      "end": 355,
+      "digest": "sha256:6cb0928fdb3fbd35d950d951b41688e0b3ecaacfa71f7c316d6f694bba8d5da9",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
     }
   ],
   "sizing": {

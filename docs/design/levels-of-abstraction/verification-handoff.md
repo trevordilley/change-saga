@@ -127,3 +127,16 @@ Earlier camera, projection, controls, composition and interaction commits are
 linked on their canonical Tasks and in the earlier checkpoint packets. New
 implementation pins are appended; baseline evidence is not replaced or made to
 look current.
+
+## Hidden hover defect follow-up
+
+The user's manual report led to an actual failing Chromium regression: hover
+changed a hidden connection's computed opacity from 0 to .07. The fix filters
+inactive trace targets and composes highlight/dimming with scene opacity. Hidden
+source/frame clicks cannot open inspection or focus controls. The expanded case
+passes Chromium/Firefox/WebKit (3 cases, 21.5s), including partial fades; focused
+legacy-trace, projection, membership and focus regressions also pass in Chromium.
+Go lifecycle/runtime checks and typecheck pass. Exact implementation/test pins
+are appended on the affected Tasks. Counts stay 22/24, with physical camera
+observations and final evidence assembly pending. No human gate or assumption
+assessment is changed by this fix.

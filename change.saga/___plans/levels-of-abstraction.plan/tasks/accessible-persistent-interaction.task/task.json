@@ -74,6 +74,30 @@
       "end": 235,
       "digest": "sha256:f98a7d4551eaafc511997a8a681419ada3fa8ecd491f18dfa6ff18a3e01f4454",
       "note": "Attach membership as the current inspection owner\u2019s accessible description without losing authored ARIA references."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 537,
+      "end": 548,
+      "digest": "sha256:74b4ac1dcfa73bf0f3bcf78c9e6d695bd4cddfd6c49d363115a0dd1eeb5837aa",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/diagram_interactions.go",
+      "start": 36,
+      "end": 43,
+      "digest": "sha256:6b8f0aa269b720c66edeb7aaae59688ac1234c767e70bff6f2c04e9dba112b03",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/diagram_tracing.go",
+      "start": 47,
+      "end": 66,
+      "digest": "sha256:233adf23bbb42bfeb5a33f0894fff3cd95b3efb30b6c4dfc969aaaa67db27b34",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
     }
   ],
   "sizing": {

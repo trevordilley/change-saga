@@ -58,6 +58,22 @@
       "end": 126,
       "digest": "sha256:279955d18d0c438021eca83779110339260204bb9fd054adcf4ffd4b8b5e0106",
       "note": "Reverse replacement travel, mapped/clamped/frozen sources, endpoint opacity, fixed detail and reduced motion."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/styles.go",
+      "start": 751,
+      "end": 759,
+      "digest": "sha256:abdd885bfa13327a6debd955a822a879846397681a65d35fc3aedde7e2f78e12",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
+    },
+    {
+      "commit": "2c8c581f24ded82856d6f90cbd94a6e44a3eb6f2",
+      "path": "internal/server/whiteboard_abstraction_script.go",
+      "start": 63,
+      "end": 80,
+      "digest": "sha256:1a69f67db451773084a5893b3a1b841a37779e8d14b7a78b705d48140eec8189",
+      "note": "User-reported hidden hover regression: scene visibility, trace opacity and interaction guards."
     }
   ],
   "sizing": {
