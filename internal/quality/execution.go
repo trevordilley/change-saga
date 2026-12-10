@@ -22,27 +22,32 @@ import (
 // Each document is one shell session rooted at the source checkout. Cwd is a
 // per-block subshell; shell state otherwise persists between blocks.
 type Execution struct {
-	Schema  string           `json:"$schema"`
-	Version int              `json:"version"`
-	Title   string           `json:"title"`
-	Blocks  []ExecutionBlock `json:"blocks"`
-	Feature string           `json:"-"`
+	Schema   string           `json:"$schema"`
+	Version  int              `json:"version"`
+	Title    string           `json:"title"`
+	Blocks   []ExecutionBlock `json:"blocks"`
+	Feature  string           `json:"-"`
+	ID       string           `json:"-"`
+	Platform string           `json:"-"`
+	Bank     *TestBank        `json:"-"`
 }
 
 type ExecutionBlock struct {
-	ID    string              `json:"id"`
-	Kind  string              `json:"kind"`            // instructions, setup, invocation, cleanup
-	Prose string              `json:"prose,omitempty"` // Markdown, including links to external instructions
-	Shell string              `json:"shell,omitempty"` // POSIX shell, inert until a person uses the emitted script
-	Cwd   string              `json:"cwd,omitempty"`   // source-checkout relative; empty inherits the session cwd
-	Tests []ExecutionMapping  `json:"tests,omitempty"`
-	Needs []string            `json:"needs,omitempty"` // earlier blocks to include; original array order is authoritative
-	Code  []coderef.Reference `json:"code,omitempty"`  // exact dependencies of this block only
+	ID             string              `json:"id"`
+	Kind           string              `json:"kind"`            // instructions, setup, invocation, cleanup
+	Prose          string              `json:"prose,omitempty"` // Markdown, including links to external instructions
+	Shell          string              `json:"shell,omitempty"` // POSIX shell, inert until a person uses the emitted script
+	Cwd            string              `json:"cwd,omitempty"`   // source-checkout relative; empty inherits the session cwd
+	Tests          []ExecutionMapping  `json:"tests,omitempty"`
+	AutomatedTests []string            `json:"automated_tests,omitempty"`
+	Needs          []string            `json:"needs,omitempty"` // earlier blocks to include; original array order is authoritative
+	Code           []coderef.Reference `json:"code,omitempty"`  // exact dependencies of this block only
 }
 
 type ExecutionMapping struct {
-	TestCase     string `json:"test_case"`
-	TestRevision string `json:"test_revision"` // exact content pin, never refreshed on reads
+	TestCase     string   `json:"test_case"`
+	Steps        []string `json:"steps,omitempty"`
+	TestRevision string   `json:"test_revision"` // exact content pin, never refreshed on reads
 }
 
 func ExecutionTarget(sagaID, feature string) string {
@@ -53,6 +58,9 @@ func ExecutionPath(feature string) string {
 }
 
 func loadExecution(doc *Document, feature applayout.Feature) error {
+	if feature.ID == "" {
+		return nil
+	}
 	path := filepath.Join(feature.Dir, RootDir, "execution.json")
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -85,6 +93,9 @@ func ValidateExecution(value Execution, sagaID string) error {
 	}
 	seen := map[string]bool{}
 	for _, b := range value.Blocks {
+		if value.Bank == nil && len(b.AutomatedTests) > 0 {
+			return fmt.Errorf("automated_tests mappings require a project test bank")
+		}
 		if !qualityid.ValidID(b.ID) || seen[b.ID] {
 			return fmt.Errorf("execution block %q requires a unique stable id", b.ID)
 		}
@@ -133,6 +144,13 @@ func ValidateExecution(value Execution, sagaID string) error {
 			if err != nil || ref.Kind != qualityid.KindTestCase || ref.SagaID != sagaID || mapped[m.TestCase] {
 				return fmt.Errorf("block %s: invalid or duplicate test_case %q", b.ID, m.TestCase)
 			}
+			stepIDs := map[string]bool{}
+			for _, id := range m.Steps {
+				if !qualityid.ValidID(id) || stepIDs[id] {
+					return fmt.Errorf("invalid mapped canonical step")
+				}
+				stepIDs[id] = true
+			}
 			mapped[m.TestCase] = true
 			if !currentrecord.ValidDigest(m.TestRevision) {
 				return fmt.Errorf("block %s: test_revision must be an exact test content digest", b.ID)
@@ -150,6 +168,9 @@ func ValidateExecution(value Execution, sagaID string) error {
 // SetExecution replaces only this feature's current document under the ordinary
 // Saga mutation lock. It retains authored pins verbatim, including stale pins.
 func SetExecution(root, feature string, value Execution, dryRun bool) (MutationResult, error) {
+	if feature == "" {
+		return MutationResult{}, fmt.Errorf("legacy execution requires a feature; use a project test bank")
+	}
 	var result MutationResult
 	if dryRun {
 		doc, err := Load(root)
@@ -220,7 +241,7 @@ func ExecutionIssues(doc Document, e Execution, b ExecutionBlock, resolve func(c
 				reasons = append(reasons, "test lifecycle is inactive or unresolved")
 			}
 		}
-		issues[m.TestCase] = reasons
+		issues[m.TestCase] = executionUnique(append(issues[m.TestCase], reasons...))
 	}
 	return issues
 }
@@ -232,6 +253,16 @@ func ExecutionCurrency(doc Document, e Execution, resolve func(coderef.Reference
 	result := map[string]map[string][]string{}
 	for _, b := range e.Blocks {
 		issues := ExecutionIssues(doc, e, b, resolve)
+		if e.Bank != nil {
+			for _, id := range b.AutomatedTests {
+				if test := e.Bank.FindTest(id); test != nil {
+					for _, m := range test.Cases {
+						reasons := BankTestIssues(doc, *e.Bank, *test, m, "", func(coderef.Reference) bool { return true })
+						issues[m.TestCase] = executionUnique(append(issues[m.TestCase], reasons...))
+					}
+				}
+			}
+		}
 		inherited := []string{}
 		for _, need := range b.Needs {
 			for _, why := range result[need] {

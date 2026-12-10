@@ -213,6 +213,8 @@ covered lines are not proof of a correct explanation.
   `change-saga query quality --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]`
 - `quality-execution`: ordered execution documentation, canonical test mappings and pin issues; source currency is assessed by quality list/exec/coverage and status.
   `change-saga query quality-execution --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]`
+- `quality-banks`: project automated test banks, platform contexts, exact implementation evidence and canonical case mappings.
+  `change-saga query quality-banks --saga PATH [--bank ID|URN] [--platform ID] [--test ID|URN] [--cursor TOKEN] [--limit N]`
 - `quality-runs`: recorded executions including deprecated legacy_runs; inert metadata only.
   `change-saga query quality-runs --saga PATH [--feature ID] [--test ID|URN] [--cursor TOKEN] [--limit N]`
 - `readiness`: independent requirement, plan, and delivery coverage axes; only immutable delivery evidence gates peer-review readiness.

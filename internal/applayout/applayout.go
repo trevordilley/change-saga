@@ -86,7 +86,7 @@ const (
 
 // AppRootDirs are the reserved directories allowed directly beneath an app
 // Saga root, besides the review overlay roots the report loader owns.
-var AppRootDirs = []string{LabelsDir, MilestonesDir, FeatureThemesDir, OverviewDir, PersonasDir, DesignSystemDir, OnboardingDir, FeatureFlagsDir, FeaturesDir, "___inventory", "___deprecations", WhiteboardsDir}
+var AppRootDirs = []string{LabelsDir, MilestonesDir, FeatureThemesDir, OverviewDir, PersonasDir, DesignSystemDir, OnboardingDir, FeatureFlagsDir, FeaturesDir, "___inventory", "___deprecations", WhiteboardsDir, QualityDir}
 
 // FeatureRootDirs are the reserved directories allowed directly beneath a feature.
 var FeatureRootDirs = []string{RequirementsDir, DesignDir, SlidesDir, QualityDir}
@@ -442,6 +442,9 @@ func WriteFeature(root string, manifest FeatureManifest, plans ...FeaturePlan) (
 // beneath saga.json. That content now belongs to a feature.
 func RejectFeatureRootsAtAppRoot(root string) error {
 	for _, name := range FeatureRootDirs {
+		if name == QualityDir {
+			continue
+		}
 		if _, err := os.Lstat(filepath.Join(root, name)); err == nil {
 			return fmt.Errorf("%s belongs in a feature (%s/<id>%s/%s), not at the app root", name, FeaturesDir, FeatureSuffix, name)
 		} else if !errors.Is(err, os.ErrNotExist) {

@@ -87,6 +87,15 @@
                 "type": "string",
                 "description": "Exact test content digest, never refreshed by reads.",
                 "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "steps": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "Optional exact stable case step IDs implemented by this entry; absent means the entire case."
               }
             }
           }

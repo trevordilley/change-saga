@@ -82,6 +82,8 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 	document := sources.document
 	overview := overviewNav(document, sources.requirements, sources.overviewActive)
 
+	overview.Children = append(overview.Children, projectQualityNav(sources.quality))
+
 	deckRows := map[string]*navNodeView{}
 	for _, row := range sources.decks {
 		deckRows[row.NodeID] = row
@@ -393,15 +395,14 @@ func makeFeatureNav(sources appNavSources, feature *saga.Feature, deckRows map[s
 		}
 	}
 	places := makeProductNavTree(productNavSources{
-		prefix:         prefix,
-		feature:        feature.ID,
-		requirements:   makeFeatureRequirementsNav(sources.page, feature.ID, prefix),
-		prototypes:     prototypeRows,
-		prototypeNote:  sources.prototypeNote,
-		uxDecks:        uxDecks,
-		technical:      technical,
-		testCases:      testCaseNav(sources.quality, feature.ID),
-		execution:      executionNav(sources.quality, feature.ID),
+		prefix:        prefix,
+		feature:       feature.ID,
+		requirements:  makeFeatureRequirementsNav(sources.page, feature.ID, prefix),
+		prototypes:    prototypeRows,
+		prototypeNote: sources.prototypeNote,
+		uxDecks:       uxDecks,
+		technical:     technical,
+
 		implementation: implementation,
 	})
 	// The feature row opens the feature's page; its places disclose beneath it.

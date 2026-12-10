@@ -24,6 +24,7 @@ import (
 // Complete means the recorded mapping has no reported gaps, not that these
 // tests prove the change correct or cover undeclared dependencies.
 type ReviewTestPlan struct {
+	Filter    AutomationFilter     `json:"automation_filter"`
 	Schema    string               `json:"schema"`
 	Snapshot  string               `json:"snapshot"`
 	Review    string               `json:"review"`
@@ -44,17 +45,18 @@ type TestPlanStory struct {
 }
 
 type PlannedTest struct {
-	TestCase   string             `json:"test_case"`
-	Revision   string             `json:"revision"`
-	Title      string             `json:"title"`
-	Automation quality.Automation `json:"automation"`
-	Level      string             `json:"level,omitempty"`
-	Stories    []string           `json:"stories"`
-	Criteria   []string           `json:"criteria"`
-	Evidence   []PlannedEvidence  `json:"evidence"`
-	Code       []coderef.Location `json:"code"`
-	Commands   []TestPlanCommand  `json:"commands"`
-	Reasons    []string           `json:"reasons"`
+	TestCase        string                    `json:"test_case"`
+	Revision        string                    `json:"revision"`
+	Title           string                    `json:"title"`
+	Automation      quality.Automation        `json:"automation"`
+	Level           string                    `json:"level,omitempty"`
+	Stories         []string                  `json:"stories"`
+	Criteria        []string                  `json:"criteria"`
+	Implementations []AutomatedImplementation `json:"automated_implementations"`
+	Evidence        []PlannedEvidence         `json:"evidence"`
+	Code            []coderef.Location        `json:"code"`
+	Commands        []TestPlanCommand         `json:"commands"`
+	Reasons         []string                  `json:"reasons"`
 }
 
 // Commands are authored invocations, never inferred from filenames. Source
@@ -76,6 +78,7 @@ type TestPlanGap struct {
 // including release ranges; a named Review is only a range adapter.
 type TestSelectionOptions struct {
 	Against, Head, Story, Criterion, Review string
+	Bank, Platform                          string
 	All                                     bool
 	LegacyFallback                          bool // only the deprecated review adapter may consult run metadata
 }
@@ -99,6 +102,10 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		return ReviewTestPlan{}, err
 	}
 	s := opened.(*session)
+	s, err = s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
+	if err != nil {
+		return ReviewTestPlan{}, err
+	}
 	if checkout == "" {
 		checkout = s.saga.Root
 	}
@@ -179,7 +186,7 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 	return s.selectQualityTests(ctx, review, rng, changes, resolver, inherited, TestSelectionOptions{LegacyFallback: true})
 }
 func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, rng reviewstate.Range, changes gitdiff.ChangeSet, resolver coverage.Resolver, inherited []coverage.InheritedReference, options TestSelectionOptions) ReviewTestPlan {
-	result := ReviewTestPlan{Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
+	result := ReviewTestPlan{Filter: AutomationFilter{Bank: options.Bank, Platform: options.Platform}, Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
 		Strategy: "whole-story selection through recorded dependencies, plus tests whose own evidence changed; no inferred dependencies",
 		Stories:  []TestPlanStory{}, Tests: []PlannedTest{}, Commands: []string{}, Gaps: []TestPlanGap{}}
 	gaps := map[TestPlanGap]bool{}
@@ -276,6 +283,13 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		for _, ref := range inherited {
 			visit(ref.Item, []saga.CodeFile{{References: []coderef.Reference{ref.Reference}}})
 		}
+		for _, bank := range s.quality.Banks {
+			for _, entry := range bank.Tests {
+				for _, mapping := range entry.Cases {
+					visit(mapping.TestCase, []saga.CodeFile{{Path: quality.BankPath(bank.ID) + "#" + entry.ID, References: append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...)}})
+				}
+			}
+		}
 		for _, e := range s.quality.Executions {
 			mapped := []string{}
 			for _, b := range e.Blocks {
@@ -292,7 +306,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 					}
 				}
 				for _, u := range uniqueSorted(owners) {
-					visit(u, []saga.CodeFile{{Path: quality.ExecutionPath(e.Feature) + "#" + b.ID, References: b.Code}})
+					visit(u, []saga.CodeFile{{Path: e.Path() + "#" + b.ID, References: b.Code}})
 				}
 			}
 		}
@@ -420,7 +434,8 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		if test.CurrentLifecycle.State == quality.StateRetired || test.CurrentLifecycle.State == quality.StateDeprecated {
 			continue
 		}
-		if test.CurrentRevision.Automation == quality.AutomationManual && options.LegacyFallback {
+		bankMapped := s.hasBankCase(urn)
+		if test.CurrentRevision.Automation == quality.AutomationManual && options.LegacyFallback && !bankMapped {
 			gap("manual_test", urn, "An affected story has a manual test; it is not in the automated list.")
 			continue
 		}
@@ -440,10 +455,10 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		if len(verifies[urn]) == 0 {
 			gap("unlinked_test", urn, "The selected test has no active user-story link.")
 		}
-		if row.Automation == quality.AutomationManual {
+		if row.Automation == quality.AutomationManual && !bankMapped {
 			gap("manual_test", urn, "This selected case requires manual verification.")
 		}
-		if row.Automation == quality.AutomationHybrid {
+		if row.Automation == quality.AutomationHybrid && !bankMapped {
 			gap("hybrid_test", urn, "This case also has manual steps; the recorded command may cover only its automated portion.")
 		}
 		for _, link := range verifies[urn] {
@@ -470,13 +485,16 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 				}
 			}
 			source.Current = len(source.Reasons) == 0
-			if !source.Current {
+			if !source.Current && !bankMapped {
 				gap("stale_source_evidence", eid, strings.Join(source.Reasons, "; "))
 			}
 			row.Evidence = append(row.Evidence, source)
 		}
 		codeSeen := map[string]bool{}
 		for _, evidence := range test.Evidence {
+			if bankMapped {
+				continue
+			}
 			eid, _ := qualityid.Evidence(s.requirements.SagaID, test.Identity.ID, evidence.ID)
 			if !contains(test.EvidenceHeads, eid) || evidence.Role != quality.EvidenceTestImplementation {
 				continue
@@ -498,7 +516,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 				}
 			}
 		}
-		if !options.LegacyFallback || len(s.quality.Executions) > 0 {
+		if (!options.LegacyFallback || len(s.quality.Executions) > 0) && !bankMapped {
 			for _, criterion := range criteria {
 				_, why := currentImplementation(ctx, s.quality, test, criterion, resolver, rng.HeadOID)
 				for _, reason := range why {
@@ -508,6 +526,48 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			for _, criterion := range criteria {
 				for _, issue := range definitionIssues(test, criterion) {
 					gap("test_definition_issue", urn, issue)
+				}
+			}
+		}
+		if bankMapped {
+			for _, criterion := range criteria {
+				for _, issue := range definitionIssues(test, criterion) {
+					gap("test_definition_issue", urn, issue)
+				}
+			}
+			covered := map[string]bool{}
+			whole := false
+			for _, bank := range s.quality.Banks {
+				for _, entry := range bank.Tests {
+					for _, m := range entry.Cases {
+						if m.TestCase == urn && m.TestRevision == revision && entry.Active() {
+							if len(m.Steps) == 0 {
+								whole = true
+							}
+							for _, step := range m.Steps {
+								covered[step] = true
+							}
+						}
+					}
+				}
+			}
+			if !whole {
+				for _, step := range test.CurrentRevision.Steps {
+					if !covered[step.ID] {
+						gap("manual_portion", urn, "No selected automated implementation maps case step "+step.ID+"; manual or additional verification is needed.")
+					}
+				}
+			}
+		}
+
+		row.Implementations = s.bankImplementations(ctx, urn, "", resolver, rng.HeadOID)
+		for _, implementation := range row.Implementations {
+			for _, why := range implementation.Reasons {
+				gap("automated_implementation_issue", implementation.AutomatedTest, why)
+			}
+			if implementation.Current {
+				for _, ref := range implementation.Code {
+					row.Code = append(row.Code, resolver.Resolve(ctx, ref, rng.HeadOID).Location)
 				}
 			}
 		}
@@ -584,6 +644,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 // dependency inside that file. Narrow ranges still leave unrelated changed
 // lines unmapped. A rename can intersect evidence on either side.
 func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFile)), changes gitdiff.ChangeSet, resolver coverage.Resolver) map[string][]coverage.Assignment {
+	if len(changes.Atoms) == 0 {
+		return map[string][]coverage.Assignment{}
+	}
 	byFile := map[string][]gitdiff.Atom{}
 	byPath := map[string][]gitdiff.Atom{}
 	for _, atom := range changes.Atoms {

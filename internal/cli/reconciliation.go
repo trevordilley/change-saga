@@ -627,7 +627,19 @@ func reconciliationRoute(root, repo, head string, mismatch bool, document *saga.
 	case "term":
 		task.Inspect = append(task.Inspect, query("query terms", grammar.V("term", resource)))
 		task.Repair = append(task.Repair, reconciliationInvoke("term revise", root, repo, mismatch, grammar.V("term", resource)))
+	case "quality_implementation":
+		bank := strings.Split(strings.TrimPrefix(resource, "urn:change-saga:"+document.Manifest.ID+":test-bank:"), ":")[0]
+		task.Inspect = append(task.Inspect, query("query quality-banks", grammar.V("bank", bank)))
+		task.Repair = append(task.Repair, grammar.MustInvoke("quality bank set", root, grammar.V("from", ""), grammar.V("dry-run", "true")))
+		task.Guidance = "Reassess exact implementation source and canonical case/step pins in this bank. Preserve IDs, platform and historical pins until explicitly reviewed. No run result repairs documentation."
 	case "quality_execution":
+		if strings.Contains(resource, ":test-bank:") {
+			bank := strings.Split(strings.TrimPrefix(resource, "urn:change-saga:"+document.Manifest.ID+":test-bank:"), "#")[0]
+			task.Inspect = append(task.Inspect, query("query quality-banks", grammar.V("bank", bank)))
+			task.Repair = append(task.Repair, grammar.MustInvoke("quality bank set", root, grammar.V("from", ""), grammar.V("dry-run", "true")))
+			task.Guidance = "Reassess this bank's relevant case mappings and block dependencies; never silently refresh pins or execute emitted instructions."
+			break
+		}
 		feature := strings.Split(strings.TrimPrefix(resource, "urn:change-saga:"+document.Manifest.ID+":quality-execution:"), "#")[0]
 		task.Inspect = append(task.Inspect, query("query quality-execution", grammar.V("feature", feature)))
 		task.Repair = append(task.Repair, grammar.MustInvoke("quality execution set", root, grammar.V("feature", feature), grammar.V("from", ""), grammar.V("dry-run", "true")))

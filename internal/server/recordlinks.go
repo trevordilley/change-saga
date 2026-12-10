@@ -69,6 +69,22 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 	kind, id := parts[0], parts[1]
 	nested := len(parts) > 2
 	switch kind {
+	case "test-bank":
+		tests, err := quality.Load(a.root)
+		if err != nil {
+			return ""
+		}
+		for _, bank := range tests.Banks {
+			if bank.ID == id {
+				if !nested {
+					return "/quality/banks/" + id
+				}
+				if len(parts) == 4 && parts[2] == "automated-test" && bank.FindTest(parts[3]) != nil {
+					return "/quality/banks/" + id + "#test-" + parts[3]
+				}
+			}
+		}
+		return ""
 	case "quality-execution":
 		if nested {
 			return ""
@@ -78,7 +94,7 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 			return ""
 		}
 		for _, e := range tests.Executions {
-			if e.Feature == id {
+			if e.Bank == nil && e.Feature == id {
 				return executionHref(id)
 			}
 		}

@@ -187,19 +187,21 @@ var commandUsage = map[string]string{
 	"design-set-fragment-content":   "change-saga design set-fragment-content --target TARGET --source FILE|- [--feature ID] [--json|--quiet] <saga>",
 	"task":                          "change-saga task <add|depend|set|done|remove|list> [flags] <saga>",
 	"plan":                          "change-saga plan <create|list|guide|set|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
-	"quality":                       "change-saga quality <list|exec|coverage|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
-	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--json] <saga>",
-	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--format text|json|sh] [--json] <saga>",
-	"quality coverage":              "change-saga quality coverage [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>",
+	"quality":                       "change-saga quality <list|exec|coverage|bank|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
+	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--repo PATH] [--bank ID|URN] [--platform ID] [--json] <saga>",
+	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --all) [--bank ID|URN] [--platform ID] [--repo PATH] [--format text|json|sh] [--json] <saga>",
+	"quality coverage":              "change-saga quality coverage [--bank ID|URN] [--platform ID] [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>",
+	"quality bank":                  "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>",
+	"quality bank set":              "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>",
 	"quality execution":             "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
 	"quality execution set":         "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
 	"quality test-case":             "change-saga quality test-case <add|revise|set-state|remove> [flags] <saga>",
 	"quality test-case remove":      "change-saga quality test-case remove --test-case URN [--dry-run] [--json] <saga>",
-	"quality test-case add":         "change-saga quality test-case add --feature ID --id ID [--revision r1] [--event proposed] --title TEXT --kind KIND... --automation MODE --step JSON... --expected-result TEXT [--precondition TEXT...] [--from FILE|-] [flags] <saga>",
+	"quality test-case add":         "change-saga quality test-case add [--feature ID] --id ID [--revision r1] [--event proposed] --title TEXT --kind KIND... [--automation MODE] --step JSON... --expected-result TEXT [--precondition TEXT...] [--from FILE|-] [flags] <saga>",
 	"quality test-case revise":      "change-saga quality test-case revise --test URN --parent REVISION... --revision ID [definition flags] [--from FILE|-] [flags] <saga>",
 	"quality test-case set-state":   "change-saga quality test-case set-state --test URN --parent EVENT... --state STATE [--event ID] [--reason TEXT] [flags] <saga>",
 	"quality policy":                "change-saga quality policy set [flags] <saga>",
-	"quality policy set":            "change-saga quality policy set --feature ID --criterion URN --story-content-digest URN --require KIND... --rationale TEXT [--allow MODE...] [--supersedes POLICY...] [--id ID] [flags] <saga>",
+	"quality policy set":            "change-saga quality policy set [--feature ID] --criterion URN --story-content-digest URN --require KIND... --rationale TEXT [--allow MODE...] [--supersedes POLICY...] [--id ID] [flags] <saga>",
 	"quality evidence":              "change-saga quality evidence add [flags] <saga>",
 	"quality evidence add":          "change-saga quality evidence add --test URN --role ROLE (--code LOCATION... | --verification URN... | --citation URN...) [--test-content-digest URN] [--step ID...] [--supersedes EVIDENCE...] [--id ID] [--batch FILE|-] [flags] <saga>",
 	"quality run":                   "change-saga quality run record [flags] <saga>",
@@ -462,7 +464,8 @@ var commandDescription = map[string]string{
 	"quality test-case":           "Define test cases with ordered steps, lifecycle them, and revise them as the behavior they\nverify evolves.",
 	"quality list":                "Select human-readable cases through recorded dependencies. Comparison ranges are exact; criterion selection conservatively includes the whole story. Includes manual cases, source evidence, authored invocation mappings, and explicit gaps. Exit 3 means partial. Never executes commands or reads run results.",
 	"quality exec":                "Emit authored Quality instructions without executing them. --format sh preserves ordered setup, suite invocations, per-block cwd, prose requirements and cleanup. Partial scripts retain gap comments; the CLI returns exit 3 so callers choose completeness policy. Start in the source checkout. No commands are inferred from test names or historical runs.",
-	"quality coverage":            "Count definition coverage, CURRENT implemented E2E coverage, and current execution instruction availability separately over all criteria of accepted stories in non-archived features, including zero-test stories. Explicit --level e2e is required; automated unit/integration tests never implicitly count as E2E. No execution results are consulted.",
+	"quality coverage":            "Count definition coverage, CURRENT implemented E2E coverage, and current execution instruction availability separately over all criteria of accepted stories in non-archived features, including zero-test stories. An explicit level=e2e bank entry with current exact test source is required; --bank/--platform filter implementation scope and each platform is counted separately; automated unit/integration tests never implicitly count as E2E. No execution results are consulted.",
+	"quality bank set":            "Author a project-wide automated test bank. Platform and runtime describe this runner context. Automated entries declare unit/integration/e2e, exact source evidence and canonical case/step pins. Ordered prose and shell blocks map entry IDs; suite or label commands can implement many cases. Never executes instructions or records results. Git owns history.",
 	"quality execution set":       "Replace a feature's optional current execution.json documentation. Ordered blocks contain Markdown prose and inert POSIX shell, per-block cwd, exact test-case content pins, and optional exact source dependencies. A suite or label selector can map several canonical cases; no per-function catalog is required. Preserve stable block IDs; Git owns history. Reads never refresh stale pins.",
 	"quality test-case add":       "Add a test case: immutable identity, a complete first revision with ordered steps and declared\npositive/negative/edge kinds, and a proposed lifecycle root. Link it to criteria with verifies\nrelations; an unlinked test is an orphan and cannot satisfy coverage.",
 	"quality test-case revise":    "Append a complete immutable revision. Name every current head; with one parent, omitted\nfields are inherited, while reconciling several heads requires the complete definition. Step IDs\nremoved earlier cannot be reused. Evidence and verifies relations retain their historical pins.",
@@ -2258,18 +2261,23 @@ the whole of a big change: prototypes and user stories under ___requirements,
 UX/UI and technical design under ___design, 
 test cases under ___quality, and the implementation deck under ___slides.
 
-Quality optionally includes per-feature ___quality/execution.json: ordered
-Markdown prose, inert POSIX shell, cwd, earlier-block needs and exact canonical
-test content mappings. quality execution set authors it; quality list selects
-cases from an exact comparison, story, criterion, named review adapter or all
-cases. quality exec --format sh|json emits instructions, never executes them.
-Suite commands may map many cases across any ecosystem. Missing/manual/stale
-mappings remain explicit. quality coverage separately counts definition presence,
-CURRENT implemented E2E coverage (explicit level=e2e and current exact test code),
-and execution availability across accepted criteria, including zero-test stories.
-Quality staleness includes definition/criterion pins, exact test and product
-source evidence and relevant execution mappings. Reads never refresh pins;
-Git owns history and coverage never means tests passed.
+Project Quality lives under Overview: canonical human-readable test cases in
+___quality/test-cases and platform-specific automated banks in ___quality/banks.
+Cases verify criteria across stories/features. Each bank declares a platform and
+optional runtime; automated entries declare unit/integration/e2e, exact canonical
+case/step and source pins. Ordered prose/shell blocks reference automated entries.
+quality bank set authors banks; query quality-banks discovers them. Legacy
+feature-local cases and execution guides remain readable with stable identities.
+quality list selects from an exact comparison, story, criterion, optional review
+adapter or all cases; --bank/--platform choose runner contexts. quality exec
+--format sh|json emits instructions, never executes. Suites and labels avoid a
+per-function test inventory. Missing/manual/stale mappings remain explicit.
+quality coverage distinguishes definition presence, CURRENT implemented E2E and
+instruction availability over accepted criteria, including zero-test stories.
+Per-platform counts prevent one platform establishing coverage for another.
+Quality staleness includes definition/criterion pins, exact test/product source,
+bank case/step mappings and relevant command dependencies. Reads never refresh
+pins; Git owns history and coverage never means tests passed.
 
 The implementation deck is a set of independently mergeable bundles under
 ___slides/<id>.deck/. Compact prefixes group decks (10-d), slides (20-s), Items

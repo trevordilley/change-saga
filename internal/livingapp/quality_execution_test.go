@@ -120,9 +120,9 @@ func TestQualitySelectionManualMissingStaleAndUnmappedRemainExplicit(t *testing.
 	}
 }
 func TestE2ECoverageCountsDefinitionsImplementationAndExecutionSeparately(t *testing.T) {
-	s, _ := executableTestPlanFixture()
+	s, _ := bankTestPlanFixture()
 	s.requirements.Stories[0].CurrentLifecycle.State = requirements.StateAccepted
-	s.quality.TestCases[1].CurrentRevision.Level = "e2e"
+	s.quality.Banks[0].Tests[1].Level = "e2e"
 	// One E2E criterion, sibling covered only by a unit case: partial story.
 	report := s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
 	if report.E2E.Total != 2 || report.E2E.Covered != 1 || report.Definitions.Covered != 2 || report.Stories.Partially != 1 || report.Execution.Covered != 2 {
@@ -136,7 +136,7 @@ func TestE2ECoverageCountsDefinitionsImplementationAndExecutionSeparately(t *tes
 	if report.E2E.Total != 3 || report.E2E.Missing != 2 || report.Stories.Uncovered != 1 {
 		t.Fatalf("zero-test story omitted: %+v", report)
 	}
-	s.quality.TestCases[1].Evidence = nil
+	s.quality.Banks[0].Tests[1].Code = nil
 	report = s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
 	if report.E2E.Covered != 0 || report.Definitions.Covered != 2 {
 		t.Fatalf("definition confused with implementation: %+v", report)
@@ -151,12 +151,12 @@ func TestE2ECoverageRejectsStaleInactiveAndUnclassifiedCandidates(t *testing.T) 
 		name   string
 		change func(*session)
 	}{
-		{"unit", func(s *session) { s.quality.TestCases[1].CurrentRevision.Level = "unit" }},
-		{"integration", func(s *session) { s.quality.TestCases[1].CurrentRevision.Level = "integration" }},
-		{"unclassified", func(s *session) { s.quality.TestCases[1].CurrentRevision.Level = "" }},
+		{"unit", func(s *session) { s.quality.Banks[0].Tests[1].Level = "unit" }},
+		{"integration", func(s *session) { s.quality.Banks[0].Tests[1].Level = "integration" }},
+		{"unclassified", func(s *session) { s.quality.Banks[0].Tests[1].Level = "" }},
 		{"retired", func(s *session) { s.quality.TestCases[1].CurrentLifecycle.State = quality.StateRetired }},
 		{"deprecated", func(s *session) { s.quality.TestCases[1].CurrentLifecycle.State = quality.StateDeprecated }},
-		{"stale source", func(s *session) { s.quality.TestCases[1].Evidence[0].Code[0].Commit = fixtureBase }},
+		{"stale source", func(s *session) { s.quality.Banks[0].Tests[1].Code[0].Commit = fixtureBase }},
 		{"stale definition", func(s *session) { s.quality.TestCases[1].CurrentRevision.ID = "r2" }},
 		{"superseded", func(s *session) { s.requirements.Relations[1].State = requirements.RelationSuperseded }},
 		{"stale criterion", func(s *session) {
@@ -164,8 +164,8 @@ func TestE2ECoverageRejectsStaleInactiveAndUnclassifiedCandidates(t *testing.T) 
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, _ := executableTestPlanFixture()
-			s.quality.TestCases[1].CurrentRevision.Level = "e2e"
+			s, _ := bankTestPlanFixture()
+			s.quality.Banks[0].Tests[1].Level = "e2e"
 			tt.change(s)
 			report := s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
 			if report.E2E.Covered != 0 {
@@ -173,8 +173,8 @@ func TestE2ECoverageRejectsStaleInactiveAndUnclassifiedCandidates(t *testing.T) 
 			}
 		})
 	}
-	s, _ := executableTestPlanFixture()
-	s.quality.TestCases[1].CurrentRevision.Level = "e2e"
+	s, _ := bankTestPlanFixture()
+	s.quality.Banks[0].Tests[1].Level = "e2e"
 	before := s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
 	for i := range s.quality.TestCases {
 		s.quality.TestCases[i].Runs = nil
@@ -254,8 +254,7 @@ func (provisionalQualitySource) Resolve(_ context.Context, ref coderef.Reference
 	return coderesolve.Resolution{State: coderesolve.Current, Location: ref.Location(), Provisional: true, Reason: "pinned source unavailable; digest candidate only"}
 }
 func TestQualityCurrentCoverageRequiresVerifiedPinnedSource(t *testing.T) {
-	s, _ := executableTestPlanFixture()
-	s.quality.TestCases[1].CurrentRevision.Level = "e2e"
+	s, _ := bankTestPlanFixture()
 	report := s.qualityCoverage(context.Background(), provisionalQualitySource{}, fixtureHead, "")
 	if report.E2E.Covered != 0 || report.Definitions.Covered != 2 {
 		t.Fatalf("provisional source established CURRENT E2E: %+v", report)
@@ -287,5 +286,122 @@ func TestQualityScriptIsParseableWithoutExecutingAuthoredInstructions(t *testing
 	command.Stdin = strings.NewReader(TestPlanScript(plan))
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("script syntax: %v %s\n%s", err, output, TestPlanScript(plan))
+	}
+}
+
+func bankTestPlanFixture() (*session, TestSelectionOptions) {
+	s, o := executableTestPlanFixture()
+	bank := quality.TestBank{ID: "web", Title: "Web verification", Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{}}
+	for _, id := range []string{"unit", "e2e", "unrelated"} {
+		for _, test := range s.quality.TestCases {
+			if test.Identity.ID != id {
+				continue
+			}
+			level := "unit"
+			if id == "e2e" {
+				level = "e2e"
+			}
+			bank.Tests = append(bank.Tests, quality.AutomatedTest{ID: id, Title: id, Level: level, Cases: []quality.ExecutionMapping{{TestCase: testURN(id), TestRevision: testRevisionURN(id, "r1")}}, Code: append([]coderef.Reference{}, test.Evidence[0].Code...)})
+		}
+	}
+	bank.Blocks = append([]quality.ExecutionBlock{}, s.quality.Executions[0].Blocks...)
+	for i := range bank.Blocks {
+		for _, m := range bank.Blocks[i].Tests {
+			for _, entry := range bank.Tests {
+				if entry.Cases[0].TestCase == m.TestCase {
+					bank.Blocks[i].AutomatedTests = append(bank.Blocks[i].AutomatedTests, entry.ID)
+				}
+			}
+		}
+		bank.Blocks[i].Tests = nil
+	}
+	s.quality.Banks = []quality.TestBank{bank}
+	s.quality.Executions = []quality.Execution{quality.BankExecution(bank)}
+	return s, o
+}
+func TestBanksShareCasesKeepPlatformAndLevelIndependent(t *testing.T) {
+	s, o := bankTestPlanFixture()
+	mobile := s.quality.Banks[0]
+	mobile.ID = "ios"
+	mobile.Platform = "ios"
+	mobile.Runtime = "Xcode"
+	mobile.Tests = append([]quality.AutomatedTest{}, mobile.Tests...)
+	mobile.Tests[1].Level = "integration"
+	mobile.Blocks = append([]quality.ExecutionBlock{}, mobile.Blocks...)
+	mobile.Blocks[2].Cwd = "apps/ios"
+	mobile.Blocks[2].Shell = "./verify-ios.sh --suite refund"
+	s.quality.Banks = append(s.quality.Banks, mobile)
+	s.quality.Executions = append(s.quality.Executions, quality.BankExecution(mobile))
+	plan := selectFixture(s, o)
+	if len(plan.Tests) != 2 || len(plan.Execution) != 2 {
+		t.Fatalf("shared cases duplicated: %+v", plan)
+	}
+	filtered, err := s.filteredAutomation(AutomationFilter{Platform: "ios"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan = selectFixture(filtered, o)
+	script := TestPlanScript(plan)
+	if len(plan.Execution) != 1 || !strings.Contains(script, "verify-ios.sh") || strings.Contains(script, "smoke.sh") {
+		t.Fatal(script)
+	}
+	report := filtered.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
+	if report.E2E.Covered != 0 || report.Definitions.Covered != 2 {
+		t.Fatalf("web established ios E2E: %+v", report)
+	}
+	web, _ := s.filteredAutomation(AutomationFilter{Bank: "web"})
+	if report = web.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, ""); report.E2E.Covered != 1 {
+		t.Fatal(report)
+	}
+	// Canonical legacy metadata cannot grant E2E to a unit/integration bank.
+	for i := range s.quality.TestCases {
+		s.quality.TestCases[i].CurrentRevision.Level = "e2e"
+	}
+	report = filtered.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
+	if report.E2E.Covered != 0 {
+		t.Fatal(report)
+	}
+	if _, err = s.filteredAutomation(AutomationFilter{Platform: "android"}); err == nil {
+		t.Fatal("unknown platform silently matched")
+	}
+}
+func TestBankStalenessAndPartialStepMappingRemainExplicit(t *testing.T) {
+	s, o := bankTestPlanFixture()
+	bank := &s.quality.Banks[0]
+	bank.Tests[1].Cases[0].Steps = []string{"assert"}
+	s.quality.TestCases[1].CurrentRevision.Steps = append(s.quality.TestCases[1].CurrentRevision.Steps, quality.Step{ID: "manual", Action: "Inspect device", ExpectedResult: "Readable"})
+	s.quality.Executions = []quality.Execution{quality.BankExecution(*bank)}
+	plan := selectFixture(s, o)
+	if !strings.Contains(TestPlanScript(plan), "manual_portion") {
+		t.Fatalf("manual steps hidden: %+v", plan.Gaps)
+	}
+	bank.Tests[1].State = quality.StateRetired
+	s.quality.Executions = []quality.Execution{quality.BankExecution(*bank)}
+	report := s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "")
+	if report.E2E.Covered != 0 {
+		t.Fatal(report)
+	}
+	plan = selectFixture(s, o)
+	if plan.Complete || strings.Contains(TestPlanScript(plan), "\n./smoke.sh") {
+		t.Fatal("retired mapping emitted", TestPlanScript(plan))
+	}
+}
+
+func TestQualityGlobalCaseReferencesStoriesAcrossFeatures(t *testing.T) {
+	s, _ := bankTestPlanFixture()
+	test := s.quality.TestCases[1]
+	test.Feature = ""
+	s.requirements.Stories[0].Feature = "web-feature"
+	second := refundStory("eligible")
+	second.Identity.ID = "mobile"
+	second.Feature = "mobile-feature"
+	s.requirements.Stories = append(s.requirements.Stories, second)
+	s.requirements.Relations = append(s.requirements.Relations, requirements.Relation{ID: "shared-mobile", Type: requirements.RelationVerifies, From: testURN(test.Identity.ID), To: "urn:change-saga:" + fixtureSaga + ":story:mobile:criterion:eligible", State: requirements.RelationActive})
+	if !s.caseInFeature(test, "web-feature") || !s.caseInFeature(test, "mobile-feature") || s.caseInFeature(test, "unrelated-feature") {
+		t.Fatal("global case followed storage instead of authored verifies")
+	}
+	report := s.qualityCoverage(context.Background(), coderesolve.Pinned{}, fixtureHead, "mobile-feature")
+	if report.E2E.Covered != 1 || report.Stories.Fully != 1 {
+		t.Fatalf("shared case lost coverage: %+v", report)
 	}
 }

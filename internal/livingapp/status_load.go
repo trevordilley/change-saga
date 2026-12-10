@@ -134,6 +134,14 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 			}
 		}
 	}
+	for _, bank := range inputs.Quality.Banks {
+		for _, test := range bank.Tests {
+			for _, ref := range append(append([]coderef.Reference{}, test.Code...), test.ImplementationUnderTest...) {
+				inputs.QualityCode[ref.Key()] = resolveQualitySource(ctx, ref, options.Changes.HeadOID, options.Resolver)
+			}
+		}
+	}
+
 	for _, e := range inputs.Quality.Executions {
 		for _, b := range e.Blocks {
 			for _, ref := range b.Code {
@@ -436,6 +444,9 @@ func validateCoverageException(record coverageExceptionRecord, sagaID, expectedI
 // Quality describes current verification. A current base-side reference may
 // still select a case, but cannot establish the head's implementation currency.
 func resolveQualitySource(ctx context.Context, ref coderef.Reference, head string, resolver coverage.Resolver) coverage.ResolvedCode {
+	if resolver == nil {
+		return coverage.ResolvedCode{Reason: "no source repository is available"}
+	}
 	at := resolver.Resolve(ctx, ref, head)
 	if at.Current() && !at.Provisional {
 		return coverage.ResolvedCode{Current: []coderef.Location{at.Location}}

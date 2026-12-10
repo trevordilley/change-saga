@@ -12,7 +12,10 @@ tool, and what they have to do about it.
 
 ### Added
 
-- **Quality:** Author reusable execution documentation under Quality → Execution,
+- **Quality:** Maintain project-wide cases under Overview → Quality and platform/runtime
+  automated test banks under Automated testing. Entries classify implementations
+  as unit/integration/E2E and link several platform implementations to the same case;
+  author reusable execution documentation,
   map suite or custom shell commands to canonical cases, and use `quality list`
   or `quality exec` to select from exact Git ranges, stories, criteria, reviews
   or all cases. Emission never runs tests. `quality coverage` separately counts
@@ -20,7 +23,9 @@ tool, and what they have to do about it.
   instruction availability, including uncovered and partially covered stories.
   Quality source and execution staleness stays explicit. Old Sagas need no
   migration; upgrade strict readers before authoring execution documents or
-  the optional test `level` field.
+  project Quality/test-bank files. Legacy case-level classification stays readable
+  but does not establish current bank E2E coverage. Use --bank/--platform for
+  runner scope and per-platform coverage counts; iOS never implies Android.
 
 - **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
   prototypes by exact content digest. Technical Design whiteboards show lightweight

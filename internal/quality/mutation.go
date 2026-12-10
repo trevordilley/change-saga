@@ -857,7 +857,7 @@ func (r *dirRollback) undo() {
 }
 
 func testCasePath(feature, id string) string {
-	return applayout.FeatureRel(feature) + "/" + RootDir + "/test-cases/" + id + ".test"
+	return qualityPrefix(feature) + "/test-cases/" + id + ".test"
 }
 func revisionPath(feature, testCaseID, id string) string {
 	return testCasePath(feature, testCaseID) + "/revisions/" + id + ".json"
@@ -872,13 +872,13 @@ func runPath(feature, testCaseID, id string) string {
 	return testCasePath(feature, testCaseID) + "/runs/" + id + ".json"
 }
 func policyPath(feature, id string) string {
-	return applayout.FeatureRel(feature) + "/" + RootDir + "/policies/" + id + ".json"
+	return qualityPrefix(feature) + "/policies/" + id + ".json"
 }
 
 // feature resolves the feature an authoring operation writes new content into.
 func (document *Document) feature(id string) (applayout.Feature, error) {
 	if strings.TrimSpace(id) == "" {
-		return applayout.Feature{}, fmt.Errorf("a feature is required; new feature content is never written to an implied feature")
+		return applayout.Feature{Dir: document.Root, Rel: ""}, nil
 	}
 	feature, ok := applayout.Find(document.Features, id)
 	if !ok {
@@ -940,3 +940,10 @@ func rank[T comparable](order map[T]int, value T) int {
 
 // TestCasePath is the app-relative directory of one test case.
 func TestCasePath(feature, id string) string { return testCasePath(feature, id) }
+
+func qualityPrefix(feature string) string {
+	if feature == "" {
+		return RootDir
+	}
+	return applayout.FeatureRel(feature) + "/" + RootDir
+}

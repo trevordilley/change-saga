@@ -42,6 +42,8 @@ type Filters struct {
 	// Omitting empty feature-context fields preserves the normalized cursor key
 	// of every pre-existing living query.
 	Feature     string `json:"Feature,omitempty"`
+	Bank        string `json:"Bank,omitempty"`
+	Platform    string `json:"Platform,omitempty"`
 	TestCase    string `json:"TestCase,omitempty"`
 	Expand      string `json:"Expand,omitempty"`
 	Requirement string

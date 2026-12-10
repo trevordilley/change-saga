@@ -1,7 +1,8 @@
 # Quality definitions
 
 Quality explains how an outcome is verified, not whether an execution passed.
-Use the feature's existing planned/built metadata; Roadmap and Features share
+Quality lives under Overview at project scope. Canonical cases are platform-agnostic
+and can verify criteria across stories/features. Use existing planned/built metadata; Roadmap and Features share
 one canonical case and one reader. Do not invent a second planning state.
 
 For every criterion, explicitly consider all three verification purposes:
@@ -19,7 +20,7 @@ coverage check. Negative means expected rejection/recovery, not a failed run.
 
 All three kinds are required by default for accepted criteria. If a kind does
 not apply, publish `quality policy set --criterion CRITERION_URN --story-content-digest
-CONTENT_DIGEST --require KIND ... --rationale TEXT --feature ID SAGA` with the
+CONTENT_DIGEST --require KIND ... --rationale TEXT SAGA` with the
 applicable set and a specific reason for each omission. Respect existing explicit
 policies; changing one requires superseding all current heads. Use planned cases
 for applicable scenarios that lack code. Do not waive them because implementation
@@ -29,7 +30,7 @@ Before handoff, use `status --json` and `check --covers quality` to find missing
 required kinds, mappings, or stale policies. Report unresolved gaps explicitly;
 a set of happy-path cases alone is not sufficient under the default policy.
 
-1. Author a proposed case with `quality test-case add --feature ID`, preconditions,
+1. Author a proposed case with `quality test-case add`, preconditions,
    ordered `--step` JSON objects, coverage kinds, automation, and expected outcome.
    Each step has stable `id`, `action`, and `expected_result`. Optional `criteria`
    is an array of canonical criterion URNs. Manual/setup steps need no code links.
@@ -69,46 +70,51 @@ strict older readers need upgrading before reading new step fields.
 
 ## Execution documentation and runnable selection
 
-Use `quality execution set --feature ID --from FILE|-` for optional per-feature
-`___quality/execution.json` (`quality-execution.schema.json`). Ordered blocks have
-stable IDs, kind instructions/setup/invocation/cleanup, Markdown prose, optional
-POSIX shell, per-block source-relative cwd, earlier-block needs and optional exact
-code dependencies. Invocation tests explicitly map test_case and test_revision
-content pins. Read actual identities/digests with query quality; never guess pins.
-One suite/package/label/custom script command can map many canonical cases. Do not
-mirror every unit-test function in the case catalog. Any ecosystem can use shell
-or a wrapper (dotnet, Java, Node, etc.); the CLI does not infer runner semantics.
-Setup is shared once per selected document; blocks retain order. A cwd block is a
-subshell; other shell state persists within the document. Declare prerequisites
-with needs or shared setup. Separate documents are isolated shell sessions.
-Preserve stable IDs, exact evidence and Git-owned history. Never create fake runs.
+Use project **Quality → Automated testing** test banks in
+`___quality/banks/<id>.json` (`test-bank.schema.json`). Author with `quality bank set
+--from FILE|- [--dry-run] [--json]`. Each bank has a stable ID, explicit `platform`
+and optional runtime; each automated entry has ID, title, level `unit|integration|e2e`,
+exact test `code` pins, optional exact implementation-under-test pins and canonical
+case definition pins (optional stable step IDs). A case can have many implementations
+across banks; suites/labels can implement many cases without per-function catalogs.
+Classification belongs to the entry, not the human-readable canonical case.
 
-`quality list` and `quality exec` take --against REV [--head REV] (exact comparison,
-including releases), --story ID|URN, --criterion URN, --review ID, or --all.
-Selection reuses recorded dependencies and explicitly selects whole stories;
-unknown/unmapped changes remain gaps. `exec --format sh|json` EMITS instructions,
-never executes them. JSON keeps ordered execution blocks and source provenance.
-Partial output exits 3; shell output retains available instructions and gap comments.
-The caller chooses completeness policy.
-Do not automatically run emitted arbitrary instructions while implementing or in
-CI. The user chooses whether to use the emitted script. Prose-only/manual portions,
-missing/stale commands and broken links must remain explicit.
+Ordered blocks carry Markdown prose and inert POSIX shell for setup, invocations,
+manual/environment requirements and optional cleanup. Invocation `automated_tests`
+references entry IDs. Shared setup appears once; declared earlier `needs`, block
+order, document shell state and per-block source-relative cwd survive emission.
+A custom wrapper can invoke any ecosystem (.NET, JVM, Node, native, etc.); pin its
+relevant dependencies and never infer coverage from runner names or paths.
 
-Use `query quality-execution` for document/mapping discovery, then `quality list`
-or `status` with source access for currency. Quality staleness covers definitions,
-criterion relation pins, exact test_implementation and implementation_under_test
-source evidence, and relevant execution mappings/block dependencies. Read affected
-changes and explicitly reassess pins; never silently refresh them. Unchanged exact
-dependencies stay current after irrelevant changes. Stale candidates cannot
-establish CURRENT coverage.
+`quality list` / `quality exec` select by exact --against/--head comparison
+(including release tags), story, criterion (explicitly whole-story), all cases,
+or optional review adapter. --bank/--platform filters choose runner contexts.
+Use JSON for selected cases, reasons, links, exact source, mappings and gaps;
+--format sh emits only, never executes. Do not run arbitrary emitted commands
+automatically. Missing/stale mappings, source, manual steps and unmapped changes
+stay explicit. Exit 3 is partial; emitted current instructions retain gap comments.
 
-`quality coverage --json` separately counts definition presence, CURRENT
-implemented E2E coverage and authored execution availability across all current
-criteria of accepted stories in non-archived features (planned and built). It
-includes zero-test stories/criteria and names fully/partially/uncovered stories
-and missing criteria with reasons. Definition presence is distinct from the
-required-kind policy check. Only explicit --level e2e cases with current
-criterion/step mappings and exact test implementation evidence satisfy E2E;
-unit/integration or unclassified automation never implies E2E. Missing/stale
-implementation and inactive definitions remain distinct. No run result is needed,
-and coverage never says tests passed.
+`quality coverage` reports accepted current criteria in non-archived built/planned
+features, including zero-test stories. It distinguishes definition presence,
+CURRENT implemented E2E and instruction availability. E2E needs current verifies,
+case/step pins, an active explicit e2e bank entry and current exact test source;
+stale implementation-under-test evidence prevents current E2E too. Unit/integration
+and legacy case-level level fields do not establish E2E. Report fully/partially/
+uncovered stories and missing criterion IDs/reasons. --bank/--platform filters
+implementation scope; per-platform counts prevent iOS implying Android. No platform
+support policy is guessed. No run results are used and coverage never means passed.
+
+Quality staleness includes case/criterion definition pins, bank case/step mappings,
+exact test and product source and relevant block dependencies. Reuse existing
+source currency; unchanged dependencies remain current after irrelevant edits.
+Inspect `status --json`, `query quality-banks`, list and coverage; reassess only
+relevant pins explicitly. Never silently refresh. Git owns current-record history.
+
+Legacy feature-local cases/policies and execution guides remain readable with
+stable identities/pins. New cases/policies default to project Quality. Move
+packages unchanged to preserve digest identity; reject duplicate IDs. Legacy
+execution guides may still be authored with quality execution set --feature;
+new banks provide explicit platform context. Old review test-plan command metadata
+is compatibility-only and is never the command source for quality list/exec.
+
+See [the complete bank and script contract](../../../docs/quality-execution.md).

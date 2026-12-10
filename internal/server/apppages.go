@@ -583,7 +583,7 @@ func (graph *appGraph) featurePage(id string) (*featurePageView, error) {
 		view.Stories = append(view.Stories, row)
 	}
 	for _, testCase := range graph.quality.TestCases {
-		if testCase.Feature != id {
+		if !graph.testInFeature(testCase, id) {
 			continue
 		}
 		urn, _ := qualityid.TestCase(sagaID, testCase.Identity.ID)
@@ -611,22 +611,23 @@ func (graph *appGraph) featurePage(id string) (*featurePageView, error) {
 // ----- Test case -----
 
 type testCasePageView struct {
-	ID             string
-	Target         string
-	Title          string
-	Feature        traceLink
-	Lifecycle      string
-	Automation     string
-	Level          string
-	Execution      []traceLink
-	CoverageKinds  []string
-	Preconditions  []string
-	Steps          []testStepView
-	Definition     string
-	ExpectedResult string
-	Conflict       bool
-	Verifies       []traceLink
-	Evidence       []testEvidenceView
+	ID              string
+	Target          string
+	Title           string
+	Feature         traceLink
+	Lifecycle       string
+	Automation      string
+	Level           string
+	Execution       []traceLink
+	Implementations []traceLink
+	CoverageKinds   []string
+	Preconditions   []string
+	Steps           []testStepView
+	Definition      string
+	ExpectedResult  string
+	Conflict        bool
+	Verifies        []traceLink
+	Evidence        []testEvidenceView
 }
 
 type testStepView struct {
@@ -651,15 +652,13 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 	urn, _ := qualityid.TestCase(graph.requirements.SagaID, id)
 	view := &testCasePageView{ID: id, Target: urn, Title: id, Lifecycle: "unresolved",
 		Conflict: testCase.RevisionConflict() || testCase.LifecycleConflict()}
-	if featureURN := applayout.FeatureURN(graph.requirements.SagaID, testCase.Feature); testCase.Feature != "" {
-		view.Feature = graph.link(featureURN)
-	}
+
 	if testCase.CurrentLifecycle != nil {
 		view.Lifecycle = string(testCase.CurrentLifecycle.State)
 	}
 	if revision := testCase.CurrentRevision; revision != nil {
 		view.Title, view.Automation = revision.Title, string(revision.Automation)
-		view.Level = revision.Level
+
 		for _, kind := range revision.CoverageKinds {
 			view.CoverageKinds = append(view.CoverageKinds, string(kind))
 		}
@@ -683,6 +682,15 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 			view.Steps = append(view.Steps, row)
 		}
 	}
+	for _, bank := range graph.quality.Banks {
+		for _, test := range bank.Tests {
+			for _, m := range test.Cases {
+				if m.TestCase == urn {
+					view.Implementations = append(view.Implementations, traceLink{Title: test.Title + " · " + test.Level + " · " + bank.Platform, Href: "/quality/banks/" + bank.ID + "#test-" + test.ID, Target: quality.AutomatedTestTarget(graph.quality.SagaID, bank.ID, test.ID), Note: "Exact case pin: " + m.TestRevision})
+				}
+			}
+		}
+	}
 	for _, e := range graph.quality.Executions {
 		currency := a.executionCurrency(ctx, graph, e)
 		for _, b := range e.Blocks {
@@ -694,11 +702,14 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 				if why := currency[b.ID][urn]; len(why) > 0 {
 					note = "Stale execution mapping: " + strings.Join(why, "; ")
 				}
-				view.Execution = append(view.Execution, traceLink{Title: e.Title + " / " + b.ID, Href: executionHref(e.Feature) + "#" + b.ID, Target: quality.ExecutionTarget(graph.quality.SagaID, e.Feature), Note: note})
+				view.Execution = append(view.Execution, traceLink{Title: e.Title + " / " + b.ID, Href: executionDocumentHref(e) + "#" + b.ID, Target: e.Target(graph.quality.SagaID), Note: note})
 			}
 		}
 	}
 	view.Definition = strings.ReplaceAll(quality.DefinitionStage(*testCase), "_", " ")
+	if len(view.Implementations) > 0 {
+		view.Definition = "bank implementations linked; inspect each bank for exact source and mapping currency"
+	}
 	for _, relation := range graph.outbound[urn] {
 		if relation.Type != requirements.RelationVerifies {
 			continue
@@ -724,7 +735,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 		row := testEvidenceView{ID: evidence.ID, TemplateID: "test-evidence-" + id + "-" + evidence.ID, Role: strings.ReplaceAll(string(evidence.Role), "_", " "),
 			Code: a.referenceCode(ctx, evidence.Code, "test case"), Note: strings.Join(evidence.StaleReasons, "; ")}
 		for _, code := range row.Code {
-			if !view.Conflict && (code.Stale || code.Integrity == "unavailable") {
+			if !view.Conflict && len(view.Implementations) == 0 && (code.Stale || code.Integrity == "unavailable") {
 				view.Definition = "stale evidence"
 			}
 		}
@@ -751,7 +762,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 func testCaseNav(document quality.Document, feature string) []*navNodeView {
 	var nodes []*navNodeView
 	for _, testCase := range document.TestCases {
-		if testCase.Feature != feature {
+		if feature != "" && testCase.Feature != feature {
 			continue
 		}
 		urn, _ := qualityid.TestCase(document.SagaID, testCase.Identity.ID)

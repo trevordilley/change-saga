@@ -71,7 +71,8 @@ func Load(root string) (Document, error) {
 
 	testCaseIDs := applayout.NewUniqueIDs("test-case")
 	policyIDs := applayout.NewUniqueIDs("policy")
-	for _, feature := range features {
+	sources := append([]applayout.Feature{{Dir: abs, Rel: ""}}, features...)
+	for _, feature := range sources {
 		qualityRoot := filepath.Join(feature.Dir, RootDir)
 		present, err := realDirectory(qualityRoot)
 		if err != nil {
@@ -82,12 +83,12 @@ func Load(root string) (Document, error) {
 		}
 		// Quality is adopted when any feature has a quality root.
 		document.Adoption = AdoptedEmpty
-		entries, err := boundedReadDir(qualityRoot, 3)
+		entries, err := boundedReadDir(qualityRoot, 4)
 		if err != nil {
 			return Document{}, err
 		}
 		for _, entry := range entries {
-			if entry.Name() == "execution.json" && entry.Type().IsRegular() {
+			if entry.Name() == "execution.json" && entry.Type().IsRegular() && feature.ID != "" {
 				continue
 			}
 			if entry.Type()&fs.ModeSymlink != 0 || !entry.IsDir() {
@@ -95,8 +96,17 @@ func Load(root string) (Document, error) {
 			}
 			switch entry.Name() {
 			case "policies", "test-cases":
+			case "banks":
+				if feature.ID != "" {
+					return Document{}, fmt.Errorf("test banks belong to project Quality")
+				}
 			default:
 				return Document{}, fmt.Errorf("%s: unknown quality entry %q", feature.Rel, entry.Name())
+			}
+		}
+		if feature.ID == "" {
+			if err := loadBanks(&document); err != nil {
+				return Document{}, err
 			}
 		}
 		if err := loadExecution(&document, feature); err != nil {

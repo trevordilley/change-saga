@@ -72,6 +72,8 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	against, story, criterion, review := new(string), new(string), new(string), new(string)
 	all := new(bool)
 	feature := new(string)
+	bank := flags.String("bank", "", "automated test-bank ID or URN")
+	platform := flags.String("platform", "", "explicit authored platform ID")
 	head := flags.String("head", "", "source view; default HEAD (selection requires --against)")
 	repo := flags.String("repo", "", "separate source checkout")
 	format := flags.String("format", "text", "text or json; exec also supports sh")
@@ -101,7 +103,7 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 		if *against != "" || *story != "" || *criterion != "" || *review != "" || *all {
 			return fmt.Errorf("quality coverage accepts --feature, --repo and --head, not selection scopes")
 		}
-		report, err := livingapp.QualityCoverage(ctx, flags.Arg(0), *repo, *head, *feature)
+		report, err := livingapp.QualityCoverage(ctx, flags.Arg(0), *repo, *head, *feature, livingapp.AutomationFilter{Bank: *bank, Platform: *platform})
 		if err != nil {
 			return err
 		}
@@ -114,7 +116,7 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	if *feature != "" {
 		return fmt.Errorf("--feature is a coverage filter; use --story, --criterion, --against, --review or --all to select tests")
 	}
-	plan, err := livingapp.PlanQualityTests(ctx, flags.Arg(0), *repo, livingapp.TestSelectionOptions{Against: *against, Head: *head, Story: *story, Criterion: *criterion, Review: *review, All: *all})
+	plan, err := livingapp.PlanQualityTests(ctx, flags.Arg(0), *repo, livingapp.TestSelectionOptions{Against: *against, Head: *head, Story: *story, Criterion: *criterion, Review: *review, All: *all, Bank: *bank, Platform: *platform})
 	if err != nil {
 		return err
 	}
@@ -126,7 +128,14 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	default:
 		fmt.Fprintf(out, "%d selected cases across %d stories\n%s\n", len(plan.Tests), len(plan.Stories), plan.Strategy)
 		for _, t := range plan.Tests {
-			fmt.Fprintf(out, "\n%s — %s (%s; %s)\n  Why: %v\n  Stories: %v\n  Criteria: %v\n", t.Title, t.TestCase, t.Automation, t.Level, t.Reasons, t.Stories, t.Criteria)
+			fmt.Fprintf(out, "\n%s — %s\n  Why: %v\n  Stories: %v\n  Criteria: %v\n", t.Title, t.TestCase, t.Reasons, t.Stories, t.Criteria)
+			for _, impl := range t.Implementations {
+				currency := "current"
+				if !impl.Current {
+					currency = "needs reassessment"
+				}
+				fmt.Fprintf(out, "  %s / %s: %s (%s)\n", impl.Platform, impl.Level, impl.AutomatedTest, currency)
+			}
 			for _, c := range t.Code {
 				fmt.Fprintf(out, "  Source: %s\n", c.String())
 			}

@@ -199,7 +199,7 @@ func (s *session) audit(filters Filters) (AuditReport, error) {
 
 func (s *session) auditDomainConflicts(featureID string, owners map[string]string, report *AuditReport) {
 	for _, testCase := range s.quality.TestCases {
-		if testCase.Feature != featureID {
+		if !s.caseInFeature(testCase, featureID) {
 			continue
 		}
 		urn, _ := qualityid.TestCase(s.quality.SagaID, testCase.Identity.ID)

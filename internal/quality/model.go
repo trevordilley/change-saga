@@ -241,6 +241,7 @@ type Document struct {
 	Features   []applayout.Feature
 	TestCases  []TestCase
 	Policies   []Policy
+	Banks      []TestBank
 	Executions []Execution
 	PolicySets []PolicySet
 }

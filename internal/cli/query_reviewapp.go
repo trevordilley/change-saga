@@ -171,7 +171,7 @@ func queryPageFromLiving(page livingapp.Page) queryPageEnvelope {
 
 func isLivingQueryOperation(operation string) bool {
 	switch operation {
-	case "context", "personas", "persona-references", "term-references", "requirements", "requirement-history", "citations", "relations", "traceability", "quality", "quality-runs", "quality-execution", "readiness", "audit":
+	case "context", "personas", "persona-references", "term-references", "requirements", "requirement-history", "citations", "relations", "traceability", "quality", "quality-runs", "quality-execution", "quality-banks", "readiness", "audit":
 		return true
 	default:
 		return false

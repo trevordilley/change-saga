@@ -155,7 +155,11 @@ func TestLivingRootsAreReservedAndMustBeRealDirectories(t *testing.T) {
 				t.Fatal(err)
 			}
 			validation, report = loadIssues(t, atRoot)
-			if validation.Valid || !strings.Contains(report, "unknown reserved directory") {
+			if name == QualityRootDir {
+				if !validation.Valid {
+					t.Fatalf("project Quality rejected: %s", report)
+				}
+			} else if validation.Valid || !strings.Contains(report, "unknown reserved directory") {
 				t.Fatalf("accepted %s at the app root:\n%s", name, report)
 			}
 

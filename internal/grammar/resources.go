@@ -88,7 +88,8 @@ func DerivedEdges() []DerivedEdge { return append([]DerivedEdge(nil), derivedEdg
 func AxisRules() []AxisRule { return append([]AxisRule(nil), axisRules...) }
 
 var resources = []Resource{
-	{Kind: "quality-execution", URN: "urn:change-saga:<saga>:quality-execution:<feature>", Storage: "___features/<feature>.feature/___quality/execution.json", Schema: schemaBase + "v5/quality-execution.schema.json", Versions: []int{5}, History: "current authored documentation; Git owns history", Writers: []string{"quality execution set"}, Notes: "Ordered prose/setup/invocation/cleanup blocks; stable IDs; each invocation explicitly maps test cases with content pins. Relevant block dependencies use exact source pins. Stale mappings cannot establish current execution availability; never silently refresh pins. Test level is explicit unit/integration/e2e, never inferred from automation or paths."},
+	{Kind: "test-bank", URN: "urn:change-saga:<saga>:test-bank:<id>", Storage: "___quality/banks/<id>.json", Schema: schemaBase + "v5/test-bank.schema.json", Versions: []int{5}, History: "current authored documentation; Git owns history", Writers: []string{"quality bank set"}, Notes: "Project Quality > Automated testing. Each bank declares platform/runtime; classified automated entries carry exact canonical case/step and source pins. Ordered runner blocks reference entry IDs; suite/label commands may implement many cases. Test cases remain independent of features/platforms. Stale or inactive entries cannot establish CURRENT E2E coverage. No execution/results tracking."},
+	{Kind: "quality-execution", URN: "urn:change-saga:<saga>:quality-execution:<feature>", Storage: "___features/<feature>.feature/___quality/execution.json", Schema: schemaBase + "v5/quality-execution.schema.json", Versions: []int{5}, History: "current authored documentation; Git owns history", Writers: []string{"quality execution set"}, Notes: "Ordered prose/setup/invocation/cleanup blocks; stable IDs; each invocation explicitly maps test cases with content pins. Relevant block dependencies use exact source pins. Stale mappings cannot establish current execution availability; never silently refresh pins. Legacy feature-local execution documents remain readable; new authors use project test banks. E2E classification lives on automated entries, never inferred from a case or path."},
 	{
 		Kind: "feature", URN: "urn:change-saga:<saga>:feature:<feature>", Storage: "___features/<feature>.feature/feature.json",
 		Schema: schemaBase + "v5/feature.schema.json", Versions: []int{5}, History: "immutable identity of a durable product domain",
@@ -252,32 +253,32 @@ var resources = []Resource{
 		Notes: "a root comment may anchor to lines of the review's diff (code_line); only a code-line thread may target the review itself",
 	},
 	{
-		Kind: "test-case", URN: "urn:change-saga:<saga>:test-case:<test-case>", Storage: "___features/<feature>.feature/___quality/test-cases/<test-case>.test/test-case.json",
+		Kind: "test-case", URN: "urn:change-saga:<saga>:test-case:<test-case>", Storage: "___quality/test-cases/<test-case>.test/test-case.json",
 		Schema: schemaBase + "v5/test-case.schema.json", Versions: []int{5}, History: "immutable identity", Writers: []string{"quality test-case add"},
 	},
 	{
-		Kind: "test-case-revision", URN: "urn:change-saga:<saga>:test-case:<test-case>:revision:<revision>", Storage: "___features/<feature>.feature/___quality/test-cases/<test-case>.test/revisions/<revision>.json",
+		Kind: "test-case-revision", URN: "urn:change-saga:<saga>:test-case:<test-case>:revision:<revision>", Storage: "___quality/test-cases/<test-case>.test/revisions/<revision>.json",
 		Schema: schemaBase + "v5/test-case-revision.schema.json", Versions: []int{5}, History: "append-only complete definitions with ordered steps; removed step ids are never reused",
 		Writers: []string{"quality test-case add", "quality test-case revise"},
 	},
 	{
-		Kind: "test-case-event", URN: "urn:change-saga:<saga>:test-case:<test-case>:event:<event>", Storage: "___features/<feature>.feature/___quality/test-cases/<test-case>.test/events/<event>.json",
+		Kind: "test-case-event", URN: "urn:change-saga:<saga>:test-case:<test-case>:event:<event>", Storage: "___quality/test-cases/<test-case>.test/events/<event>.json",
 		Schema: schemaBase + "v5/test-case-event.schema.json", Versions: []int{5}, History: "append-only lifecycle graph",
 		Lifecycle: []string{"proposed", "active", "deprecated", "retired"}, Writers: []string{"quality test-case add", "quality test-case set-state"},
 	},
 	{
-		Kind: "quality-policy", URN: "urn:change-saga:<saga>:quality-policy:<policy>", Storage: "___features/<feature>.feature/___quality/policies/<policy>.json",
+		Kind: "quality-policy", URN: "urn:change-saga:<saga>:quality-policy:<policy>", Storage: "___quality/policies/<policy>.json",
 		Schema: schemaBase + "v5/quality-policy.schema.json", Versions: []int{5}, History: "immutable; one unsuperseded head per criterion/story revision",
 		Writers: []string{"quality policy set"}, Notes: "absent policy requires positive, negative, and edge for accepted criteria; a current policy may narrow the set with a rationale for omitted kinds",
 	},
 	{
-		Kind: "quality-evidence", URN: "urn:change-saga:<saga>:test-case:<test-case>:evidence:<evidence>", Storage: "___features/<feature>.feature/___quality/test-cases/<test-case>.test/evidence/<evidence>.json",
+		Kind: "quality-evidence", URN: "urn:change-saga:<saga>:test-case:<test-case>:evidence:<evidence>", Storage: "___quality/test-cases/<test-case>.test/evidence/<evidence>.json",
 		Schema: schemaBase + "v5/quality-evidence.schema.json", Versions: []int{5}, History: "immutable; supersession graph",
 		Writers: []string{"quality evidence add"},
 		Notes:   "roles: test_implementation, implementation_under_test, execution_artifact",
 	},
 	{
-		Kind: "test-run", URN: "urn:change-saga:<saga>:test-case:<test-case>:run:<run>", Storage: "___features/<feature>.feature/___quality/test-cases/<test-case>.test/runs/<run>.json",
+		Kind: "test-run", URN: "urn:change-saga:<saga>:test-case:<test-case>:run:<run>", Storage: "___quality/test-cases/<test-case>.test/runs/<run>.json",
 		Schema: schemaBase + "v5/test-run.schema.json", Versions: []int{5}, History: "deprecated immutable execution history; parent-head conflicts have no coverage/readiness effect",
 		Lifecycle: []string{"passed", "failed", "blocked", "skipped"}, Writers: []string{"quality run record"},
 		Notes: "legacy revision/source/evidence pins remain readable; results and recorded commands are inert history",

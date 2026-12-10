@@ -30,7 +30,7 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 	git(t, f.repo, "commit", "-m", "Test implementation")
 	head := strings.TrimSpace(git(t, f.repo, "rev-parse", "HEAD"))
 	base := strings.TrimSpace(git(t, f.repo, "rev-parse", "HEAD~1"))
-	runQuality(t, "", "test-case", "add", f.root, "--feature", testFeature, "--id", "queue", "--title", "Queue durability", "--kind", "positive", "--automation", "automated", "--level", "e2e", "--step", `{"id":"assert","action":"Restart","expected_result":"Job remains"}`, "--expected-result", "Job remains")
+	runQuality(t, "", "test-case", "add", f.root, "--id", "queue", "--title", "Queue durability", "--kind", "positive", "--automation", "automated", "--level", "e2e", "--step", `{"id":"assert","action":"Restart","expected_result":"Job remains"}`, "--expected-result", "Job remains")
 	run(t, Relation, "add", f.root, "--feature", testFeature, "--id", "queue-verifies", "--type", "verifies", "--from", test, "--to", story+":criterion:durable", "--rationale", "Exercises durability")
 	runQuality(t, "", "evidence", "add", f.root, "--test", test, "--role", "test_implementation", "--repo", f.repo, "--code", head+":queue_test.go#L1-L2")
 	doc, err := quality.Load(f.root)
@@ -43,8 +43,12 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 		{ID: "setup", Kind: "setup", Shell: "export APP_ENV=test"},
 		{ID: "suite", Kind: "invocation", Cwd: ".", Shell: "touch '" + marker + "'\n./scripts/queue-suite.sh --label durable", Tests: []quality.ExecutionMapping{{TestCase: test, TestRevision: pin}}},
 	}}
-	raw, _ := json.Marshal(value)
-	runQuality(t, string(raw), "execution", "set", f.root, "--feature", testFeature, "--from", "-")
+	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "web", Title: value.Title, Platform: "web", Runtime: "Node", Tests: []quality.AutomatedTest{{ID: "queue", Title: "Durability suite", Level: "e2e", Cases: value.Blocks[1].Tests, Code: doc.TestCases[0].Evidence[0].Code}}, Blocks: value.Blocks}
+	bank.Blocks[1].Tests = nil
+	bank.Blocks[1].AutomatedTests = []string{"queue"}
+
+	raw, _ := json.Marshal(bank)
+	runQuality(t, string(raw), "bank", "set", f.root, "--from", "-")
 	for _, scope := range [][]string{{"--story", story}, {"--criterion", story + ":criterion:durable"}, {"--all"}, {"--review", "pr-7"}, {"--against", base, "--head", head}} {
 		var out bytes.Buffer
 		args := append([]string{"list", "--repo", f.repo, "--json"}, scope...)
@@ -87,7 +91,7 @@ func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {
 		t.Fatalf("coverage: %s", out.String())
 	}
 	out.Reset()
-	if err := Query(context.Background(), []string{"quality-execution", "--saga", f.root}, &out); err != nil || !strings.Contains(out.String(), "Queue suite") {
+	if err := Query(context.Background(), []string{"quality-banks", "--bank", "web", "--platform", "web", "--saga", f.root}, &out); err != nil || !strings.Contains(out.String(), "Queue suite") {
 		t.Fatalf("query: %v %s", err, out.String())
 	}
 }

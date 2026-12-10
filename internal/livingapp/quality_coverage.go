@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitexec"
@@ -28,6 +29,8 @@ type StoryCoverageCounts struct {
 	Uncovered int `json:"uncovered"`
 }
 type QualityCoverageReport struct {
+	Filter              AutomationFilter    `json:"automation_filter"`
+	Platforms           []PlatformCoverage  `json:"platforms"`
 	Schema              string              `json:"schema"`
 	Snapshot            string              `json:"snapshot"`
 	Head                string              `json:"head"`
@@ -41,6 +44,12 @@ type QualityCoverageReport struct {
 	Criteria            []CriterionCoverage `json:"criteria"`
 	StoryDetails        []StoryCoverage     `json:"stories"`
 }
+type PlatformCoverage struct {
+	Platform  string              `json:"platform"`
+	E2E       CoverageCounts      `json:"current_implemented_e2e_criteria"`
+	Execution CoverageCounts      `json:"execution_instruction_criteria"`
+	Stories   StoryCoverageCounts `json:"e2e_stories"`
+}
 type CriterionCoverage struct {
 	Criterion  string              `json:"criterion"`
 	Story      string              `json:"story"`
@@ -51,12 +60,13 @@ type CriterionCoverage struct {
 	Reasons    []string            `json:"reasons"`
 }
 type CoverageCandidate struct {
-	TestCase   string   `json:"test_case"`
-	Level      string   `json:"level"`
-	Definition bool     `json:"definition_current"`
-	E2E        bool     `json:"implemented_e2e_current"`
-	Execution  bool     `json:"execution_current"`
-	Reasons    []string `json:"reasons"`
+	Implementations []AutomatedImplementation `json:"automated_implementations"`
+	TestCase        string                    `json:"test_case"`
+	Level           string                    `json:"level"`
+	Definition      bool                      `json:"definition_current"`
+	E2E             bool                      `json:"implemented_e2e_current"`
+	Execution       bool                      `json:"execution_current"`
+	Reasons         []string                  `json:"reasons"`
 }
 type StoryCoverage struct {
 	Story    string   `json:"story"`
@@ -67,12 +77,20 @@ type StoryCoverage struct {
 	Reasons  []string `json:"reasons"`
 }
 
-func QualityCoverage(ctx context.Context, root, checkout, head, feature string) (QualityCoverageReport, error) {
+func QualityCoverage(ctx context.Context, root, checkout, head, feature string, filters ...AutomationFilter) (QualityCoverageReport, error) {
 	opened, err := Open(ctx, OpenOptions{SagaRoot: root})
 	if err != nil {
 		return QualityCoverageReport{}, err
 	}
 	s := opened.(*session)
+	filter := AutomationFilter{}
+	if len(filters) > 0 {
+		filter = filters[0]
+	}
+	s, err = s.filteredAutomation(filter)
+	if err != nil {
+		return QualityCoverageReport{}, err
+	}
 	if err = s.validateFeatureFilter(&Filters{Feature: feature}); err != nil {
 		return QualityCoverageReport{}, err
 	}
@@ -96,6 +114,18 @@ func QualityCoverage(ctx context.Context, root, checkout, head, feature string) 
 		}
 	}
 	report := s.qualityCoverage(ctx, resolver, oid, feature)
+	report.Filter = filter
+	report.Platforms = []PlatformCoverage{}
+	platforms := map[string]bool{}
+	for _, b := range s.quality.Banks {
+		platforms[b.Platform] = true
+	}
+	for platform := range platforms {
+		part, _ := s.filteredAutomation(AutomationFilter{Platform: platform})
+		r := part.qualityCoverage(ctx, resolver, oid, feature)
+		report.Platforms = append(report.Platforms, PlatformCoverage{Platform: platform, E2E: r.E2E, Execution: r.Execution, Stories: r.Stories})
+	}
+	sort.Slice(report.Platforms, func(i, j int) bool { return report.Platforms[i].Platform < report.Platforms[j].Platform })
 	if !ok || sourceErr != nil {
 		report.SourceIssues = append(report.SourceIssues, "Source HEAD unavailable; exact implementation/execution dependencies cannot establish current coverage. Pass --repo to assess them.")
 	}
@@ -185,13 +215,19 @@ func currentImplementation(ctx context.Context, doc quality.Document, test *qual
 
 func (s *session) qualityCoverage(ctx context.Context, resolver coverage.Resolver, head, feature string) QualityCoverageReport {
 	report := QualityCoverageReport{Schema: "change-saga.quality-coverage/v1", Snapshot: s.snapshot, Head: head,
-		DenominatorComplete: true, SourceIssues: []string{}, Scope: "All current criteria of accepted stories in non-archived features (built and planned); no run results. Definition coverage needs a current verifies link and mapped steps. E2E additionally needs explicit level=e2e and current exact test implementation evidence. Execution availability is independent of E2E and includes authored prose instructions. Counts do not establish tests passed.", Criteria: []CriterionCoverage{}, StoryDetails: []StoryCoverage{}}
+		DenominatorComplete: true, SourceIssues: []string{}, Scope: "All current criteria of accepted stories in non-archived features (built and planned); no run results. Definition coverage needs a current verifies link and mapped steps. E2E additionally needs an active automated entry explicitly classified level=e2e in a project test bank, a current case/step mapping and current exact test implementation evidence. Top-level E2E counts mean at least one qualifying implementation in the selected banks; each platform is reported separately. A platform does not establish coverage for another platform. Case-level legacy classifications do not qualify. Execution availability is independent of E2E and includes authored prose instructions. Counts do not establish tests passed.", Criteria: []CriterionCoverage{}, StoryDetails: []StoryCoverage{}}
 	tests := map[string]*quality.TestCase{}
 	for i := range s.quality.TestCases {
 		t := &s.quality.TestCases[i]
 		u, _ := qualityid.TestCase(s.requirements.SagaID, t.Identity.ID)
 		tests[u] = t
 	}
+	type executionBinding struct {
+		Bank    *quality.TestBank
+		Test    quality.AutomatedTest
+		Mapping quality.ExecutionMapping
+	}
+	bindings := map[string][]executionBinding{}
 	executionAvailable := map[string]bool{}
 	executionIssues := map[string][]string{}
 	for _, e := range s.quality.Executions {
@@ -200,7 +236,19 @@ func (s *session) qualityCoverage(ctx context.Context, resolver coverage.Resolve
 			for _, m := range b.Tests {
 				why := currency[b.ID][m.TestCase]
 				if len(why) == 0 {
-					executionAvailable[m.TestCase] = true
+					if e.Bank == nil {
+						executionAvailable[m.TestCase] = true
+					} else {
+						for _, id := range b.AutomatedTests {
+							if entry := e.Bank.FindTest(id); entry != nil {
+								for _, mapping := range entry.Cases {
+									if mapping.TestCase == m.TestCase {
+										bindings[m.TestCase] = append(bindings[m.TestCase], executionBinding{e.Bank, *entry, mapping})
+									}
+								}
+							}
+						}
+					}
 				} else {
 					executionIssues[m.TestCase] = append(executionIssues[m.TestCase], why...)
 				}
@@ -239,17 +287,28 @@ func (s *session) qualityCoverage(ctx context.Context, resolver coverage.Resolve
 					}
 					candidate.Definition = len(candidate.Reasons) == 0
 					if test != nil && test.CurrentRevision != nil {
-						candidate.Level = test.CurrentRevision.Level
-						implemented, reasons := currentImplementation(ctx, s.quality, test, cu, resolver, head)
-						candidate.Reasons = append(candidate.Reasons, reasons...)
-						if candidate.Level != "e2e" {
-							candidate.Reasons = append(candidate.Reasons, "test is not explicitly classified e2e")
+						candidate.Implementations = s.bankImplementations(ctx, link.From, cu, resolver, head)
+						if len(candidate.Implementations) == 0 {
+							candidate.Reasons = append(candidate.Reasons, "missing automated implementation mapping in selected test banks")
 						}
-						candidate.E2E = candidate.Definition && candidate.Level == "e2e" && implemented && test.CurrentRevision.Automation != quality.AutomationManual
-						if test.CurrentRevision.Automation == quality.AutomationManual {
-							candidate.Reasons = append(candidate.Reasons, "manual case has no automated E2E portion")
+						for _, impl := range candidate.Implementations {
+							if impl.Level == "e2e" && impl.Current && candidate.Definition {
+								candidate.E2E = true
+							}
+							for _, reason := range impl.Reasons {
+								candidate.Reasons = append(candidate.Reasons, impl.AutomatedTest+": "+reason)
+							}
 						}
+						if !candidate.E2E {
+							candidate.Reasons = append(candidate.Reasons, "no current explicitly classified E2E implementation in selected test banks")
+						}
+
 						candidate.Execution = executionAvailable[link.From]
+						for _, binding := range bindings[link.From] {
+							if len(quality.BankTestIssues(s.quality, *binding.Bank, binding.Test, binding.Mapping, cu, func(coderef.Reference) bool { return true })) == 0 {
+								candidate.Execution = true
+							}
+						}
 						candidate.Reasons = append(candidate.Reasons, executionIssues[link.From]...)
 						if !candidate.Execution {
 							candidate.Reasons = append(candidate.Reasons, "missing current execution instructions")
@@ -313,6 +372,12 @@ func countCoverage(c *CoverageCounts, covered bool) {
 func (report QualityCoverageReport) Text() string {
 	var b strings.Builder
 	fmt.Fprintln(&b, report.Scope)
+	if report.Filter.Bank != "" || report.Filter.Platform != "" {
+		fmt.Fprintf(&b, "Implementation scope: bank=%q platform=%q\n", report.Filter.Bank, report.Filter.Platform)
+	}
+	for _, p := range report.Platforms {
+		fmt.Fprintf(&b, "Platform %s: CURRENT E2E %d/%d criteria; stories %d fully, %d partially, %d uncovered\n", p.Platform, p.E2E.Covered, p.E2E.Total, p.Stories.Fully, p.Stories.Partially, p.Stories.Uncovered)
+	}
 	for _, issue := range report.SourceIssues {
 		fmt.Fprintln(&b, issue)
 	}

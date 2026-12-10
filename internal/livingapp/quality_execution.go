@@ -13,10 +13,12 @@ import (
 // order. An invocation is included once even when it maps several selected cases.
 // Identical text in different documents/blocks is intentionally distinct context.
 type ExecutionSelection struct {
-	Source  string                   `json:"source"`
-	Feature string                   `json:"feature"`
-	Title   string                   `json:"title"`
-	Blocks  []SelectedExecutionBlock `json:"blocks"`
+	Source   string                   `json:"source"`
+	Feature  string                   `json:"feature"`
+	Title    string                   `json:"title"`
+	Bank     string                   `json:"bank,omitempty"`
+	Platform string                   `json:"platform,omitempty"`
+	Blocks   []SelectedExecutionBlock `json:"blocks"`
 }
 type SelectedExecutionBlock struct {
 	quality.ExecutionBlock
@@ -36,7 +38,11 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 	plan.Execution = []ExecutionSelection{}
 	plan.Commands = []string{}
 	for _, e := range s.quality.Executions {
-		row := ExecutionSelection{Source: quality.ExecutionTarget(s.quality.SagaID, e.Feature), Feature: e.Feature, Title: e.Title, Blocks: []SelectedExecutionBlock{}}
+		row := ExecutionSelection{Source: e.Target(s.quality.SagaID), Feature: e.Feature, Title: e.Title, Blocks: []SelectedExecutionBlock{}}
+		if e.Bank != nil {
+			row.Bank = e.ID
+			row.Platform = e.Platform
+		}
 		relevant := all
 		for _, b := range e.Blocks {
 			for _, m := range b.Tests {

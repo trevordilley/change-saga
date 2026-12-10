@@ -25,7 +25,7 @@
       "uniqueItems": true,
       "items": { "enum": ["positive", "negative", "edge"] }
     },
-    "level": {"enum": ["unit", "integration", "e2e"], "description": "Explicit test level; absence is unclassified. Automation never implies E2E."},
+    "level": {"enum": ["unit", "integration", "e2e"], "deprecated": true, "description": "Legacy case classification retained for compatibility. Project automated bank entries declare unit/integration/e2e and establish current implemented E2E coverage."},
     "automation": { "enum": ["manual", "automated", "hybrid"] },
     "preconditions": {
       "type": "array",

@@ -17,7 +17,7 @@ import (
 
 var qualityOperations = []string{
 	"test-case add", "test-case revise", "test-case set-state", "test-case remove",
-	"policy set", "evidence add", "run record", "execution set", "list", "exec", "coverage",
+	"policy set", "evidence add", "run record", "execution set", "bank set", "list", "exec", "coverage",
 }
 
 // Quality authors current verification definitions and execution documentation,
@@ -50,6 +50,8 @@ func qualityCommand(ctx context.Context, args []string, out io.Writer, stdin io.
 	operation := "quality " + resource + " " + args[1]
 	var err error
 	switch operation {
+	case "quality bank set":
+		err = qualityBankSet(args[2:], out, stdin)
 	case "quality execution set":
 		err = qualityExecutionSet(args[2:], out, stdin)
 	case "quality test-case add", "quality test-case revise":
@@ -111,12 +113,12 @@ func qualityTestCaseDefine(name string, args []string, out io.Writer, stdin io.R
 	event := new(string)
 	title := flags.String("title", "", "test-case title")
 	automation := flags.String("automation", "", "manual, automated, or hybrid")
-	level := flags.String("level", "", "explicit test level: unit, integration, e2e; empty clears classification")
+	level := flags.String("level", "", "legacy case classification; use level on automated bank entries for E2E reporting")
 	expected := flags.String("expected-result", "", "overall expected result")
 	from := flags.String("from", "", "read a structured request from a JSON file, or - for stdin")
 	requestID := flags.String("request-id", "", "idempotency key")
 	jsonOutput := flags.Bool("json", false, "emit a machine-readable result")
-	feature := featureIDFlag(flags)
+	feature := flags.String("feature", "", "legacy feature-local placement; new cases and policies default to project Quality")
 	var parents, kinds, preconditions, steps stringList
 
 	flags.Var(&kinds, "kind", "test kind: positive (valid behavior), negative (rejection/recovery), or edge (boundaries); repeat only for scenarios exercising multiple kinds")
@@ -160,13 +162,17 @@ func qualityTestCaseDefine(name string, args []string, out io.Writer, stdin io.R
 		if strings.TrimSpace(request.ID) == "" || request.TestCase != "" || len(request.Parents) != 0 {
 			return fmt.Errorf("usage: %s", commandUsage[name])
 		}
-		target, err := requireFeature(root, *feature)
-		if err != nil {
-			return err
+		targetID := ""
+		if *feature != "" {
+			target, err := requireFeature(root, *feature)
+			if err != nil {
+				return err
+			}
+			targetID = target.ID
 		}
 		result, err := quality.AddTestCase(root, quality.AddTestCaseInput{
-			Feature: target.ID, ID: request.ID, RevisionID: request.Revision, EventID: request.Event,
-			Definition: requestDefinition(quality.Definition{}, request), CreatedAt: request.CreatedAt, RequestID: request.RequestID,
+			Feature: targetID, ID: request.ID, RevisionID: request.Revision, EventID: request.Event,
+			Definition: requestDefinition(quality.Definition{Automation: quality.AutomationManual}, request), CreatedAt: request.CreatedAt, RequestID: request.RequestID,
 		})
 		if err != nil {
 			return err
@@ -317,7 +323,7 @@ func qualityPolicySet(args []string, out io.Writer, stdin io.Reader) error {
 	from := flags.String("from", "", "read a structured request from a JSON file, or - for stdin")
 	requestID := flags.String("request-id", "", "idempotency key")
 	jsonOutput := flags.Bool("json", false, "emit a machine-readable result")
-	feature := featureIDFlag(flags)
+	feature := flags.String("feature", "", "legacy feature-local placement; default project Quality")
 	var required, allowed, supersedes stringList
 	flags.Var(&required, "require", "required coverage kind: positive, negative, or edge; repeatable")
 	flags.Var(&allowed, "allow", "allowed automation: automated, hybrid, or manual; repeatable (default all)")
@@ -346,12 +352,16 @@ func qualityPolicySet(args []string, out io.Writer, stdin io.Reader) error {
 	if strings.TrimSpace(request.Criterion) == "" || strings.TrimSpace(request.StoryRevision) == "" || len(request.RequiredKinds) == 0 || strings.TrimSpace(request.Rationale) == "" {
 		return fmt.Errorf("usage: %s", commandUsage[name])
 	}
-	target, err := requireFeature(flags.Arg(0), *feature)
-	if err != nil {
-		return err
+	targetID := ""
+	if *feature != "" {
+		target, err := requireFeature(flags.Arg(0), *feature)
+		if err != nil {
+			return err
+		}
+		targetID = target.ID
 	}
 	result, err := quality.SetPolicy(flags.Arg(0), quality.SetPolicyInput{
-		Feature: target.ID,
+		Feature: targetID,
 		ID:      request.ID, Criterion: request.Criterion, StoryRevision: request.StoryRevision,
 		RequiredKinds: request.RequiredKinds, AllowedAutomation: request.AllowedAutomation,
 		Supersedes: request.Supersedes, Rationale: request.Rationale,

@@ -2430,7 +2430,8 @@
             "integration",
             "e2e"
           ],
-          "description": "Explicit classification; absence is unclassified. Automated never implies E2E."
+          "deprecated": true,
+          "description": "Legacy case classification; current implemented E2E requires explicit classified automated entries in project test banks."
         }
       },
       "$defs": {

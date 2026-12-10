@@ -29,7 +29,7 @@ func (s *session) qualityResult(query Query) (Result, error) {
 	rows := []any{}
 	for _, test := range s.quality.TestCases {
 		urn, _ := qualityid.TestCase(s.quality.SagaID, test.Identity.ID)
-		if query.Filters.Feature != "" && query.Filters.Feature != test.Feature {
+		if !s.caseInFeature(test, query.Filters.Feature) {
 			continue
 		}
 		if !resourceMatches(query.Filters.TestCase, test.Identity.ID, urn) {
@@ -106,7 +106,7 @@ func (s *session) executionResult(query Query) (Result, error) {
 			issues := currency[b.ID]
 			blocks = append(blocks, map[string]any{"content": b, "mapping_issues": issues, "source_currency": "not_assessed; use quality list/exec/coverage or status with a source checkout"})
 		}
-		rows = append(rows, map[string]any{"target": quality.ExecutionTarget(s.quality.SagaID, e.Feature), "feature": e.Feature, "title": e.Title, "blocks": blocks})
+		rows = append(rows, map[string]any{"target": e.Target(s.quality.SagaID), "feature": e.Feature, "title": e.Title, "blocks": blocks})
 	}
 	start, end, page, err := s.page(query.Operation, normalizedQueryKey(query.Filters), query.Cursor, query.Limit, len(rows))
 	if err != nil {

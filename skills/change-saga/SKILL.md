@@ -358,7 +358,10 @@ develop relevant design and quality, and connect exact implementation evidence
 as it is built. Never manufacture product intent to make coverage complete.
 
 For diff-based runnable instructions use `quality list` and `quality exec`; author
-optional execution documents mapping suite commands to exact canonical case pins.
+project Quality → Automated testing banks with platform/runtime contexts,
+classified automated entries and exact canonical case/source pins. Human-readable
+cases live in the project catalog and can span stories/platforms; suite/label
+entries avoid per-function catalogs. Use --bank/--platform for runner scope.
 Use `quality coverage` for explicit CURRENT implemented E2E counts, independent
 of definition presence and execution instruction availability. Quality staleness
 includes definitions/criterion pins, exact test/product source evidence and

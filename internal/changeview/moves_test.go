@@ -287,3 +287,26 @@ func TestQualityExecutionHistoryUsesGit(t *testing.T) {
 		t.Fatal("unexpected history storage", history.Files)
 	}
 }
+
+func TestQualityBankAndAutomatedEntryHistoryUseGit(t *testing.T) {
+	repo := t.TempDir()
+	moveGit(t, repo, "init", "-q", "-b", "main")
+	root := filepath.Join(repo, "app.saga")
+	moveWrite(t, repo, "app.saga/saga.json", `{"version":5,"id":"test","title":"Test","source":{"repository":"https://example.test/app.git"}}`)
+	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "web", Title: "Web automation", Platform: "web", Tests: []quality.AutomatedTest{{ID: "suite", Title: "Checkout suite", Level: "e2e", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:test:test-case:checkout", TestRevision: "sha256:" + strings.Repeat("a", 64)}}, Code: []coderef.Reference{{Commit: strings.Repeat("b", 40), Path: "tests/checkout.js", Digest: "sha256:" + strings.Repeat("c", 64)}}}}, Blocks: []quality.ExecutionBlock{{ID: "suite", Kind: "invocation", Shell: "./test.sh --label checkout", AutomatedTests: []string{"suite"}}}}
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	first := moveCommit(t, repo, "Introduce shared automation bank")
+	bank.Tests[0].Level = "integration"
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	moveCommit(t, repo, "Reclassify this platform implementation")
+	for _, urn := range []string{quality.BankTarget("test", "web"), quality.AutomatedTestTarget("test", "web", "suite")} {
+		history, err := NodeHistory(context.Background(), root, urn)
+		if err != nil || len(history.Events) != 2 || history.Introduced == nil || history.Introduced.Head != first {
+			t.Fatalf("bank/entry Git history %s: %+v %v", urn, history, err)
+		}
+	}
+}

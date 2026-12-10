@@ -80,6 +80,23 @@ func (a *assembler) indexQuality() {
 			}
 		}
 	}
+	for _, bank := range a.in.Quality.Banks {
+		for _, test := range bank.Tests {
+			reasons := []string{}
+			targets := []string{}
+			for _, m := range test.Cases {
+				issues := quality.BankTestIssues(a.in.Quality, bank, test, m, "", func(ref coderef.Reference) bool { return len(a.in.QualityCode[ref.Key()].Current) > 0 })
+				if len(issues) > 0 {
+					reasons = append(reasons, issues...)
+					targets = append(targets, m.TestCase)
+				}
+			}
+			if len(reasons) > 0 {
+				a.markStale(quality.AutomatedTestTarget(a.in.SagaID, bank.ID, test.ID), "quality_implementation", historyReview, uniqueSorted(reasons), nil, uniqueSorted(targets))
+			}
+		}
+	}
+
 	for _, e := range a.in.Quality.Executions {
 		currency := quality.ExecutionCurrency(a.in.Quality, e, func(ref coderef.Reference) bool { return len(a.in.QualityCode[ref.Key()].Current) > 0 })
 		for _, b := range e.Blocks {
@@ -93,7 +110,7 @@ func (a *assembler) indexQuality() {
 				}
 			}
 			if len(reasons) > 0 {
-				a.markStale(quality.ExecutionTarget(a.in.SagaID, e.Feature)+"#"+b.ID, "quality_execution", historyReview, uniqueSorted(reasons), nil, targets)
+				a.markStale(e.Target(a.in.SagaID)+"#"+b.ID, "quality_execution", historyReview, uniqueSorted(reasons), nil, targets)
 			}
 		}
 	}

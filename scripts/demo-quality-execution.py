@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create an isolated synthetic Quality demo; emit scripts, never execute them."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -56,8 +57,8 @@ for story_id, title, criteria in [
     author("story", "set-state", "--story", f"urn:change-saga:quality-demo:story:{story_id}", "--state", "accepted")
 test = "urn:change-saga:quality-demo:test-case:fixture-value"
 criterion = "urn:change-saga:quality-demo:story:fixture:criterion:value"
-author("quality", "test-case", "add", "--feature", "verification", "--id", "fixture-value",
-       "--title", "Inspect the fixture value", "--automation", "automated", "--level", "e2e", "--kind", "positive",
+author("quality", "test-case", "add", "--id", "fixture-value",
+       "--title", "Inspect the fixture value",  "--kind", "positive",
        "--step", json.dumps({"id": "assert", "action": "Read the fixture", "expected_result": "Its value is expected", "criteria": [criterion]}),
        "--expected-result", "The synthetic fixture has the expected value")
 author("relation", "add", "--feature", "verification", "--id", "verifies-value", "--type", "verifies",
@@ -66,18 +67,25 @@ for role, location in [("test_implementation", f"{head}:smoke.sh#L3"), ("impleme
     author("quality", "evidence", "add", "--test", test, "--step", "assert", "--role", role, "--code", location, "--repo", root)
 case = json.loads(run(cli, "query", "quality", "--saga", saga))["data"]["test_cases"][0]
 execution = {
-    "$schema": "https://changesaga.dev/schema/v5/quality-execution.schema.json",
+    "$schema": "https://changesaga.dev/schema/v5/test-bank.schema.json",
     "version": 5,
+    "id": "posix",
+    "platform": "posix",
+    "runtime": "POSIX sh",
+    "tests": [{"id": "fixture-suite", "title": "Synthetic fixture suite", "level": "e2e",
+               "cases": [{"test_case": test, "test_revision": case["content_digest"]}],
+               "code": [{"commit": head, "path": "smoke.sh", "digest": "sha256:" + hashlib.sha256((root / "smoke.sh").read_bytes()).hexdigest()}],
+               "implementation_under_test": [{"commit": head, "path": "app.txt", "digest": "sha256:" + hashlib.sha256((root / "app.txt").read_bytes()).hexdigest()}]}],
     "title": "Run the synthetic fixture suite",
     "blocks": [
         {"id": "requirements", "kind": "instructions", "prose": "This isolated demo uses POSIX sh. Real projects can call .NET, Java, Node, or a checked-in wrapper. The fixture is synthetic; no product outcome or run result is asserted."},
         {"id": "setup", "kind": "setup", "prose": "Environment is local to this document's shell session.", "shell": "export APP_ENV=quality-demo"},
-        {"id": "fixture-suite", "kind": "invocation", "cwd": ".", "prose": "A suite or label command can map several canonical cases. This example maps one explicit E2E case.", "shell": "sh ./smoke.sh", "tests": [{"test_case": test, "test_revision": case["content_digest"]}]},
+        {"id": "fixture-suite", "kind": "invocation", "cwd": ".", "prose": "A suite or label command can map several canonical cases. This example maps one explicit E2E case.", "shell": "sh ./smoke.sh", "automated_tests": ["fixture-suite"]},
         {"id": "manual-requirements", "kind": "instructions", "prose": "The empty-fixture and uncovered-story criteria are deliberate coverage gaps. Adding a unit case would improve definition coverage without implying E2E coverage."},
     ],
 }
 (root / "execution.json").write_text(json.dumps(execution, indent=2) + "\n")
-author("quality", "execution", "set", "--feature", "verification", "--from", root / "execution.json")
+author("quality", "bank", "set", "--from", root / "execution.json")
 # Missing sibling criteria deliberately produce partial output.
 result = subprocess.run([str(cli), "quality", "exec", "--against", base, "--head", head,
                          "--format", "sh", "--repo", str(root), str(saga)], cwd=root,
@@ -89,4 +97,4 @@ if result.returncode not in (0, 3):
 print(json.dumps({"root": str(root), "base": base, "head": head,
                   "script": str(root / "selected-tests.sh"), "script_executed": False,
                   "reader_command": [str(cli), "serve", "--addr", "127.0.0.1:7462", "--repo", str(root), str(saga)],
-                  "reader_path": "/quality/execution/verification"}, indent=2))
+                  "reader_path": "/quality/banks/posix"}, indent=2))

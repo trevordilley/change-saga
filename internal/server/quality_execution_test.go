@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/quality"
 )
 
@@ -47,5 +48,36 @@ func TestNativeExecutionPageNavigationProseCodeMappingsAndStaleness(t *testing.T
 	newMux(application).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/records/"+quality.ExecutionTarget(doc.SagaID, feature), nil))
 	if recorder.Code != http.StatusFound {
 		t.Fatalf("record route: %d %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestProjectQualityDirectoryBankAndSharedCaseReader(t *testing.T) {
+	root := writeAppNavSaga(t)
+	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "ios", Title: "iOS automation", Platform: "ios", Runtime: "Xcode", Tests: []quality.AutomatedTest{{ID: "checkout", Title: "Checkout suite", Level: "e2e", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:shop:test-case:missing", TestRevision: "sha256:" + strings.Repeat("a", 64)}}, Code: []coderef.Reference{{Commit: strings.Repeat("b", 40), Path: "ios/CheckoutTests.swift", Digest: "sha256:" + strings.Repeat("c", 64)}}}}, Blocks: []quality.ExecutionBlock{{ID: "requirements", Kind: "instructions", Prose: "Install **Xcode** and a simulator."}, {ID: "suite", Kind: "invocation", Cwd: "ios", Shell: "./test.sh --suite checkout", AutomatedTests: []string{"checkout"}}}}
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	application := &app{root: root, sourceDir: root, template: serverTemplate(t)}
+	for _, path := range []string{"/quality", "/quality/test-cases", "/quality/automated-testing", "/quality/banks/ios"} {
+		r := httptest.NewRecorder()
+		newMux(application).ServeHTTP(r, httptest.NewRequest(http.MethodGet, path, nil))
+		if r.Code != 200 {
+			t.Fatalf("%s: %d %s", path, r.Code, r.Body.String())
+		}
+		if !strings.Contains(r.Body.String(), `href="/quality"`) {
+			t.Fatal("global Quality missing from sidebar")
+		}
+		if path == "/quality/banks/ios" {
+			for _, text := range []string{"Automated implementations", "iOS automation", "e2e", "Xcode", "Canonical test cases", "missing or conflicted test definition"} {
+				if !strings.Contains(r.Body.String(), text) {
+					t.Fatalf("missing %s", text)
+				}
+			}
+		}
+	}
+	r := httptest.NewRecorder()
+	newMux(application).ServeHTTP(r, httptest.NewRequest(http.MethodGet, "/records/"+quality.AutomatedTestTarget("shop", "ios", "checkout"), nil))
+	if r.Code != http.StatusFound || r.Header().Get("Location") != "/quality/banks/ios#test-checkout" {
+		t.Fatalf("bank record route: %d %s", r.Code, r.Header())
 	}
 }

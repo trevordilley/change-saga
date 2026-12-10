@@ -91,9 +91,10 @@ one Saga is neither invalid nor reported as a problem.
       coverage-exceptions/     # immutable per-criterion, per-axis decisions
     ___design/                 # technical design chapters
     ___slides/                 # the feature's implementation deck
-    ___quality/
-      policies/
-      test-cases/<id>.test/
+  ___quality/                  # project-wide Quality under Overview
+    policies/
+    test-cases/<id>.test/
+    banks/<id>.json            # platform/runtime automation and runner instructions
   ___claims/
   ___verifications/
   ___merges/                   # landed commits and their branch messages
@@ -772,17 +773,31 @@ ends at its documentation diff.
 
 #### Quality execution documentation, selection and E2E omissions
 
-A feature may author optional `___quality/execution.json` conforming to
-`v5/quality-execution.schema.json`. Its stable target is
-`urn:change-saga:<saga>:quality-execution:<feature>`; blocks keep stable IDs. This
-is current Git-owned documentation, independent of execution records. Ordered
-blocks have `kind` (`instructions`, `setup`, `invocation`, `cleanup`), Markdown
-`prose`, optional inert POSIX `shell`, source-relative per-block subshell `cwd`,
-optional exact source `code` dependencies, and optional `needs` naming earlier
-blocks. Invocation `tests` explicitly map canonical `test_case` and exact
-`test_revision` content pins. Suite/label commands may map several cases; no
-per-test-function catalog is required. Readers never run commands or refresh pins.
-The native route `/quality/execution/<feature>` opens Quality → Execution.
+Project Quality is under Overview, with a canonical Test cases catalog and
+Automated testing banks. Canonical cases live in `___quality/test-cases/` and can
+verify criteria across stories/features. Feature and Roadmap pages show related
+verification through authored verifies relations, not physical storage ownership.
+
+Each optional `___quality/banks/<id>.json` conforms to `v5/test-bank.schema.json`.
+Its stable target is `urn:change-saga:<saga>:test-bank:<id>`; automated entries use
+`:automated-test:<id>`. A bank declares `platform` and optional `runtime`;
+entries declare explicit `unit|integration|e2e`, lifecycle, `cases` with exact
+canonical definition pins and optional stable step IDs, exact test `code` evidence,
+and optional `implementation_under_test` evidence. A case may have several
+implementations across banks. Suite/label entries avoid per-function inventories.
+Ordered prose/setup/invocation/cleanup blocks keep stable IDs; invocations reference
+`automated_tests` entry IDs. Per-block source-relative subshell cwd, earlier-block
+needs and exact block source dependencies preserve existing execution semantics.
+No commands execute and no pin refresh occurs on read.
+
+Native routes are `/quality`, `/quality/test-cases`, `/quality/automated-testing`
+and `/quality/banks/<id>`. `quality bank set --from FILE|- [--dry-run] [--json]`
+authors a bank; `query quality-banks [--bank ID|URN] [--platform ID] [--test ID|URN]`
+pages mappings with explicitly unassessed source currency. New case/policy writers
+default to project Quality. Legacy feature-local records and execution guides
+remain readable/writable with explicit --feature; unchanged relocation preserves
+identities and pins. Duplicate case IDs across placements are invalid. No platform
+or E2E classification is inferred from legacy case fields, paths, or automation.
 
 `quality execution set --feature ID --from FILE|- [--dry-run] [--json]` authors it;
 `query quality-execution` pages documents with definition-pin issues and explicitly
@@ -804,14 +819,17 @@ block dependencies. Existing source currency/remapping applies. Unrelated source
 changes do not stale an unchanged selected dependency. Stale candidates stay
 visible but cannot establish CURRENT coverage. Reassessment never happens on read.
 
-`quality coverage [--feature ID|URN] [--repo PATH] [--head REV] [--json]` counts all
+`quality coverage [--bank ID|URN] [--platform ID] [--feature ID|URN] [--repo PATH] [--head REV] [--json]` counts all
 current criteria of accepted stories in non-archived features (built and planned,
 including zero-test stories). It separately reports definition presence, CURRENT
-implemented E2E coverage and execution instruction availability. Optional test
-`level` is explicitly `unit`, `integration` or `e2e`; absence means unclassified.
-E2E needs current verifies/step mappings, current proposed/active automated or
-hybrid definition and relevant exact test implementation evidence. Relevant stale
-product-code evidence blocks current E2E coverage. Definition counts remain
+implemented E2E coverage and execution instruction availability. E2E needs a
+current verifies relation and canonical definition, active/proposed bank entry
+explicitly classified `e2e`, relevant current case/step pins and exact test source.
+Relevant stale product-code evidence blocks current E2E coverage. Top-level counts
+mean any qualifying implementation in selected banks. Each platform is separately
+reported over the same explicit denominator; one platform cannot establish another's
+coverage. Filters narrow implementation scope without inventing platform policy.
+Definition counts remain
 separate from required-kind policy coverage (`check --covers quality`). Only all
 qualifying criteria make a fully covered story; partial/uncovered stories and
 missing criteria include IDs and reasons. Retired/deprecated cases, superseded or
@@ -949,7 +967,9 @@ rules, but its slides are not asked for code and the feature audit neither
 requires code evidence from its Items nor accepts their `explains` links as the
 implementation's explanation. Its `addresses` relations cover a criterion's
 `ux` axis. The reviewer shows each feature's sections in a fixed order, omitting
-any that are empty: Stories, Prototypes, UX, UI, Technical, then Quality.
+any that are empty: Stories, Prototypes, UX, UI, then Technical. Project-wide
+Quality sits under Overview; feature pages reference related verification through
+authored verifies relations.
 
 A prototype is a reading surface of its own. `/prototypes/<id>` frames the
 current app in a sandbox and lists its requirement annotations. Its files are
@@ -2176,7 +2196,7 @@ is planning guidance and never gates peer-review readiness.
 `___onboarding`, `___features`, `___reviews`, `___plans`, `___claims`,
 `___verifications`, `___merges` and `___whiteboards` are reserved at the saga root.
 `___requirements`, `___design`,
-`___slides`, and `___quality` are reserved at a feature root;
+`___slides` are reserved at a feature root; project `___quality` is also allowed at the app root (feature-local Quality remains compatible);
 `___slides` contains only real `<deck-id>.deck` directories.
 Reserved metadata directories must be
 real directories, not symlinks. So must every entity package: a `.chapter`,

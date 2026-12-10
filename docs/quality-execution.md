@@ -39,23 +39,69 @@ before choosing to run them.
 
 ## Author execution documentation
 
-Each feature can optionally have
-`___features/<id>.feature/___quality/execution.json`, using
-[the execution schema](../schema/v5/quality-execution.schema.json). Native readers
-show it under **Quality → Execution** at `/quality/execution/<feature>`.
-Old Sagas without execution documentation remain readable. Upgrade strict older
-readers before authoring execution documents or the optional test `level` field.
+Quality is a project reference under **Overview → Quality** (`/quality`). Its
+**Test cases** catalog (`/quality/test-cases`) holds canonical human-readable
+behavior in `___quality/test-cases/<id>.test/`. A case can verify criteria in
+several stories or features. Feature and Roadmap pages reference that same case
+through authored `verifies` relations; directory placement does not confer coverage.
+
+**Automated testing** (`/quality/automated-testing`) contains test banks, each in
+`___quality/banks/<id>.json` using [the bank schema](../schema/v5/test-bank.schema.json).
+A bank names an explicit platform and optional runtime. Each automated entry has a
+stable ID, `unit`, `integration` or `e2e` level, exact test `code` pins, optional
+`implementation_under_test` pins, and canonical `cases` with exact definition pins.
+Optional mapping `steps` limits the implemented portion; omit it for the entire
+case. Unmapped steps remain explicit manual/additional verification gaps. An entry
+can represent a suite or label rather than every test function. The same case may
+have several implementations within and across banks (web, iOS, Android, JVM, .NET).
+
+```sh
+change-saga quality test-case add --id checkout --from case.json change.saga
+change-saga quality bank set --from web-bank.json --dry-run --json change.saga
+change-saga quality bank set --from web-bank.json change.saga
+change-saga query quality-banks --saga change.saga --platform web
+change-saga quality exec --against main --platform web --format sh change.saga
+change-saga quality list --story checkout --bank web --json change.saga
+```
+
+The bank's native page is `/quality/banks/<id>`. Its ordered documentation blocks
+reference automated entry IDs with `automated_tests`; the canonical case mapping
+is authored once on the entry. Example pins below are placeholders: obtain actual
+case content digests from `query quality` and exact code pins from committed source.
 
 ```json
 {
-  "$schema": "https://changesaga.dev/schema/v5/quality-execution.schema.json",
+  "$schema": "https://changesaga.dev/schema/v5/test-bank.schema.json",
   "version": 5,
-  "title": "Checkout verification",
+  "id": "web",
+  "title": "Web checkout automation",
+  "platform": "web",
+  "runtime": "Node / Playwright",
+  "tests": [
+    {
+      "id": "checkout-smoke",
+      "title": "Checkout smoke suite",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:shop:test-case:checkout",
+          "test_revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "code": [
+        {
+          "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "tests/checkout.spec.ts",
+          "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ]
+    }
+  ],
   "blocks": [
     {
       "id": "requirements",
       "kind": "instructions",
-      "prose": "Install the project's runtime. Create a local fixture account using [the setup instructions](https://example.com/setup). Supply environment values locally; do not store credentials here."
+      "prose": "Install the runtime and create a local fixture account. Supply environment values locally. Review manual device requirements."
     },
     {
       "id": "prepare",
@@ -66,17 +112,13 @@ readers before authoring execution documents or the optional test `level` field.
       "id": "smoke-suite",
       "kind": "invocation",
       "cwd": "apps/web",
-      "prose": "The smoke label exercises checkout and refund verification.",
+      "prose": "One suite or label selector can implement many canonical cases.",
       "shell": "npm test -- --grep smoke",
-      "tests": [
-        {
-          "test_case": "urn:change-saga:shop:test-case:checkout",
-          "test_revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-        },
-        {
-          "test_case": "urn:change-saga:shop:test-case:refund",
-          "test_revision": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-        }
+      "automated_tests": [
+        "checkout-smoke"
+      ],
+      "needs": [
+        "prepare"
       ]
     },
     {
@@ -88,27 +130,20 @@ readers before authoring execution documents or the optional test `level` field.
 }
 ```
 
-The example identities/digests are placeholders. Read actual cases with
-`query quality --saga PATH --feature ID`; copy each case's stable `test_case`
-and exact `content_digest`. Do not create a historical run to supply a command.
-Publish a complete file with:
+Commands are arbitrary authored shell. Use `dotnet test --filter Category=Smoke`,
+`./gradlew integrationTest`, `npm test -- --grep smoke`, `pwsh -File verify.ps1`,
+or `./scripts/verify.sh --suite checkout` in the appropriate bank. Change Saga
+does not interpret labels or invent runner arguments. A wrapper can manage any
+project-specific runner behavior; pin its relevant source in block `code`.
 
-```sh
-change-saga quality execution set --feature ID --from execution.json --dry-run --json change.saga
-change-saga quality execution set --feature ID --from execution.json change.saga
-change-saga query quality-execution --saga change.saga --feature ID
-```
-
-Direct schema-aware editing is equally supported. Preserve block IDs and current
-records in place; Git owns history. The query is paginated by document and reports
-mapping-pin issues. It explicitly leaves source currency unassessed; selection,
-coverage and `status` resolve it against the source checkout.
-
-The shell can instead be `dotnet test --filter Category=Smoke`,
-`./mvnw verify -Dgroups=smoke`, `./gradlew integrationTest`, or
-`./scripts/test-affected.sh`. Use a wrapper script for runner-specific logic or a
-shell other than POSIX sh (`pwsh -File ...`, for example). No ecosystem adapter,
-credential system, scheduler or execution-result store is involved.
+Old Sagas without banks remain readable. Legacy feature-local cases/policies and
+`execution.json` guides retain identities, pins, native routes and authoring
+compatibility. New cases/policies default to project Quality; explicit `--feature`
+retains legacy placement. Moving a case package unchanged preserves its identity
+and content pins. Duplicate case IDs across locations are rejected. Legacy
+case-level `automation` and `level` remain readable, but bank entries establish
+modern implemented E2E classification; old automation is never guessed to be E2E.
+Upgrade strict older readers before using project Quality or test banks.
 
 Blocks retain array order. All instructions, setup and cleanup blocks are shared
 by that document's selected invocations and included once. A selected invocation
@@ -131,8 +166,7 @@ failure cleanup is required. The emitter does not interpret or rearrange shell.
 
 An invocation may contain prose instead of shell, to reference instructions or
 manual work. It remains discoverable and reports `instructions_only` rather than
-fabricating a runnable command. Manual and hybrid cases stay explicit in direct
-selection. Missing commands, broken links, stale definitions, stale exact source
+fabricating a runnable command. Canonical cases without a mapped bank implementation and manual portions stay explicit in direct selection. Missing commands, broken links, stale definitions, stale exact source
 pins and unmapped code likewise remain visible.
 
 ## Reassess relevant changes
@@ -161,7 +195,8 @@ execution documentation and never recover commands from run records.
 
 ```sh
 change-saga quality coverage --json change.saga
-change-saga quality coverage --feature ID --repo ../source --head HEAD change.saga
+change-saga quality coverage --platform ios --repo ../source --head HEAD change.saga
+change-saga quality coverage --bank web --json change.saga
 ```
 
 The report counts every current criterion of accepted stories in non-archived
@@ -173,8 +208,8 @@ Its three independent counts are:
   This is case presence, separate from the positive/negative/edge policy obligations
   reported by `check --covers quality`.
 - **CURRENT implemented E2E coverage:** a qualifying definition explicitly authored
-  with `quality test-case add|revise --level e2e`, an automated or hybrid portion,
-  and current exact `test_implementation` evidence for that criterion. Relevant
+  on an active bank entry with `level: "e2e"`, current canonical case/step mappings,
+  and current exact test `code` evidence for that criterion. Relevant
   stale definition/product-code evidence prevents current coverage. `unit` and
   `integration` remain useful classifications; unclassified or automated cases
   never become E2E merely because of their path or file extension.
@@ -201,9 +236,18 @@ python3 scripts/demo-quality-execution.py --cli /tmp/change-saga-quality --outpu
 /tmp/change-saga-quality serve --addr 127.0.0.1:7462 --repo /tmp/quality-demo /tmp/quality-demo/change.saga
 ```
 
-Open `http://127.0.0.1:7462/quality/execution/verification`. The fixture deliberately
+Open `http://127.0.0.1:7462/quality/banks/posix`. The fixture deliberately
 shows partial/uncovered acceptance criteria. Its emitted `selected-tests.sh`
 contains the selected invocation and explicit gap comments; the CLI returns 3
 and the demo does not execute the script. Use a fresh output directory each time. The fixture's explicit
 E2E classification is synthetic demonstration metadata, not a classification of
 this repository's tests.
+
+Top-level E2E counts mean at least one qualifying implementation in the selected
+banks. The JSON `platforms` breakdown and readable platform counts show each
+explicitly authored platform separately over the same criterion denominator.
+`--bank` and `--platform` narrow implementation scope, while `--feature` narrows
+story/criterion scope by authored relations. iOS coverage does not imply Android
+coverage. There is no invented policy declaring which platforms each story must
+support; a filtered report states its scope and missing IDs. Unit and integration
+implementations remain valuable and visible without satisfying E2E counts.
