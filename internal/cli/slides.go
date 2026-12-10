@@ -31,7 +31,7 @@ func AddDeck(_ context.Context, args []string, out io.Writer) error {
 	flags := commandFlags("add-deck", commandUsage["add-deck"], out)
 	id := flags.String("id", "", "stable deck identifier")
 	title := flags.String("title", "", "deck title")
-	role := flags.String("role", "change", "deck role: change, ux, or onboarding; --feature-theme selects product rationale")
+	role := flags.String("role", "change", "deck role: change, ux, onboarding, or ways-of-working; --feature-theme selects product rationale")
 	qualifiedID := flags.Bool("feature-qualified-id", false, "generate <feature>--<name> when --id is omitted")
 	feature := featureIDFlag(flags)
 	theme := flags.String("feature-theme", "", "product theme id or URN owning this rationale deck")
@@ -95,6 +95,22 @@ func AddDeck(_ context.Context, args []string, out io.Writer) error {
 				*id = applayout.FeatureQualifiedID("theme-"+owner.ID, name)
 			}
 			slidesRoot = filepath.Join(document.Root, owner.Path, saga.EmbeddedSlidesDir)
+		case saga.DeckRoleWaysOfWorking:
+			if *feature != "" || *qualifiedID {
+				return fmt.Errorf("Ways of Working belongs to Overview; omit --feature and --feature-qualified-id")
+			}
+			if implicitID {
+				*id = name
+			}
+			pageTitle, ok := applayout.WaysOfWorkingDeckTitle(*id)
+			if !ok {
+				return fmt.Errorf("Ways of Working deck ID must be version-control-strategy, reviewing-work, or releasing-work")
+			}
+			if *title != strings.ReplaceAll(name, "-", " ") && *title != pageTitle {
+				return fmt.Errorf("the defined page title is %s", pageTitle)
+			}
+			*title = pageTitle
+			slidesRoot = filepath.Join(document.Root, applayout.WaysOfWorkingDir, saga.EmbeddedSlidesDir)
 		case saga.DeckRoleOnboarding:
 			if *qualifiedID {
 				return fmt.Errorf("--feature-qualified-id is only for feature-owned implementation decks")
@@ -110,7 +126,7 @@ func AddDeck(_ context.Context, args []string, out io.Writer) error {
 			}
 			slidesRoot = filepath.Join(document.Root, applayout.OnboardingDir)
 		default:
-			return fmt.Errorf("--role must be change, ux, or onboarding; for product rationale use --feature-theme ID")
+			return fmt.Errorf("--role must be change, ux, onboarding, or ways-of-working; for product rationale use --feature-theme ID")
 		}
 		if !saga.ValidID(*id) || targetIDExists(document, *id) {
 			return fmt.Errorf("deck id %q is invalid or already used", *id)

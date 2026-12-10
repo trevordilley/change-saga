@@ -262,3 +262,12 @@ func TestRealRenderReachesADeckUnderACollapsedHeading(t *testing.T) {
 		t.Fatalf("report = %#v", report)
 	}
 }
+
+func TestWaysOfWorkingSlidesUseNativeVisualQA(t *testing.T) {
+	deck := &saga.Deck{DeckManifest: saga.DeckManifest{ID: "reviewing-work", Role: saga.DeckRoleWaysOfWorking}, Slides: []*saga.Slide{{SlideManifest: saga.SlideManifest{ID: "process", Entrypoint: "process.svg"}, Target: "urn:change-saga:app:slide:process"}}}
+	doc := &saga.Saga{WaysOfWorking: &saga.WaysOfWorking{Decks: []*saga.Deck{deck}}}
+	selected, err := selectSlides(doc, Options{Deck: "reviewing-work"})
+	if err != nil || len(selected) != 1 || selected[0].ReviewerURL != "/?view=slides" || selected[0].Feature != "" {
+		t.Fatalf("process deck selection: %v %+v", err, selected)
+	}
+}

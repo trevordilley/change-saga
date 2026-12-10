@@ -1,0 +1,221 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "releasing-work",
+  "slide": "wow-release-build",
+  "content": {
+    "asset": "24-a-b8a2eba4f3ae9717e96b1432ea4ae3b12f0789f74238dfe0e454.svg",
+    "asset_digest": "sha256:b8a2eba4f3ae9717e96b1432ea4ae3b12f0789f74238dfe0e454b48970cc67e8",
+    "diagram": {
+      "source": "24-a-7df1b80e78df9900ed64d59ca92f65ec070996b25847786ee400.json",
+      "source_digest": "sha256:7df1b80e78df9900ed64d59ca92f65ec070996b25847786ee40093afd06121f5",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "ci",
+          "slide": "wow-release-build",
+          "rank": 10,
+          "kind": "node",
+          "label": "Reusable unsigned CI",
+          "description": "Tag releases call the existing CI workflow with the selected SHA.",
+          "selector": {
+            "type": "element",
+            "element_id": "ci"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 107,
+                "end": 116,
+                "digest": "sha256:5a0729b30a6f864030e245a5ba8d1779e54f7bff25938f751ebc84c858a6fed8",
+                "note": "Release verification calls ci.yml."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/ci.yml",
+                "start": 21,
+                "end": 32,
+                "digest": "sha256:db9175f3bdcdfe157bc237d35b8599a274c86635ce8e3c8965770918a1b3d599",
+                "note": "Read-only permissions and local toolchain."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "platforms",
+          "slide": "wow-release-build",
+          "rank": 20,
+          "kind": "node",
+          "label": "Reproducible build inputs",
+          "description": "The build script refuses a mismatched commit or Go patch and derives timestamp metadata.",
+          "selector": {
+            "type": "element",
+            "element_id": "platforms"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "scripts/build-release.sh",
+                "start": 55,
+                "end": 105,
+                "digest": "sha256:5937c983d97e44b98d117353b5d058bfd44466e472956a6538ec94ad9c3b5dab",
+                "note": "Checked-out source, cleanliness, exact Go patch and SOURCE_DATE_EPOCH."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 118,
+                "end": 145,
+                "digest": "sha256:f147cb5ba4ce0d54b2ea1e37cbfe4a5b01e854e0cbdeb2bf10f43c50292f18c5",
+                "note": "Four non-macOS platform builds run after CI; the macOS pair follows its separate signing path."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "credentials",
+          "slide": "wow-release-build",
+          "rank": 30,
+          "kind": "node",
+          "label": "Signing boundary and policy",
+          "description": "Signing job names the release environment and evaluates configured requirements.",
+          "selector": {
+            "type": "element",
+            "element_id": "credentials"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 150,
+                "end": 184,
+                "digest": "sha256:d21b5b67c5ee9272aa597ba304f8a93a77931dffe3524b78d6678758b78b8b51",
+                "note": "Protected environment and credentials policy inputs."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "signed-build",
+          "slide": "wow-release-build",
+          "rank": 40,
+          "kind": "node",
+          "label": "Conditional signing and cleanup",
+          "description": "The macOS path signs when configured, otherwise builds unsigned, then cleans up.",
+          "selector": {
+            "type": "element",
+            "element_id": "signed-build"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 186,
+                "end": 229,
+                "digest": "sha256:6932f4717ec3b12e3f38b9d7efdc966b312119037d424d551e368ac32887486a",
+                "note": "Signed/unsigned path, signature verification and keychain cleanup."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "rehearsal",
+          "slide": "wow-release-build",
+          "rank": 50,
+          "kind": "statement",
+          "label": "Rehearsal cannot publish",
+          "description": "Manual dispatch is separate from the privileged tag-push publication.",
+          "selector": {
+            "type": "element",
+            "element_id": "rehearsal"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 49,
+                "end": 53,
+                "digest": "sha256:bdc425a418ff9cd563503160b0fa5e7fa57c542115f3c9a62397ce6918d8a8e7",
+                "note": "Rehearsal semantics."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 395,
+                "end": 406,
+                "digest": "sha256:477f96efdd4ae7adc73a6a7b4f053e7b3da6c913ec6e83a90fb1fba2e2b413fe",
+                "note": "Publish is push-only and receives explicit privileged permissions."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The resolved source runs reusable unsigned CI before packaging.",
+        "The signing environment controls macOS credentials; signing is optional unless policy requires it.",
+        "Manual dispatch rehearses the pipeline and cannot publish."
+      ],
+      "version": 4,
+      "id": "wow-release-build",
+      "deck": "releasing-work",
+      "title": "Unsigned verification precedes the signing boundary",
+      "rank": 20,
+      "section": "Build and verify",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-b8a2eba4f3ae9717e96b1432ea4ae3b12f0789f74238dfe0e454.svg",
+      "takeaway": "The release reuses CI; optional macOS signing runs only in the protected release environment.",
+      "reading_order": [
+        "ci",
+        "platforms",
+        "credentials",
+        "signed-build",
+        "rehearsal"
+      ]
+    }
+  }
+}

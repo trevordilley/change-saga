@@ -379,6 +379,8 @@ type Saga struct {
 	DesignSystem *Section `json:"design_system,omitempty"`
 	// Onboarding is the app's onboarding deck, whose Items reference records.
 	Onboarding []*Deck `json:"onboarding,omitempty"`
+	// WaysOfWorking holds optional standards prose and three defined process decks.
+	WaysOfWorking *WaysOfWorking `json:"ways_of_working,omitempty"`
 	// Features groups the same nodes by durable product domain.
 	Features      []*Feature      `json:"features,omitempty"`
 	FeatureThemes []*FeatureTheme `json:"feature_themes,omitempty"`

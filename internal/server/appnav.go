@@ -102,6 +102,29 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 		overview.Children = append(overview.Children, navSection("Design system", designSystemPath, "nav-designsystem", "design",
 			onPage(designSystemPath, reportRootNav(document.DesignSystem))))
 	}
+	if document.WaysOfWorking != nil {
+		var pages []*navNodeView
+		w := document.WaysOfWorking
+		var kinds []*navNodeView
+		for _, id := range applayout.WorkKindIDs {
+			if essay := w.WorkKind(id); essay != nil {
+				kinds = append(kinds, &navNodeView{Title: essay.Title, Href: workKindPath(id), NodeID: "nav-" + domID(essay.Target), Icon: "list"})
+			}
+		}
+		if w.Standards != nil || len(kinds) > 0 {
+			nodeID := "nav-definition-of-done"
+			if w.Standards != nil {
+				nodeID = "nav-" + domID(w.Standards.Target)
+			}
+			pages = append(pages, navSection("Definition of Done", definitionOfDonePath, nodeID, "quality", kinds))
+		}
+		for _, deck := range document.WaysOfWorking.Decks {
+			if row := deckRows["nav-"+domID(deck.Target)]; row != nil {
+				pages = append(pages, row)
+			}
+		}
+		overview.Children = append(overview.Children, navSection("Ways of Working", waysOfWorkingPath, "nav-ways-of-working", "list", pages))
+	}
 	if len(onboarding) > 0 {
 		overview.Children = append(overview.Children, navDeck("Onboarding", "nav-onboarding", "deck", onboarding))
 	}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "version-control-strategy",
+  "slide": "wow-git-evidence",
+  "content": {
+    "asset": "24-a-6e5111c566e941d29bc42612b94674158c4fbe4d171ba4c46f88.svg",
+    "asset_digest": "sha256:6e5111c566e941d29bc42612b94674158c4fbe4d171ba4c46f8879d909d36ddf",
+    "diagram": {
+      "source": "24-a-db47377955400c0139fbb8bb50e656972bf0e6d33d7180451e11.json",
+      "source_digest": "sha256:db47377955400c0139fbb8bb50e656972bf0e6d33d7180451e11b775676a5660",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "files",
+          "slide": "wow-git-evidence",
+          "rank": 10,
+          "kind": "node",
+          "label": "Git-native current content",
+          "description": "Raw authoring and merging are supported; Git owns content history.",
+          "selector": {
+            "type": "element",
+            "element_id": "files"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 524,
+                "end": 535,
+                "digest": "sha256:6ea34eea36ea83f19ee6c5d8c0c2a87b13c409dd86e79de27abe0ce3e36b6b61",
+                "note": "Direct editing is an authorized format workflow."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "pin",
+          "slide": "wow-git-evidence",
+          "rank": 20,
+          "kind": "node",
+          "label": "Exact evidence",
+          "description": "A reference records an exact commit, path, range and digest.",
+          "selector": {
+            "type": "element",
+            "element_id": "pin"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "internal/coderef/coderef.go",
+                "start": 177,
+                "end": 193,
+                "digest": "sha256:66d671bd34bcfda495236b3d020efd811562d512e1acaaa54cad02af7e908f58",
+                "note": "Range digests preserve terminating newlines and exact selected bytes."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "events",
+          "slide": "wow-git-evidence",
+          "rank": 30,
+          "kind": "node",
+          "label": "Preserved actual events",
+          "description": "Content can be revised without inventing or rewriting actual decisions.",
+          "selector": {
+            "type": "element",
+            "element_id": "events"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 110,
+                "end": 117,
+                "digest": "sha256:212f104f22471883e6b5d63753e511b94228e77b039824defc7b83ea657cdfe3",
+                "note": "Deterministic content and append-only reviewer events."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "revise",
+          "slide": "wow-git-evidence",
+          "rank": 40,
+          "kind": "node",
+          "label": "Reassess dependent knowledge",
+          "description": "PR updates reconcile affected documentation; baseline debt is distinct.",
+          "selector": {
+            "type": "element",
+            "element_id": "revise"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "README.md",
+                "start": 489,
+                "end": 520,
+                "digest": "sha256:ab037bf081d40d282624e4b599abff42606cbd2d61a3cc8580b05feac52e945e",
+                "note": "Status, check and reconcile distinguish omission checking from semantic judgment."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Git stores current authored documentation and its earlier versions.",
+        "Evidence cites exact saved bytes; current meaning still needs reassessment.",
+        "Review decisions and recorded executions retain what actually happened."
+      ],
+      "version": 4,
+      "id": "wow-git-evidence",
+      "deck": "version-control-strategy",
+      "title": "Git keeps editable explanations and historical evidence connected",
+      "rank": 20,
+      "section": "Source and history",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-6e5111c566e941d29bc42612b94674158c4fbe4d171ba4c46f88.svg",
+      "takeaway": "Edit current documentation in place; exact references retain the commit and bytes they actually explain.",
+      "reading_order": [
+        "files",
+        "pin",
+        "events",
+        "revise"
+      ]
+    }
+  }
+}

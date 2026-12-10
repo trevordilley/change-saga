@@ -42,6 +42,32 @@ change.saga/
 The layout is part of the open authoring format. Use queries or raw inspection to
 discover resources, and CLI commands or schema-aware direct edits to change them.
 
+## Ways of Working
+
+Overview has a defined optional SDLC area at `___overview/ways-of-working`:
+`work-standards.fragment` is the **Definition of Done** overview essay; its fixed
+child workflow essays are `definition-of-done/{features,tasks,bugs}.fragment`,
+with titles **Features**, **Tasks** and **Bugs**, in that order, following
+`schema/v5/definition-of-done-work-kind.schema.json`. These explain how work
+becomes defined and what makes it complete; workflows and Jira mappings are data.
+`___slides/{version-control-strategy,reviewing-work,releasing-work}.deck` holds
+**Version Control Strategy**, **Reviewing Work** and **Releasing Work**.
+Use role `ways-of-working`; preserve these IDs, titles and page order.
+
+Discover schemas/storage through `spec --json` at `ways_of_working`, and ordered
+page targets with `query overview` at `data.ways_of_working`. Read pages with the
+ordinary fragment/children/slide queries. Author with
+`overview set-work-standards` (add `--kind features|tasks|bugs` for a child essay), `add-deck --role ways-of-working`,
+`apply-slide`, `deck overview`, `add-landmark`, `cover`, or schema-aware raw edits.
+Process Items may carry optional curated exact committed documentation, workflow,
+script and code references. They owe no implementation criteria or changed-line
+coverage and carry no review decisions. Distinguish documented policy, mechanisms,
+recommendations and unknown repository settings. Never invent agreements.
+
+This is a specific product area, not arbitrary Overview navigation. Missing pages
+are valid and require no migration. An older reader rejects the new directory
+and role; upgrade rather than stripping new data.
+
 ## Windows path portability
 
 Deck records retain a 64-byte filename format limit on every platform. Absolute

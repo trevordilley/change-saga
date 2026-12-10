@@ -33,7 +33,8 @@
         "ux",
         "onboarding",
         "review",
-        "feature-theme"
+        "feature-theme",
+        "ways-of-working"
       ]
     },
     "rank": {
@@ -62,8 +63,12 @@
         "body"
       ],
       "properties": {
-        "subtext": { "type": "string" },
-        "abstract": { "type": "string" },
+        "subtext": {
+          "type": "string"
+        },
+        "abstract": {
+          "type": "string"
+        },
         "body": {
           "type": "string",
           "minLength": 1,

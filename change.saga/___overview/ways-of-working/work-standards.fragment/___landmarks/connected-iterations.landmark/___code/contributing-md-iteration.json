@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "1811a8a9b7d4fc856658b8f95c82e7ac4b49805d",
+      "path": "CONTRIBUTING.md",
+      "start": 121,
+      "end": 136,
+      "digest": "sha256:12477cae5a799c18cdc3d4622e6d7341a9dc66bf6518b62a0eb69d463b9042b8",
+      "note": "Focused commits explain why; pull requests describe behavior a reviewer can check."
+    }
+  ]
+}

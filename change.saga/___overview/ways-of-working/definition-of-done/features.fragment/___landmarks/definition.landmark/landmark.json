@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "definition",
+  "label": "Defining the work",
+  "selector": {
+    "type": "heading",
+    "heading_id": "definition"
+  },
+  "target": ""
+}

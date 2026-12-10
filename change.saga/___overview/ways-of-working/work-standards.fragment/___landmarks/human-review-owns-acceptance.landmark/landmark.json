@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "human-review-owns-acceptance",
+  "label": "Existing acceptance responsibilities",
+  "selector": {
+    "type": "heading",
+    "heading_id": "human-review-owns-acceptance"
+  },
+  "target": ""
+}

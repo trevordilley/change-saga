@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changesaga.dev/schema/v5/ways-of-working-standards.schema.json",
+  "title": "Definition of Done essay",
+  "description": "Optional ___overview/ways-of-working/work-standards.fragment/fragment.json. Overview of how work becomes defined and what makes it complete, referencing fixed Features, Tasks and Bugs child workflows, using the existing Markdown essay, landmarks and exact code references. Git owns history.",
+  "allOf": [
+    {
+      "$ref": "../v2/fragment.schema.json"
+    },
+    {
+      "properties": {
+        "title": {
+          "const": "Definition of Done"
+        },
+        "media_type": {
+          "const": "text/markdown"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  ]
+}

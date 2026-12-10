@@ -31,19 +31,19 @@
             "version": 2,
             "references": [
               {
-                "commit": "b79861c36ab42f5a93c84d78dad28dcbcfdc9bd8",
+                "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
                 "path": "internal/cli/slide_transaction.go",
-                "start": 190,
-                "end": 242,
-                "digest": "sha256:4e76bfa52e4288db95986dfb2e78fe684f92f33e6166c4d989597562cc2d4149",
+                "start": 192,
+                "end": 245,
+                "digest": "sha256:80e44a52d95903662af5cc5e82415409255d590ac7ab75dbed7192d28296c112",
                 "note": "Routing a request to a review deck."
               },
               {
-                "commit": "be5c4bcc28b3313ed11658ac9be7109ed52b0078",
+                "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
                 "path": "internal/cli/slide_transaction.go",
-                "start": 564,
-                "end": 655,
-                "digest": "sha256:e7924c3424180003f3a8c55876cb512ec152a67d8e269d551a2285f8548c8107",
+                "start": 560,
+                "end": 651,
+                "digest": "sha256:fc9e7705f3a9654234f2cc6875ad6d170035f0781f8c0d15f61f84b567a8687c",
                 "note": "Routing a request to a review deck."
               },
               {

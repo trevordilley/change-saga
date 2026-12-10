@@ -28,6 +28,7 @@ type overviewPart struct {
 }
 
 var overviewParts = map[string]overviewPart{
+	"set-work-standards":   {command: "overview set-work-standards", pkg: applayout.OverviewWaysOfWorking + "/" + applayout.WorkStandards, title: "Definition of Done", order: 10},
 	"set-technical-design": {command: "overview set-technical-design", pkg: applayout.OverviewTechnicalDesign, title: "Technical design", order: 40},
 	"set-pitch":            {command: "overview set-pitch", pkg: applayout.OverviewPitch, title: "Elevator pitch", order: 10},
 	"set-data-model":       {command: "overview set-data-model", pkg: applayout.OverviewDataModel, title: "Data model overview", order: 30},
@@ -43,7 +44,7 @@ func Overview(ctx context.Context, args []string, out io.Writer) error {
 
 func overviewCommand(ctx context.Context, args []string, out io.Writer, stdin io.Reader) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		return livingFamilyHelp("overview", []string{"set-pitch", "set-description", "set-data-model", "set-technical-design"}, out)
+		return livingFamilyHelp("overview", []string{"set-pitch", "set-description", "set-data-model", "set-technical-design", "set-work-standards"}, out)
 	}
 	part, ok := overviewParts[args[0]]
 	if !ok {
@@ -60,6 +61,10 @@ func overviewCommand(ctx context.Context, args []string, out io.Writer, stdin io
 // creating its fragment the first time.
 func setOverviewPart(_ context.Context, part overviewPart, args []string, out io.Writer, stdin io.Reader) error {
 	flags := commandFlags(part.command, commandUsage[part.command], out)
+	var workKind *string
+	if part.pkg == applayout.OverviewWaysOfWorking+"/"+applayout.WorkStandards {
+		workKind = flags.String("kind", "", "Definition of Done workflow: features, tasks or bugs; omitted writes the overview")
+	}
 	var page, title *string
 	if part.pkg == applayout.OverviewTechnicalDesign {
 		page = flags.String("page", "", "supporting page ID")
@@ -80,6 +85,19 @@ func setOverviewPart(_ context.Context, part overviewPart, args []string, out io
 	}
 	if flags.NArg() != 1 || (*text == "") == (*source == "") {
 		return fmt.Errorf("usage: %s", commandUsage[part.command])
+	}
+	if workKind != nil && *workKind != "" {
+		title, ok := applayout.WorkKindTitle(*workKind)
+		if !ok {
+			return fmt.Errorf("--kind must be features, tasks or bugs")
+		}
+		part.pkg = applayout.OverviewWaysOfWorking + "/definition-of-done/" + *workKind + ".fragment"
+		part.title = title
+		for i, id := range applayout.WorkKindIDs {
+			if id == *workKind {
+				part.order = (i + 1) * 10
+			}
+		}
 	}
 	if page != nil {
 		if *page != "" {
@@ -158,8 +176,16 @@ func clearOverviewRevisions(document *saga.Saga, selector string) error {
 
 func writeOverviewPart(document *saga.Saga, part overviewPart, feature, subtext, abstract *string, data []byte, given map[string]bool, result *fragmentContentOutput) error {
 	fragment := document.OverviewPart(part.pkg)
+	if document.WaysOfWorking != nil {
+		for _, essay := range document.WaysOfWorking.Essays() {
+			if essay.Path == applayout.OverviewDir+"/"+part.pkg {
+				fragment = essay
+				break
+			}
+		}
+	}
 	rel := applayout.OverviewDir + "/" + part.pkg
-	id := document.Manifest.ID + "-" + strings.TrimSuffix(part.pkg, ".fragment")
+	id := document.Manifest.ID + "-" + strings.ReplaceAll(strings.TrimSuffix(part.pkg, ".fragment"), "/", "-")
 	if part.feature {
 		featureID, ok := applayout.FeatureFromURN(document.Manifest.ID, *feature)
 		if !ok || document.FindFeature(featureID) == nil {

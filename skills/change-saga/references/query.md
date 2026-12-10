@@ -50,6 +50,15 @@ Hierarchy nodes report inclusive `diffs.current` and `diffs.stale` totals plus
 `descendant_stale`, so evidence owned by a landmark or child is not mistaken
 for a node with no explained code.
 
+## Reading Ways of Working
+
+`query overview` exposes `data.ways_of_working`, an ordered list of authored page
+nodes: Definition of Done, Version Control Strategy, Reviewing Work and
+Releasing Work. Missing pages are omitted. Follow returned stable targets with
+`query fragment` for the essay and its landmarks, `query children` for decks and
+Items, and `diagram describe` or `query slide` for visuals and exact evidence.
+`query overview --deck URN` includes the chosen process deck's authored Overview.
+
 ## Reading technical design
 
 Start with the approach essay at `___overview/technical-design.fragment` and
@@ -253,3 +262,8 @@ Feature `query context` includes an optional `feature.overview` descriptor
 in `query requirements` and expanded context is optional authored Markdown,
 not a generated summary. Earlier values come from Git commits. Missing prose
 remains missing; never derive personas from old titles.
+
+Definition of Done has fixed Features, Tasks and Bugs workflow essays. Discover
+them at `query overview` → `data.definition_of_done`, or through `query children`
+on the overview essay target. Their parent is that essay; read each with the
+normal `query fragment` and evidence queries.

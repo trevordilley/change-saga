@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Installation verifies release assets before replacing a binary</title>
+  <desc id="diagram-desc">Installers resolve a tag, verify its checksum and archive shape, and refuse unsafe or unverifiable payloads.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-gray-accent:#475569;--diagram-gray-ink:#0f172a;--diagram-gray-tint:#f1f5f9;--diagram-on-accent:#ffffff;--diagram-primary-ink:#153869;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-title-ink:#172033;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-gray-accent:#9198a1;--diagram-gray-ink:#e6edf3;--diagram-gray-tint:#1c2128;--diagram-on-accent:#0d1117;--diagram-primary-ink:#cae8ff;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-title-ink:#e6edf3;}}</style>
+    <marker id="diagram-head-download" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-verify-unpack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <metadata id="diagram-notices">Lucide icons (66d8f9fc394b8530377e5f6112f0b8908ba01280):
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</metadata>
+  <g id="title" data-diagram-kind="text" transform="translate(60 25)" aria-hidden="true">
+    <text x="0" y="34" font-size="34" fill="#172033" xml:space="preserve" style="fill:var(--diagram-title-ink,#172033)"><tspan x="0" y="34">Installation verifies release assets before replacing a binary</tspan></text>
+  </g>
+  <g id="distribution" data-diagram-kind="group" transform="translate(50 130)" role="group" aria-label="GitHub Release is the distribution source">
+    <rect width="560" height="470" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H432.828A10 10 0 0 1 442.828 10V39.5Z" fill="#475569" style="fill:var(--diagram-gray-accent,#475569)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">GitHub Release is the distribution source</tspan></text>
+    <g id="assets" data-diagram-kind="node" transform="translate(35 80)" role="group" aria-label="Archive + SHA256SUMS&#10;Workflow artifacts are temporary job transport, not installer inputs.">
+      <title>Workflow artifacts are temporary job transport, not installer inputs.</title>
+      <path d="M0 14C0 -4.667 490 -4.667 490 14V206C490 224.667 0 224.667 0 206Z" fill="#f1f5f9" stroke="#475569" stroke-width="2" style="fill:var(--diagram-gray-tint,#f1f5f9);stroke:var(--diagram-gray-accent,#475569)"/>
+      <path d="M0 14C0 33 490 33 490 14" fill="none" stroke="#475569" stroke-width="2" style="stroke:var(--diagram-gray-accent,#475569)"/>
+      <text x="18" y="62" font-size="22" fill="#0f172a" xml:space="preserve" style="fill:var(--diagram-gray-ink,#0f172a)"><tspan x="18" y="62">Archive + SHA256SUMS</tspan><tspan x="18" y="89.5">Workflow artifacts are temporary job</tspan><tspan x="18" y="117">transport, not installer inputs.</tspan></text>
+    </g>
+  </g>
+  <g id="local" data-diagram-kind="group" transform="translate(720 130)" role="group" aria-label="Installer on the user machine">
+    <rect width="830" height="470" rx="10" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <path d="M0 39.5V10A10 10 0 0 1 10 0H313.406A10 10 0 0 1 323.406 10V39.5Z" fill="#1d4ed8" style="fill:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="12" y="28" font-size="22" fill="#ffffff" xml:space="preserve" style="fill:var(--diagram-on-accent,#ffffff)"><tspan x="12" y="28">Installer on the user machine</tspan></text>
+    <g id="verify-download" data-diagram-kind="node" transform="translate(35 80)" role="group" aria-label="Verify downloaded bytes&#10;Resolve latest stable or requested tag. Match exactly one checksum entry.">
+      <title>Resolve latest stable or requested tag. Match exactly one checksum entry.</title>
+      <rect width="350" height="220" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <svg x="18" y="18" width="24" height="24" color="#172554" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--diagram-blue-ink,#172554)">
+        <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
+        <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
+        <path d="M10 9H8"/>
+        <path d="M16 13H8"/>
+        <path d="M16 17H8"/>
+      </svg>
+      <text x="52" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="52" y="40">Verify downloaded bytes</tspan><tspan x="52" y="67.5">Resolve latest stable or</tspan><tspan x="52" y="95">requested tag. Match</tspan><tspan x="52" y="122.5">exactly one checksum</tspan><tspan x="52" y="150">entry.</tspan></text>
+    </g>
+    <g id="unpack" data-diagram-kind="node" transform="translate(445 80)" role="group" aria-label="Inspect before installing&#10;Accept only expected regular files; verify the binary identity and target.">
+      <title>Accept only expected regular files; verify the binary identity and target.</title>
+      <rect width="350" height="220" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+      <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Inspect before installing</tspan><tspan x="18" y="67.5">Accept only expected regular</tspan><tspan x="18" y="95">files; verify the binary identity</tspan><tspan x="18" y="122.5">and target.</tspan></text>
+    </g>
+  </g>
+  <g id="download" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="downloads" data-from="assets" data-to="verify-download">
+    <path d="M575 300 L755 300" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-download)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="585" y="273" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="585" y="273">downloads</tspan></text>
+  </g>
+  <g id="verify-unpack" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="verify-download to unpack" data-from="verify-download" data-to="unpack">
+    <path d="M1105 300 L1165 300" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-verify-unpack)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+  </g>
+  <g id="checksum-fail" data-diagram-kind="text" transform="translate(80 665)" role="group" aria-label="Checksum mismatch or missing checksum tool: abort. Never downgrade to an unverified install.">
+    <text x="0" y="24" font-size="24" fill="#153869" xml:space="preserve" style="fill:var(--diagram-primary-ink,#153869)"><tspan x="0" y="24">Checksum mismatch or missing checksum tool: abort. Never downgrade to an unverified install.</tspan></text>
+  </g>
+  <g id="gatekeeper" data-diagram-kind="text" transform="translate(80 755)" role="group" aria-label="A macOS signing/notarization gap is disclosed. Fix the release or build from source; the installer does not disable Gatekeeper or remove quarantine.">
+    <text x="0" y="24" font-size="24" fill="#153869" xml:space="preserve" style="fill:var(--diagram-primary-ink,#153869)"><tspan x="0" y="24">A macOS signing/notarization gap is disclosed. Fix the release or build from source; the installer does not disable Gatekeeper</tspan><tspan x="0" y="54">or remove quarantine.</tspan></text>
+  </g>
+</svg>

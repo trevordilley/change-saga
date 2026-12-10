@@ -1,0 +1,35 @@
+{
+  "overview": {
+    "subtext": "One source identity, verified artifacts and explicit publication authority.",
+    "abstract": "Maintainers cut validated version tags. The workflow verifies one resolved commit, builds six platform targets and an offline example, then reserves attestation and publication for tag-push runs. Manual dispatch is rehearsal-only.",
+    "body": "## Select the source and version deliberately\n\nRelease guidance asks for a clean working tree and green main, a dated changelog and a validated version tag. Governance says any maintainer may cut a release. [The source identity path](annotation:identity) resolves the tag once, checks event identity and default-branch ancestry, and passes the peeled SHA into build checkouts. A suffix marks a prerelease; source Version remains a development placeholder because the tag injects release metadata.\n\nWhile the product is pre-1.0 its documented format/CLI compatibility is experimental. Breaking changes may use a minor bump, and format changes carry an explicit migration account and Format changelog entry. The same guide specifies the stricter major/minor/patch policy intended from 1.0 onward. This deck does not assign a version to this work.\n\n## Separate verification, signing and publication\n\n[Build and verification](annotation:build) reuses unsigned CI before packaging the six OS/architecture pairs. The build script insists on the .go-version patch and checked-out source identity. macOS signing uses the release-signing environment; configured policy can require credentials or allow disclosed unsigned output. Actual GitHub environment protection and secret presence are not visible in the source tree. Manual dispatch runs a rehearsal but skips the privileged publication job; it cannot be promoted into a release.\n\n[Bundle publication](annotation:publish) validates the canonical and packaged example Sagas with the release binary, checks all seven archive digests and verifies embedded version/commit/date metadata after transport. Only the tag-push job receives write and attestation permissions. It attests assets, fetches the tag again, refuses a moved identity and refuses an existing release. The script error mentions deletion or a new tag, but documented team guidance is to cut a new patch rather than overwrite. No release has been executed or approved by authoring this page.\n\n## Distribution and failure recovery\n\n[Consumer installation](annotation:consumer) starts from GitHub Release assets, not temporary workflow artifacts. The shell installer verifies a single matching SHA256SUMS entry before unpacking the expected regular files; optional gh provenance verification is tag-bound. A digest mismatch or absent checksum tool aborts. Windows has its own installer and local mock-download test path.\n\nSigning, notarization and archive integrity answer different questions. The release notes disclose unsigned or signed-only macOS output, and the installer never disables Gatekeeper, removes quarantine or runs sudo on the user's behalf. If verification or platform trust fails, inspect the artifact and fix the release rather than bypassing the signal. Required branch checks, tag rulesets, immutable releases and optional human environment reviewers are documented owner setup, not verified hosting configuration.\n\nIn the drawings, green marks maintainer responsibility, purple marks automation, gray marks saved artifacts, blue marks the local installer, and amber marks configured conditions or failure boundaries. Solid arrows show the process; the dashed download link carries release data.\n",
+    "annotations": [
+      {
+        "id": "identity",
+        "label": "Source identity",
+        "slide": "wow-release-identity"
+      },
+      {
+        "id": "build",
+        "label": "Build and verification",
+        "slide": "wow-release-build"
+      },
+      {
+        "id": "publish",
+        "label": "Bundle publication",
+        "slide": "wow-release-publish"
+      },
+      {
+        "id": "consumer",
+        "label": "Installation",
+        "slide": "wow-release-consumer"
+      }
+    ]
+  },
+  "version": 4,
+  "id": "releasing-work",
+  "title": "Releasing Work",
+  "role": "ways-of-working",
+  "rank": 0,
+  "objective": "Trace a validated tag through verification, packaging, publication and verified installation."
+}

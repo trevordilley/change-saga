@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-primary-ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "source": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "Installation verifies release assets before replacing a binary",
+      "x": 60,
+      "y": 25,
+      "width": 1480,
+      "height": 65,
+      "style": "title",
+      "wrap": true,
+      "decorative": true
+    },
+    {
+      "id": "distribution",
+      "kind": "group",
+      "shape": "section",
+      "label": "GitHub Release is the distribution source",
+      "x": 50,
+      "y": 130,
+      "width": 560,
+      "height": 470,
+      "style": "gray",
+      "color": "gray"
+    },
+    {
+      "id": "assets",
+      "kind": "node",
+      "shape": "datastore",
+      "label": "Archive + SHA256SUMS\nWorkflow artifacts are temporary job transport, not installer inputs.",
+      "description": "Workflow artifacts are temporary job transport, not installer inputs.",
+      "x": 35,
+      "y": 80,
+      "width": 490,
+      "height": 220,
+      "parent": "distribution",
+      "style": "gray",
+      "wrap": true
+    },
+    {
+      "id": "local",
+      "kind": "group",
+      "shape": "section",
+      "label": "Installer on the user machine",
+      "x": 720,
+      "y": 130,
+      "width": 830,
+      "height": 470,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "verify-download",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Verify downloaded bytes\nResolve latest stable or requested tag. Match exactly one checksum entry.",
+      "description": "Resolve latest stable or requested tag. Match exactly one checksum entry.",
+      "x": 35,
+      "y": 80,
+      "width": 350,
+      "height": 220,
+      "parent": "local",
+      "style": "blue",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "unpack",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Inspect before installing\nAccept only expected regular files; verify the binary identity and target.",
+      "description": "Accept only expected regular files; verify the binary identity and target.",
+      "x": 445,
+      "y": 80,
+      "width": 350,
+      "height": 220,
+      "parent": "local",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "download",
+      "kind": "edge",
+      "label": "downloads",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "assets",
+      "to": "verify-download",
+      "points": [
+        {
+          "x": 575,
+          "y": 300
+        },
+        {
+          "x": 755,
+          "y": 300
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 585,
+        "y": 255,
+        "width": 155,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "verify-unpack",
+      "kind": "edge",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "verify-download",
+      "to": "unpack",
+      "points": [
+        {
+          "x": 1105,
+          "y": 300
+        },
+        {
+          "x": 1165,
+          "y": 300
+        }
+      ],
+      "head": "arrow",
+      "line": "solid"
+    },
+    {
+      "id": "checksum-fail",
+      "kind": "text",
+      "label": "Checksum mismatch or missing checksum tool: abort. Never downgrade to an unverified install.",
+      "x": 80,
+      "y": 665,
+      "width": 1430,
+      "height": 65,
+      "style": "caption",
+      "wrap": true
+    },
+    {
+      "id": "gatekeeper",
+      "kind": "text",
+      "label": "A macOS signing/notarization gap is disclosed. Fix the release or build from source; the installer does not disable Gatekeeper or remove quarantine.",
+      "x": 80,
+      "y": 755,
+      "width": 1430,
+      "height": 95,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-primary-ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "source": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "Prepare material a reviewer can actually verify",
+      "x": 60,
+      "y": 25,
+      "width": 1480,
+      "height": 65,
+      "style": "title",
+      "wrap": true,
+      "decorative": true
+    },
+    {
+      "id": "author",
+      "kind": "group",
+      "shape": "section",
+      "label": "Change author",
+      "x": 50,
+      "y": 120,
+      "width": 790,
+      "height": 550,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "behavior",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Explain the behavior\nWhat changes, why, and the steps a reviewer should run.",
+      "description": "What changes, why, and the steps a reviewer should run.",
+      "x": 35,
+      "y": 70,
+      "width": 340,
+      "height": 220,
+      "parent": "author",
+      "style": "blue",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "checks",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Run relevant checks\nFormatting, vet, race tests, build and change-specific checks.",
+      "description": "Formatting, vet, race tests, build and change-specific checks.",
+      "x": 415,
+      "y": 70,
+      "width": 340,
+      "height": 220,
+      "parent": "author",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "optional-deck",
+      "kind": "node",
+      "shape": "rect",
+      "label": "For a large change: a review deck\nArchitecture, sequence and surprises; Items open the exact changed code.",
+      "description": "Architecture, sequence and surprises; Items open the exact changed code.",
+      "x": 35,
+      "y": 300,
+      "width": 720,
+      "height": 220,
+      "parent": "author",
+      "style": "blue",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "reviewer",
+      "kind": "group",
+      "shape": "section",
+      "label": "Reviewer can follow the argument",
+      "x": 900,
+      "y": 120,
+      "width": 650,
+      "height": 550,
+      "style": "green",
+      "color": "green"
+    },
+    {
+      "id": "verify",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Understand, inspect, verify\nRead the claim, inspect its narrow source, and test the observed outcome.",
+      "description": "Read the claim, inspect its narrow source, and test the observed outcome.",
+      "x": 35,
+      "y": 70,
+      "width": 580,
+      "height": 220,
+      "parent": "reviewer",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "judgment",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Decide whether it is right\nCoverage finds omissions. It does not establish correctness or approval.",
+      "description": "Coverage finds omissions. It does not establish correctness or approval.",
+      "x": 35,
+      "y": 310,
+      "width": 580,
+      "height": 220,
+      "parent": "reviewer",
+      "style": "green",
+      "icon": "lucide:user",
+      "wrap": true
+    },
+    {
+      "id": "material-handoff",
+      "kind": "edge",
+      "label": "PR material",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "behavior",
+      "to": "verify",
+      "points": [
+        {
+          "x": 260,
+          "y": 190
+        },
+        {
+          "x": 260,
+          "y": 165
+        },
+        {
+          "x": 1225,
+          "y": 165
+        },
+        {
+          "x": 1225,
+          "y": 190
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 650,
+        "y": 125,
+        "width": 190,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "evidence-link",
+      "kind": "edge",
+      "label": "exact evidence",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "optional-deck",
+      "to": "verify",
+      "points": [
+        {
+          "x": 805,
+          "y": 500
+        },
+        {
+          "x": 870,
+          "y": 500
+        },
+        {
+          "x": 870,
+          "y": 350
+        },
+        {
+          "x": 935,
+          "y": 350
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 740,
+        "y": 560,
+        "width": 170,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "not-mandatory",
+      "kind": "text",
+      "label": "Repository policy: authoring a Saga for a large PR is welcome, never required. The PR template remains the minimum explanation.",
+      "x": 70,
+      "y": 720,
+      "width": 1460,
+      "height": 85,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

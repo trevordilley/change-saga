@@ -113,6 +113,24 @@ var resources = []Resource{
 		Notes:   "the overview's description: a short essay on what the application does",
 	},
 	{
+		Kind: "overview-work-standards", URN: "urn:change-saga:<saga>:fragment:<id>", Storage: "___overview/ways-of-working/work-standards.fragment/{fragment.json,content.md}",
+		Schema: schemaBase + "v5/ways-of-working-standards.schema.json", Versions: []int{5}, History: "current authored essay; Git owns history",
+		Writers: []string{"overview set-work-standards", "set-fragment-content", "add-landmark", "cover"},
+		Notes:   "optional Definition of Done overview of how work becomes defined and what makes it complete, with fixed Features, Tasks and Bugs child workflows; exact documentation and code references belong on narrow landmarks. Fixed SDLC purpose; not arbitrary Overview content",
+	},
+	{
+		Kind: "definition-of-done-work-kind", URN: "urn:change-saga:<saga>:fragment:<id>", Storage: "___overview/ways-of-working/definition-of-done/{features,tasks,bugs}.fragment/{fragment.json,content.md}",
+		Schema: schemaBase + "v5/definition-of-done-work-kind.schema.json", Versions: []int{5}, History: "current authored workflow guidance; Git owns history",
+		Writers: []string{"overview set-work-standards", "set-fragment-content", "add-landmark", "cover"},
+		Notes:   "fixed optional child essays Features, Tasks and Bugs, in that order; how each kind becomes defined work and what makes it done. Workflow rules and any Jira mapping are authored content, never inferred from this container",
+	},
+	{
+		Kind: "ways-of-working-deck", URN: "urn:change-saga:<saga>:deck:<id>", Storage: "___overview/ways-of-working/___slides/<id>.deck/",
+		Schema: schemaBase + "v5/ways-of-working-deck.schema.json", Versions: []int{5}, History: "current authored process deck; Git owns history",
+		Writers: []string{"add-deck", "apply-slide", "deck overview"},
+		Notes:   "fixed optional pages: version-control-strategy (Version Control Strategy), reviewing-work (Reviewing Work), releasing-work (Releasing Work), in that order; role ways-of-working. Shared slides and Items with optional exact evidence, no implementation criteria or review verdicts. Older readers reject the new directory and role",
+	},
+	{
 		Kind: "overview-technical-design", URN: "urn:change-saga:<saga>:fragment:<saga>-technical-design", Storage: "___overview/technical-design.fragment/{fragment.json,content.md}",
 		Schema: schemaBase + "v2/fragment.schema.json", Versions: []int{5}, History: "current Markdown content; Git holds its history",
 		Writers: []string{"overview set-technical-design"},

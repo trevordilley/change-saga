@@ -97,6 +97,7 @@ a{color:var(--accent)}
 .deck-viewer-slide .fragment-head{position:absolute;z-index:7;right:12px;top:42px;border:0;background:var(--frosted-bg);border-radius:8px}
 .deck-viewer-slide .fragment-head::before{content:'Technical slide';align-self:center;padding-left:8px;color:var(--muted);font:600 10px/1 var(--ui);letter-spacing:.025em;text-transform:uppercase}
 .deck-viewer-slide[data-deck-role=feature-theme] .fragment-head::before{content:'Theme rationale slide'}
+.deck-viewer-slide[data-deck-role=ways-of-working] .fragment-head::before{content:'Process guidance'}
 .deck-viewer-slide[data-deck-role=onboarding] .fragment-head::before{content:'Onboarding slide'}
 .deck-viewer-slide[data-deck-role=ux] .fragment-head::before{content:'UX flow slide'}
 .deck-viewer-slide .fragment-stage{height:100%;min-height:100%;display:grid;place-items:center;padding:0}

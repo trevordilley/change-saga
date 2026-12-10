@@ -164,6 +164,7 @@ func (s *session) Snapshot() string { return s.snapshot }
 
 func (s *session) build(ctx context.Context, resolver coverage.Resolver) error {
 	s.indexSection(s.document.Section, "")
+	s.indexWorkKindHierarchy()
 	s.indexReviews()
 	if s.summaryOnly {
 		for _, target := range s.report.Targets {
@@ -308,6 +309,29 @@ func (s *session) indexReviews() {
 	}
 }
 
+func (s *session) indexWorkKindHierarchy() {
+	w := s.document.WaysOfWorking
+	if w == nil || w.Standards == nil {
+		return
+	}
+	parent := s.targets[w.Standards.Target]
+	root := s.targets[s.document.Section.Target]
+	var children []string
+	for _, fragment := range w.WorkKinds {
+		entry := s.targets[fragment.Target]
+		entry.node.Parent = parent.node.Target
+		children = append(children, fragment.Target)
+		for i, target := range root.children {
+			if target == fragment.Target {
+				root.children = append(root.children[:i], root.children[i+1:]...)
+				break
+			}
+		}
+	}
+	parent.children = append(children, parent.children...)
+	parent.node.HasChildren = len(parent.children) > 0
+}
+
 func (s *session) indexSection(section *saga.Section, parent string) {
 	entry := &targetEntry{
 		node:  Node{Kind: section.Kind, Target: section.Target, Parent: parent, ID: section.ID, Title: section.Title, Order: section.Order},
@@ -431,13 +455,32 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 		Saga:              SagaIdentity{ID: s.document.Manifest.ID, Title: s.document.Manifest.Title},
 		Source:            SourceSnapshot{Mode: s.changes.Mode, Repository: s.changes.Repository, Base: s.changes.Base, Head: s.changes.Head, BaseOID: s.changes.BaseOID, HeadOID: s.changes.HeadOID},
 		Root:              s.finishNode(root.Target, false),
+		WaysOfWorking:     []Node{},
+		DefinitionOfDone:  []Node{},
 		OverviewFragments: []Node{},
 		Chapters:          []ChapterSummary{},
 		Coverage: CoverageSummary{Complete: s.report.Complete, Scope: "mapping_only", Total: s.report.Summary.Total, Covered: s.report.Summary.Covered,
 			Uncovered: s.report.Summary.Uncovered, Overlapping: s.report.Summary.Overlapping, Stale: s.report.Summary.Stale},
 	}
+	processEssays := map[string]bool{}
+	if w := s.document.WaysOfWorking; w != nil {
+		for _, essay := range w.Essays() {
+			processEssays[essay.Target] = true
+		}
+		for _, fragment := range w.WorkKinds {
+			result.DefinitionOfDone = append(result.DefinitionOfDone, s.finishNode(fragment.Target, false))
+		}
+		if w.Standards != nil {
+			result.WaysOfWorking = append(result.WaysOfWorking, s.finishNode(w.Standards.Target, false))
+		}
+		for _, deck := range w.Decks {
+			result.WaysOfWorking = append(result.WaysOfWorking, s.finishNode(deck.Target, true))
+		}
+	}
 	for _, fragment := range root.Fragments {
-		result.OverviewFragments = append(result.OverviewFragments, s.finishNode(fragment.Target, false))
+		if !processEssays[fragment.Target] {
+			result.OverviewFragments = append(result.OverviewFragments, s.finishNode(fragment.Target, false))
+		}
 	}
 	for _, child := range root.Children {
 		if child.Kind != "chapter" && child.Kind != "deck" {
@@ -457,7 +500,7 @@ func (s *session) Overview(ctx context.Context, query OverviewQuery) (Overview, 
 	for _, deck := range result.Decks {
 		seen[deck.Target] = true
 	}
-	extra := append([]*saga.Deck{}, s.document.Onboarding...)
+	extra := s.document.DocumentationDecks()
 	for _, review := range s.document.Reviews {
 		if review.Deck != nil {
 			extra = append(extra, review.Deck)

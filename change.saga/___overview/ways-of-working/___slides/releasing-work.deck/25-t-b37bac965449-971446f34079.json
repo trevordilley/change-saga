@@ -1,0 +1,181 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "releasing-work",
+  "slide": "wow-release-identity",
+  "content": {
+    "asset": "24-a-685ae246492a47e9a83540a8cb3392df24b325f334ca98eac8e8.svg",
+    "asset_digest": "sha256:685ae246492a47e9a83540a8cb3392df24b325f334ca98eac8e8f4050d7bf778",
+    "diagram": {
+      "source": "24-a-a20cff1bf0a4fa4683c0500d4e012b0974c30ea6ef85b6e17d28.json",
+      "source_digest": "sha256:a20cff1bf0a4fa4683c0500d4e012b0974c30ea6ef85b6e17d281aaabfb0c284",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "ready",
+          "slide": "wow-release-identity",
+          "rank": 10,
+          "kind": "node",
+          "label": "Release preparation",
+          "description": "The release checklist requires a green main, clean tree and changelog.",
+          "selector": {
+            "type": "element",
+            "element_id": "ready"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 118,
+                "end": 131,
+                "digest": "sha256:8e092821194034b357c17c4d609e5541b3a17ad77f2c7c7c1f4ee40e3f3cf099",
+                "note": "Release checklist and security fixes."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "GOVERNANCE.md",
+                "start": 64,
+                "end": 69,
+                "digest": "sha256:8328a0ff2a331eb50bfb129c989cb079ae6e902676e07e1203a798c6643d4550",
+                "note": "Any maintainer may release."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "tag",
+          "slide": "wow-release-identity",
+          "rank": 20,
+          "kind": "node",
+          "label": "Validated version tag",
+          "description": "The version policy distinguishes experimental compatibility and release tags.",
+          "selector": {
+            "type": "element",
+            "element_id": "tag"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 21,
+                "end": 40,
+                "digest": "sha256:73943b6e25f2a54c9e7617a9fdff348b9f44735b4f7b6cd2ca2c7d2f2f8380dd",
+                "note": "Tag-based release sequence."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 84,
+                "end": 103,
+                "digest": "sha256:8c27e7530441c148b4aa43f82a40984eb18d1f13770388ad7997186834b14b09",
+                "note": "Versioning policy and coherent format changes."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "resolve",
+          "slide": "wow-release-identity",
+          "rank": 30,
+          "kind": "node",
+          "label": "Metadata validation",
+          "description": "Resolve one immutable build identity and require ancestry.",
+          "selector": {
+            "type": "element",
+            "element_id": "resolve"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": ".github/workflows/release.yml",
+                "start": 58,
+                "end": 105,
+                "digest": "sha256:8e0312551f3efc3b2a64086e11b5deaa2da0cbdeff126a75cc4936d872954ad7",
+                "note": "Semver validation, commit peel, push identity, epoch and default-branch ancestry."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "settings",
+          "slide": "wow-release-identity",
+          "rank": 40,
+          "kind": "statement",
+          "label": "Required external setup",
+          "description": "Tag protection and branch protection are repository owner setup requirements.",
+          "selector": {
+            "type": "element",
+            "element_id": "settings"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "docs/releasing.md",
+                "start": 55,
+                "end": 75,
+                "digest": "sha256:bfd084dd4ea2f0fd6f17cb3260293390ab13c3ffb589a2cff8055a6f58e6eca0",
+                "note": "Hosting configuration is required, not proven by workflow source."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "A maintainer selects a version from a clean, green main.",
+        "The workflow validates the tag and default-branch ancestry, then uses one SHA.",
+        "Hosting protection settings remain a separate configuration responsibility."
+      ],
+      "version": 4,
+      "id": "wow-release-identity",
+      "deck": "releasing-work",
+      "title": "A release starts from one validated tag identity",
+      "rank": 10,
+      "section": "Select the release",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-685ae246492a47e9a83540a8cb3392df24b325f334ca98eac8e8.svg",
+      "takeaway": "A maintainer tags a clean green main; the workflow resolves one default-branch commit and builds that SHA.",
+      "reading_order": [
+        "ready",
+        "tag",
+        "resolve",
+        "settings"
+      ]
+    }
+  }
+}

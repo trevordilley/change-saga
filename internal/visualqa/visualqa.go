@@ -298,6 +298,11 @@ func selectSlides(document *saga.Saga, options Options) ([]runnerSlide, error) {
 		return selected, nil
 	}
 	if options.Feature == "" {
+		if document.WaysOfWorking != nil {
+			for _, deck := range document.WaysOfWorking.Decks {
+				appendDeck("", deck)
+			}
+		}
 		for _, deck := range document.ThemeDecks() {
 			appendDeck("", deck)
 		}

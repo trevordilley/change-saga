@@ -1,15 +1,23 @@
 # Overview and project vocabulary
 
-Read this reference for the Saga title, pitch, description, or terms. Read
-[query.md](query.md) first for an existing Saga and use public CLI commands for
-every mutation.
+Read this reference for the Saga title, pitch, description, Ways of Working or terms.
+Read [query.md](query.md) first for an existing Saga. Use CLI writers or
+[schema-aware raw authoring](raw-data.md); both are supported.
 
 ## Overview
 
 The overview consists of the Saga title, an elevator pitch, a short project
-description, and the vocabulary. Keep the pitch concise and the description
-oriented around the product's purpose and boundaries. Missing overview areas
-are growth suggestions, not automatic blockers.
+description, and the vocabulary, with defined Technical Design and Ways of Working
+areas. Keep the pitch concise and the description oriented around the product's
+purpose and boundaries. Missing areas are growth suggestions, not automatic blockers.
+
+Ways of Working has four fixed pages: Definition of Done (a Markdown essay),
+Version Control Strategy, Reviewing Work and Releasing Work (native process decks).
+See [the exact layout and authoring contract](format.md#ways-of-working). This is
+SDLC guidance, not arbitrary Overview navigation. Definition of Done explains how work becomes defined and what makes it complete,
+with fixed Features, Tasks and Bugs child workflow essays. Keep workflow rules and
+any Jira mappings grounded in actual supplied context. Describe documented policy and
+mechanisms honestly; preserve unknown settings and do not invent agreements.
 
 Recover wording from the user and authoritative project material. Do not
 invent positioning, audiences, definitions, or promises merely to remove an

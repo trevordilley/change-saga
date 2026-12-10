@@ -249,8 +249,62 @@ and vocabulary** (`___overview/terms/<id>.term/`), and the optional shared
 overview is Markdown, rendered on the Data model page rather than duplicated
 in the application overview; its version-2 fragment manifest follows
 `schema/v5/data-model-overview.schema.json`, and Git holds its content history.
-Nothing else may live in
-`___overview`. Every part is optional; a missing part is reported as a gap and
+The optional **Ways of Working** area at `___overview/ways-of-working/` defines
+four SDLC guidance pages, in this reading order. Definition of Done explains how
+something becomes defined work and what must happen to consider it done:
+
+1. **Definition of Done** — `work-standards.fragment/`, a Markdown essay
+   following `schema/v5/ways-of-working-standards.schema.json`. Stable fragment
+   and landmark IDs are authored data. Put exact evidence on narrow landmarks.
+   Its three fixed child workflow essays are **Features**, **Tasks**, and **Bugs**,
+   in that order, stored as `definition-of-done/{features,tasks,bugs}.fragment/`
+   with `schema/v5/definition-of-done-work-kind.schema.json`. Each describes how
+   that kind of work is defined and what makes it complete. Workflow rules and
+   references to Jira or another operational workflow are authored data, with no
+   built-in statuses, transition rules or extra approval requirements. Each child
+   is optional and uses ordinary Markdown fragments, landmarks and exact evidence.
+2. **Version Control Strategy** — `___slides/version-control-strategy.deck/`.
+3. **Reviewing Work** — `___slides/reviewing-work.deck/`.
+4. **Releasing Work** — `___slides/releasing-work.deck/`.
+
+The three decks retain their listed IDs and titles and use role `ways-of-working`
+(`schema/v5/ways-of-working-deck.schema.json`). Their normal Deck → Slide → Item
+spine, authored Overview/Front/Back, diagram renderer, stable links, exact source
+references and query readers are shared with other documentation decks. They teach
+process: they are neither implementation coverage gates nor review verdicts.
+Items may cite curated exact committed ranges of documentation, YAML, scripts or
+source code with ordinary code-reference digests; evidence is optional, never a
+demand to cover every changed line. They do not carry criterion links or
+record/documentation pins. The defined reading order does not depend on deck ranks.
+
+`overview set-work-standards` writes the overview essay; add `--kind features|tasks|bugs`
+to write a child workflow essay; `add-deck --role ways-of-working`
+creates one of the three decks; `apply-slide`, `deck overview`, `add-landmark` and
+`cover` support ordinary content and evidence authoring. Schema-aware raw edits
+are equally supported. `spec --json` exposes the storage and schemas at
+`ways_of_working`; `query overview` returns the ordered authored page targets at
+`data.ways_of_working`, with the three authored child targets at
+`data.definition_of_done`. These essays are excluded from `data.overview_fragments`
+to avoid duplicate essay listings. `query children` on the overview essay includes its
+work-kind essays and landmarks, and each workflow Node names the authored
+overview essay as its parent. Without an overview essay, child targets remain
+discoverable at `data.definition_of_done`. Follow those targets with `query children`, `query fragment`,
+`query slide` and `diagram describe`, retaining the ordinary snapshot contract.
+
+The Overview directory and sidebar link to Ways of Working. Its directory is
+`/ways-of-working`; Definition of Done is `/ways-of-working/definition-of-done`,
+with child pages at `/ways-of-working/definition-of-done/{features,tasks,bugs}`.
+The previous `/ways-of-working/work-standards` URL redirects to the overview,
+preserving query parameters. Decks
+use the native deck/slide/Item hash links and shared assets and evidence drawers.
+Each page and the entire area are optional: existing Sagas require no migration
+or new standards. Older readers reject this new Overview directory and deck role;
+do not erase or flatten its content to make an older reader load it. Upgrade the
+reader instead. Git owns content history; this introduces no revision graph.
+
+Technical Design also owns `technical-design.fragment` and named
+`technical-design-<page>.fragment` supporting Markdown essays. Other arbitrary
+content may not live in `___overview`. Every part is optional; a missing part is reported as a gap and
 never blocks.
 
 A **term** names a word the project uses that a newcomer would not know. Terms

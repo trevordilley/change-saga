@@ -465,6 +465,7 @@ type overviewPartView struct {
 // empty part keeps its row and states the command that fills it.
 func overviewDirectory(document *saga.Saga, records requirements.Document, onboarding string) []overviewPartView {
 	parts := []overviewPartView{
+		{Title: "Ways of Working", Href: waysOfWorkingPath, Count: plural(waysOfWorkingPageCount(document), "page", "pages"), Note: "Definition of Done, version control, reviewing and releasing work.", Gap: waysOfWorkingPageCount(document) == 0},
 		{Title: "Personas", Href: "/personas", Count: plural(len(records.Personas), "persona", "personas"),
 			Note: "Who the app is for.", Gap: len(records.Personas) == 0},
 		{Title: "Terms and vocabulary", Href: "/terms", Count: plural(len(records.Terms), "term", "terms"),
@@ -488,6 +489,7 @@ func overviewDirectory(document *saga.Saga, records requirements.Document, onboa
 // overviewGrowth states each empty part as growth and names the command that
 // acts on it, the way the sidebar's gap rows do.
 var overviewGrowth = map[string]string{
+	"Ways of Working":      "No Ways of Working pages authored yet. Run change-saga overview set-work-standards for Definition of Done, or add-deck --role ways-of-working for process decks.",
 	"Personas":             "No personas yet. Run change-saga persona add to name who the app is for.",
 	"Terms and vocabulary": "No terms yet. Run change-saga term add to record a word this project uses in its own way.",
 	"Design system":        "No design system yet. Run change-saga design to record what the interface is built from.",

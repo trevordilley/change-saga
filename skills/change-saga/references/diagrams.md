@@ -46,6 +46,13 @@ Use long-form essays for Product overviews, features and user stories, and slide
 decks for implementation and code reviews. All whiteboards share the same diagram
 grammar, nested sections, cross-section connections and current-record contract.
 
+Ways of Working uses native process decks under Overview: Version Control
+Strategy, Reviewing Work and Releasing Work, plus a Definition of Done overview
+essay with fixed Features, Tasks and Bugs workflow essays beneath it.
+See [format](format.md#ways-of-working). Use role `ways-of-working` and normal
+`apply-slide`/`deck overview` authoring. Curated exact evidence is optional;
+process Items do not need implementation criterion links or changed-line coverage.
+
 Every deck has a Deck -> Slide -> Item spine. A feature's single living
 implementation deck explains the domain's current implementation. Update its
 affected slides rather than creating one deck per change. A pull-request review

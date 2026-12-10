@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changesaga.dev/schema/v5/ways-of-working-deck.schema.json",
+  "title": "Ways of Working process deck",
+  "description": "One of three fixed optional native deck bundles under ___overview/ways-of-working/___slides/<id>.deck. Existing slides, Items, overview and exact evidence; no implementation-criterion obligations or review verdicts.",
+  "allOf": [
+    {
+      "$ref": "../v4/deck.schema.json"
+    },
+    {
+      "properties": {
+        "role": {
+          "const": "ways-of-working"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "id": {
+              "const": "version-control-strategy"
+            },
+            "title": {
+              "const": "Version Control Strategy"
+            }
+          }
+        },
+        {
+          "properties": {
+            "id": {
+              "const": "reviewing-work"
+            },
+            "title": {
+              "const": "Reviewing Work"
+            }
+          }
+        },
+        {
+          "properties": {
+            "id": {
+              "const": "releasing-work"
+            },
+            "title": {
+              "const": "Releasing Work"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

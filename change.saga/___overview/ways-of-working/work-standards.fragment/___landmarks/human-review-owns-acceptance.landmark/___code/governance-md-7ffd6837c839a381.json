@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "GOVERNANCE.md",
+      "start": 32,
+      "end": 44,
+      "digest": "sha256:22f244dd0b42508c715072c8f335088df4858878b6e3ac998a74422032a4a6f0",
+      "note": "Acceptance and reading"
+    },
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "CONTRIBUTING.md",
+      "start": 126,
+      "end": 136,
+      "digest": "sha256:d54b5ce4237138a807d6fc54bcd931e45949f70755f13d5b2104d91fc4316815",
+      "note": "Acceptance and reading"
+    },
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "docs/renderer-ui.md",
+      "start": 15,
+      "end": 38,
+      "digest": "sha256:a13d0a0ee6ebd5282b0d6791f1ed96af6d5d8a5bed3bb87954c96c89471a5bf4",
+      "note": "Acceptance and reading"
+    }
+  ]
+}

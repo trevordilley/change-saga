@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "19c8bc8c7c1af43837d9245a000692043a353d33",
+      "path": ".github/ISSUE_TEMPLATE/bug.yml",
+      "start": 1,
+      "end": 27,
+      "digest": "sha256:63be0a0faa66c8a626d9431de19e4107a9fdc4b4e8bc16b8f06cdd4772e4f393",
+      "note": "Actual bug reporting fields"
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "version-control-strategy",
+  "slide": "wow-contribution-path",
+  "content": {
+    "asset": "24-a-8493fefb75faf949c180ee84e0c0143595c660ca84af4a97540a.svg",
+    "asset_digest": "sha256:8493fefb75faf949c180ee84e0c0143595c660ca84af4a97540ae660437a01b9",
+    "diagram": {
+      "source": "24-a-39a36917f4eee7252b6a3d57b1ffdae989612e8fb0f0ca98c568.json",
+      "source_digest": "sha256:39a36917f4eee7252b6a3d57b1ffdae989612e8fb0f0ca98c568903049ae40a0",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "scope",
+          "slide": "wow-contribution-path",
+          "rank": 10,
+          "kind": "node",
+          "label": "Issue first",
+          "description": "Contributor guidance requests an issue before larger or format changes.",
+          "selector": {
+            "type": "element",
+            "element_id": "scope"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 22,
+                "end": 24,
+                "digest": "sha256:1163294c5a57287abb9fbc75d3f2bf884bb4fc7e33c9660de12dbecdd85d5b00",
+                "note": "Issue-first expectation."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "edit",
+          "slide": "wow-contribution-path",
+          "rank": 20,
+          "kind": "node",
+          "label": "Focused Git change",
+          "description": "Commit messages explain why; keep one logical change per commit.",
+          "selector": {
+            "type": "element",
+            "element_id": "edit"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 110,
+                "end": 124,
+                "digest": "sha256:a63f6e3b068d1f885e4afc627e619f7f732bc9205703cebc9dcab50f6c31c227",
+                "note": "Deterministic authoring and commit conventions."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "pr",
+          "slide": "wow-contribution-path",
+          "rank": 30,
+          "kind": "node",
+          "label": "Pull request target and explanation",
+          "description": "The contribution contract names main and checkable behavior.",
+          "selector": {
+            "type": "element",
+            "element_id": "pr"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 126,
+                "end": 136,
+                "digest": "sha256:d54b5ce4237138a807d6fc54bcd931e45949f70755f13d5b2104d91fc4316815",
+                "note": "PR target, maintainer review and optional Saga material."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "merge",
+          "slide": "wow-contribution-path",
+          "rank": 40,
+          "kind": "node",
+          "label": "Maintainer acceptance",
+          "description": "The governance document defines approval responsibilities, not proof of an actual approval.",
+          "selector": {
+            "type": "element",
+            "element_id": "merge"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "GOVERNANCE.md",
+                "start": 14,
+                "end": 18,
+                "digest": "sha256:31bc70b7594bbf2c1f8d43636ea09a5f26d6a983da121c2c4a3c3cd8626bf4d7",
+                "note": "Maintainer responsibilities."
+              },
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "GOVERNANCE.md",
+                "start": 32,
+                "end": 44,
+                "digest": "sha256:22f244dd0b42508c715072c8f335088df4858878b6e3ac998a74422032a4a6f0",
+                "note": "Ordinary and format-change decisions."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "branch-gap",
+          "slide": "wow-contribution-path",
+          "rank": 50,
+          "kind": "statement",
+          "label": "Unspecified branch mechanics",
+          "description": "The cited contributor/PR conventions stop short of naming a branch taxonomy or required merge method.",
+          "selector": {
+            "type": "element",
+            "element_id": "branch-gap"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "path": "CONTRIBUTING.md",
+                "start": 121,
+                "end": 136,
+                "digest": "sha256:12477cae5a799c18cdc3d4622e6d7341a9dc66bf6518b62a0eb69d463b9042b8",
+                "note": "Focused commit and PR guidance does not define a branch naming or merge strategy."
+              }
+            ]
+          }
+        ],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Open an issue first for substantial or format changes.",
+        "Keep commits focused and explain why; submit a checkable PR against main.",
+        "Branch protection settings and merge style are not established by these files."
+      ],
+      "version": 4,
+      "id": "wow-contribution-path",
+      "deck": "version-control-strategy",
+      "title": "A contribution reaches main through a checkable pull request",
+      "rank": 10,
+      "section": "Contribution path",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-8493fefb75faf949c180ee84e0c0143595c660ca84af4a97540a.svg",
+      "takeaway": "Use a focused change and a PR against main; repository files do not prescribe a branch naming or merge algorithm.",
+      "reading_order": [
+        "scope",
+        "edit",
+        "pr",
+        "merge",
+        "branch-gap"
+      ]
+    }
+  }
+}

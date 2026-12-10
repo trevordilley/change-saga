@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+      "commit": "02008023b3833c4b0e988b76021826c48c50cea2",
       "path": "internal/reviewapp/session.go",
       "start": 114,
-      "end": 186,
-      "digest": "sha256:76158ea094bd9be43d4050c4bbf9e1b80e63d14bb8e3c3b3472de008899166ee"
+      "end": 187,
+      "digest": "sha256:1cc8e06efe11aace2a4578e8964f6a6b11a2a2cdb6eefd283c7bf9f91928b8a3"
     }
   ]
 }

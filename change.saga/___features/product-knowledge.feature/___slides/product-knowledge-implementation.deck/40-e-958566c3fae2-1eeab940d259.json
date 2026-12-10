@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "bff1a105a9f272b2a5c5ca31b6e773a1fe9539e0",
+      "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
       "path": "internal/server/template.go",
       "start": 59,
       "end": 59,
-      "digest": "sha256:95750ac3269cfb58c0e6f45b35987ab3a42b3b4aa79cdcb313f2ae365957f833",
+      "digest": "sha256:100f474cf382bbdf7b7c94ca0d8d12cf0233c0412fb1b4a6b810311096723e7b",
       "note": "The app view renders Features, Personas and Flags through directory-page, which embeds the shared directory template."
     }
   ]

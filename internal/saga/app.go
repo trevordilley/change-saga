@@ -45,7 +45,11 @@ func (document *Saga) ThemeDecks() []*Deck {
 func (document *Saga) DocumentationDecks() []*Deck {
 	decks := append([]*Deck{}, document.Decks...)
 	decks = append(decks, document.Onboarding...)
-	return append(decks, document.ThemeDecks()...)
+	decks = append(decks, document.ThemeDecks()...)
+	if document.WaysOfWorking != nil {
+		decks = append(decks, document.WaysOfWorking.Decks...)
+	}
+	return decks
 }
 
 func (document *Saga) FindFeatureTheme(value string) *FeatureTheme {
@@ -63,6 +67,7 @@ func (document *Saga) FindFeatureTheme(value string) *FeatureTheme {
 
 type appContent struct {
 	classifications applayout.Classifications
+	waysOfWorking   *WaysOfWorking
 	overview        *Section
 	designSystem    *Section
 	onboarding      []*Deck
@@ -70,6 +75,8 @@ type appContent struct {
 	themes          []*FeatureTheme
 }
 
+// DeckRoleWaysOfWorking teaches the defined SDLC processes with optional exact
+// evidence, without implementation criterion obligations or review decisions.
 // DeckRoleFeatureTheme explains product rationale without implementation gates.
 // DeckRoleChange is a feature's implementation deck; DeckRoleOnboarding is the
 // app's onboarding deck, whose Items reference records instead of code;
@@ -80,12 +87,13 @@ type appContent struct {
 // Plan's deck: it explains intended work, owes no code evidence, and its Items
 // may name the Plan's Tasks and user stories.
 const (
-	DeckRoleFeatureTheme = "feature-theme"
-	DeckRoleChange       = "change"
-	DeckRoleOnboarding   = "onboarding"
-	DeckRoleReview       = "review"
-	DeckRoleUX           = "ux"
-	DeckRolePlan         = "plan"
+	DeckRoleWaysOfWorking = "ways-of-working"
+	DeckRoleFeatureTheme  = "feature-theme"
+	DeckRoleChange        = "change"
+	DeckRoleOnboarding    = "onboarding"
+	DeckRoleReview        = "review"
+	DeckRoleUX            = "ux"
+	DeckRolePlan          = "plan"
 )
 
 // loadAppContent loads the app-level report roots, every feature, and the
@@ -110,6 +118,12 @@ func loadAppContent(root string, manifest Manifest, section *Section, options lo
 		return app, nil, err
 	}
 	join(app.overview)
+	if app.waysOfWorking, err = loadWaysOfWorking(root, manifest, options, validation); err != nil {
+		return app, nil, err
+	}
+	if app.waysOfWorking != nil {
+		section.Fragments = append(section.Fragments, app.waysOfWorking.Essays()...)
+	}
 	if app.designSystem, err = loadReportRoot(root, filepath.Join(root, applayout.DesignSystemDir), manifest, "designsystem", "Design system", options, validation); err != nil {
 		return app, nil, err
 	}
@@ -177,10 +191,14 @@ func loadAppContent(root string, manifest Manifest, section *Section, options lo
 			addIssue(validation, "error", applayout.OnboardingDir, "an app has one onboarding deck")
 		}
 	}
+	allDecks := append(append(append([]*Deck{}, decks...), app.onboarding...), themeDecks...)
+	if app.waysOfWorking != nil {
+		allDecks = append(allDecks, app.waysOfWorking.Decks...)
+	}
 	// The query and coverage applications understand deck/slide/Item nodes
 	// through the section projection.
-	if all := append(append(append([]*Deck{}, decks...), app.onboarding...), themeDecks...); len(all) > 0 {
-		section.Children = append(section.Children, projectDecks(manifest, all).Children...)
+	if len(allDecks) > 0 {
+		section.Children = append(section.Children, projectDecks(manifest, allDecks).Children...)
 	}
 	return app, decks, nil
 }

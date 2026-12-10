@@ -346,6 +346,9 @@ func ReviseDeck(_ context.Context, args []string, out io.Writer) error {
 				}
 				result.Resource = deck.Target
 				manifest := deck.DeckManifest
+				if deck.Role == saga.DeckRoleWaysOfWorking && flagWasSet(flags, "title") && *title != deck.Title {
+					return fmt.Errorf("Ways of Working page titles are defined by the SDLC contract")
+				}
 				result.Changed = applyFieldChanges([]fieldChange{
 					stringField(flags, "title", title, &manifest.Title),
 					stringField(flags, "objective", objective, &manifest.Objective),

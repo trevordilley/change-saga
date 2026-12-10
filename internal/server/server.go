@@ -156,6 +156,7 @@ type pageData struct {
 	TechnicalEntity *technicalEntityView
 	// DesignSystemMode is the design system's own page; DesignSystem is its
 	// content, which is absent until an author records some.
+	WaysOfWorking    *waysOfWorkingView
 	DesignSystemMode bool
 	DesignSystem     *sectionView
 	// OverviewParts is the overview's directory: its parts and what each one
@@ -527,6 +528,10 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /personas", application.page)
 	page("GET /flags", application.page)
 	page("GET /design-system", application.page)
+	page("GET /ways-of-working", application.page)
+	page("GET /ways-of-working/work-standards", application.page)
+	page("GET /ways-of-working/definition-of-done", application.page)
+	page("GET /ways-of-working/definition-of-done/{workKind}", application.page)
 	page("GET /technical/pages/{essay}", application.page)
 	page("GET /technical/whiteboards/{board}", application.namedWhiteboardPage)
 	page("GET /technical/{kind}/{id}", application.technicalDefinitionPage)
@@ -1079,6 +1084,19 @@ func templateFuncs() template.FuncMap {
 }
 
 func (a *app) page(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == workStandardsPath {
+		destination := definitionOfDonePath
+		if r.URL.RawQuery != "" {
+			destination += "?" + r.URL.RawQuery
+		}
+		if r.Header.Get("HX-Request") == "true" {
+			w.Header().Set("HX-Redirect", destination)
+			w.WriteHeader(http.StatusNoContent)
+		} else {
+			http.Redirect(w, r, destination, http.StatusFound)
+		}
+		return
+	}
 	if rejectLegacyContentSelector(w, r) {
 		return
 	}
@@ -1240,6 +1258,13 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "persona", id: r.PathValue("persona")}, true
 	case path == "/flags":
 		return appRoute{kind: "flags"}, true
+	case strings.HasPrefix(path, definitionOfDonePath+"/") && r.PathValue("workKind") != "":
+		if _, ok := applayout.WorkKindTitle(r.PathValue("workKind")); ok {
+			return appRoute{kind: "ways-of-working", id: r.PathValue("workKind")}, true
+		}
+		return appRoute{}, false
+	case path == waysOfWorkingPath || path == workStandardsPath || path == definitionOfDonePath:
+		return appRoute{kind: "ways-of-working"}, true
 	case path == designSystemPath:
 		return appRoute{kind: "designsystem"}, true
 	case strings.HasPrefix(path, technicalPath+"/whiteboards/") && r.PathValue("board") != "":
@@ -1343,6 +1368,9 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 			designRoot.Fragments = append(designRoot.Fragments, fragment)
 			continue
 		}
+		if strings.HasPrefix(fragment.Path, applayout.WaysOfWorkingDir+"/") {
+			continue
+		}
 		if fragment.Path == applayout.OverviewDir+"/"+applayout.OverviewDataModel || applayout.IsTechnicalDesignPart(strings.TrimPrefix(fragment.Path, applayout.OverviewDir+"/")) {
 			continue
 		}
@@ -1441,6 +1469,8 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		data.Personas = personasDirectory(requirementsDocument, directoryQuery(r))
 	case "flags":
 		data.Flags = flagsDirectory(graph, directoryQuery(r))
+	case "ways-of-working":
+		data.WaysOfWorking = makeWaysOfWorkingView(document, r.URL.Path == workStandardsPath || r.URL.Path == definitionOfDonePath, route.id, scope)
 	case "designsystem":
 		data.DesignSystemMode = true
 		if len(designRoot.Fragments)+len(designRoot.Children) > 0 {
@@ -1629,6 +1659,8 @@ func pageTitle(data *pageData) string {
 		return data.Technical.Area.Title
 	case data.Technical != nil:
 		return "Technical design"
+	case data.WaysOfWorking != nil:
+		return data.WaysOfWorking.Title
 	case data.DesignSystemMode:
 		return "Design system"
 	}

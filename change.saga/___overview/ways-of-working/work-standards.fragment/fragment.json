@@ -1,0 +1,10 @@
+{
+  "subtext": "How work becomes defined, and what makes it complete.",
+  "abstract": "Definition of Done explains how something becomes a thing to be done and what must happen to consider it done. Features, Tasks and Bugs each have their own workflow guidance beneath this overview. Keep that guidance lightweight and connect it to operational workflows when those mappings are defined.",
+  "version": 2,
+  "id": "change-saga-ways-of-working-standards-of-quality",
+  "title": "Definition of Done",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 10
+}

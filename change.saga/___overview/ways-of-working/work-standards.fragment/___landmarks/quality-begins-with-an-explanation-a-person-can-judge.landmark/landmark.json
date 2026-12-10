@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "quality-begins-with-an-explanation-a-person-can-judge",
+  "label": "Defining work and completion",
+  "selector": {
+    "type": "heading",
+    "heading_id": "quality-begins-with-an-explanation-a-person-can-judge"
+  },
+  "target": ""
+}

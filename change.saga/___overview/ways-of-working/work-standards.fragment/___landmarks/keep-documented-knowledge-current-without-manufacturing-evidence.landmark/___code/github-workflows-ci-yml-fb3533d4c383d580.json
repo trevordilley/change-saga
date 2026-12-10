@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": ".github/workflows/ci.yml",
+      "start": 102,
+      "end": 129,
+      "digest": "sha256:0bcfd5aea0c8b745c42bf8198e67dfa51be65f0a0e6e9830c869040deb7da776",
+      "note": "Current documentation"
+    }
+  ]
+}

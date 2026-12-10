@@ -159,6 +159,13 @@ var commands = []Command{
 		Positionals: sagaOnly,
 	},
 	{
+		Name: "overview set-work-standards", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-work-standards", "definition-of-done-work-kind"},
+		Usage:       "change-saga overview set-work-standards (--text TEXT | --source FILE|-) [--kind features|tasks|bugs] [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
+		Summary:     "write the Definition of Done overview or its fixed Features, Tasks or Bugs workflow essay",
+		Flags:       []Flag{optional("kind", "features|tasks|bugs", "work-kind workflow; omit for the Definition of Done overview"), optional("text", "TEXT", "Markdown body; exclusive with source"), optional("source", "FILE|-", "Markdown file or stdin"), optional("subtext", "TEXT", "one-line essay subtext; omitted preserves it"), optional("abstract", "MARKDOWN", "separate abstract; omitted preserves it"), jsonFlag, {Name: "quiet", Description: "suppress successful output"}},
+		Positionals: sagaOnly,
+	},
+	{
 		Name: "overview set-technical-design", Status: StatusImplemented, Mutates: true, Writes: []string{"overview-technical-design"},
 		Usage:   "change-saga overview set-technical-design (--text TEXT | --source FILE|-) [--page ID] [--title TEXT] [--subtext TEXT] [--abstract MARKDOWN] [--json|--quiet] <saga>",
 		Summary: "write the technical-design essay or a supporting page linking the ERD, infrastructure and data-flow whiteboards",
@@ -519,11 +526,11 @@ var commands = []Command{
 	},
 	{
 		Name: "add-deck", Status: StatusImplemented, Mutates: true, Writes: []string{"deck"},
-		Usage:   "change-saga add-deck (--feature ID [--role ux] | --role onboarding | --feature-theme ID) [flags] <saga> <name>",
-		Summary: "create a feature's implementation deck, with --role ux its UX flows deck, or with --role onboarding the app's onboarding deck whose Items reference records",
+		Usage:   "change-saga add-deck (--feature ID [--role ux] | --role onboarding | --role ways-of-working | --feature-theme ID) [flags] <saga> <name>",
+		Summary: "create a feature's implementation deck, with --role ux its UX flows deck, or an app onboarding deck or a defined Ways of Working process deck",
 		Flags: []Flag{
-			optional("feature-theme", "ID|URN", "product theme owning this rationale deck"), optional("feature", "ID", "feature whose implementation or UX deck this is; required unless --role onboarding"),
-			optional("id", "ID", "stable deck id"), optional("title", "TEXT", "deck title"), optional("role", "ROLE", "change (a feature's implementation deck, the default), ux (a feature's UX flows, shown in its UX section), or onboarding (the app's onboarding deck)"),
+			optional("feature-theme", "ID|URN", "product theme owning this rationale deck"), optional("feature", "ID", "feature whose implementation or UX deck this is; required for change and ux roles"),
+			optional("id", "ID", "stable deck id"), optional("title", "TEXT", "deck title"), optional("role", "ROLE", "change (a feature's implementation deck, the default), ux (a feature's UX flows, shown in its UX section), onboarding (the app's onboarding deck), or ways-of-working (one of the three defined process decks)"),
 			optional("feature-qualified-id", "", "generate <feature>--<name> when --id is omitted"),
 			optional("rank", "N", "review order"), optional("objective", "TEXT", "one concise reviewer objective"),
 		},

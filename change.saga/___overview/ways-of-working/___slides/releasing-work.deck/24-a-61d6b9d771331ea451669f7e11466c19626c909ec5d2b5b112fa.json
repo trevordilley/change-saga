@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-primary-ink",
+      "stroke_width": 0,
+      "font_size": 24
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "source": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "Verify the complete bundle before publication",
+      "x": 60,
+      "y": 25,
+      "width": 1480,
+      "height": 65,
+      "style": "title",
+      "wrap": true,
+      "decorative": true
+    },
+    {
+      "id": "bundle",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Prepare the release bundle\nSix binaries plus offline example; validate both Sagas and checksum every staged archive.",
+      "description": "Six binaries plus offline example; validate both Sagas and checksum every staged archive.",
+      "x": 60,
+      "y": 160,
+      "width": 430,
+      "height": 220,
+      "style": "purple",
+      "icon": "lucide:file-text",
+      "wrap": true
+    },
+    {
+      "id": "metadata",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Verify what was built\nCheck archive count, SHA256SUMS and binary version / commit / build date.",
+      "description": "Check archive count, SHA256SUMS and binary version / commit / build date.",
+      "x": 585,
+      "y": 160,
+      "width": 430,
+      "height": 220,
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "publish",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Attest and publish\nPush-only job attests assets, rechecks tag identity and creates the GitHub Release.",
+      "description": "Push-only job attests assets, rechecks tag identity and creates the GitHub Release.",
+      "x": 1110,
+      "y": 160,
+      "width": 430,
+      "height": 220,
+      "style": "purple",
+      "icon": "lucide:cloud",
+      "wrap": true
+    },
+    {
+      "id": "bundle-next",
+      "kind": "edge",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "bundle",
+      "to": "metadata",
+      "points": [
+        {
+          "x": 490,
+          "y": 255
+        },
+        {
+          "x": 585,
+          "y": 255
+        }
+      ],
+      "head": "arrow",
+      "line": "solid"
+    },
+    {
+      "id": "publish-next",
+      "kind": "edge",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "metadata",
+      "to": "publish",
+      "points": [
+        {
+          "x": 1015,
+          "y": 255
+        },
+        {
+          "x": 1110,
+          "y": 255
+        }
+      ],
+      "head": "arrow",
+      "line": "solid"
+    },
+    {
+      "id": "stops",
+      "kind": "group",
+      "shape": "section",
+      "label": "Failures are boundaries",
+      "x": 60,
+      "y": 470,
+      "width": 1480,
+      "height": 245,
+      "style": "yellow",
+      "color": "yellow"
+    },
+    {
+      "id": "corruption",
+      "kind": "text",
+      "label": "Wrong count, digest or metadata?\nStop before publishing; inspect the failed build or transport and rerun verification.",
+      "x": 30,
+      "y": 65,
+      "width": 440,
+      "height": 140,
+      "parent": "stops",
+      "style": "caption",
+      "wrap": true
+    },
+    {
+      "id": "moved-tag",
+      "kind": "text",
+      "label": "Tag now resolves elsewhere?\nPublication fails. Do not treat earlier verification as evidence for new source.",
+      "x": 535,
+      "y": 65,
+      "width": 410,
+      "height": 140,
+      "parent": "stops",
+      "style": "caption",
+      "wrap": true
+    },
+    {
+      "id": "exists",
+      "kind": "text",
+      "label": "Release already exists?\nThe workflow refuses overwrite. Documented recovery is a new patch version.",
+      "x": 1015,
+      "y": 65,
+      "width": 420,
+      "height": 140,
+      "parent": "stops",
+      "style": "caption",
+      "wrap": true
+    },
+    {
+      "id": "stable",
+      "kind": "text",
+      "label": "Prerelease tags use --latest=false. Stable publication leaves latest selection to GitHub semantic-version ordering.",
+      "x": 70,
+      "y": 770,
+      "width": 1450,
+      "height": 65,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "CONTRIBUTING.md",
+      "start": 42,
+      "end": 78,
+      "digest": "sha256:02a4502b1a5ba986b81de22ae7f4fc69f94dcffb54ed3a4f26c48e8572ed98b7",
+      "note": "Verification expectations"
+    },
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": ".github/workflows/ci.yml",
+      "start": 29,
+      "end": 100,
+      "digest": "sha256:7714710da7b5eb057910061382dcb52a0408d730845fef2c6db8ca795e120fc5",
+      "note": "Verification expectations"
+    },
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": ".github/workflows/e2e.yml",
+      "start": 19,
+      "end": 29,
+      "digest": "sha256:6af1972ee5e40d83aee3772243cf646bc3e72285357abdc45a65a5b9945aa323",
+      "note": "Verification expectations"
+    }
+  ]
+}

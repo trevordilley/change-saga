@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+      "path": "docs/releasing.md",
+      "start": 55,
+      "end": 80,
+      "digest": "sha256:9e3e0a22ed7efb646068798d34f9116701aac465a53029445677696c4a1a6bcf",
+      "note": "Known policy gaps"
+    }
+  ]
+}

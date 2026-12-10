@@ -14,11 +14,11 @@
         "start": 11
       },
       {
-        "commit": "be5c4bcc28b3313ed11658ac9be7109ed52b0078",
-        "digest": "sha256:4e1ec96b227ab13865fcc7278b071ae70bd4faff2b1540b24ba3ded3cbb44b94",
-        "end": 637,
+        "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+        "digest": "sha256:53146af98a632f0304f767ff38ca588890f5b5bbe0a1c6b838b72e81b6717b2c",
+        "end": 643,
         "path": "internal/saga/slides.go",
-        "start": 586
+        "start": 588
       }
     ],
     "definition": "A feature's living deck of ordered visual explanations for its current implementation. Its Items own exact code evidence. It is documentation, not a pull-request review: it is not scoped to one change range and does not receive comments or review decisions.",

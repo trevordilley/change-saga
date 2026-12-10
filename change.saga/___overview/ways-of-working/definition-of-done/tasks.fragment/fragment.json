@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "change-saga-done-tasks",
+  "title": "Tasks",
+  "subtext": "Define a bounded piece of work and its completion expectations.",
+  "abstract": "How this kind of work becomes defined and what makes it complete. Existing repository guidance is cited below; the team workflow rules and tool mapping await additional context.",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 20
+}
