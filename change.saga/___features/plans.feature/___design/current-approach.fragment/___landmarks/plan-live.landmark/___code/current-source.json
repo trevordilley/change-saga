@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "commit": "031733a94cb47352618f9190c827d4528f56a802",
       "path": "internal/server/planlive.go",
-      "start": 12,
-      "end": 83,
-      "digest": "sha256:cf1c49038ba4254bd9336a12bd4b13d7cbf64a6ae9fc47cbbfdb697c64eacdf6",
+      "start": 14,
+      "end": 88,
+      "digest": "sha256:a0303464c8090901efa501fbcdae7e887f51118df2563a547ec0496ea995841b",
       "note": "Native freshness and renderer identity validate canonical Plan/Task fragments before loading or rendering unchanged state; reads never author Saga state."
     },
     {
@@ -40,6 +40,14 @@
       "end": 86,
       "digest": "sha256:a22501bc567ad71baf611c239350ed56c89541ec1ffdb7288549e6aa1abe2c76",
       "note": "Managed reuse follows the selected source checkout and adds the Plan destination only to browser navigation, preserving runtime identity."
+    },
+    {
+      "commit": "031733a94cb47352618f9190c827d4528f56a802",
+      "path": "internal/server/plans.go",
+      "start": 425,
+      "end": 434,
+      "digest": "sha256:c05073c4050e9101b9e3d27d146a10810cf05517919550b9e335d58c1f888122",
+      "note": "Ordinary Tasks navigation uses the native page read; only explicit Live reads establish full freshness validators."
     }
   ]
 }

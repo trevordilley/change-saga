@@ -25,7 +25,11 @@ checkout remain authoritative. About two seconds after a read finishes, one
 conditional request checks the native freshness fingerprint. Unchanged state
 returns 304 before loading the Saga, comparing Reviews or rendering the board.
 Changed state renders the same canonical Tasks template as the normal page.
-Uncommitted edits are observed through native working-tree freshness.[^live]
+Uncommitted edits are observed through native working-tree freshness. The first
+Live read establishes the validator; ordinary Tasks navigation requires no extra
+full freshness walk. Review landing labels also follow the native source-ref
+identity, so an updated main ref can refresh them while the checkout HEAD and
+Saga files stay unchanged.[^live]
 
 The browser retains the board and SVG camera surface, replaces the drawing,
 header and drawer templates, then restores the selected path, visible drawer,
