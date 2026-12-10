@@ -54,6 +54,7 @@ func TestSharedConfigBackgroundErrors(t *testing.T) {
 	}{
 		{"config", aws.Config{}, fmt.Errorf("provider secret must not escape"), ErrSharedUploadConfig},
 		{"region", aws.Config{}, nil, ErrSharedUploadRegion},
+		{"invalid profile region", aws.Config{Region: "invalid region"}, nil, ErrSharedUploadRegion},
 		{"credentials absent", aws.Config{Region: "us-west-2"}, nil, ErrSharedUploadCredentials},
 		{"credentials empty", aws.Config{Region: "us-west-2", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) { return aws.Credentials{}, nil })}, nil, ErrSharedUploadCredentials},
 		{"credentials failure", aws.Config{Region: "us-west-2", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
@@ -68,6 +69,44 @@ func TestSharedConfigBackgroundErrors(t *testing.T) {
 				t.Fatalf("got %v; want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestSharedConfigBackgroundValidatesBeforeDiscovery(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	calls := 0
+	load := func(context.Context, ...func(*config.LoadOptions) error) (aws.Config, error) {
+		calls++
+		return aws.Config{}, nil
+	}
+	for _, options := range []SharedOptions{
+		{UploadBucket: "invalid/bucket"},
+		{UploadPrefix: "orphan"},
+		{UploadBucket: "test-bucket", UploadPrefix: "../escape"},
+		{UploadBucket: "test-bucket", ReadBase: "https://user:secret@cdn.example.com/"},
+		{UploadBucket: "test-bucket", ReadTimeout: -time.Second},
+	} {
+		if _, err := newBackgroundS3Client(ctx, options, load); err == nil {
+			t.Fatalf("factory admitted invalid options: %#v", options)
+		}
+	}
+	if calls != 0 {
+		t.Fatalf("invalid direct factory call loaded AWS configuration %d times", calls)
+	}
+}
+
+func TestSharedConfigBackgroundCancellationAfterCredentials(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_, err := newBackgroundS3Client(ctx, SharedOptions{UploadBucket: "test-bucket"}, func(context.Context, ...func(*config.LoadOptions) error) (aws.Config, error) {
+		return aws.Config{Region: "us-west-2", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
+			cancel()
+			return aws.Credentials{AccessKeyID: "FAKE", SecretAccessKey: "FAKE"}, nil
+		})}, nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("factory completed after cancellation: %v", err)
 	}
 }
 

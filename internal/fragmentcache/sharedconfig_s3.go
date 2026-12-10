@@ -13,13 +13,13 @@ var (
 	ErrSharedUploadDisabled    = errors.New("shared upload is not configured")
 	ErrSharedUploadContext     = errors.New("shared upload requires a cancellable background context")
 	ErrSharedUploadConfig      = errors.New("load shared upload AWS configuration failed")
-	ErrSharedUploadRegion      = errors.New("shared upload AWS region is missing; set shared-upload-region or standard AWS configuration")
+	ErrSharedUploadRegion      = errors.New("shared upload AWS region is missing or invalid; set shared-upload-region or standard AWS configuration")
 	ErrSharedUploadCredentials = errors.New("resolve shared upload AWS credentials failed")
 )
 
 // NewBackgroundS3Client is reserved for the background upload worker. It must
 // never be called by parsing, HTTP readiness, local hits or public HTTPS reads.
-// Options must already be normalized by NormalizeSharedOptions. The caller
+// Options are validated without I/O before configuration discovery. The caller
 // owns cancellation and a separate background upload deadline.
 // Construction here performs no S3 operation. Credentials and config are loaded
 // through the standard SDK environment/profile chain, only on this explicit call.
@@ -30,6 +30,11 @@ func NewBackgroundS3Client(ctx context.Context, options SharedOptions) (*s3.Clie
 type sharedConfigLoader func(context.Context, ...func(*config.LoadOptions) error) (aws.Config, error)
 
 func newBackgroundS3Client(ctx context.Context, options SharedOptions, load sharedConfigLoader) (*s3.Client, error) {
+	var err error
+	options, err = NormalizeSharedOptions(options)
+	if err != nil {
+		return nil, err
+	}
 	if options.UploadBucket == "" {
 		return nil, ErrSharedUploadDisabled
 	}
@@ -47,7 +52,7 @@ func newBackgroundS3Client(ctx context.Context, options SharedOptions, load shar
 	if err != nil {
 		return nil, sharedBackgroundError(ctx, ErrSharedUploadConfig)
 	}
-	if cfg.Region == "" {
+	if !sharedRegion.MatchString(cfg.Region) {
 		return nil, ErrSharedUploadRegion
 	}
 	if cfg.Credentials == nil {
@@ -56,6 +61,9 @@ func newBackgroundS3Client(ctx context.Context, options SharedOptions, load shar
 	credentials, err := cfg.Credentials.Retrieve(ctx)
 	if err != nil || !credentials.HasKeys() {
 		return nil, sharedBackgroundError(ctx, ErrSharedUploadCredentials)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return s3.NewFromConfig(cfg), nil
 }

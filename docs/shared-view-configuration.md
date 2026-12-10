@@ -21,8 +21,11 @@ upload bucket alone is valid. An omitted upload prefix means the bucket root;
 otherwise use slash-separated letters, digits, dots, underscores and hyphens,
 without absolute paths, empty internal segments, `.` or `..`. Trailing slashes
 are normalized. Format-owned keys are appended by later reader/publisher tasks.
-Read URLs require HTTPS and exclude credentials, queries and fragments; literal
-local/private hosts are rejected without DNS or network access.
+Read URLs require HTTPS and exclude credentials, queries and fragments.
+Explicitly configured local/private HTTPS endpoints follow the same validation;
+normalization makes no DNS or network calls and does not establish public
+routability. Encoded separators and encoded dot segments are refused rather
+than silently changing the configured namespace.
 
 The proposed default total foreground shared-read budget is 250 ms, configurable
 to any positive duration. It is an implementation policy, not an agreed human

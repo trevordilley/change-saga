@@ -46,14 +46,22 @@ func NormalizeSharedOptions(value SharedOptions) (SharedOptions, error) {
 			return SharedOptions{}, fmt.Errorf("shared-read-base must be a public HTTPS URL without credentials, query or fragment")
 		}
 		host := strings.ToLower(u.Hostname())
-		if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-			return SharedOptions{}, fmt.Errorf("shared-read-base must use a public HTTPS host")
-		}
-		if ip := net.ParseIP(host); ip != nil && (ip.IsPrivate() || ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast()) {
-			return SharedOptions{}, fmt.Errorf("shared-read-base must use a public HTTPS host")
-		}
 		if strings.ContainsAny(u.Path, "\\\x00\r\n") {
 			return SharedOptions{}, fmt.Errorf("shared-read-base contains an unsafe path")
+		}
+		// A read base is an explicitly configured HTTPS namespace, not a
+		// routability assertion. In particular, local TLS fixtures and private
+		// operator endpoints use the same validation as any other origin.
+		escapedPath := u.EscapedPath()
+		lowerPath := strings.ToLower(escapedPath)
+		if strings.Contains(lowerPath, "%2f") || strings.Contains(lowerPath, "%5c") {
+			return SharedOptions{}, fmt.Errorf("shared-read-base contains an encoded path separator")
+		}
+		for _, part := range strings.Split(escapedPath, "/") {
+			decoded, _ := url.PathUnescape(part) // url.Parse validated escaping.
+			if (decoded == "." || decoded == "..") && decoded != part {
+				return SharedOptions{}, fmt.Errorf("shared-read-base contains an encoded dot segment")
+			}
 		}
 		u.Scheme, u.Host = "https", strings.ToLower(u.Host)
 		u.Path = strings.TrimSuffix(path.Clean("/"+u.Path), "/") + "/"
