@@ -337,3 +337,39 @@ This establishes the positive ordering integration for the accepted fix, not
 completed history, a complete fixture selection or canonical acceptance. Final
 pending Full direct/reload and two-context checks still await root's exact
 accepted native-outcome commit.
+
+One explicit diagnostic exception to the wait for the final combined root hash
+ran **only** the stored-fixture Node/Chrome probe, with no Go build, publication,
+new server, synthetic event or response replacement. Managed one-minute job
+`9f5bf129-30af-4f1f-91cb-74320c1d9396`, PID `40882`, ran
+`05:47:10Z`–`05:47:13Z`, **exited 0**, and then stopped. It used the same old
+`e2b9264` stored fixture/source `7fba1f2107b04e1770525df68db475eeda8e773d`, not
+a new acceptance fixture or an unaccepted production import.
+
+The extended probe records console errors, request failures, downloaded script
+byte counts/SHA-256, actual installed runtime functions, both `htmx:load`
+`event.target` and `detail.elt` identity/matches, full DOM, URL, computed
+visibility/rectangles and native fragment-loading attributes. It found:
+
+- **39 GETs**, zero page errors and zero request failures. The sole console
+  error was the actual `/favicon.ico` 404; it is retained rather than hidden.
+- htmx **2.0.11**, native `onLoad` and all three static transport functions were
+  installed. Delivered theme (**2,496 bytes**), htmx (**52,182 bytes**) and app
+  (**339,483 bytes**) scripts were HTTP 200, and their actual downloaded SHA-256
+  values exactly matched this worker's earlier original native bodies/descriptors.
+- The actual page-root `htmx:load` had **both** target and `detail.elt` equal to
+  a DIV with empty ID and `matches('[data-page-root]') == true`; native OOB
+  events and `shellReady=true` were present. No missing native callback or
+  uncaught preparation exception was observed.
+- `#page` and its page-root used `display: contents`, explaining their own zero
+  rectangles. The active Saga view was visible/block with a **903×427** rectangle;
+  both articles were visible at approximately y=298/376 and had empty
+  `fragmentLoading`. Both displayed the original native could-not-load/reload
+  message. The fragment failure was not a hidden view or fictitious success.
+
+Exact diagnostics, original DOM, screenshots and
+`installed-script-native-comparison.json` are retained in
+`/tmp/sharedhosted-minio-e2b9264-target-detail-diagnostic/` with adjacent `.log`.
+The probe changes only observation; no hydration was forced. This single
+exception has settled, and no further run is queued while awaiting the final
+accepted combined hash.

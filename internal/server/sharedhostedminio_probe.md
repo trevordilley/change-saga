@@ -112,3 +112,10 @@ every non-cancellation leaf in its returned aggregate remains a test failure.
 This test does not claim completed history or a completed selection. It is
 expected to fail against the old family-before-earlyStages ordering and must
 pass on root's exact accepted ordering fix before final integration.
+
+Diagnostic evidence also retains native event target **and** `detail.elt`
+ID/tag/page-root matches, installed runtime functions, computed view/fragment
+visibility, fragmentLoading, URL, full DOM, actual downloaded script SHA-256 and
+console/request errors. A zero rectangle on a `display: contents` page wrapper
+must not be treated as a hidden native view. Console errors remain separate
+from uncaught page errors, including a real favicon 404 when present.
