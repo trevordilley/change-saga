@@ -1,0 +1,375 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/requirements"
+)
+
+// selectedNativeCatalog borrows the existing native owners only for a selected
+// callback. The registry holds described inputs, never a complete manifest or a
+// queue of ready bodies. Export alone binds transport routes and closes a site.
+type selectedNativeCatalog struct {
+	capture           *staticCapture
+	initialized       bool
+	assetExpectations map[string][]CapturedAsset
+	inspectorPins     map[string]bool
+	families          []StaticNativeFamily
+	pages             []ReadSurfaceCatalog
+	inspectors        *TechnicalInspectorDataset
+	assets            *AssetInventory
+}
+
+var _ SurfaceProducer = (*selectedNativeCatalog)(nil)
+var _ ReadSurfaceCatalog = (*selectedNativeCatalog)(nil)
+
+// withSelectedNativeCatalog is a lifetime-scoped native producer/catalog
+// factory. A return-only factory would release native comparison readers before
+// lazy description; the continuation keeps them paired with the selected tree.
+func withSelectedNativeCatalog(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts, visit func(context.Context, SurfaceProducer, ReadSurfaceCatalog) error) error {
+	_, err := captureSelectedNative(ctx, selected, facts, func(ctx context.Context, n *selectedNativeCatalog) error { return visit(ctx, n, n) })
+	return err
+}
+func (n *selectedNativeCatalog) DescribeSurface(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (SurfaceSpec, error) {
+	return n.capture.registry.DescribeSurface(ctx, view, request)
+}
+func (n *selectedNativeCatalog) RenderSurface(ctx context.Context, spec SurfaceSpec) (SurfaceResponse, error) {
+	return n.capture.registry.RenderSurface(ctx, spec)
+}
+func (n *selectedNativeCatalog) DiscoverReadDependencies(ctx context.Context, spec SurfaceSpec, body []byte) ([]SurfaceRequest, error) {
+	return n.capture.registry.DiscoverReadDependencies(ctx, spec, body)
+}
+
+// EnumerateReadSurfaces describes one unit, yields it immediately, then visits independently
+// discoverable reads. One failure is retained while other units keep progressing.
+// The seen set contains identities only, not bodies or speculative jobs.
+func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) error {
+	c := n.capture
+	var stopped error
+	var failures []error
+	failureCount := 0
+	recordFailure := func(err error) {
+		if err != nil {
+			failureCount++
+			if len(failures) < 8 {
+				failures = append(failures, err)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	if !n.initialized {
+		for _, f := range n.families {
+			if err := f.Validate(); err != nil {
+				return err
+			}
+			for _, kind := range f.Kinds {
+				if _, ok := c.owners[kind]; ok {
+					return fmt.Errorf("duplicate native owner %s", kind)
+				}
+				c.owners[kind] = f
+			}
+		}
+		n.assetExpectations = map[string][]CapturedAsset{}
+		for _, asset := range n.assets.Assets {
+			key, err := asset.Request.canonical()
+			if err != nil {
+				return err
+			}
+			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
+		}
+		n.inspectorPins = map[string]bool{}
+		for _, row := range n.inspectors.surfaces {
+			if row.request.Kind == SurfacePinnedCode {
+				key, err := row.request.canonical()
+				if err != nil {
+					return err
+				}
+				n.inspectorPins[string(key)] = true
+			}
+		}
+		n.initialized = true
+	}
+
+	inspector := n.inspectors.Producer()
+	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+	assetProducer := AssetSurfaceProducer{Inventory: n.assets}
+	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
+	c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+	var visit func(SurfaceRequest, SurfaceProducer) error
+	visit = func(request SurfaceRequest, producer SurfaceProducer) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		key, err := request.canonical()
+		if err != nil {
+			recordFailure(err)
+			return nil
+		}
+		alreadySeen := seen[string(key)]
+		if alreadySeen && producer == nil {
+			return nil
+		}
+		if !alreadySeen && len(seen) >= 100000 {
+			return fmt.Errorf("native selected catalog exceeds finite bound")
+		}
+		seen[string(key)] = true
+		if err := n.registerExpectedInputs(ctx, request, string(key)); err != nil {
+			recordFailure(fmt.Errorf("native expected %s: %w", key, err))
+			return ctx.Err()
+		}
+		if request.Kind == SurfaceAsset || request.Kind == SurfaceVisual {
+			if owned, ok := c.registry.specs[string(key)]; ok {
+				producer = owned.producer
+			}
+		}
+		if producer == nil {
+			if old, ok := c.registry.specs[string(key)]; ok {
+				producer = old.producer
+			} else if page, ok := c.pages[request.Kind]; ok {
+				producer = staticCorePageProducer{page}
+			} else {
+				producer = c.owners[request.Kind].Producer
+			}
+		}
+		spec, err := describeStaticNative(ctx, c.selected.View, producer, request)
+		if err == nil {
+			spec, err = c.withPeerReads(ctx, spec)
+		}
+		if err == nil && c.nativeAbsence(spec) {
+			return nil
+		}
+		if err == nil {
+			err = c.registerVisuals(ctx, spec)
+		}
+		if err == nil {
+			err = c.registry.Register(spec, producer)
+			if err == nil {
+				spec, err = c.registry.DescribeSurface(ctx, c.selected.View, request)
+			}
+		}
+		var reads []SurfaceRequest
+		if err == nil && !alreadySeen {
+			if stopped = yield(CatalogSurface{Request: request, Use: ReadSurfaceUtility}); stopped != nil {
+				return stopped
+			}
+		}
+		// Native discovery is audited to consume owned DTOs, including continuation
+		// windows, and never parse HTML. The normal preparer also rechecks it with
+		// verified bytes on both hits and misses before completing the body.
+		if err == nil {
+			reads, err = n.DiscoverReadDependencies(ctx, spec, nil)
+		}
+		if err != nil {
+			recordFailure(fmt.Errorf("native selected %s: %w", key, err))
+		}
+		// A failed body does not turn unrelated lazy reads into failed objects.
+		// Its owned explicit reads can still be useful independently.
+		reads = append(append([]SurfaceRequest{}, spec.Dependencies...), reads...)
+		for _, read := range reads {
+			if err := visit(read, nil); err != nil {
+				return err
+			}
+		}
+		return ctx.Err()
+	}
+	enumerate := func(catalog ReadSurfaceCatalog, producer SurfaceProducer) error {
+		return catalog.EnumerateReadSurfaces(ctx, c.selected.View, func(s CatalogSurface) error {
+			if s.Use != ReadSurfaceUtility {
+				return nil
+			}
+			// ReviewPage is enumerated by the page owner below. Historical asset
+			// check requests are supplied by the native inventory, not a pin producer.
+			if s.Request.Kind == SurfaceReviewPage || s.Request.Kind == SurfaceAsset && producer != nil {
+				if _, ok := producer.(AssetSurfaceProducer); !ok {
+					return nil
+				}
+			}
+			return visit(s.Request, producer)
+		})
+	}
+	for _, f := range n.families {
+		if narrative, ok := f.Producer.(NarrativeSurfaceProducer); ok {
+			f.Catalog = narrative
+		}
+		if f.Catalog != nil {
+			if err := enumerate(f.Catalog, f.Producer); err != nil {
+				if stopped != nil {
+					return stopped
+				}
+				recordFailure(err)
+			}
+		}
+	}
+	if err := enumerate(n.inspectors, inspector); err != nil {
+		if stopped != nil {
+			return stopped
+		}
+		recordFailure(err)
+	}
+	if err := enumerate(assetProducer, assetProducer); err != nil {
+		if stopped != nil {
+			return stopped
+		}
+		recordFailure(err)
+	}
+	for _, catalog := range n.pages {
+		err := catalog.EnumerateReadSurfaces(ctx, c.selected.View, func(s CatalogSurface) error {
+			if s.Use != ReadSurfaceUtility {
+				return nil
+			}
+			return visit(s.Request, nil)
+		})
+		if err != nil {
+			if stopped != nil {
+				return stopped
+			}
+			recordFailure(err)
+		}
+	}
+	if failureCount > len(failures) {
+		failures = append(failures, fmt.Errorf("%d additional native surfaces incomplete", failureCount-len(failures)))
+	}
+	return errors.Join(append(failures, ctx.Err())...)
+}
+
+// Validate all known native expectations for this selector before its first
+// publication. This is the same registry collision check export uses; a generic
+// first-match asset/pin owner must not hide a competing captured expectation.
+func (n *selectedNativeCatalog) registerExpectedInputs(ctx context.Context, request SurfaceRequest, key string) error {
+	c := n.capture
+	register := func(producer SurfaceProducer) error {
+		spec, err := describeStaticNative(ctx, c.selected.View, producer, request)
+		if err != nil {
+			return err
+		}
+		spec, err = c.withPeerReads(ctx, spec)
+		if err != nil {
+			return err
+		}
+		if err = c.registerVisuals(ctx, spec); err != nil {
+			return err
+		}
+		return c.registry.Register(spec, producer)
+	}
+	if request.Kind == SurfacePinnedCode {
+		if err := register(c.owners[SurfacePinnedCode].Producer); err != nil {
+			return err
+		}
+		if n.inspectorPins[key] {
+			if err := register(n.inspectors.Producer()); err != nil {
+				return err
+			}
+		}
+	}
+	for _, asset := range n.assetExpectations[key] {
+		if asset.Inputs.InventoryVisual != nil {
+			if err := c.captureNativeVisualAsset(ctx, asset); err != nil {
+				return err
+			}
+		} else if err := register(AssetSurfaceProducer{Inventory: &AssetInventory{Assets: []CapturedAsset{asset}}}); err != nil {
+			return err
+		}
+	}
+	return ctx.Err()
+}
+
+// This receipt covers owned native observation facts not implied by selected
+// commits. It does not enter any native body's input fingerprint. Diagnostic
+// elapsed time and borrowed resolver/tree paths are deliberately absent.
+func selectedNativeFactsReceipt(selected SelectedSnapshot, facts StaticCaptureFacts) (string, error) {
+	var related map[string][]relatedReviewView
+	if facts.RelatedReviews != nil {
+		related = facts.RelatedReviews.byRecord
+	}
+	var newnessBase map[string]map[string]bool
+	if facts.Newness != nil {
+		newnessBase = facts.Newness.base
+	}
+	data, err := json.Marshal(struct {
+		Ranges      []CapturedRange
+		Landing     ReviewLandingMetadata
+		Checkpoints map[string]*checkpointReviewView
+		Plans       []PlanComparisonMetadata
+		Related     map[string][]relatedReviewView
+		Newness     *technicalNewness
+		NewnessBase map[string]map[string]bool
+	}{selected.View.ReviewRanges, facts.Landing, facts.Checkpoints, facts.PlanComparisons, related, facts.Newness, newnessBase})
+	if err != nil {
+		return "", err
+	}
+	return "facts:v1:" + string(fragmentcache.DigestOutput(data)), nil
+}
+
+// RefsDigest is an inexpensive conservative invalidation signal, not a body
+// input or receipt. A fresh isolated session checks actual native facts when
+// refs move. Advancing an unconsumed ref may invalidate this check but does not
+// invent another view identity or prevent an exact older unit from completing.
+func selectedNativeObservation(ctx context.Context, selected SelectedSnapshot) (string, error) {
+	fresh, end := gitexec.BeginDetached(ctx)
+	defer end()
+	sagaRefs, ok := gitexec.RefsDigest(fresh, selected.View.OriginalSagaRepository)
+	if !ok {
+		return "", fmt.Errorf("selected Saga observation unavailable")
+	}
+	sourceRefs, ok := gitexec.RefsDigest(fresh, selected.View.OriginalSourceRepository)
+	if !ok {
+		return "", fmt.Errorf("selected source observation unavailable")
+	}
+	return sagaRefs + "\x00" + sourceRefs, fresh.Err()
+}
+
+func bindSelectedNativeFacts(selected *SelectedSnapshot, facts *StaticCaptureFacts) error {
+	receipt, err := selectedNativeFactsReceipt(*selected, *facts)
+	if err != nil {
+		return err
+	}
+	selected.View.Snapshot.FactsReceipt = receipt
+	facts.View = selected.View
+	return nil
+}
+
+// Private checks that are embedded in a completed body still gate hits. The
+// owning native asset/preparer supplies the same checks used during rendering;
+// independently discoverable lazy reads remain separate publication units.
+func selectedNativeChecks(ctx context.Context, spec SurfaceSpec) error {
+	var visuals []requirements.InventoryVisualInputs
+	switch input := spec.OwnedInputs.(type) {
+	case PinnedCodeSurfaceInputs:
+		visuals = input.InventoryVisuals
+	case technicalInspectorInputs:
+		visuals = input.Code.InventoryVisuals
+	case HistorySurfaceInputs:
+		visuals = input.Visuals
+	case CoverageSurfaceInputs:
+		if input.Comparison != nil {
+			visuals = input.Comparison.Visuals
+		}
+	case fragmentWrapperInputs:
+		for _, asset := range input.Assets {
+			if asset.Inputs.InventoryVisual != nil {
+				visuals = append(visuals, *asset.Inputs.InventoryVisual)
+			}
+		}
+	}
+	return preparePinnedInventoryVisuals(ctx, visuals)
+}
+
+// Avoid treating a raw observation digest as a portable namespace or body key.
+func localSharedWatchNamespace(value string) (fragmentcache.Namespace, error) {
+	absolute, err := filepath.Abs(value)
+	if err != nil {
+		return fragmentcache.Namespace{}, err
+	}
+	canonical, err := filepath.EvalSymlinks(absolute)
+	if err != nil {
+		return fragmentcache.Namespace{}, err
+	}
+	return fragmentcache.Namespace{Kind: fragmentcache.LocalNamespace, ID: strings.TrimPrefix(string(fragmentcache.DigestOutput([]byte(canonical))), "sha256:")}, nil
+}

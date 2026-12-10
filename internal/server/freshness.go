@@ -375,6 +375,8 @@ func skipDocumentationDirectory(base string) bool {
 func (a *app) startWatching(ctx context.Context) (stop func()) {
 	ctx, cancel := context.WithCancel(ctx)
 	watching := make(chan struct{})
+	shared := make(chan struct{})
+	go func() { defer close(shared); a.watchSharedCommits(ctx) }()
 	go func() {
 		defer close(watching)
 		a.watchSaga(ctx)
@@ -382,6 +384,7 @@ func (a *app) startWatching(ctx context.Context) (stop func()) {
 	return func() {
 		cancel()
 		<-watching
+		<-shared
 	}
 }
 

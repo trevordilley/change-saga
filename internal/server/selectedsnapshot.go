@@ -18,6 +18,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/sagalineage"
 )
@@ -396,4 +397,62 @@ func (snapshot SelectedSnapshot) ValidateSourceInputs(ctx context.Context) error
 		}
 	}
 	return nil
+}
+
+// Freeze the opening selection and each independent saved native review range.
+// Shared server work and strict export use this same exact selection factor.
+func resolveSelectedNativeSelection(ctx context.Context, selection SnapshotSelection) (SnapshotSelection, error) {
+	requestedComparison := selection.Comparison
+	if requestedComparison != nil && requestedComparison.Head == "" {
+		selection.Comparison = nil
+	}
+	err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
+		doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
+		if err != nil {
+			return err
+		}
+		if !validation.Valid {
+			return fmt.Errorf("invalid selected narrative")
+		}
+		selection.SagaRevision = selected.View.SagaGitSource.Commit
+		selection.SourceRevision = selected.View.SourceCommit
+		if c := selected.View.Snapshot.Comparison; c.Kind == fragmentcache.CommittedComparison {
+			selection.Comparison = &SelectedRange{Base: c.Base, Head: c.Head, Exact: true}
+		}
+		if requestedComparison != nil && requestedComparison.Head == "" {
+			requested := *requestedComparison
+			requested.Head = selected.View.SourceCommit
+			captured, err := captureRange(ctx, selected.SourceRoot, requested, selectedCommitResolver(ctx))
+			if err != nil {
+				return err
+			}
+			selection.Comparison = &SelectedRange{Base: captured.Base, Head: captured.Head, Exact: true}
+		}
+		provided := map[string]SelectedRange{}
+		for _, value := range selection.ReviewRanges {
+			provided[value.ID] = value
+		}
+		selection.ReviewRanges = nil
+		for _, review := range doc.Reviews {
+			if requested, ok := provided[review.ID]; ok {
+				for _, captured := range selected.View.ReviewRanges {
+					if captured.ID == requested.ID {
+						selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: captured.ID, Base: captured.Base, Head: captured.Head, Exact: true})
+					}
+				}
+				delete(provided, review.ID)
+				continue
+			}
+			rng, err := reviewstate.ResolveRange(ctx, selected.SourceRoot, review)
+			if err != nil {
+				return fmt.Errorf("required review %s: %w", review.ID, err)
+			}
+			selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: review.ID, Base: rng.BaseOID, Head: rng.HeadOID, Exact: true})
+		}
+		if len(provided) > 0 {
+			return fmt.Errorf("review range supplied for a review absent from selected Saga")
+		}
+		return ctx.Err()
+	})
+	return selection, err
 }

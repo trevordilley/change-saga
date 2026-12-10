@@ -141,9 +141,17 @@ type SnapshotContext struct {
 	Source     *SourceContext   `json:"source,omitempty"`
 	Comparison Comparison       `json:"comparison"`
 	Renderer   Renderer         `json:"renderer"`
+	// FactsReceipt binds native observations not implied by the selected OIDs
+	// (for example review landing). Empty preserves the original v1 encoding.
+	FactsReceipt string `json:"facts_receipt,omitempty"`
 }
 
 func (c SnapshotContext) Validate() error {
+	if c.FactsReceipt != "" {
+		if err := validateAddress(c.FactsReceipt, "facts:v1:sha256:"); err != nil {
+			return err
+		}
+	}
 	if err := version(c.Version); err != nil {
 		return err
 	}

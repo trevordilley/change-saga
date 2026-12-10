@@ -48,6 +48,7 @@ type staticCapture struct {
 	deprecationInputs   *DeprecationReadDataset
 	deprecationCaptured map[string]bool
 
+	lazy     bool
 	registry *StaticRouteRegistry
 	selected SelectedSnapshot
 	owners   map[SurfaceKind]StaticNativeFamily
@@ -55,6 +56,9 @@ type staticCapture struct {
 }
 
 func (c *staticCapture) register(ctx context.Context, request SurfaceRequest) error {
+	if c.lazy {
+		return ctx.Err()
+	}
 	if _, e := request.canonical(); e != nil {
 		return e
 	}
@@ -203,6 +207,12 @@ func (c *staticCapture) addVisuals(ctx context.Context, visuals []requirements.I
 // typed read before releasing either selected tree. It neither renders nor
 // publishes. Completed owned inputs may later use the normal preparer/store.
 func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts) (*CapturedStaticRoutes, error) {
+	return captureSelectedNative(ctx, selected, facts, nil)
+}
+
+// A visitor consumes native families inside the selected comparison lifetime,
+// before exporter-only route binding, transport variants and graph closure.
+func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts, visit func(context.Context, *selectedNativeCatalog) error) (*CapturedStaticRoutes, error) {
 	if !reflect.DeepEqual(facts.View, selected.View) || facts.Shell == nil {
 		return nil, fmt.Errorf("static assembly requires original native facts for the exact selected view")
 	}
@@ -291,6 +301,7 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 		return nil, fmt.Errorf("capture native fragment wrappers: %w", e)
 	}
 	c := &staticCapture{document: doc, deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}, registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
+	c.lazy = visit != nil
 	if facts.FragmentReads == nil {
 		facts.FragmentReads = func(_ context.Context, _ CapturedViewContext, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
 			return wrappers.RequestsForNeeds(needs)
@@ -462,6 +473,21 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 			return deprecations(ctx, v, n)
 		}), reviews, []SurfaceKind{SurfaceReviewRead}, nil},
 	}
+
+	if visit != nil {
+		for _, inventory := range []interface {
+			AssetInventory() (*AssetInventory, error)
+		}{technical, inspectors, wrappers} {
+			extra, err := inventory.AssetInventory()
+			if err != nil {
+				return nil, err
+			}
+			assets.Assets = append(assets.Assets, extra.Assets...)
+		}
+		return nil, visit(ctx, &selectedNativeCatalog{capture: c, families: append(families, facts.Families...),
+			pages:      []ReadSurfaceCatalog{directories, technical, product, plans, ReviewPageCatalog{Dataset: reviews}},
+			inspectors: inspectors, assets: assets})
+	}
 	// Inspector catalog includes pinned code panels. Register through its actual
 	// owner directly, then retain the generic pin producer for other dependencies.
 	addCatalog := func(catalog ReadSurfaceCatalog, producer SurfaceProducer, adapter func(SurfaceRequest) (StaticRequest, error), allowed ...SurfaceKind) error {
@@ -573,40 +599,9 @@ func CaptureStaticRoutes(ctx context.Context, selected SelectedSnapshot, facts S
 	// Register one asset at a time: AssetSurfaceProducer's first match must never
 	// mask incompatible selected/historical expectations under one selector.
 	for _, asset := range assets.Assets {
+
 		if asset.Inputs.InventoryVisual != nil {
-			expected := InventoryVisualRequest(*asset.Inputs.InventoryVisual)
-			a, err := asset.Request.canonical()
-			if err != nil {
-				return nil, err
-			}
-			b, err := expected.canonical()
-			if err != nil {
-				return nil, err
-			}
-			if string(a) != string(b) {
-				return nil, fmt.Errorf("inventory visual selector differs from owned expectation")
-			}
-			if asset.Inputs.ApplySlideTheme || asset.Inputs.ThemeStylesheet || asset.Inputs.Composition != nil || asset.ResourceURL != "" || asset.Inputs.ResourceURL != "" || len(asset.Inputs.Headers) > 0 || len(asset.Inputs.Bytes) > 0 {
-				return nil, fmt.Errorf("inventory visual requires its native check factory")
-			}
-			if e = c.addVisuals(ctx, []requirements.InventoryVisualInputs{*asset.Inputs.InventoryVisual}); e != nil {
-				return nil, e
-			}
-			// The peer supplies the complete expected check DTO. Assembly supplies the
-			// native factory's bundled-font dependencies rather than a second variant
-			// with those consumed inputs omitted. All expected visual bytes remain keyed.
-			key, _ := expected.canonical()
-			registered := c.registry.specs[string(key)]
-			expectedInput := registered.spec.OwnedInputs.(AssetSurfaceInputs)
-			if asset.Inputs.Source != expectedInput.Source || asset.Inputs.Class != expectedInput.Class || asset.Inputs.Provenance != expectedInput.Provenance || asset.Inputs.MediaType != expectedInput.MediaType || asset.Inputs.Theme != nil || len(asset.Inputs.ThemeSource) > 0 || !reflect.DeepEqual(asset.Inputs.Options, expectedInput.Options) {
-				return nil, fmt.Errorf("incompatible expected native visual metadata %s", key)
-			}
-			if len(asset.Inputs.FontDigests) > 0 && !reflect.DeepEqual(asset.Inputs.FontDigests, registered.spec.OwnedInputs.(AssetSurfaceInputs).FontDigests) {
-				return nil, fmt.Errorf("incompatible expected native visual fonts %s", key)
-			}
-			spec := registered.spec
-			spec.Dependencies = asset.Inputs.Dependencies
-			if e = c.registry.Register(spec, registered.producer); e != nil {
+			if e = c.captureNativeVisualAsset(ctx, asset); e != nil {
 				return nil, e
 			}
 			continue
@@ -740,4 +735,45 @@ func (c *staticCapture) logical(request SurfaceRequest) (StaticRequest, error) {
 		return family.Request(request)
 	}
 	return NativeStaticRequest(request)
+}
+
+// captureNativeVisualAsset reuses the owning visual check factory and verifies
+// every peer expectation before a surface can become independently ready.
+func (c *staticCapture) captureNativeVisualAsset(ctx context.Context, asset CapturedAsset) error {
+	expected := InventoryVisualRequest(*asset.Inputs.InventoryVisual)
+	a, err := asset.Request.canonical()
+	if err != nil {
+		return err
+	}
+	b, err := expected.canonical()
+	if err != nil {
+		return err
+	}
+	if string(a) != string(b) {
+		return fmt.Errorf("inventory visual selector differs from owned expectation")
+	}
+	if asset.Inputs.ApplySlideTheme || asset.Inputs.ThemeStylesheet || asset.Inputs.Composition != nil || asset.ResourceURL != "" || asset.Inputs.ResourceURL != "" || len(asset.Inputs.Headers) > 0 || len(asset.Inputs.Bytes) > 0 {
+		return fmt.Errorf("inventory visual requires its native check factory")
+	}
+	if e := c.addVisuals(ctx, []requirements.InventoryVisualInputs{*asset.Inputs.InventoryVisual}); e != nil {
+		return e
+	}
+	// The peer supplies the complete expected check DTO. Assembly supplies the
+	// native factory's bundled-font dependencies rather than a second variant
+	// with those consumed inputs omitted. All expected visual bytes remain keyed.
+	key, _ := expected.canonical()
+	registered := c.registry.specs[string(key)]
+	expectedInput := registered.spec.OwnedInputs.(AssetSurfaceInputs)
+	if asset.Inputs.Source != expectedInput.Source || asset.Inputs.Class != expectedInput.Class || asset.Inputs.Provenance != expectedInput.Provenance || asset.Inputs.MediaType != expectedInput.MediaType || asset.Inputs.Theme != nil || len(asset.Inputs.ThemeSource) > 0 || !reflect.DeepEqual(asset.Inputs.Options, expectedInput.Options) {
+		return fmt.Errorf("incompatible expected native visual metadata %s", key)
+	}
+	if len(asset.Inputs.FontDigests) > 0 && !reflect.DeepEqual(asset.Inputs.FontDigests, registered.spec.OwnedInputs.(AssetSurfaceInputs).FontDigests) {
+		return fmt.Errorf("incompatible expected native visual fonts %s", key)
+	}
+	spec := registered.spec
+	spec.Dependencies = asset.Inputs.Dependencies
+	if e := c.registry.Register(spec, registered.producer); e != nil {
+		return e
+	}
+	return nil
 }

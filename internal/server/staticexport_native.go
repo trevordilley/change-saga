@@ -24,65 +24,19 @@ import (
 // selected source/index and original object resolver are paired. Freeze every
 // resolved revision before the full capture so moving refs cannot mix contexts.
 func staticExportSelection(ctx context.Context, selection SnapshotSelection) (SnapshotSelection, error) {
-	requestedComparison := selection.Comparison
-	if requestedComparison != nil && requestedComparison.Head == "" {
-		selection.Comparison = nil
-	}
-	err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
-		doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
-		if err != nil {
-			return err
-		}
-		if !validation.Valid {
-			return fmt.Errorf("invalid selected narrative")
-		}
-		selection.SagaRevision = selected.View.SagaGitSource.Commit
-		selection.SourceRevision = selected.View.SourceCommit
-		if c := selected.View.Snapshot.Comparison; c.Kind == fragmentcache.CommittedComparison {
-			selection.Comparison = &SelectedRange{Base: c.Base, Head: c.Head, Exact: true}
-		}
-		if requestedComparison != nil && requestedComparison.Head == "" {
-			requested := *requestedComparison
-			requested.Head = selected.View.SourceCommit
-			captured, err := captureRange(ctx, selected.SourceRoot, requested, selectedCommitResolver(ctx))
-			if err != nil {
-				return err
-			}
-			selection.Comparison = &SelectedRange{Base: captured.Base, Head: captured.Head, Exact: true}
-		}
-		provided := map[string]SelectedRange{}
-		for _, value := range selection.ReviewRanges {
-			provided[value.ID] = value
-		}
-		selection.ReviewRanges = nil
-		for _, review := range doc.Reviews {
-			if requested, ok := provided[review.ID]; ok {
-				for _, captured := range selected.View.ReviewRanges {
-					if captured.ID == requested.ID {
-						selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: captured.ID, Base: captured.Base, Head: captured.Head, Exact: true})
-					}
-				}
-				delete(provided, review.ID)
-				continue
-			}
-			rng, err := reviewstate.ResolveRange(ctx, selected.SourceRoot, review)
-			if err != nil {
-				return fmt.Errorf("required review %s: %w", review.ID, err)
-			}
-			selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: review.ID, Base: rng.BaseOID, Head: rng.HeadOID, Exact: true})
-		}
-		if len(provided) > 0 {
-			return fmt.Errorf("review range supplied for a review absent from selected Saga")
-		}
-		return ctx.Err()
-	})
-	return selection, err
+	return resolveSelectedNativeSelection(ctx, selection)
 }
 
 // Capture native metadata before any page projection, inside the selected
 // callback. Nothing returned from CaptureStaticRoutes retains this owner or its
 // roots: shell callbacks are consumed there and serialized by native producers.
 func captureStaticExportNativeFacts(ctx context.Context, selected SelectedSnapshot) (StaticCaptureFacts, error) {
+	return captureSelectedNativeFacts(ctx, selected)
+}
+
+// Native fact acquisition is shared by export and incremental server work;
+// shell callbacks capture DTOs only and perform no transport/package projection.
+func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) (StaticCaptureFacts, error) {
 	doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
 	if err != nil {
 		return StaticCaptureFacts{}, err

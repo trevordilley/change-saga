@@ -97,6 +97,7 @@ type app struct {
 	narratives          narrativePreparer
 	fragmentPersistence *fragmentPersistence
 	shared              fragmentcache.SharedOptions
+	sharedWatch         *sharedWatchHooks
 }
 
 // ManagedOptions lets the CLI supervise a detached loopback server without
