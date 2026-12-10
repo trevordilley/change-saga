@@ -52,6 +52,7 @@ type sharedReconcileStatus struct {
 	UploadFailures       int                      `json:"upload_failures"`
 	PublicationConflicts int                      `json:"publication_conflicts"`
 	BootstrapPending     bool                     `json:"bootstrap_pending,omitempty"`
+	HostedBasePath       string                   `json:"hosted_base_path,omitempty"`
 	MissingOwners        []string                 `json:"missing_owners,omitempty"`
 	SkippedHandoffs      uint32                   `json:"skipped_foreground_handoffs"`
 }
@@ -79,6 +80,7 @@ func (r *sharedReconcileState) begin(key fragmentcache.ContextKey) {
 		r.key = key
 		r.units = map[string]sharedUnitProgress{}
 		r.sweep = 1
+		r.status.HostedBasePath = ""
 	}
 	r.attempted = 0
 	r.captured = true
@@ -89,6 +91,12 @@ func (r *sharedReconcileState) begin(key fragmentcache.ContextKey) {
 	r.status.MissingOwners = nil
 	r.status.BootstrapPending = false
 	r.counts()
+}
+
+func (r *sharedReconcileState) hostedPath(base string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.status.HostedBasePath = base
 }
 
 // called only between units; a superseding selection cannot relabel or abort

@@ -48,7 +48,10 @@ Errors identify the failed stage, cancellation/deadline, immutable conflict or
 S3 HTTP status while discarding raw SDK/provider diagnostics that could contain
 secrets. Factory errors retain the accepted safe configuration/credential
 categories. Callers must observe/report these errors independently of local
-render success. This primitive is not wired into server startup or handlers.
+render success. The selected background worker now uses this primitive;
+foreground handlers remain readers and local persistence handoffs. Website
+bootstrap and route readiness use the same conditional engine through the
+[progressive hosted delivery adapter](shared-progressive-hosting.md).
 
 Focused `SharedPublish` tests use an injected in-memory SDK client and a real
 SDK-v2 client with static fake credentials and an in-process fake HTTP transport.

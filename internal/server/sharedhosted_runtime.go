@@ -1,0 +1,389 @@
+package server
+
+// Runtime assembly borrows the current native catalog only for its selected
+// callback. It retains neither producers nor completed body queues across runs.
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+)
+
+type sharedHostedRuntime struct {
+	view       CapturedViewContext
+	native     *selectedNativeCatalog
+	preparer   SurfacePreparer
+	projection SharedHostedProjection
+	options    fragmentcache.SharedOptions
+	client     fragmentcache.SharedPublishS3Client
+}
+
+// A view's delivery identity includes the actual native admission and derived
+// adapters, separately from native context/body identities. Updating delivery
+// code cannot collide with an older immutable launcher for the same commits.
+func sharedHostedRuntimePaths(snapshot fragmentcache.SnapshotContext) (string, string, error) {
+	key, err := sharedHostedContext(snapshot)
+	if err != nil {
+		return "", "", err
+	}
+	admission, err := sharedHostedAdmission()
+	if err != nil {
+		return "", "", err
+	}
+	body, err := json.Marshal(struct {
+		Context   fragmentcache.ContextKey
+		Admission []SharedHostedAdmissionRule
+		Renderers []fragmentcache.Renderer
+	}{key, admission, []fragmentcache.Renderer{sharedHostedRenderer(), staticRequestRenderer(), staticHTMXRenderer(), staticNavigationRenderer(), staticDocumentRenderer(), staticFontRenderer(), staticPackageRenderer("resource-manifest"), staticPackageRenderer("svg")}})
+	if err != nil {
+		return "", "", err
+	}
+	project, err := json.Marshal(struct {
+		Repository       fragmentcache.Namespace
+		SagaPath, SagaID string
+	}{snapshot.Repository, snapshot.SagaPath, snapshot.SagaID})
+	if err != nil {
+		return "", "", err
+	}
+	root := "/hosted/" + staticDocumentHash(project) + "/"
+	return root + "views/" + staticDocumentHash(body) + "/", root + "objects/", nil
+}
+
+// Public paths are origin-relative. UploadPrefix is the independent S3 mount
+// configured by the operator (for example a CloudFront origin path). No public
+// origin is inferred from the independently configured native read authority.
+func sharedHostedRuntimeKey(path string) (string, error) {
+	u, err := url.Parse(path)
+	if err != nil || u.IsAbs() || u.Host != "" || u.RawQuery != "" || u.Fragment != "" || !strings.HasPrefix(u.EscapedPath(), "/hosted/") {
+		return "", fmt.Errorf("hosted runtime requires explicit same-origin delivery path")
+	}
+	return strings.TrimPrefix(u.Path, "/"), nil
+}
+
+func newSharedHostedRuntime(ctx context.Context, view CapturedViewContext, native *selectedNativeCatalog, p SurfacePreparer, options fragmentcache.SharedOptions, client fragmentcache.SharedPublishS3Client) (*sharedHostedRuntime, error) {
+	if native == nil || p.Store == nil {
+		return nil, fmt.Errorf("hosted runtime requires the current native owner and normal store")
+	}
+	options, err := fragmentcache.NormalizeSharedOptions(options)
+	if err != nil || options.UploadBucket == "" {
+		return nil, fmt.Errorf("hosted runtime requires explicit background upload configuration")
+	}
+	base, objects, err := sharedHostedRuntimePaths(view.Snapshot)
+	if err != nil {
+		return nil, err
+	}
+	projection, err := p.PrepareSharedHostedDynamicSelections(ctx, view.Snapshot, nil, SharedHostedOptions{BasePath: base, ObjectBasePath: objects})
+	if err != nil {
+		return nil, err
+	}
+	r := &sharedHostedRuntime{view, native, p, projection, options, client}
+	if err = r.persist(ctx, projection.Artifacts()); err != nil {
+		return nil, err
+	}
+	publication, err := NewSharedHostedBootstrapPublication(view.Snapshot, projection, sharedHostedRuntimeKey)
+	if err != nil {
+		return nil, err
+	}
+	if err = r.publish(ctx, publication); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+func (r *sharedHostedRuntime) persist(ctx context.Context, artifacts []StaticRequestArtifact) error {
+	for _, artifact := range artifacts {
+		if _, err := r.preparer.EnsurePersist(ctx, r.projection.Context, artifact.Result); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *sharedHostedRuntime) publish(ctx context.Context, publication *SharedHostedPublication) error {
+	if r.preparer.ValidateContext != nil {
+		if err := r.preparer.ValidateContext(ctx); err != nil {
+			return err
+		}
+	}
+	return publication.Publish(ctx, r.options, r.client)
+}
+
+// Native implementation units remain eligible for the native shared cache,
+// but do not gain competing public URLs merely because they were composed.
+func sharedHostedRuntimePublic(request SurfaceRequest) bool {
+	switch request.Kind {
+	case SurfaceDirectoryPage, SurfaceProductPage, SurfaceTechnicalPage, SurfaceReviewPage, SurfacePlanPage, SurfaceVisual, surfacePlanTaskEssay:
+		return false
+	case SurfacePinnedCode:
+		args, ok := request.CanonicalArgs.(PinnedCodeArgs)
+		return ok && !(request.LogicalPath == "/api/documentation" && args.Interaction == "")
+	case SurfaceAsset:
+		return !strings.HasPrefix(request.LogicalPath, "/technical/visuals/")
+	}
+	return staticPreparedGET(request.LogicalPath)
+}
+
+func (r *sharedHostedRuntime) declaration(ctx context.Context, request SurfaceRequest) (SharedHostedSelectionProjection, error) {
+	selection, err := CaptureSharedHostedSelection(request)
+	if err != nil {
+		return SharedHostedSelectionProjection{}, err
+	}
+	return r.preparer.PrepareSharedHostedSelectionDeclaration(ctx, r.view.Snapshot, r.projection, selection)
+}
+
+func (r *sharedHostedRuntime) selectSurface(ctx context.Context, _ CapturedViewContext, surface CatalogSurface) error {
+	if !sharedHostedRuntimePublic(surface.Request) {
+		return ctx.Err()
+	}
+	declaration, err := r.declaration(ctx, surface.Request)
+	if err != nil {
+		return err
+	}
+	if err = r.persist(ctx, []StaticRequestArtifact{declaration.Artifact}); err != nil {
+		return err
+	}
+	publication, err := NewSharedHostedSelectionPublication(r.view.Snapshot, r.projection, declaration, sharedHostedRuntimeKey)
+	if err != nil {
+		return err
+	}
+	return r.publish(ctx, publication)
+}
+
+// completed reads only verified normal-store bytes for an already admitted
+// expected native input. A missing/GC'd prerequisite is pending; it cannot
+// trigger another renderer or bypass competing-owner acquisition here.
+func (r *sharedHostedRuntime) completed(ctx context.Context, spec SurfaceSpec) (PrepareResult, error) {
+	if err := ctx.Err(); err != nil {
+		return PrepareResult{}, err
+	}
+	values, err := spec.OwnedInputs.canonicalSurfaceInputs()
+	if err != nil {
+		return PrepareResult{}, err
+	}
+	key, err := (fragmentcache.CapturedInputs{Version: fragmentcache.IdentityVersion, Surface: spec.Surface, Renderer: spec.Renderer, Values: values}).Fingerprint()
+	if err != nil || key != spec.InputFingerprint {
+		return PrepareResult{}, fmt.Errorf("native delivery inputs changed after description")
+	}
+	fragment, ok := r.preparer.Store.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer)
+	if !ok {
+		return PrepareResult{}, ErrSurfaceNotCompleted
+	}
+	descriptor := fragment.Descriptor
+	status := descriptor.Status
+	if status == 0 {
+		status = 200
+	}
+	result := PrepareResult{SurfaceResponse: SurfaceResponse{Completion: SurfaceCompleted, Status: status, MediaType: descriptor.ContentType, Headers: descriptor.Headers, Body: fragment.Body}, OutputDigest: descriptor.Output, descriptor: &descriptor}
+	if provider, ok := spec.OwnedInputs.(assetMetadataProvider); ok {
+		result.Asset = provider.assetSurfaceMetadata(spec.SurfaceRequest)
+	}
+	return result, nil
+}
+
+func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewContext, spec SurfaceSpec, result PrepareResult) error {
+	if !sharedHostedRuntimePublic(spec.SurfaceRequest) {
+		return ctx.Err()
+	}
+	if result.Asset != nil && result.Asset.ResourceURL == "" {
+		return ctx.Err()
+	}
+	units, inventory, assets, err := r.deliveryUnits(ctx, spec, result)
+	if err != nil {
+		return err
+	}
+	base := r.projection.Requests.Config.BasePath
+	boundaries := map[string]StaticFontPackage{}
+	if r.native.assets != nil {
+		boundaries = r.native.assets.FontPackages
+	}
+	fonts, err := prepareStaticExportFonts(ctx, r.preparer, assets, base, boundaries)
+	if err != nil {
+		return err
+	}
+	packages, err := r.preparer.PrepareStaticPackages(ctx, inventory, assets, StaticPackageOptions{BasePath: base, SchemeVariants: []string{"", "light", "dark"}, Fonts: fonts.Resources})
+	if err != nil {
+		return err
+	}
+	options := SharedHostedReadyOptions{Units: units, Packages: &packages}
+	for _, unit := range units {
+		declaration, err := r.declaration(ctx, unit.Spec.SurfaceRequest)
+		if err != nil {
+			return err
+		}
+		binding, err := r.preparer.PrepareSharedHostedDynamicInputBinding(ctx, r.view.Snapshot, r.projection, declaration, unit.Spec)
+		if err != nil {
+			return err
+		}
+		options.Declarations = append(options.Declarations, declaration)
+		options.Bindings = append(options.Bindings, binding)
+		if unit.Result.Asset != nil && unit.Result.Asset.Class == AssetNative && unit.Result.Asset.Provenance == AssetNativeFont {
+			options.NativeFonts = append(options.NativeFonts, unit.Result)
+		}
+	}
+	request, err := NativeStaticRequest(spec.SurfaceRequest)
+	if err != nil {
+		return err
+	}
+	ready, err := r.preparer.PrepareSharedHostedReady(ctx, r.view.Snapshot, r.projection, request, options)
+	if err != nil {
+		return err
+	}
+	for _, font := range fonts.Resources {
+		if _, err = r.preparer.EnsurePersist(ctx, r.projection.Context, font.Result); err != nil {
+			return err
+		}
+	}
+	for _, derived := range []PrepareResult{packages.Manifest, packages.Documents.Payload} {
+		if derived.descriptor != nil {
+			if _, err = r.preparer.EnsurePersist(ctx, r.projection.Context, derived); err != nil {
+				return err
+			}
+		}
+	}
+	if err = r.persist(ctx, ready.Artifacts()); err != nil {
+		return err
+	}
+	publication, err := NewSharedHostedPublication(r.view.Snapshot, r.projection, ready, sharedHostedRuntimeKey)
+	if err != nil {
+		return err
+	}
+	return r.publish(ctx, publication)
+}
+
+func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpec, result PrepareResult) ([]SharedHostedUnit, *AssetInventory, []PrepareResult, error) {
+	units := []SharedHostedUnit{{Spec: spec, Result: result}}
+	inventory := &AssetInventory{Assets: []CapturedAsset{}}
+	assets := []PrepareResult{}
+	if r.native.assets == nil {
+		return nil, nil, nil, ErrSurfaceNotCompleted
+	}
+	inventory.ExternalLinks = append([]ExternalAssetLink{}, r.native.assets.ExternalLinks...)
+	// Immediate native resource URLs select captured owners. Expand their exact
+	// package/dependency and scheme receipts, never unrelated HTML/page bodies.
+	needed := map[string]bool{}
+	add := func(request StaticRequest) error {
+		key, err := request.Key()
+		if err == nil {
+			needed[key] = true
+		}
+		return err
+	}
+	if result.Asset != nil {
+		request, err := NativeStaticRequest(spec.SurfaceRequest)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if err = add(request); err != nil {
+			return nil, nil, nil, err
+		}
+	} else if strings.HasPrefix(result.MediaType, "text/html") {
+		if err := sharedHostedVisitMandatoryAssets([]PrepareResult{result}, add); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	// Native script aliases are independent resources, not an authored bundle.
+	// Only the two actual native fonts accompany HTML/style/SVG adaptation.
+	needsFonts := strings.HasPrefix(result.MediaType, "text/html") || strings.HasPrefix(result.MediaType, "text/css") || strings.HasPrefix(result.MediaType, "image/svg+xml")
+	for _, asset := range r.native.assets.Assets {
+		if needsFonts && asset.Inputs.Class == AssetNative && asset.Inputs.Provenance == AssetNativeFont {
+			request, err := NativeStaticRequest(asset.Request)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			if err = add(request); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+	}
+	selected := map[string]CapturedAsset{}
+	for changed := true; changed; {
+		changed = false
+		for _, asset := range r.native.assets.Assets {
+			if asset.ResourceURL == "" {
+				continue
+			}
+			logical, err := NativeStaticRequest(asset.Request)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			key, err := logical.Key()
+			if err != nil || !needed[key] {
+				continue
+			}
+			id, err := asset.Request.canonical()
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			if _, exists := selected[string(id)]; exists {
+				continue
+			}
+			selected[string(id)] = asset
+			changed = true
+			for _, sibling := range r.native.assets.Assets {
+				if asset.Inputs.Class != AssetNative && sibling.ResourceURL != "" && sibling.Request.CanonicalArgs.(AssetArgs).Package == asset.Request.CanonicalArgs.(AssetArgs).Package {
+					request, err := NativeStaticRequest(sibling.Request)
+					if err != nil {
+						return nil, nil, nil, err
+					}
+					if err = add(request); err != nil {
+						return nil, nil, nil, err
+					}
+				}
+			}
+			if strings.HasPrefix(asset.Inputs.MediaType, "text/css") || strings.HasPrefix(asset.Inputs.MediaType, "image/svg+xml") || asset.Inputs.Composition != nil {
+				for _, font := range r.native.assets.Assets {
+					if font.Inputs.Class == AssetNative && font.Inputs.Provenance == AssetNativeFont {
+						request, err := NativeStaticRequest(font.Request)
+						if err != nil {
+							return nil, nil, nil, err
+						}
+						if err = add(request); err != nil {
+							return nil, nil, nil, err
+						}
+					}
+				}
+			}
+			for _, dependency := range asset.Inputs.Dependencies {
+				request, err := NativeStaticRequest(dependency)
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				if err = add(request); err != nil {
+					return nil, nil, nil, err
+				}
+			}
+		}
+	}
+	keys := make([]string, 0, len(selected))
+	for key := range selected {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		asset := selected[key]
+		owned, ok := r.native.capture.registry.specs[key]
+		if !ok {
+			return nil, nil, nil, ErrSurfaceNotCompleted
+		}
+		completed, err := r.completed(ctx, owned.spec)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		inventory.Assets = append(inventory.Assets, asset)
+		assets = append(assets, completed)
+		if key != spec.canonicalRequest {
+			units = append(units, SharedHostedUnit{Spec: owned.spec, Result: completed})
+		}
+		logical, _ := NativeStaticRequest(asset.Request)
+		logicalKey, _ := logical.Key()
+		delete(needed, logicalKey)
+	}
+	if len(needed) != 0 {
+		return nil, nil, nil, ErrSurfaceNotCompleted
+	}
+	return units, inventory, assets, nil
+}

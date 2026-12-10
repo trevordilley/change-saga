@@ -519,6 +519,21 @@ func sharedHostedMandatoryAssets(config StaticRequestConfig, sources []PrepareRe
 	for _, entry := range config.Entries {
 		entries[entry.Key] = true
 	}
+	return sharedHostedVisitMandatoryAssets(sources, func(request StaticRequest) error {
+		key, err := request.Key()
+		if err != nil {
+			return err
+		}
+		if !entries[key] {
+			return fmt.Errorf("mandatory native resource is not ready: %s", key)
+		}
+		return nil
+	})
+}
+
+// This delivery-only scan is shared by readiness validation and runtime
+// assembly. Lazy href/hx/data reads are still owned by native Discover methods.
+func sharedHostedVisitMandatoryAssets(sources []PrepareResult, resource func(StaticRequest) error) error {
 	for _, source := range sources {
 		tree, err := html.Parse(bytes.NewReader(source.Body))
 		if err != nil {
@@ -554,12 +569,8 @@ func sharedHostedMandatoryAssets(config StaticRequestConfig, sources []PrepareRe
 						if e != nil {
 							return e
 						}
-						key, e := request.Key()
-						if e != nil {
+						if e = resource(request); e != nil {
 							return e
-						}
-						if !entries[key] {
-							return fmt.Errorf("mandatory native resource is not ready: %s", key)
 						}
 					}
 				}

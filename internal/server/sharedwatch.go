@@ -38,6 +38,9 @@ type sharedWatchHooks struct {
 	// Bounded structural native needs, from already captured identity metadata,
 	// are available together before any demand owner or Describe traversal.
 	declareSurfaces func(context.Context, CapturedViewContext, []CatalogSurface) error
+	// Instance-local delivery factory; production uses the native runtime with
+	// the lazy background SDK. Existing native-only test hooks stay native-only.
+	hosted func(context.Context, CapturedViewContext, *selectedNativeCatalog, SurfacePreparer) (*sharedHostedRuntime, error)
 }
 
 func (a *app) watchSharedCommits(ctx context.Context) {
@@ -384,6 +387,34 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				}
 			}
 			preparer := SurfacePreparer{Producer: producer, Store: store, Shared: a.narratives.shared, ValidateContext: validate}
+			var hosted *sharedHostedRuntime
+			var hostedErr error
+			if native, ok := catalog.(*selectedNativeCatalog); ok && (a.sharedWatch == nil || a.sharedWatch.hosted != nil) {
+				factory := func(ctx context.Context, view CapturedViewContext, native *selectedNativeCatalog, preparer SurfacePreparer) (*sharedHostedRuntime, error) {
+					return newSharedHostedRuntime(ctx, view, native, preparer, a.shared, nil)
+				}
+				if a.sharedWatch != nil {
+					factory = a.sharedWatch.hosted
+				}
+				hosted, hostedErr = factory(ctx, selected.View, native, preparer)
+				recordFailure(hostedErr)
+				if reconcile != nil {
+					reconcile.bootstrap(hostedErr)
+					if hosted != nil {
+						reconcile.hostedPath(hosted.projection.Requests.Config.BasePath)
+					}
+				}
+				if hosted != nil {
+					previousSelection := native.selectSurface
+					native.selectSurface = func(ctx context.Context, view CapturedViewContext, surface CatalogSurface) error {
+						var previousErr error
+						if previousSelection != nil {
+							previousErr = previousSelection(ctx, view, surface)
+						}
+						return errors.Join(previousErr, hosted.selectSurface(ctx, view, surface))
+					}
+				}
+			}
 			prepare := func(surface CatalogSurface, owner SurfaceProducer, described *SurfaceSpec, public bool) (unitErr error) {
 				unitPreparer := preparer
 				if owner != nil {
@@ -441,8 +472,15 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					return err
 				}
 				origin = true
-				if public && a.sharedWatch != nil && a.sharedWatch.unitReady != nil {
-					return a.sharedWatch.unitReady(ctx, selected.View, spec, result)
+				if public {
+					var readyErr error
+					if a.sharedWatch != nil && a.sharedWatch.unitReady != nil {
+						readyErr = a.sharedWatch.unitReady(ctx, selected.View, spec, result)
+					}
+					if hosted != nil {
+						return errors.Join(readyErr, hosted.unitReady(ctx, selected.View, spec, result))
+					}
+					return errors.Join(readyErr, hostedErr)
 				}
 				return nil
 			}

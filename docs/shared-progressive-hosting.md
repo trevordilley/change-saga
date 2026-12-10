@@ -1,0 +1,67 @@
+# Progressive hosted delivery
+
+A server configured with `--shared-upload-bucket` runs one background selected
+worker. Alongside independently reusable native cache entries, that worker
+publishes the existing static request, navigation, HTMX, document, theme and font
+adapters. It does not run `ExportStatic` for each fragment or change native
+rendered bytes, input keys, descriptors or response metadata.
+
+The runtime's `shared.hosted_base_path` status field identifies its immutable
+origin-relative view directory. A view includes the exact committed context and
+the native admission/delivery adapter identities. Its bootstrap can exist before
+any route is ready. Typed selection declarations precede input acquisition;
+input bindings and route readiness follow actual native completion. Required
+assets and derived package/font bytes must be accepted before the referencing
+ready record and public entry. A failed or missing route stays retryable at the
+original link, without changing bootstrap, negative caching, live API requests
+or a complete-site claim.
+
+The layout is:
+
+```
+/hosted/<project>/views/<view>/  bootstrap, entries, readiness and packages
+/hosted/<project>/objects/     content-and-delivery-MIME addressed raw objects
+```
+
+`<project>` binds the captured repository namespace and Saga identity/path.
+`<view>` also binds actual native admission and delivery adapter identities, so
+changing delivery code cannot conflict with an older immutable launcher for the
+same source commits. Different views share unchanged raw objects. Native HTML
+and JSON response bodies use octet-stream HTTP containers; the existing request
+adapter reconstructs their native status, content type and finite headers from
+the unchanged descriptor. Native scripts, styles and fonts retain their actual
+delivery MIME and digest checks. Authored active originals remain inert package
+payloads and isolated document projections.
+
+Public paths are relative to the configured object origin. Each rooted path is
+decoded once into its exact S3 key below `--shared-upload-prefix`. Configure the
+CDN origin path to that independent upload prefix; a native
+`--shared-read-base` is a separate authority and never supplies a website origin.
+The local MinIO harness's `/hosted/` gateway uses the same key mapping with an
+empty upload prefix. No S3 website-directory feature or Change Saga backend is
+required on that published origin.
+
+Delivery borrows the current selected native catalog only for its callback.
+Prerequisite bytes come from the normal original-owner store under already
+admitted expected inputs. A missing or GC'd prerequisite remains pending; the
+delivery assembler cannot render or acquire another native owner. Only the
+requested resource's actual captured package/dependencies and native fonts are
+included. Unrelated pages or native script aliases cannot gate another route.
+Private Plan essays and internal page/code/check units still publish through
+the native cache protocol, without acquiring competing website aliases.
+
+This integration is not a completed publication checkpoint. The literal repo
+export has not finished, and actual MinIO/browser acceptance of this runtime is
+pending. Dynamic native absence, redirect and anchor outcome composition and
+the newly merged optional main-branch reading routes also need final integration.
+The existing complete export remains the separate closed and independently
+verified operation; progressive readiness never writes its complete manifest.
+
+Focused root evidence is in `/tmp/static-saga-hosted-runtime-unit3.log` and
+`/tmp/static-saga-hosted-runtime-native2.log`: actual native Plan/shell/resource
+receipts, bootstrap with zero outputs, prerequisite failure/retry, normal-store
+miss without rendering, separate view/shared object identities, and native HOME
+delivery before a deliberately held product owner. These use a recording SDK
+client, not MinIO or a CDN. The scoped race check also passed in 45.219 seconds
+(`/tmp/static-saga-hosted-runtime-race.log`), including the existing competing
+asset-owner refusal. Real-origin evidence remains pending.
