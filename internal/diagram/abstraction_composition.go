@@ -251,7 +251,7 @@ func (c *Composition) compileAbstraction() error {
 	}
 	// Suppression changes presentation, not whether legacy references are valid.
 	for i, v := range scene.Instances {
-		if v.From != "" && v.To != "" && overlap[i] && !presentedOverlap[i] {
+		if v.From != "" && v.To != "" && !v.Suppressed && overlap[i] && !presentedOverlap[i] {
 			scene.Diagnostics = append(scene.Diagnostics, AbstractionDiagnostic{Element: v.Path, Field: "endpoints", Message: "fixed detailed presentation suppresses this connection through an endpoint or source frame; authored references remain saved"})
 		}
 	}
