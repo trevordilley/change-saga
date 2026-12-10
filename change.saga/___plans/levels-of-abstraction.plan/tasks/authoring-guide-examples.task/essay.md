@@ -80,3 +80,20 @@ discoverability statement remains unverified and no checkpoint is passed.
 After the discovery correction, focused help/spec/export/example CLI checks passed
 (1.445s). Saga validation retained zero errors and exactly the same 269 existing
 warning records. All appended code pins match their exact committed line ranges.
+
+## Portable installed guidance follow-up
+
+The user's binary/install-skill question exposed a portability gap: the short
+installed reference linked to repository-only examples. The binary now embeds a
+self-contained levels-of-abstraction reference with complete source and shared
+operations, digest/dry-run steps, selected export, source-map ownership and
+reader behavior. SKILL.md routes abstraction tasks directly to that reference.
+The CLI help points to install-skill; users do not need the source checkout.
+
+The packaging/command/installed-route checks and real installed-input workflow
+test passed with Go 1.26.6 (1.377s). The workflow extracts JSON from the embedded
+skill, publishes it, edits with the observed digest, checks/inspects it and
+exports actual detail SVG from temporary files. Dry-run hashes remain unchanged.
+The skill command checker now recognizes intermediate grammar families such as
+whiteboard abstraction, while still requiring declared leaves/flags. This is
+automated package/CLI evidence, not a new human assumption or gate assessment.
