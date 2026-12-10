@@ -1,0 +1,793 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/test-bank.schema.json",
+  "version": 5,
+  "id": "playwright-chromium",
+  "title": "Change Saga end-to-end verification",
+  "platform": "chromium",
+  "runtime": "Node 22.22.3 / Playwright 1.62.1 / Go 1.26.6",
+  "description": "Many-to-many links from existing real CLI/server/Chromium E2E scenarios to existing canonical test-case steps and their authored story criteria. A scenario can cover several cases/stories; containing-file selectors deduplicate so a shared suite runs once. Only verified complete steps are mapped. Source and definition currency are explicit and no execution results are recorded.",
+  "template": "#!/bin/sh\n# {{.Bank.Title}}\n# Run from the repository root with Node 22.22.3, npm, Git and POSIX sh.\n# Setup below installs dependencies and Chromium; package/download access is required.\n# Inspect quality list --json first. This output is documentation, not a run result.\n{{range .Gaps}}{{range lines (printf \"%s: %s — %s\" .Code .Target .Message)}}# {{.}}\n{{end}}{{end}}set -e\ncd e2e\nexport GOTOOLCHAIN=go1.26.6\nnpm ci\nnpx playwright install chromium\nnpx playwright test --project=chromium{{range .Selectors}} {{shquote .}}{{end}}\n",
+  "template_code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/.node-version",
+      "digest": "sha256:9c579c4eab1d526e689fe7cda201a0ab2f39070304043bb55c459a3d90954250"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/package.json",
+      "digest": "sha256:76ef90086f8954ee26df9a08a6ccaa1a5d4c278a79ebc0e63ff933de86f91717"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/package-lock.json",
+      "digest": "sha256:ba8d683ef815d49a1034bf3a8eaa7a4433d86d3a129dae786a36d6e1fa808dd8"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/playwright.config.ts",
+      "digest": "sha256:c6041d1ff508c8eada99259eb57eb24ae122eb927b14e8e14b340d1715ed589b"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/support/global-setup.ts",
+      "digest": "sha256:e1c8f10ed4ac625acf88fa45f9e6a4afb41eb1d12a8aa93fe5eb9ce607de210d"
+    }
+  ],
+  "tests": [
+    {
+      "id": "e2e-product-plans-feature-organization",
+      "title": "Shared labels and milestones group built and planned features independently",
+      "selector": "tests/feature-organization\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-feature-grouping",
+          "steps": [
+            "check-independent-preferences",
+            "check-membership-without-copying",
+            "check-unassigned-visible",
+            "check-find-shared-names"
+          ],
+          "test_revision": "sha256:f99de2bd80a79daadb149032eef20fe0896163c050f28bce873082f352c636a5"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/feature-organization.spec.ts",
+          "start": 4,
+          "end": 51,
+          "digest": "sha256:88dc189991f479880d2f188ed57889b8ccb0ddb77773e83ae38ce5914809f7fe"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-plan-reader",
+      "title": "Plan reader suite: unassessed, native, no-change and prose-only Data Model assessments",
+      "selector": "tests/plan-reader\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:plans-assessed-design-context",
+          "steps": [
+            "native-model"
+          ],
+          "test_revision": "sha256:23df49097ccb9b2039ca0c63ffa92153273bf1f1fcf04f9c4be7ab610b8f256f"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/plan-reader.spec.ts",
+          "start": 80,
+          "end": 131,
+          "digest": "sha256:79799164e2a53deb0491d2024cc349d3b11de14a18a7eb1ddba4c527729c9342"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/plan-reader.spec.ts",
+          "start": 133,
+          "end": 144,
+          "digest": "sha256:5a85ee790846d85069c679f57505c0a91b711b06181776ece35a837e4de11a9d"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-plans-node-path",
+      "title": "Selecting a node on Tasks marks its path and shows its detail",
+      "selector": "tests/plans\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:plans-map-task-dependencies",
+          "steps": [
+            "tasks-belong-to-plan"
+          ],
+          "test_revision": "sha256:c7a9eefd39af97170d8a0a83df464efb2f3c9240b87842cd056a6779c4ed9103"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/plans.spec.ts",
+          "start": 61,
+          "end": 82,
+          "digest": "sha256:f1beabb6353fe90dcad3f954a99920ae1aae4c4e352abe5334e800280b7cebda"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-plans-slide-progress",
+      "title": "A Plan opens on its essay, and a slide’s Tasks appear in a slide-out",
+      "selector": "tests/plans\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:plans-read-plan-by-phase",
+          "steps": [
+            "deck-groups-phases"
+          ],
+          "test_revision": "sha256:ca649ebef14058bd02c63087548700a74bbe238ddde9472b36bd19bf64567467"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:plans-see-done-on-slides",
+          "steps": [
+            "done-shown-on-slide",
+            "done-without-republishing"
+          ],
+          "test_revision": "sha256:d31c759a7c7b8c1f58305c3658688b45c9c909a64444cf7377f47079e5042ae0"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/plans.spec.ts",
+          "start": 110,
+          "end": 144,
+          "digest": "sha256:d7f20733bea4147cf23b82d36163faefc44d4ebb70da8ce3102f73e3ccb048ec"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-quality-definitions",
+      "title": "Roadmap verification gains step evidence on the same case without run outcomes",
+      "selector": "tests/quality-definitions\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-planned-case-enrichment",
+          "steps": [
+            "check-planned-definition",
+            "check-step-traceability",
+            "check-built-case-reader",
+            "check-reader-identity"
+          ],
+          "test_revision": "sha256:502010b093ceb390e7b1697686369d0bcd70ff0b755a9dd4aa5dabb6451d505c"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-quality-definition-staleness",
+          "steps": [
+            "check-inert-command",
+            "check-definition-staleness"
+          ],
+          "test_revision": "sha256:ede4f6a3686aa899ae22343f11217a78c576367c811e4772082f217e8ece3f09"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/quality-definitions.spec.ts",
+          "start": 6,
+          "end": 120,
+          "digest": "sha256:49deb15e155cf73eaee889e9a298f60ebb1fc549ad139931273e5d74c8eb86b9"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-roadmap",
+      "title": "Roadmap reuses feature essays, stories and themes and preserves links when built",
+      "selector": "tests/roadmap\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-feature-lifecycle",
+          "steps": [
+            "check-planning-context",
+            "check-separate-views"
+          ],
+          "test_revision": "sha256:cb4bb4059269103d0dd469e5e42e9d35b4a998475e95389a5fb50f302470ecbd"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-feature-priority",
+          "steps": [
+            "check-priority-order"
+          ],
+          "test_revision": "sha256:f8096f13631aef780fd4456918ad9626a70dfd5bebcf7a592165732d23c10ddc"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/roadmap.spec.ts",
+          "start": 4,
+          "end": 52,
+          "digest": "sha256:6f00286c0706d4b18861b756fafd458970d1ad50907c7b871f92c3de0ef6ac78"
+        }
+      ]
+    },
+    {
+      "id": "e2e-product-plans-story-reading",
+      "title": "Criteria have readable titles and explanations while retaining full obligations",
+      "selector": "tests/story-reading\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:core-criterion-reading",
+          "steps": [
+            "check-full-statement",
+            "check-safe-prose"
+          ],
+          "test_revision": "sha256:cb8a916a7064eb2e505b0fada11b0948726b6ce312817f5d49caee8e913f2429"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/story-reading.spec.ts",
+          "start": 74,
+          "end": 122,
+          "digest": "sha256:0ee3bd4a9ca7973ce6954dfb41c840dd0106c5138da9d82e95a66a3cd809fb03"
+        }
+      ]
+    },
+    {
+      "id": "e2e-review-decision-currency",
+      "title": "Approves slide by slide and isolates decision currency after code changes",
+      "selector": "tests/pull-request-review\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-decision-ui",
+          "steps": [
+            "approve",
+            "changes"
+          ],
+          "test_revision": "sha256:da5e5e299834dfc4441854c6b887be05abee59f0368cb77b59ed231073aac30f"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-decision-current",
+          "steps": [
+            "current",
+            "isolation"
+          ],
+          "test_revision": "sha256:ec14b41b8df825afa740886c418520512e1bf4d89e25bd99472a48e3760113b9"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/pull-request-review.spec.ts",
+          "start": 104,
+          "end": 174,
+          "digest": "sha256:130eb59a1b72a89eaebbefbe49bcdc7330017227bdde94bfbf54ead1b68ade1b"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/reviewstore/reviewstore.go",
+          "start": 176,
+          "end": 190,
+          "digest": "sha256:581917d7b2f396816316ed6c4c677518b680bbf5b6b08a06abaecad55a4b7988"
+        },
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/reviewstate/reviewstate.go",
+          "start": 375,
+          "end": 404,
+          "digest": "sha256:a6114de016a0b9cf3697e6e28bb9bdb88207315ca6335b8edb5eabea5008cb4a"
+        }
+      ]
+    },
+    {
+      "id": "e2e-review-decision-withdrawal",
+      "title": "Deduplicates approval and withdraws the current decision",
+      "selector": "tests/pull-request-review\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-decision-withdrawal",
+          "steps": [
+            "approve",
+            "withdraw"
+          ],
+          "test_revision": "sha256:a6416078e2d917e327a37742f9897c3a4ef8198fee113ff52d3ce79f058aa932"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/pull-request-review.spec.ts",
+          "start": 662,
+          "end": 704,
+          "digest": "sha256:7f5cb9278bed03cb5079df2ad2376970f326edaad37fcfc57a785835ed26c6db"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/reviewstate/reviewstate.go",
+          "start": 227,
+          "end": 251,
+          "digest": "sha256:b7a832837864dd4f075c78950ae89421e4e515f6633748bd39c568f5d41ef846"
+        }
+      ]
+    },
+    {
+      "id": "e2e-review-implementation-decks",
+      "title": "Reads multiple implementation decks with scoped navigation and exact Item controls",
+      "selector": "tests/implementation-deck\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-bounded-deck-navigation",
+          "steps": [
+            "thumbnail",
+            "next",
+            "other-deck"
+          ],
+          "test_revision": "sha256:8f6eb48666aa3d1d5ebc0acf68daed1101db2f1361733ea49c0b6d6ea7d8f769"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-story-code-controls",
+          "steps": [
+            "story",
+            "code"
+          ],
+          "test_revision": "sha256:87ab037b99f376170ece30001d43951ebb93403b203aa99479270713252cd12a"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-story-details-current",
+          "steps": [
+            "drawer",
+            "details"
+          ],
+          "test_revision": "sha256:2bee3e381725bd785c6048989ba80a3b5f693e4515ad7c8c45f98580edd0c9be"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-story-summary-preview",
+          "steps": [
+            "hover",
+            "unhover",
+            "focus"
+          ],
+          "test_revision": "sha256:9de5b41b6c0db8b6255d48b9d9d070c3836b49953e7be327aac381c688cee4b1"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/implementation-deck.spec.ts",
+          "start": 6,
+          "end": 216,
+          "digest": "sha256:3fdc91c5c54deac1d4674bc441f534660bb1c0ce03286856734de61efeda77f8"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/server/appjs.go",
+          "start": 128,
+          "end": 159,
+          "digest": "sha256:a89c453fbd8731c1ea0a60d9e3359d22a9aceb0491614c9a19246ddeba23a9c4"
+        },
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/server/storylinks.go",
+          "start": 132,
+          "end": 154,
+          "digest": "sha256:572f2ceb49c1afde50e50a2fa84641a8956a608a4f79fcf50ab27f69a7d9b847"
+        },
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/server/storylinks.go",
+          "start": 86,
+          "end": 90,
+          "digest": "sha256:aa28931e3728393db354c3c28f30fd2ded8d99fb66087e650b438169c6c6f1bb"
+        },
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/server/storylinks.go",
+          "start": 150,
+          "end": 154,
+          "digest": "sha256:98ac5b4ee8977b65683779371b497dea5e429ffcb7a4976a683245c4638bcb94"
+        }
+      ]
+    },
+    {
+      "id": "e2e-review-rectangle-edits",
+      "title": "Draws, discusses, edits and append-only deletes slide annotations",
+      "selector": "tests/pull-request-review\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-rectangle-place-resize",
+          "steps": [
+            "draw",
+            "resize"
+          ],
+          "test_revision": "sha256:58e7727080d943d49785a4312aa35e07c75e42302966169bec312d9d81961d94"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-annotation-anchor",
+          "steps": [
+            "resize-window"
+          ],
+          "test_revision": "sha256:cb1b592ca0fb26be848d6f0e6712efd934154e3272da96aa7bbb80e55448c6ab"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/pull-request-review.spec.ts",
+          "start": 315,
+          "end": 431,
+          "digest": "sha256:9fecdb830b15bf8c30aa739c5118effc430fc3f873a1a1b88ffc958284eec7aa"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+          "path": "internal/server/appjs.go",
+          "start": 3034,
+          "end": 3042,
+          "digest": "sha256:29efc576d4862cda084554047ab0e4a8ee7b21e90d92af512aee71ca98b4a94a"
+        },
+        {
+          "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+          "path": "internal/server/appjs.go",
+          "start": 3130,
+          "end": 3134,
+          "digest": "sha256:37b699e98cf337231bbe100377f9dff2e27d77ad50e8362cc2bcdfb18e3d409e"
+        }
+      ]
+    },
+    {
+      "id": "e2e-review-sticky-edit",
+      "title": "Retains a refused sticky-note edit and confirms one update",
+      "selector": "tests/pull-request-review\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:review-sticky-text-location",
+          "steps": [
+            "place"
+          ],
+          "test_revision": "sha256:de60f6376946617b72344cf9e4dcec99f81d7b17a7a0e195fa979eb1bfb5cfd0"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/pull-request-review.spec.ts",
+          "start": 572,
+          "end": 597,
+          "digest": "sha256:9b92566ea8e4624f66b349f3c1a84bcbf991346f26ad97a9cd97fb7d7af27889"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+          "path": "internal/server/appjs.go",
+          "start": 3030,
+          "end": 3043,
+          "digest": "sha256:b844a932d23237c76efbb20eee8c330008159e6128ee0745dbd744b2858e535a"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-child-pin",
+      "title": "saved ERD links match exact pins and prefer their enclosing repeated instance",
+      "selector": "tests/whiteboard-navigation\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-whiteboard-historical-pins",
+          "steps": [
+            "child"
+          ],
+          "test_revision": "sha256:35fce8b89f24047bb9d2b09cf6bf33f9e67157322a522f1c636e0006cde615e7"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/whiteboard-navigation.spec.ts",
+          "start": 100,
+          "end": 128,
+          "digest": "sha256:188ecf736b58046b9d258b367695fb41b5234083bf15b5501155a038aa21ce52"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-erd-selection",
+      "title": "an authored ERD and an Item's exact selection open the same pinned definitions @critical",
+      "selector": "tests/technical-inventory-ui\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-erd-canonical-navigation",
+          "steps": [
+            "same-pin"
+          ],
+          "test_revision": "sha256:3a9e233caeac6634f90507fe0af638a8a8f98e764d87ccfd08326a450221e39d"
+        },
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-selected-code-roundtrip",
+          "steps": [
+            "selected",
+            "return"
+          ],
+          "test_revision": "sha256:bfb2c8a8be2dc8665da45ae81aa9ccb7b0165fd084bef37e4bed120d47bc04e3"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-inventory-ui.spec.ts",
+          "start": 238,
+          "end": 255,
+          "digest": "sha256:e1587a3d1ad9892e764bf34dfc0e2e0f2424cfa28007f3da519b6a9b7d97f71b"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-inventory-ui.spec.ts",
+          "start": 257,
+          "end": 281,
+          "digest": "sha256:eca5a0caaf0b9600f62a083f052664efe3ca3ce9a68a01ad0a2ad638ac873376"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+          "path": "internal/server/technical_selection.go",
+          "start": 135,
+          "end": 165,
+          "digest": "sha256:269bafa5fd83c99fd965ccc40e9537fba0b47d6bb4c872d231bfff0fa1c0e63f"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-instance-focus",
+      "title": "ERD links focus exact instances without replacing the whiteboard and restore history",
+      "selector": "tests/whiteboard-navigation\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-whiteboard-instance-focus",
+          "steps": [
+            "instances"
+          ],
+          "test_revision": "sha256:0919343e046335af455878e1e692feac1c7ca282f1a91b8a56476076c8269057"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/whiteboard-navigation.spec.ts",
+          "start": 43,
+          "end": 76,
+          "digest": "sha256:dd2cc314086def6fbe4d8d16383ac15f637b0d793c28ae92ed8cd4b40d79fd86"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-shared-system",
+      "title": "shared System opens saved Components and code without losing a slide @critical",
+      "selector": "tests/inventory\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-shared-contexts",
+          "steps": [
+            "shared",
+            "saved"
+          ],
+          "test_revision": "sha256:7e26718e622809fcb1b1e6a4a666a2db937493e34c1a350bfc58d8e3ce27339d"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/inventory.spec.ts",
+          "start": 32,
+          "end": 50,
+          "digest": "sha256:10c098d945e3c4675fde5c987093a7bf9732ac3737a66b625524f3e79c864e59"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/inventory.spec.ts",
+          "start": 52,
+          "end": 59,
+          "digest": "sha256:ce0c845cb72bd82ef640b2f4ca804df115f5b396870589e4ed7f5f1c4f199f78"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+          "path": "internal/server/inventory.go",
+          "start": 69,
+          "end": 85,
+          "digest": "sha256:76067bc74842ec3c1af15c7cc1624a877c54a7b330003a9c2a9dc9066b9bf932"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-technical-approach",
+      "title": "technical design links its approach, supporting pages and four whiteboards",
+      "selector": "tests/technical-design\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-technical-approach",
+          "steps": [
+            "approach",
+            "support"
+          ],
+          "test_revision": "sha256:5ae68fce814c452ac7057512085836263990aa722922801d246e087633f119d2"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-design.spec.ts",
+          "start": 22,
+          "end": 32,
+          "digest": "sha256:515ba82d42d4fe7dcee506becfc74b42c9fa138db9afb14b796d3488493e2984"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-design.spec.ts",
+          "start": 35,
+          "end": 42,
+          "digest": "sha256:d932aa4c0f5f1dc63fec788fda5c2297e7f72e731f760e3a91aa3e812a94de0d"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "path": "internal/server/technical.go",
+          "start": 579,
+          "end": 595,
+          "digest": "sha256:86126256188e48de66ebc780f0368a556e9fbbbfbbba615a00e64a8db1d27bcd"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-usage-roundtrip",
+      "title": "Technical design lists shared definitions and traces a slide Item to its pinned page and back @critical",
+      "selector": "tests/technical-inventory-ui\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:inventory-usage-navigation",
+          "steps": [
+            "definition",
+            "navigate",
+            "currency"
+          ],
+          "test_revision": "sha256:50e0e382d63e06f2ffd429e625e19f702ba91e824d155209c1521781f39b2148"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-inventory-ui.spec.ts",
+          "start": 62,
+          "end": 89,
+          "digest": "sha256:3b05ffc4a535c95162f566d502fb84dc702859470cf674aea3f041ac0db3d877"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/technical-inventory-ui.spec.ts",
+          "start": 91,
+          "end": 104,
+          "digest": "sha256:f2cfe0c0d1deec38496106af0f491b5cf8489874902b10d6c2d7adfd006469cf"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+          "path": "internal/server/technical.go",
+          "start": 223,
+          "end": 276,
+          "digest": "sha256:f29cdb286c0f0b099dbface0c625d613f88f2007f7843c21fd910bfa9e04662f"
+        }
+      ]
+    },
+    {
+      "id": "e2e-technical-whiteboard-actions",
+      "title": "whiteboard element pins open the shared drawer through clicked navigation in light and dark @critical",
+      "selector": "tests/whiteboard-evidence\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:whiteboard-evidence-inspection",
+          "steps": [
+            "actions"
+          ],
+          "test_revision": "sha256:68e4b45e52f4bf0029609b8d8268df83d0b0450f3bfcf6e48b1790fd3438e3a2"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/whiteboard-evidence.spec.ts",
+          "start": 41,
+          "end": 75,
+          "digest": "sha256:ea4efa9d3b5dcd361cdfde8f53e152e813d3958396acb1998d0e92d28c68e1e9"
+        }
+      ]
+    },
+    {
+      "id": "reader-cli-coverage-result-codes",
+      "title": "CLI distinguishes complete implementation coverage from story gaps",
+      "selector": "tests/cli\\.spec\\.ts$",
+      "level": "e2e",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:contracts-coverage-result-codes",
+          "steps": [
+            "complete",
+            "gap"
+          ],
+          "test_revision": "sha256:532f7c4fce3f06e32537904fef3ceb7f6c0ca0f13eb9344e047a9db5c8154da9"
+        }
+      ],
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/tests/cli.spec.ts",
+          "start": 85,
+          "end": 151,
+          "digest": "sha256:71631ecbab4e95709582d0a3547e9fd17bb099b231b7623c87d5fcd80497005e"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "requirements",
+      "kind": "instructions",
+      "prose": "Run the emitted POSIX script from the repository root with Node 22.22.3, npm, Git and access to Go 1.26.6. npm ci and the Chromium installation are shared setup and require package/download access. Playwright global setup builds the repository CLI; each scenario creates disposable source/Saga repositories and its own server. No existing server, credentials or historical run results are inputs. These authored commands are not executed by quality exec."
+    },
+    {
+      "id": "scope-and-gaps",
+      "kind": "instructions",
+      "prose": "Canonical cases remain platform-agnostic. This bank declares Chromium only, matching the existing supported-browser suite; it does not claim Firefox/WebKit or native-platform coverage. Only the explicitly mapped steps were confirmed in current assertions. A missing mapping means no authored E2E coverage, not a failed test. Other steps retain their Go implementation evidence or remain additional verification. The complete catalog and per-case source navigation are under [Test cases](/quality/test-cases). quality coverage reports accepted-story denominators and current E2E omissions; quality list --all --bank playwright-chromium --json exposes cases, source currency, selected steps and gaps. One automated scenario may verify several canonical cases; their existing verifies relations can reach multiple stories/features. Story filtering selects relevant mappings without inventing a one-test/one-story ownership rule. File selectors deliberately run the containing suite, which may include additional tests beyond the selected mappings."
+    },
+    {
+      "id": "currency-and-next-proof",
+      "kind": "instructions",
+      "prose": "The browser assertion pins and case-definition mappings were deliberately authored from the current committed sources. Existing product-code evidence is retained verbatim where applicable, including stale pins; this mapping does not silently refresh it. Reassess relevant source changes explicitly. Inspect docs/quality-test-bank-map.md for all canonical cases, mapped steps and unassociated E2E files. A later controlled run can test the selected instructions; nothing here asserts a passing execution."
+    },
+    {
+      "id": "shared-harness",
+      "kind": "instructions",
+      "prose": "These shared fixtures run the real binary/server, isolate temporary repositories, capture failure context and clean up. Their exact source context is recorded once; changes select the associated E2E candidates conservatively. This context is not a historical execution result.",
+      "code": [
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/support/test.ts",
+          "digest": "sha256:10bcc8d50a11feebee767151815b59d0861f69314ceac0e95af809095ce64c89"
+        },
+        {
+          "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+          "path": "e2e/support/fixture-builder.ts",
+          "digest": "sha256:267c2f333a47550cf507a1f522fb5ac89a60242278361a0f0d1ac92a5f4d86e5"
+        }
+      ]
+    }
+  ]
+}
