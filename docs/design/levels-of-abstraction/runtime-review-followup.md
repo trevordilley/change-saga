@@ -7,13 +7,19 @@ Review labels are not treated as proof or human approval.
 
 | Reported issue | Adjudication and result |
 | --- | --- |
-| Hidden edge hit strokes block visible content | Challenged; independent production recheck requested. The review's reduced SVG probe omitted the existing application rule disabling pointer events on every descendant of an abstraction-inactive representation with `!important`. Its isolated result does not establish a production defect. |
-| Stale trace after camera/depth changes | Challenged; production recheck requested. The application toggles `data-whiteboard-interacting` during camera work; tracing observes that attribute, clears hover and repaints. The initial report did not account for that route. |
+| Hidden edge hit strokes block visible content | Retracted by the reviewer. The original reduced SVG probe omitted production's inactive-descendant `pointer-events:none!important` rule. A new reduced probe including that rule and marker returned the underlying node in Chromium and WebKit; the control without the marker still hit the hidden stroke. This was a scoped CSS/hit-test probe, not a full reader e2e run. Server rendering and scene paint both stamp the inactive marker. |
+| Stale trace after camera/depth changes | Retracted by the reviewer after static code-path re-verification. Camera operations toggle `data-whiteboard-interacting`; its tracing observer clears hover, derives current focus and repaints. The reviewer did not run a live-reader reproduction for this item. |
 | Initial zero-size layout loses Home | Confirmed in the real reader: revealing an initially hidden adopted board gave W=1000 rather than initial-level W=500. Fixed by keeping Home pending until the first positive layout. Later hiding/revealing an initialized camera preserves width and center. Ordinary opening Fit is covered too. |
 | Cannot zoom back out to an aspect-derived wide Fit | Confirmed with a tall ordinary board and repeated zoom in/out. Fixed by including complete-board Fit width in zoom limits, cached during layout/resize. A regression verifies that a zoom event performs zero overlay rectangle reads. |
 | Short gesture end followed by duplicate modified wheel | Confirmed for that synthetic event sequence before the first animation frame. Fixed by recording gesture ownership when gesture-end applies the pending zoom. Actual Safari delivery of that sequence remains a hardware hypothesis. |
-| SVG inert does not itself prove exclusion | Valid coverage caveat. The application also uses CSS, `aria-hidden`, explicit tabindex updates and event guards. Attribute assertions alone do not establish native focus/hit behavior. No broad new claim is made from the isolated probe. |
+| SVG inert does not itself prove exclusion | Coverage caveat retained. Production pointer exclusion uses CSS; keyboard/accessibility exclusion also uses `aria-hidden`, tabindex updates and event guards. The reviewer found no residual production hit-test bug. This does not establish native SVG inert support or prevention of every programmatic focus attempt. |
 | Initial server gauge maximum is off by one | Corrected: `MaxLevelIndex` now supplies the zero-based maximum in initial HTML, matching JavaScript and the shared depth domain. |
+
+The reviewer explicitly retracted the two claims in message
+`19f99f63-1162-41fe-8553-5172e4ec8d05`. No tracked files were changed during
+re-verification, and no focused e2e suite was run by that reviewer. These
+corrections require no additional runtime code change; they preserve the
+separately reproduced camera defects and their actual software checks.
 
 The three new Chromium camera/gesture regressions failed before their fixes.
 Afterward, the complete navigation file passed **15 cases across Chromium,
