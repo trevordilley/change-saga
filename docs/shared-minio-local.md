@@ -489,3 +489,105 @@ adjacent directory: `native-first.json`, `pending-full-entry.json`,
 initial selection and screenshot. The earlier `e2b9264` failure, positive
 accepted held-history evidence and independent prior native-reader proof remain
 untouched. No rerun or additional browser/publication job is queued.
+
+A complete retained-field audit of that same failed attempt confirms:
+`bodyBytesEqual`, `descriptorUnchanged`, `expectedInputEqual`,
+`nativeOutputEqualsBodyDigest`, `rendererEqual`, `surfaceEqual`, `statusEqual`,
+`mediaEqual`, `deliveryIsOctetStream`, `cacheDescriptorHeaderFree`,
+`nativeHTTPPolicyCorrect` and `normalFragmentHTTPNoStore` are all **true**.
+Only `rawCacheHeadersEqualHTTPHeaders` is **false**, as the documented legacy
+cache-versus-HTTP boundary requires. These individual comparisons are retained
+in `fragment-envelope-individual-checks.json`; no rerun was used to obtain them.
+
+The corrected fixture now explicitly requires the original narrative descriptor
+to remain header-free and the audited native HTTP policy to be exactly
+`native-fragment-http-envelope-v1` with exactly `Cache-Control: no-store`.
+Full response-contract equality and all body/input/output/renderer/surface/
+descriptor assertions stay strict. Root authorized a future single corrected
+attempt **after** its separate HTMX repair check; none is submitted before that
+condition or against old production merely to bypass the repair. No production
+or descriptor was changed by this expectation correction.
+
+### Actual native Onboarding component acceptance
+
+The separate `TestSharedHostedMinIONativeDeckAcceptance` passed all ten strict
+Chrome checks on frozen source `92888dd721037633b2d3449c9f678591cba92a97`
+after exact accepted provider fix `0f8a30a17752af76e5f6fcf65ce69c08db973747`.
+Managed job `088cefe8-2c43-477f-972a-ede260d723e8` ran one selector through the
+existing isolated local environment wrapper, with host 8m / Go 6m / native
+5m30 / browser 180s / phase 30s bounds. It exited 0: test 11.20s, package 11.563s.
+The command was `go test ./internal/server -run
+'^TestSharedHostedMinIONativeDeckAcceptance$' -p=1 -parallel=2 -count=1
+-timeout=6m -v`, with explicit local acceptance opt-in and a fresh output path.
+
+Real committed Onboarding HTML/SVG sources were captured through existing native
+APIs; both selected trees and the original checkout were deleted before normal
+native preparation. The actual nil SDK published to the existing MinIO bucket
+and ordinary nginx gateway. Native Onboarding click, pending original Slides
+reload, repeated one-alert/one-retry behavior and original continuation produced
+one native `/decks` swap. Its separately pending HTML asset retained its source
+and recovered the same sandboxed iframe through the real `Retry this slide`
+button after actual package publication. Real fonts, SVG aspect/reveal hash,
+native dark toggle, CSS SRI, read-only controls and unmodified global fetch/XHR
+passed; there were 141 GETs, 28 script receipts and zero page errors. Expected
+held-binding/favicon console 404s are retained. Exact native descriptor/body/
+response receipts and isolated-wrapper digest checks passed; original active
+raw bytes were not exposed as a public HTTP object.
+
+The fixture commit was `8853be958f98c2e905d6ccd654a2bcf885eec0a6`, context
+`context:v1:sha256:d3c0ffbbceb5c931da36d40d965c3ec05122495dc82906f21e5496749eaa373f`.
+Retained evidence is `/tmp/sharedhosted-minio-decks-0f8a-theme/` plus `.log`;
+the detailed fixture/API description, exact production imports and preceding
+honest red observations are in
+[`sharedhostedminio_decks_probe.md`](../internal/server/sharedhostedminio_decks_probe.md).
+This was the dedicated direct-capture native component acceptance boundary;
+the two-context continuation had not run at that point. Its later result is
+below. Literal serving and automatic native catalog publication remain
+separate root-owned acceptance boundaries.
+
+### Two-context required-native-prefix acceptance
+
+`TestSharedHostedMinIONativeAcceptance` passed the strict real MinIO/browser
+case on frozen `f5e4454eb28b367c9f16d85ba53316a29b3a8a23`, managed job
+`b29afa08-6b05-4b45-9e28-d97f2bf2c413`: test 37.58s / package 37.927s,
+311 GETs, 47 script receipts and zero page errors. It used the same existing
+local services/volume and the isolated fake-credential wrapper. The bounds were
+host 7m / Go 6m / context 5m / browser 270s / milestone 120s, one active job.
+The exact selector was `^TestSharedHostedMinIONativeAcceptance$` with
+`-p=1 -parallel=2 -count=1 -timeout=6m -v`.
+
+Two actual 30-unit native prefixes accepted seven exact required route receipts
+each, then independently cancelled/reaped the unrelated Design System owner
+with cancellation-only errors. Original pending Full direct/reload returned
+HTTP 200, and original Full/HX retry, native lazy bodies/title/OOB callbacks,
+ready reload and old original link/reload after a second real commit all
+passed. The second commit waited for actual first-context browsing. Native
+body/input/output/descriptor/HTTP envelope checks were exact, including the
+unchanged header-free legacy narrative descriptor and its separate no-store
+HTTP envelope. No source was mixed or normal read omitted.
+
+The first actual source commit was `a295085e546269fc3dcf9bd97a1a155fda8ff62e`,
+the second `ba7a7c13d84029344c4aafa0e07829c00888fec6`; their contexts were
+`context:v1:sha256:75783ec66cb459cf9863f652224170e025e805ed8c933143f2e03e1de2dc20f7`
+and `context:v1:sha256:5103c6e33c788c069e2f62a70ad8475727333a85660f1cae64cd6143d7d059e3`.
+The first SDK client was nil; the second was only a recording delegate around
+the real SDK. The unchanged native raw object and its hosted raw container
+each had one successful checksum HEAD and zero PUTs. Other changed native
+objects had eight new PUTs, and changed hosted raw containers had eight new
+PUTs; overall successful object HEAD counts were 22 native and 76 hosted.
+Two isolated normal-cache readers used strict CA/hostname verification,
+fetched only the exact native input descriptor/output object and observed
+zero projection renders. This retains the explicit macOS command-local CA
+transport caveat; it does not claim macOS default CLI HTTPS trust.
+
+Evidence is retained in `/tmp/sharedhosted-minio-0f8a-two-context-retry/` and
+the adjacent `.log`, including `acceptance-summary.json`, exact first/second
+native receipts, cancellation audits, SDK events and browser evidence. The
+preceding `/tmp/sharedhosted-minio-0f8a-two-context/` failure is preserved: the
+probe asserted against the old pending alert immediately after native retry,
+while the actual Full body/scripts were arriving. Only the owned wait was
+corrected to await a new native page or returned retry error; all original
+body/context/no-error assertions stayed strict. No production changed for
+that correction. The separate real native Onboarding proof above remains
+passing. These are fixture/required-prefix proofs, not literal repository,
+automatic-catalog, full-export, complete-site or canonical acceptance.

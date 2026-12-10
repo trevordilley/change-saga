@@ -106,6 +106,8 @@ func hostedMinIOGet(ctx context.Context, path string) ([]byte, string, int, erro
 	return b, r.Header.Get("Content-Type"), r.StatusCode, e
 }
 func hostedMinIOWait(ctx context.Context, out, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
@@ -125,7 +127,7 @@ func hostedMinIOWait(ctx context.Context, out, name string) error {
 
 func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	out := hostedMinIOGuard(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 	defer cancel()
 	for _, probe := range []struct {
 		url    string
@@ -196,6 +198,8 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	go func() { done <- a.prepareSharedSelection(firstRun.ctx, selection) }()
 	select {
 	case <-firstRun.coreHeld:
+	case <-time.After(2 * time.Minute):
+		t.Fatal("two-minute milestone exceeded: first native Core admission")
 	case e := <-done:
 		done <- e
 		t.Fatalf("native preparation exited before held product: %v", e)
@@ -263,6 +267,8 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	firstRun.releaseOnce.Do(func() { close(firstRun.releaseCore) })
 	select {
 	case <-firstRun.unrelatedHeld:
+	case <-time.After(2 * time.Minute):
+		t.Fatal("two-minute milestone exceeded: first native unrelated-owner admission")
 	case e = <-done:
 		done <- e
 		t.Fatalf("native preparation exited before unrelated design-system owner: %v", e)
@@ -322,6 +328,8 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	go func() { secondRun.done <- a.prepareSharedSelection(secondRun.ctx, next) }()
 	select {
 	case <-secondRun.unrelatedHeld:
+	case <-time.After(2 * time.Minute):
+		t.Fatal("two-minute milestone exceeded: second native unrelated-owner admission")
 	case e = <-secondRun.done:
 		secondRun.done <- e
 		t.Fatalf("second native prefix exited before unrelated design-system owner: %v", e)
@@ -513,6 +521,12 @@ func hostedMinIORequiredRoutes(t *testing.T, ctx context.Context, r *sharedHoste
 		expectedHTTP, e := staticNativeHTTPResponse(n.Spec.canonicalRequest, n.Descriptor)
 		if e != nil {
 			t.Fatal(e)
+		}
+		if n.Spec.Kind == SurfaceNarrative {
+			noStore := []fragmentcache.Header{{Name: fragmentcache.HeaderCacheControl, Value: fragmentcache.CacheNoStore}}
+			if len(n.Descriptor.Headers) != 0 || expectedHTTP.Policy != StaticNativeFragmentHTTPEnvelope || !reflect.DeepEqual(expectedHTTP.Headers, noStore) {
+				t.Fatal("legacy narrative must keep its native cache header-free and its ordinary HTTP wrapper exactly no-store", n.Descriptor, expectedHTTP)
+			}
 		}
 		found := false
 		for _, entry := range receipt.Entries {

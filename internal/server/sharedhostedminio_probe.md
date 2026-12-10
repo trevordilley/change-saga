@@ -1,5 +1,39 @@
 # Native MinIO progressive delivery probe
 
+Current result: **PASS**, test 37.58s / package 37.927s, managed job
+`b29afa08-6b05-4b45-9e28-d97f2bf2c413`, frozen source
+`f5e4454eb28b367c9f16d85ba53316a29b3a8a23`. Evidence is retained in
+`/tmp/sharedhosted-minio-0f8a-two-context-retry/` and the adjacent `.log`;
+`acceptance-summary.json` combines the actual browser, native receipts,
+strict-reader and recorded SDK facts. The preceding stale-alert probe failure
+and all earlier red logs remain intact.
+
+Both real 30-unit native prefixes accepted seven exact required routes and
+then cancelled/reaped the unrelated `/design-system` owner with only
+cancellation leaves. Chrome made 311 GETs, recorded 47 script receipts and
+zero page errors. Original pending Full direct entry/reload returned HTTP 200;
+original Full/HX retries, native lazy bodies/title/OOB/page-root callbacks,
+ready reload, and retained old original link/reload after the second actual
+Git commit all passed without changing the old bootstrap or mixing sources.
+The second commit followed the actual `first-browsed` milestone. Native
+read-only controls, CSS SRI/fonts and unmodified global fetch/XHR passed.
+
+The actual commits were `a295085e546269fc3dcf9bd97a1a155fda8ff62e` and
+`ba7a7c13d84029344c4aafa0e07829c00888fec6`; contexts were
+`context:v1:sha256:75783ec66cb459cf9863f652224170e025e805ed8c933143f2e03e1de2dc20f7`
+and `context:v1:sha256:5103c6e33c788c069e2f62a70ad8475727333a85660f1cae64cd6143d7d059e3`.
+The first prefix used the real nil SDK; the second used only the recording
+delegate around the actual SDK. The unchanged `other` native object and its
+hosted raw container each recorded one successful checksum HEAD and zero PUTs.
+Across all second-prefix object publications, native objects had 22 successful
+HEADs/8 new PUTs and hosted raw containers had 76 successful HEADs/8 new PUTs.
+Those overall new writes are distinct from unchanged-object zero-PUT reuse.
+Both fresh normal-owner readers fetched only the exact input descriptor and
+output object over strict HTTPS and observed zero real projection renders.
+The macOS command-local CA transport is explicit; default CLI trust is not
+claimed. This is required-prefix fixture acceptance, not whole-site/literal/
+automatic-catalog/canonical acceptance or a completed 147-unit selection.
+
 `TestSharedHostedMinIONativeAcceptance` is an explicitly gated local acceptance
 fixture. Normal test runs skip it before SDK configuration or network discovery.
 It starts from `watchNarrativeFixture`, makes actual Git commits, retains the
@@ -55,25 +89,25 @@ Run only with the existing local services healthy, the active infrastructure
 checkout preserved, and the wrapper's empty AWS files and fake local credentials:
 
 ```sh
-# Submit this command once through hivecontrol exec oneshot 13m, adding this
+# Submit this command once through hivecontrol exec oneshot 7m, adding this
 # agent's current --agent-context immediately before the literal -- separator.
 /path/to/active/dev/shared-minio/with-local-env.sh env \
   CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE=1 \
   CHANGE_SAGA_HOSTED_MINIO_OUTPUT=/tmp/sharedhosted-minio-UNIQUE-RUN \
   STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE=/path/to/playwright/package.json \
   go test ./internal/server -run '^TestSharedHostedMinIONativeAcceptance$' \
-    -p=1 -parallel=2 -count=1 -timeout=12m -v
+    -p=1 -parallel=2 -count=1 -timeout=6m -v
 ```
 
 Use a fresh evidence directory each run: milestone files coordinate only this
-owned browser and native worker. Authorized final bounds are ten minutes overall
-inside Go, a twelve-minute Go test timeout, a thirteen-minute managed host job,
-and a nine-minute-thirty-second browser watchdog. Each required milestone has
-at most five minutes within that existing overall budget. This is based on two roughly
+owned browser and native worker. Authorized final bounds are five minutes overall
+inside Go, a six-minute Go test timeout, a seven-minute managed host job,
+and a four-minute-thirty-second browser watchdog. Each required milestone has
+at most two minutes within that existing overall budget. This is based on two roughly
 30-unit selected prefixes (the measured 26 units before Core plus four Core
 shells), rather than the earlier two 147-unit sweeps. The accepted strict HOME
-case took 8.52 seconds; no new final timing result is claimed before root sends
-the accepted combined baseline. The browser watchdog stays armed through its bounded five-second close
+case took 8.52 seconds. The strict two-context continuation is now authorized
+after the accepted dedicated native deck proof; its next result remains pending. The browser watchdog stays armed through its bounded five-second close
 and owned kill fallback. Failed evidence and uploaded immutable fixture keys
 are retained. No cloud, global trust, service recreation, volume reset, export,
 complete manifest or canonical acceptance is performed.
@@ -143,5 +177,39 @@ fragment handler adds no-store. Required ready response metadata is compared
 with the existing `staticNativeHTTPResponse` contract; native descriptor and
 body equality stay exact. The first accepted-combination run exposed the
 probe's prior mistaken cache-header comparison, as recorded in the MinIO doc.
-Its corrected expectation has not been rerun; no passing final result is
-inferred from source review.
+At that boundary its corrected expectation had not been rerun; no passing
+result was inferred from source review. The later actual result is above.
+
+After the strict native deck proof passed, root authorized the bounded two-
+context selector on the checked c525/22bf/2bfa/0f8a production combination.
+Managed job `a176c800-5dbb-4507-8a7e-f0805e6f1399` ran frozen source
+`52a40b8b08076404d2221281965d849161c1248f` with the five-minute context,
+270-second browser and two-minute milestone limits above. It exited 1, test
+19.20s/package 19.540s. All evidence remains in
+`/tmp/sharedhosted-minio-0f8a-two-context/` and the adjacent `.log`.
+
+That run accepted HOME before held Core (26 native units), all seven required
+exact route receipts, real Core HX/title/OOB/lazy content, and both strict
+native readers with zero projection renders. The unrelated Design System
+owner was cancelled/reaped with only cancellation leaves; no directory sweep
+completed. Pending Full direct entry and reload both returned HTTP 200 with
+the exact original native request/context/bootstrap handoff.
+
+The probe then incorrectly asserted settlement immediately after clicking the
+pending Full entry's retry. The actual launcher removes the retry button and
+asynchronously fetches its verified native body/scripts; the old pending alert
+remains until normal body replacement. The captured trace was already fetching
+the real Full object and native scripts, with no page errors or failed requests,
+when that stale-alert assertion fired. The second commit was not created, so
+two-context/SDK reuse success is not claimed for this attempt.
+
+The owned probe now waits for the new native page root or a newly returned
+retry button before running its existing zero-error/body/context assertions.
+A genuine failed retry still fails. Direct-page DOM diagnostics are retained
+on future failures. No native descriptor/body, readiness record or application
+implementation was changed; the corrected same-selector attempt is pending.
+
+That fixture-only wait correction was committed as
+`f5e4454eb28b367c9f16d85ba53316a29b3a8a23`, then passed the same selector in
+the actual run reported above. No application source changed between the
+failed stale-alert attempt and this passing continuation.
