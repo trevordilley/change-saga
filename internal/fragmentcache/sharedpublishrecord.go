@@ -20,7 +20,9 @@ var ErrSharedPublishRecord = errors.New("shared publication requires a valid own
 type SharedPublishRecord struct{ record sharedPublishRecord }
 
 // NewSharedPublishRecord copies exact bytes and finite response media. Key is
-// relative to SharedOptions.UploadPrefix, not an URL or a local filename.
+// relative to SharedOptions.UploadPrefix, not a URL or a local filename. It is
+// a raw S3 key: literal percent, question and hash characters remain literal;
+// URL escaping belongs to the delivery adapter, not this storage boundary.
 // Publication uses the same immutable checksum/conditional-write protocol as
 // native fragment records; existing different bytes are never overwritten.
 func NewSharedPublishRecord(key, contentType string, body []byte) (*SharedPublishRecord, error) {
@@ -35,7 +37,7 @@ func NewSharedPublishRecord(key, contentType string, body []byte) (*SharedPublis
 }
 
 func validSharedRecordKey(key string) bool {
-	if key == "" || len(key) > 1024 || !utf8.ValidString(key) || strings.HasPrefix(key, "/") || strings.HasSuffix(key, "/") || path.Clean(key) != key || strings.ContainsAny(key, "\\?#%") || strings.IndexFunc(key, unicode.IsControl) >= 0 {
+	if key == "" || len(key) > 1024 || !utf8.ValidString(key) || strings.HasPrefix(key, "/") || strings.HasSuffix(key, "/") || path.Clean(key) != key || strings.Contains(key, "\\") || strings.IndexFunc(key, unicode.IsControl) >= 0 {
 		return false
 	}
 	return key != "." && key != ".." && !strings.HasPrefix(key, "../")

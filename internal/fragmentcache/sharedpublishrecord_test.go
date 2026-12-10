@@ -54,7 +54,7 @@ func TestSharedPublishRecordOwnsBytesAndUsesImmutableProtocol(t *testing.T) {
 }
 
 func TestSharedPublishRecordValidationPrecedesConfiguration(t *testing.T) {
-	for _, key := range []string{"", ".", "..", "/site/a", "site/", "site//a", "site/../a", "../site", "site/./a", "https://host/site", "site/a?query", "site/a#hash", "site/%2e%2e/a", "site\\a", "site/\x00a", "site/\na", strings.Repeat("k", 1025)} {
+	for _, key := range []string{"", ".", "..", "/site/a", "site/", "site//a", "site/../a", "../site", "site/./a", "https://host/site", "site\\a", "site/\x00a", "site/\na", strings.Repeat("k", 1025)} {
 		if _, err := NewSharedPublishRecord(key, "text/html", nil); !errors.Is(err, ErrSharedPublishRecord) {
 			t.Errorf("invalid key %q admitted: %v", key, err)
 		}
@@ -107,5 +107,22 @@ func TestSharedPublishRecordValidationPrecedesConfiguration(t *testing.T) {
 	}
 	if !reflect.DeepEqual(client.trace, []string{"HEAD " + sharedPublishKey("site/a"), "PUT " + sharedPublishKey("site/a")}) {
 		t.Fatal("artifact changed canonical upload-prefix semantics", client.trace)
+	}
+}
+
+func TestSharedPublishRecordRetainsOpaqueObjectKeyCharacters(t *testing.T) {
+	client := sharedPublishNewFake()
+	for _, key := range []string{"site/space name.html", "site/diagram%25.svg", "site/question?.html", "site/hash#.html", "site/%2e%2e/a", "site/日本語.html"} {
+		body := []byte("exact opaque key: " + key)
+		record, err := NewSharedPublishRecord(key, "text/html; charset=utf-8", body)
+		if err != nil {
+			t.Fatalf("literal object key %q refused: %v", key, err)
+		}
+		if err = record.Publish(sharedPublishContext(t), sharedPublishOptions(), client); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(client.objects[sharedPublishKey(key)].body, body) {
+			t.Fatalf("storage normalized or decoded literal key %q", key)
+		}
 	}
 }

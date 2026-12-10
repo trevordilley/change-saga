@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -191,6 +192,31 @@ func TestSharedMinIOLocalIntegration(t *testing.T) {
 			t.Fatal("publisher advanced beyond conflict", err)
 		}
 	}
+	// Raw S3 keys and HTTP URL paths are separate boundaries. The real SDK and
+	// gateway must preserve authored special characters, escaping exactly once.
+	options.UploadPrefix = prefix + "/opaque"
+	https := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+	for _, key := range []string{"space name.html", "diagram%25.svg", "question?.html", "hash#.html", "%2e%2e/literal.txt", "日本語.html"} {
+		body := []byte("exact raw object key: " + key)
+		record, err := NewSharedPublishRecord(key, "text/plain; charset=utf-8", body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = record.Publish(ctx, options, nil); err != nil {
+			t.Fatalf("real SDK rejected raw key %q: %v", key, err)
+		}
+		u := url.URL{Scheme: "https", Host: "127.0.0.1:18443", Path: "/shared/" + options.UploadPrefix + "/" + key}
+		response, err := https.Get(u.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		actual, readErr := io.ReadAll(response.Body)
+		response.Body.Close()
+		if readErr != nil || response.StatusCode != http.StatusOK || !bytes.Equal(actual, body) || response.Header.Get("Content-Type") != "text/plain; charset=utf-8" {
+			t.Fatalf("gateway changed raw key %q: status=%d body=%q err=%v", key, response.StatusCode, actual, readErr)
+		}
+	}
+	t.Log("real SDK and verifying HTTPS gateway preserve six opaque raw keys exactly")
 }
 
 type sharedMinIOTrace struct {
