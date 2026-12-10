@@ -571,6 +571,17 @@ const whiteboardJavaScript = `
       resize.observe(q('[data-whiteboard-toolbar]', board));
       resize.observe(q('.whiteboard-description > summary', board));
       pageScope.signal.addEventListener('abort', () => { prototypeView.dispose(); resize.disconnect(); stopMotion(); cancelAnimationFrame(render); clearTimeout(interactionTimer); }, {once:true});
+      // Live Plan updates keep this SVG and camera, replacing only its drawing.
+      if (board.hasAttribute('data-plan-board')) board.addEventListener('plan:board-updated', event => {
+        stopMotion();
+        Object.assign(bounds, event.detail);
+        Object.assign(opening, bounds);
+        controls = qa('[tabindex]', svg).map(node => ({node, owners:[]}));
+        controlsDirty = true;
+        // Resizing after a header/drawer update must also keep the reading position.
+        atStart = false; fitted = false;
+        paint();
+      });
       q('[data-whiteboard-toolbar]', board).hidden = false;
       home();
       prepareWhiteboardNavigation(board, focus);

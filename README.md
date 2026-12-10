@@ -364,6 +364,21 @@ Every Task stays visible as a peer, including completed, blocked and future
 work. Dependencies and checkpoints order execution without hiding Tasks or
 creating subtasks.
 
+To follow ordinary Saga edits without reloading, open Tasks with Live enabled:
+
+```sh
+change-saga open --plan PLAN_ID --tasks --live change.saga
+```
+
+**Live on / Live off** follows or pauses canonical server updates, preserving
+selection, open details and camera position. Updates include uncommitted Saga
+edits in the selected server checkout; other worktrees are not aggregated.
+An operator maintains Tasks through ordinary CLI commands or schema-aware raw
+editing. No notification command or commit is required. Code commits never mark
+Tasks done, pass checkpoints or assess human expectations. Pinned `--head`
+openings, delivered Plans and static pages do not offer Live mode. See the
+[local Live demonstration](docs/plan-live.md).
+
 Ask the human for Assumptions and Expectations while drafting. Record only statements
 they supplied or explicitly confirmed, with checks and affected Tasks; completed
 Tasks do not prove outcomes. For multi-agent work, a manager maintains the Plan,

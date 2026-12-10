@@ -82,6 +82,13 @@ Otherwise, keep a coding session about the code: do not end it with Saga
 upkeep nobody asked for. A deck that lags the branch between PR updates is
 expected. When the user asks for Saga work directly, do it then.
 
+To follow an existing Plan while work happens, use `change-saga open --plan ID
+--tasks --live change.saga`. Tasks offer an explicit Live on/off control that
+reads canonical state from that server's working tree, including uncommitted
+Saga edits. The operator uses ordinary commands or schema-aware raw editing;
+no notification commands are needed. Viewer updates never author completion,
+checkpoint passes or human assessments. See [writing a Plan](references/plans.md).
+
 A Plan is the deliberate exception: it is written before the code exists, and its
 Tasks are marked done as the work happens. Complete research, discovery, experiments
 and prototypes before creating the concrete Plan. Its Tasks are always-visible peers,

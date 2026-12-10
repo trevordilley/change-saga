@@ -36,6 +36,25 @@ Every Task must lead to a canonical user story. It can name one directly or unbl
 
 A Plan belongs to no feature. Its stories come from its Tasks, and its features from those stories, so one Plan can span features and survive story moves. Story and feature pages derive their Plan lists from these links. The concrete Plan requires existing stories even when a team previously authored only Reviews.
 
+## Follow the Plan while work happens {#live-tasks}
+
+Open `change-saga open --plan ID --tasks --live change.saga` to follow the Work
+Plan without reloading. Its explicit Live on/off control reads canonical state
+from the selected server's working tree, including uncommitted Saga edits.
+Tasks, dependencies, readiness and checkpoint display update together while the
+reader keeps their selection, drawer, camera, focus and expanded details.
+Unchanged checks do not rebuild the view; a small disconnected notice retains
+the previous state while transient read failures retry. A missing Plan stops
+checks with a clear notice; turn Live on to retry after the Plan returns.
+Unavailable openings and delivered Plans disable Live. Off and navigation stop the
+checks; restoring a retained browser page resumes them when Live was enabled.
+
+An operator maintains ordinary Saga records through existing CLI commands or
+schema-aware raw editing. No notification command or commit is required. A code
+commit never completes a Task, passes a checkpoint or assesses an expectation.
+Live does not aggregate other worktrees. Pinned `--head` openings, delivered
+Plans and static pages do not advertise Live updates.
+
 ## Execute, compare and deliver {#what-people-can-do}
 
 For authorized multi-agent work, the guidance recommends one manager agent to maintain the Plan, review workers' commits and actual checks, and evaluate their combined work against Task outcomes and the overall goal. A worker's done message or a passing test alone does not establish that goal. This recommendation grants no delegation, checkpoint-passing, merge or publication authority.
@@ -46,7 +65,7 @@ Delivery remains explicit: every Task is done, at least one Review is linked, al
 
 ## Current behavior and remaining intent {#what-is-true-today}
 
-The descriptions above reflect v0.10.0 and the Task visibility correction at `447256cc`. Existing story lifecycle decisions are retained as recorded; they are not new acceptance or execution decisions. In particular, the proposed [Task context](/requirements/understand-a-task) and [prototype](/requirements/show-plan-prototypes) stories now have implemented code-opening and no-slide Overview listing behavior. Their former limitations must not be presented as current defects.
+The descriptions above reflect v0.10.0, the Task visibility correction at `447256cc`, and the Live Tasks implementation linked from the technical design. Existing story lifecycle decisions are retained as recorded; they are not new acceptance or execution decisions. In particular, the proposed [Task context](/requirements/understand-a-task) and [prototype](/requirements/show-plan-prototypes) stories now have implemented code-opening and no-slide Overview listing behavior. Their former limitations must not be presented as current defects.
 
 Two broader proposed obligations remain distinct from delivered behavior. [Show which Plans touch a story](/requirements/see-plans-from-stories) still asks for the story page to list direct and prerequisite Tasks, beyond its implemented Plan list. [Get guided to a confident Plan](/requirements/plan-with-a-guide) asks for a wizard that performs research and creates prototypes: the current read-only guide instructs authors or agents and names structural omissions, but does not perform that work or establish explanation quality.
 
