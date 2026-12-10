@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"sync/atomic"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/changeview"
@@ -27,6 +27,11 @@ type sharedWatchHooks struct {
 	prepare func(context.Context, SnapshotSelection) error
 	publish func(context.Context, fragmentcache.SnapshotContext, fragmentcache.Descriptor, []byte) error
 	report  func(error)
+	now     func() time.Time
+	// Called after native origin acceptance; derived hosting records use their
+	// own immutable publisher and must return incomplete until prerequisites exist.
+	unitReady      func(context.Context, CapturedViewContext, SurfaceSpec, PrepareResult) error
+	selectionReady func(context.Context, CapturedViewContext) error
 }
 
 func (a *app) watchSharedCommits(ctx context.Context) {
@@ -40,14 +45,18 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	if hooks.observe == nil {
 		hooks.observe = a.sharedCommitObserver()
 	}
+	r := &a.sharedReconcile
+	if hooks.now != nil {
+		r.now = hooks.now
+	}
+	var generation atomic.Uint64
 	if hooks.prepare == nil {
-		var previous fragmentcache.ContextKey
 		hooks.prepare = func(ctx context.Context, selection SnapshotSelection) error {
-			return a.prepareSharedSelectionOnce(ctx, selection, &previous)
+			return a.prepareSharedSelection(context.WithValue(ctx, sharedReconcileContextKey{}, r), selection)
 		}
 	}
 	if hooks.report == nil {
-		hooks.report = func(err error) { log.Printf("change-saga: shared selected preparation incomplete: %v", err) }
+		hooks.report = func(error) {}
 	}
 	ticks := hooks.ticks
 	if ticks == nil {
@@ -57,7 +66,16 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	}
 	// Only a latest, unstarted selection is retained. No ready body queue and no
 	// historical replay. The current worker owns its exact snapshot until done.
-	pending := make(chan SnapshotSelection, 1)
+	type work struct {
+		selection  SnapshotSelection
+		generation uint64
+	}
+	pending := make(chan work, 1)
+	type completion struct {
+		generation uint64
+		err        error
+	}
+	completed := make(chan completion, 1)
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
@@ -65,18 +83,52 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 			select {
 			case <-ctx.Done():
 				return
-			case selection := <-pending:
+			case job := <-pending:
 				if ctx.Err() != nil {
 					return
 				}
-				if err := hooks.prepare(ctx, selection); err != nil && ctx.Err() == nil {
-					hooks.report(err)
+				r.start()
+				r.current = func() bool { return generation.Load() == job.generation }
+				runCtx, cancelRun := context.WithTimeout(ctx, 2*time.Minute)
+				err := hooks.prepare(runCtx, job.selection)
+				cancelRun()
+				r.finish(err)
+				select {
+				case completed <- completion{job.generation, err}:
+				case <-ctx.Done():
+					return
 				}
+
 			}
 		}
 	}()
 	defer func() { <-finished }()
-	var seen string
+	var latest sharedWatchSelection
+	var seen bool
+	var active bool
+	var activeGeneration uint64
+	var failures uint8
+	var retryAt time.Time
+	now := time.Now
+	if hooks.now != nil {
+		now = hooks.now
+	}
+	enqueue := func() {
+		if !seen || active && activeGeneration == generation.Load() {
+			return
+		}
+		select {
+		case <-pending:
+		default:
+		}
+		job := work{latest.Selection, generation.Load()}
+		select {
+		case pending <- job:
+			active = true
+			activeGeneration = job.generation
+		case <-ctx.Done():
+		}
+	}
 	observe := func() {
 		if ctx.Err() != nil {
 			return
@@ -84,21 +136,21 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		selection, err := hooks.observe(ctx)
 		if err != nil {
 			if ctx.Err() == nil {
+				r.observationFailed()
 				hooks.report(err)
 			}
 			return
 		}
-		if selection.Identity == seen {
-			return
+		changed := !seen || selection.Identity != latest.Identity
+		if changed {
+			latest = selection
+			seen = true
+			generation.Add(1)
+			failures = 0
+			retryAt = time.Time{}
 		}
-		seen = selection.Identity
-		select {
-		case <-pending:
-		default:
-		}
-		select {
-		case pending <- selection.Selection:
-		case <-ctx.Done():
+		if changed || !active && !now().Before(retryAt) {
+			enqueue()
 		}
 	}
 	observe()
@@ -106,6 +158,29 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case result := <-completed:
+			err := result.err
+			// A newer pending selection may already be queued. Its ownership remains
+			// active; the completion here belongs to the previous generation.
+			if result.generation != activeGeneration {
+				continue
+			}
+
+			active = false
+			if errors.Is(err, errSharedReconcileYield) {
+				retryAt = now().Add(sharedWatchInterval)
+			} else if err != nil {
+				if failures < 255 {
+					failures++
+				}
+				retryAt = now().Add(sharedRetryDelay(failures))
+				if ctx.Err() == nil {
+					hooks.report(err)
+				}
+			} else {
+				failures = 0
+				retryAt = now().Add(sharedReconcileVerify)
+			}
 		case <-ticks:
 			observe()
 		}
@@ -249,7 +324,10 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 			if *previous == key {
 				return nil
 			}
-			*previous = key
+		}
+		reconcile := reconcileFrom(ctx)
+		if reconcile != nil {
+			reconcile.begin(key)
 		}
 		store, err := fragmentcache.Default(selected.View.Owner)
 		if err != nil {
@@ -276,9 +354,31 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				}
 			}
 		}
+		if a.sharedWatch != nil && a.sharedWatch.selectionReady != nil {
+			bootstrapErr := a.sharedWatch.selectionReady(ctx, selected.View)
+			recordFailure(bootstrapErr)
+			if reconcile != nil {
+				reconcile.bootstrap(bootstrapErr)
+			}
+		}
 		err = withSelectedNativeCatalog(ctx, selected, facts, func(ctx context.Context, producer SurfaceProducer, catalog ReadSurfaceCatalog) error {
 			preparer := SurfacePreparer{Producer: producer, Store: store, Shared: a.narratives.shared, ValidateContext: validate}
-			prepare := func(surface CatalogSurface) error {
+			prepare := func(surface CatalogSurface) (unitErr error) {
+				id, err := surface.Request.canonical()
+				if err != nil {
+					return err
+				}
+				local, origin := false, false
+				if reconcile != nil {
+					due, err := reconcile.due(string(id))
+					if err != nil {
+						return err
+					}
+					if !due {
+						return nil
+					}
+					defer func() { reconcile.complete(string(id), local, origin, unitErr) }()
+				}
 				spec, err := preparer.DescribeSurface(ctx, selected.View, surface.Request)
 				if err != nil {
 					return err
@@ -306,12 +406,24 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				if err = ctx.Err(); err != nil {
 					return err
 				}
-				return publish(ctx, selected.View.Snapshot, *result.descriptor, result.Body)
+				local = true
+				if err := publish(ctx, selected.View.Snapshot, *result.descriptor, result.Body); err != nil {
+					return err
+				}
+				origin = true
+				if a.sharedWatch != nil && a.sharedWatch.unitReady != nil {
+					return a.sharedWatch.unitReady(ctx, selected.View, spec, result)
+				}
+				return nil
 			}
 			return catalog.EnumerateReadSurfaces(ctx, selected.View, func(surface CatalogSurface) error {
 				// Failed bodies stay incomplete; cancellation of the owning selected facts
 				// ends this run. Ordinary unrelated surface/upload failures do not.
-				recordFailure(prepare(surface))
+				err := prepare(surface)
+				if errors.Is(err, errSharedReconcileYield) {
+					return err
+				}
+				recordFailure(err)
 				return ctx.Err()
 			})
 		})
@@ -320,6 +432,12 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 		}
 		err = errors.Join(append(failures, err)...)
 
+		if err == nil && reconcile != nil && reconcile.incomplete() {
+			err = ErrSurfaceNotCompleted
+		}
+		if err == nil && previous != nil {
+			*previous = key
+		}
 		return errors.Join(err, ctx.Err())
 	})
 }

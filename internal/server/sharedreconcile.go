@@ -1,0 +1,288 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"log"
+	"sync"
+	"time"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+)
+
+const (
+	sharedReconcileLimit  = 100000
+	sharedReconcileUnits  = 64
+	sharedReconcileVerify = time.Minute
+)
+
+var errSharedReconcileYield = errors.New("selected reconciliation yielded between units")
+
+type sharedUnitProgress struct {
+	next                 time.Time
+	sweep                uint64
+	failures             uint8
+	local, origin, ready bool
+	failure              string
+}
+
+// This is disposable current-selection bookkeeping, never a body queue or a
+// durable delivery receipt. Each retry still uses the conditional publisher.
+type sharedReconcileState struct {
+	mu        sync.Mutex
+	status    sharedReconcileStatus
+	key       fragmentcache.ContextKey
+	units     map[string]sharedUnitProgress
+	now       func() time.Time
+	current   func() bool
+	attempted int
+	sweep     uint64
+	captured  bool
+}
+
+type sharedReconcileStatus struct {
+	Context              fragmentcache.ContextKey `json:"context,omitempty"`
+	Stage                string                   `json:"stage"`
+	LocalReady           int                      `json:"local_ready"`
+	OriginAccepted       int                      `json:"origin_accepted"`
+	Missing              int                      `json:"missing"`
+	ReadSourceVisibility string                   `json:"read_source_visibility"`
+	LastError            string                   `json:"last_error,omitempty"`
+	CredentialFailures   int                      `json:"credential_failures"`
+	UploadFailures       int                      `json:"upload_failures"`
+	PublicationConflicts int                      `json:"publication_conflicts"`
+	BootstrapPending     bool                     `json:"bootstrap_pending,omitempty"`
+	MissingOwners        []string                 `json:"missing_owners,omitempty"`
+	SkippedHandoffs      uint32                   `json:"skipped_foreground_handoffs"`
+}
+
+type sharedReconcileContextKey struct{}
+
+func sharedRetryDelay(failures uint8) time.Duration {
+	delay := sharedWatchInterval
+	for i := uint8(1); i < failures && delay < time.Minute; i++ {
+		delay *= 2
+	}
+	if delay > time.Minute {
+		return time.Minute
+	}
+	return delay
+}
+
+func (r *sharedReconcileState) begin(key fragmentcache.ContextKey) {
+	if r.now == nil {
+		r.now = time.Now
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.key != key {
+		r.key = key
+		r.units = map[string]sharedUnitProgress{}
+		r.sweep = 1
+	}
+	r.attempted = 0
+	r.captured = true
+	r.status.Context = key
+	r.status.Stage = "preparing"
+	r.status.ReadSourceVisibility = "unobserved"
+	r.status.LastError = ""
+	r.status.MissingOwners = nil
+	r.status.BootstrapPending = false
+	r.counts()
+}
+
+// called only between units; a superseding selection cannot relabel or abort
+// already-owned current bytes. The next observation owns the next pass.
+func (r *sharedReconcileState) due(id string) (bool, error) {
+	if r.current != nil && !r.current() {
+		return false, errSharedReconcileYield
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, exists := r.units[id]
+	if !exists && len(r.units) >= sharedReconcileLimit {
+		return false, errSharedReconcileYield
+	}
+	if exists && (u.sweep == r.sweep || r.now().Before(u.next)) {
+		return false, nil
+	}
+	if r.attempted >= sharedReconcileUnits {
+		r.units[id] = u
+		return false, errSharedReconcileYield
+	}
+	if !exists {
+		r.status.Missing++
+	}
+	r.attempted++
+	u.sweep = r.sweep
+	r.units[id] = u
+	return true, nil
+}
+
+func (r *sharedReconcileState) complete(id string, local, origin bool, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u := r.units[id]
+	before := u
+	u.local = local
+	u.origin = origin
+	u.ready = err == nil
+	u.failure = sharedSafeError(err)
+	if err == nil {
+		u.failures = 0
+		u.next = r.now().Add(sharedReconcileVerify)
+	} else {
+		if u.failures < 255 {
+			u.failures++
+		}
+		u.next = r.now().Add(sharedRetryDelay(u.failures))
+	}
+	r.units[id] = u
+	if before.local {
+		r.status.LocalReady--
+	}
+	if before.origin {
+		r.status.OriginAccepted--
+	}
+	if !before.ready {
+		r.status.Missing--
+	}
+	if u.local {
+		r.status.LocalReady++
+	}
+	if u.origin {
+		r.status.OriginAccepted++
+	}
+	if !u.ready {
+		r.status.Missing++
+	}
+}
+func (r *sharedReconcileState) counts() {
+	r.status.LocalReady, r.status.OriginAccepted, r.status.Missing = 0, 0, len(r.status.MissingOwners)
+	r.status.CredentialFailures, r.status.UploadFailures, r.status.PublicationConflicts = 0, 0, 0
+	if r.status.BootstrapPending {
+		r.status.Missing++
+	}
+	for _, u := range r.units {
+		switch u.failure {
+		case "credential resolution unavailable":
+			r.status.CredentialFailures++
+		case "origin publication unavailable":
+			r.status.UploadFailures++
+		case "immutable publication conflict":
+			r.status.PublicationConflicts++
+		}
+		if u.local {
+			r.status.LocalReady++
+		}
+		if u.origin {
+			r.status.OriginAccepted++
+		}
+		if !u.ready {
+			r.status.Missing++
+		}
+	}
+}
+func (r *sharedReconcileState) finish(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !errors.Is(err, errSharedReconcileYield) {
+		r.sweep++
+	}
+	r.counts()
+	r.status.Stage = "entries-ready"
+	if err != nil || r.status.Missing > 0 {
+		r.status.Stage = "incomplete"
+	}
+	if err != nil && !r.captured {
+		r.status.Stage = "error"
+	}
+	if err != nil && !errors.Is(err, errSharedReconcileYield) {
+		// Fixed stage names prevent paths, signed URLs, SDK/provider messages and
+		// user-controlled bodies from entering logs or runtime status.
+		r.status.LastError = sharedSafeError(err)
+	}
+	log.Printf("change-saga: shared_reconcile context=%s stage=%s local_ready=%d origin_accepted=%d missing=%d read_source_visibility=unobserved error=%q", r.status.Context, r.status.Stage, r.status.LocalReady, r.status.OriginAccepted, r.status.Missing, r.status.LastError)
+}
+func (a *app) sharedStatus() *sharedReconcileStatus {
+	if a.shared.UploadBucket == "" {
+		return nil
+	}
+	r := &a.sharedReconcile
+	r.mu.Lock()
+	status := r.status
+	status.MissingOwners = append([]string(nil), status.MissingOwners...)
+	r.mu.Unlock()
+	if status.Stage == "" {
+		status.Stage = "preparing"
+		status.ReadSourceVisibility = "unobserved"
+	}
+	if a.fragmentPersistence != nil {
+		status.SkippedHandoffs = a.fragmentPersistence.skipped.Load()
+	}
+	return &status
+}
+func reconcileFrom(ctx context.Context) *sharedReconcileState {
+	r, _ := ctx.Value(sharedReconcileContextKey{}).(*sharedReconcileState)
+	return r
+}
+
+func (r *sharedReconcileState) missingOwner(family string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.status.MissingOwners) < 16 {
+		r.status.MissingOwners = append(r.status.MissingOwners, family)
+	}
+}
+
+func sharedSafeError(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, fragmentcache.ErrSharedPublishConflict):
+		return "immutable publication conflict"
+	case errors.Is(err, fragmentcache.ErrSharedUploadCredentials):
+		return "credential resolution unavailable"
+	case errors.Is(err, fragmentcache.ErrSharedUploadConfig), errors.Is(err, fragmentcache.ErrSharedUploadRegion):
+		return "upload configuration unavailable"
+	case errors.Is(err, fragmentcache.ErrSharedPublishRemote):
+		return "origin publication unavailable"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "selected preparation budget exhausted"
+	case errors.Is(err, ErrSurfaceNotCompleted):
+		return "selected units awaiting retry"
+	default:
+		return "selected preparation or publication incomplete"
+	}
+}
+func (r *sharedReconcileState) incomplete() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, unit := range r.units {
+		if !unit.ready {
+			return true
+		}
+	}
+	return len(r.status.MissingOwners) != 0 || r.status.BootstrapPending
+}
+
+func (r *sharedReconcileState) bootstrap(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.status.BootstrapPending = err != nil
+}
+
+func (r *sharedReconcileState) start() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.captured = false
+	r.status.Stage = "preparing"
+	r.status.LastError = ""
+}
+func (r *sharedReconcileState) observationFailed() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.status.Stage = "error"
+	r.status.LastError = "selected context observation unavailable"
+	log.Printf("change-saga: shared_reconcile stage=error error=%q", r.status.LastError)
+}

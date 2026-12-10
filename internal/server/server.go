@@ -98,6 +98,7 @@ type app struct {
 	fragmentPersistence *fragmentPersistence
 	shared              fragmentcache.SharedOptions
 	sharedWatch         *sharedWatchHooks
+	sharedReconcile     sharedReconcileState
 }
 
 // ManagedOptions lets the CLI supervise a detached loopback server without
@@ -638,7 +639,11 @@ func withGitSession(next http.HandlerFunc) http.HandlerFunc {
 func (a *app) runtimeStatus(w http.ResponseWriter, _ *http.Request) {
 	state, _ := a.snapshotState()
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"ok": state != "error", "cache": state})
+	payload := map[string]any{"ok": state != "error", "cache": state}
+	if shared := a.sharedStatus(); shared != nil {
+		payload["shared"] = shared
+	}
+	_ = json.NewEncoder(w).Encode(payload)
 }
 
 // fileDiffFragment renders one complete changed file on demand. It is the only

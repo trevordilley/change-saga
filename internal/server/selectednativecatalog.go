@@ -77,7 +77,11 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			}
 		}
 		n.assetExpectations = map[string][]CapturedAsset{}
-		for _, asset := range n.assets.Assets {
+		var capturedAssets []CapturedAsset
+		if n.assets != nil {
+			capturedAssets = n.assets.Assets
+		}
+		for _, asset := range capturedAssets {
 			key, err := asset.Request.canonical()
 			if err != nil {
 				return err
@@ -85,7 +89,11 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
 		}
 		n.inspectorPins = map[string]bool{}
-		for _, row := range n.inspectors.surfaces {
+		var inspectorRows []inspectorCapturedSurface
+		if n.inspectors != nil {
+			inspectorRows = n.inspectors.surfaces
+		}
+		for _, row := range inspectorRows {
 			if row.request.Kind == SurfacePinnedCode {
 				key, err := row.request.canonical()
 				if err != nil {
@@ -97,11 +105,18 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		n.initialized = true
 	}
 
-	inspector := n.inspectors.Producer()
-	c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+	var inspector SurfaceProducer
+	if n.inspectors != nil {
+		inspector = n.inspectors.Producer()
+	}
+	if inspector != nil {
+		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+	}
 	assetProducer := AssetSurfaceProducer{Inventory: n.assets}
-	c.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
-	c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+	if n.assets != nil {
+		c.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
+		c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+	}
 	var visit func(SurfaceRequest, SurfaceProducer) error
 	visit = func(request SurfaceRequest, producer SurfaceProducer) error {
 		if err := ctx.Err(); err != nil {
@@ -207,17 +222,21 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			}
 		}
 	}
-	if err := enumerate(n.inspectors, inspector); err != nil {
-		if stopped != nil {
-			return stopped
+	if n.inspectors != nil {
+		if err := enumerate(n.inspectors, inspector); err != nil {
+			if stopped != nil {
+				return stopped
+			}
+			recordFailure(err)
 		}
-		recordFailure(err)
 	}
-	if err := enumerate(assetProducer, assetProducer); err != nil {
-		if stopped != nil {
-			return stopped
+	if n.assets != nil {
+		if err := enumerate(assetProducer, assetProducer); err != nil {
+			if stopped != nil {
+				return stopped
+			}
+			recordFailure(err)
 		}
-		recordFailure(err)
 	}
 	for _, catalog := range n.pages {
 		err := catalog.EnumerateReadSurfaces(ctx, c.selected.View, func(s CatalogSurface) error {
