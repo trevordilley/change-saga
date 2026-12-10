@@ -104,6 +104,10 @@ func TestSharedWatchNativeCatalogRejectsConflictingAssetBeforeYield(t *testing.T
 		}
 		return withSelectedNativeCatalog(ctx, selected, facts, func(ctx context.Context, producer SurfaceProducer, catalog ReadSurfaceCatalog) error {
 			native := producer.(*selectedNativeCatalog)
+			request := assetRequest(SurfaceAsset, "/app.js", AssetArgs{Package: "native-shell", File: "app.js"})
+			if err := native.acquireRequest(ctx, request); err != nil {
+				return err
+			}
 			if len(native.assets.Assets) == 0 {
 				return fmt.Errorf("native asset fixture is empty")
 			}
