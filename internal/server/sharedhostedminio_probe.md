@@ -14,19 +14,27 @@ the literal Change Saga repository. The original-owner normal cache stores are
 separate from the public hosted delivery directories.
 
 The real selected `/features/core` product capture waits on a local channel,
-then calls `CaptureSelectedProductPage`. HOME must already be ready. The browser follows its original product link,
-observes pending, and signals product release through an ordinary local
-evidence file. A second real capture gate holds the technical owner after
-product/directory preparation, allowing native HX and lazy content checks at
-`/features` and `/features/core` before releasing that unrelated owner. Both
-gates belong to the same production preparation call; traversal is unchanged. It retains the
-original bootstrap and checks lazy native prose, title, read-only controls,
-installed CSS SRI and loaded packaged fonts. After a second committed narrative
-change, both original-link navigation and reload must retain the old context
-without including new prose. All HTTP requests use the already running nginx
-on `127.0.0.1:18080`, backed by real MinIO on `127.0.0.1:18090`. The probe creates
-no HTTP server, intercepts no browser route, replaces no response and preserves
-original global fetch and XMLHttpRequest.
+then calls `CaptureSelectedProductPage`. HOME must already be ready. The browser
+follows the original product link and requires honest pending behavior, including
+an actual HTTP 200 Full entry and reload at that same link/context/bootstrap.
+It then signals product release through a local evidence file. The next actual
+`/design-system` product capture is held independently, after Core's four native
+shell representations have been visited. Exact HOME Full, Core Full/HX/kept/
+replacement and the `story`/`other` native lazy receipts, descriptors, response
+metadata and raw bytes must be accepted through the real gateway before a ready
+milestone is written. The unrelated owner is cancelled and reaped, with every
+non-cancellation failure leaf rejected. No directory, technical, Plan or Review
+sweep is required, and complete selection success is not claimed.
+
+The browser retains the original bootstrap and checks recovered native HX, lazy
+prose, title/OOB/page-root callbacks, read-only controls, CSS SRI and loaded fonts.
+Its `first-browsed` signal comes only after original pending Full recovery and
+ready reload; the second real Git commit cannot precede that signal. A second
+bounded native prefix uses the same exact selectors and a recording delegate
+around the real SDK. Original links and reloads must retain the old source, while
+unchanged native and hosted raw keys must show actual checksum HEAD reuse with
+zero PUTs. All HTTP requests use the existing nginx/MinIO; no origin, response,
+global fetch/XHR or native event is replaced.
 
 The Go assertions compare runtime bootstrap bytes/MIME and native full/HX ready
 records, descriptors, raw bytes, status, native media type and headers through
@@ -44,7 +52,7 @@ Run only with the existing local services healthy, the active infrastructure
 checkout preserved, and the wrapper's empty AWS files and fake local credentials:
 
 ```sh
-# Submit this command once through hivecontrol exec oneshot 8m, adding this
+# Submit this command once through hivecontrol exec oneshot 7m, adding this
 # agent's current --agent-context immediately before the literal -- separator.
 /path/to/active/dev/shared-minio/with-local-env.sh env \
   CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE=1 \
@@ -55,8 +63,14 @@ checkout preserved, and the wrapper's empty AWS files and fake local credentials
 ```
 
 Use a fresh evidence directory each run: milestone files coordinate only this
-owned browser and native worker. The test itself bounds native work to five
-minutes. The browser watchdog stays armed through its bounded five-second close
+owned browser and native worker. Planned final bounds are five minutes overall
+inside Go, a six-minute Go test timeout, a seven-minute managed host job, and a
+four-minute-thirty-second browser watchdog. Each required milestone has at most
+two minutes within that existing overall budget. This is based on two roughly
+30-unit selected prefixes (the measured 26 units before Core plus four Core
+shells), rather than the earlier two 147-unit sweeps. The accepted strict HOME
+case took 8.52 seconds; no new final timing result is claimed before root sends
+the accepted combined baseline. The browser watchdog stays armed through its bounded five-second close
 and owned kill fallback. Failed evidence and uploaded immutable fixture keys
 are retained. No cloud, global trust, service recreation, volume reset, export,
 complete manifest or canonical acceptance is performed.

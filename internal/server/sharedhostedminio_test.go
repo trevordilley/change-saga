@@ -109,6 +109,9 @@ func hostedMinIOWait(ctx context.Context, out, name string) error {
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
+		if data, e := os.ReadFile(filepath.Join(out, "browser-failed.json")); e == nil {
+			return fmt.Errorf("browser failed before %s: %s", name, data)
+		}
 		if _, e := os.Stat(filepath.Join(out, name)); e == nil {
 			return nil
 		}
@@ -141,35 +144,14 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	a, first, _ := watchNarrativeFixture(t)
 	// Match the fixture's actual Git remote, retaining selected OIDs verbatim.
 	a.shared = fragmentcache.SharedOptions{UploadBucket: "change-saga-local-objects", UploadRegion: "us-east-1"}
-	held, release := make(chan struct{}), make(chan struct{})
-	technicalHeld, technicalRelease := make(chan struct{}), make(chan struct{})
-	var technicalOnce atomic.Bool
-	var technicalReleaseOnce sync.Once
-	defer technicalReleaseOnce.Do(func() { close(technicalRelease) })
-	var once atomic.Bool
-	var releaseOnce sync.Once
-	defer releaseOnce.Do(func() { close(release) })
-	ctx = context.WithValue(ctx, sharedNativeCaptureHooksKey{}, &sharedNativeCaptureHooks{product: func(ctx context.Context, s SelectedSnapshot, r SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
-		if r.LogicalPath == "/features/core" && once.CompareAndSwap(false, true) {
-			close(held)
-			select {
-			case <-release:
-			case <-ctx.Done():
-				return ProductPageContent{}, ctx.Err()
+	firstRun := newHostedMinIOPrefix(ctx, true)
+	defer func() {
+		if firstRun.started && !firstRun.stopped {
+			if e := firstRun.stop(t, out, "first"); e != nil {
+				t.Error(e)
 			}
 		}
-		return CaptureSelectedProductPage(ctx, s, r, related)
-	}, technical: func(ctx context.Context, s SelectedSnapshot, newness *technicalNewness) (*TechnicalPageDataset, error) {
-		if technicalOnce.CompareAndSwap(false, true) {
-			close(technicalHeld)
-			select {
-			case <-technicalRelease:
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			}
-		}
-		return CaptureSelectedTechnicalPages(ctx, s, newness)
-	}})
+	}()
 	var mu sync.Mutex
 	var records []hostedMinIONative
 	var runtime *sharedHostedRuntime
@@ -209,11 +191,13 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	// fixture's existing origin, not a materialized worktree's local namespace.
 	selection.Repository = fragmentcache.Namespace{Kind: fragmentcache.PortableNamespace, ID: "https://example.test/app.git"}
 	selection.SourceNamespace = selection.Repository
-	done := make(chan error, 1)
-	go func() { done <- a.prepareSharedSelection(ctx, selection) }()
+	done := firstRun.done
+	firstRun.started = true
+	go func() { done <- a.prepareSharedSelection(firstRun.ctx, selection) }()
 	select {
-	case <-held:
+	case <-firstRun.coreHeld:
 	case e := <-done:
+		done <- e
 		t.Fatalf("native preparation exited before held product: %v", e)
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
@@ -270,42 +254,34 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	if e = hostedMinIOWait(ctx, out, "release-first"); e != nil {
 		t.Fatal("browser did not finish independent native/pending proof", e)
 	}
-	releaseOnce.Do(func() { close(release) })
+
+	firstRun.releaseOnce.Do(func() { close(firstRun.releaseCore) })
 	select {
-	case <-technicalHeld:
+	case <-firstRun.unrelatedHeld:
 	case e = <-done:
-		t.Fatalf("native preparation exited before held technical owner: %v", e)
+		done <- e
+		t.Fatalf("native preparation exited before unrelated design-system owner: %v", e)
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
-	}
-	mu.Lock()
-	productReady := append([]hostedMinIONative{}, records...)
-	mu.Unlock()
-	fixture.Records = productReady
-	hostedMinIOWrite(t, out, "first-ready.json", fixture)
-	hostedMinIOVerifyNative(t, ctx, r, productReady, "/features")
-	hostedMinIOVerifyNative(t, ctx, r, productReady, "/features/core")
-	if e = hostedMinIOWait(ctx, out, "release-technical"); e != nil {
-		t.Fatal(e)
-	}
-	technicalReleaseOnce.Do(func() { close(technicalRelease) })
-	select {
-	case e = <-done:
-	case <-ctx.Done():
-		e = ctx.Err()
 	}
 	mu.Lock()
 	all := append([]hostedMinIONative{}, records...)
 	mu.Unlock()
 	hostedMinIOWrite(t, out, "native-first.json", all)
-	if e != nil {
-		hostedMinIOWrite(t, out, "native-failure.json", map[string]any{"error": e.Error(), "source": selection.SagaRevision})
-		t.Fatalf("actual selected native publication failure: %v", e)
+	// This signal means every required exact route was accepted through the
+	// real gateway. It does not depend on completion of unrelated directories,
+	// technical pages, Plans or Reviews, and does not claim a complete selection.
+	accepted := hostedMinIORequiredRoutes(t, ctx, r, all)
+	hostedMinIOWrite(t, out, "required-ready-first.json", accepted)
+	if e = firstRun.stop(t, out, "first"); e != nil {
+		t.Fatal(e)
 	}
 	fixture.Records = all
 	hostedMinIOWrite(t, out, "first-ready.json", fixture)
-	hostedMinIOVerifyNative(t, ctx, r, all, "/features/core")
 	hostedMinIOColdReaders(t, ctx, a, selection, all, out)
+	if e = hostedMinIOWait(ctx, out, "first-browsed"); e != nil {
+		t.Fatal("browser did not finish original pending Full/reload and native lazy proof before second commit", e)
+	}
 	// A second actual Git commit changes one narrative. Both immutable views
 	// must remain usable, and real SDK HEAD reuse must avoid raw-object PUTs.
 	writeServerFile(t, filepath.Join(first, "content.md"), "A captured story.\n\nSECOND COMMITTED CONTEXT.\n")
@@ -320,18 +296,43 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	}
 	trace := &hostedMinIOTrace{client: sdk}
 	delegate = trace
+
 	mu.Lock()
 	records = nil
+	runtime = nil
 	mu.Unlock()
-	e = a.prepareSharedSelection(ctx, next)
+	secondRun := newHostedMinIOPrefix(ctx, false)
+	defer func() {
+		if secondRun.started && !secondRun.stopped {
+			if e := secondRun.stop(t, out, "second"); e != nil {
+				t.Error(e)
+			}
+		}
+	}()
+	secondRun.started = true
+	go func() { secondRun.done <- a.prepareSharedSelection(secondRun.ctx, next) }()
+	select {
+	case <-secondRun.unrelatedHeld:
+	case e = <-secondRun.done:
+		secondRun.done <- e
+		t.Fatalf("second native prefix exited before unrelated design-system owner: %v", e)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
 	mu.Lock()
 	secondRuntime := runtime
 	second := append([]hostedMinIONative{}, records...)
 	mu.Unlock()
-	hostedMinIOWrite(t, out, "sdk-second.json", trace.events)
-	if e != nil {
-		t.Fatalf("second actual native publication: %v", e)
+	hostedMinIOWrite(t, out, "native-second.json", second)
+	if secondRuntime == nil {
+		t.Fatal("second production runtime absent")
 	}
+	accepted = hostedMinIORequiredRoutes(t, ctx, secondRuntime, second)
+	hostedMinIOWrite(t, out, "required-ready-second.json", accepted)
+	if e = secondRun.stop(t, out, "second"); e != nil {
+		t.Fatal(e)
+	}
+	hostedMinIOWrite(t, out, "sdk-second.json", trace.events)
 	newer := hostedMinIOFixture{secondRuntime.projection.Requests.Config.BasePath, string(secondRuntime.projection.Context), next.SagaRevision, fixture.HeldPath, second}
 	if newer.Context == fixture.Context || newer.Base == fixture.Base || newer.Commit == fixture.Commit {
 		t.Fatal("two real commits did not isolate contexts")
@@ -386,7 +387,7 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 		}
 	}
 	hostedMinIOWrite(t, out, "second-ready.json", newer)
-	hostedMinIOWrite(t, out, "go-evidence.json", map[string]any{"source1": fixture.Commit, "source2": newer.Commit, "context1": fixture.Context, "context2": newer.Context, "firstNativeUnits": len(all), "secondNativeUnits": len(second), "secondRawHeads": rawHeads, "secondRawPuts": rawPuts, "nilClientFirst": true, "canonicalAcceptance": false})
+	hostedMinIOWrite(t, out, "go-evidence.json", map[string]any{"source1": fixture.Commit, "source2": newer.Commit, "context1": fixture.Context, "context2": newer.Context, "firstNativeUnits": len(all), "secondNativeUnits": len(second), "secondRawHeads": rawHeads, "secondRawPuts": rawPuts, "nilClientFirst": true, "canonicalAcceptance": false, "completeSelection": false, "unrelatedOwnerCanceled": "/design-system", "coordination": "required exact native routes accepted before ready milestone"})
 	select {
 	case e = <-browserDone:
 		browserDone = nil
@@ -397,6 +398,137 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 		t.Fatal(ctx.Err())
 	}
 	t.Logf("two committed contexts; real SDK reused raw HEADs=%d new raw PUTs=%d; browser evidence=%s", rawHeads, rawPuts, out)
+}
+
+// Each selected prefix ends at an actual unrelated native owner, after Core's
+// own full/HX variants have been visited. No catalog or native body is replaced.
+type hostedMinIOPrefix struct {
+	ctx                                  context.Context
+	cancel                               context.CancelFunc
+	coreHeld, releaseCore, unrelatedHeld chan struct{}
+	releaseOnce                          sync.Once
+	done                                 chan error
+	started, stopped                     bool
+}
+
+func newHostedMinIOPrefix(parent context.Context, holdCore bool) *hostedMinIOPrefix {
+	ctx, cancel := context.WithCancel(parent)
+	p := &hostedMinIOPrefix{ctx: ctx, cancel: cancel, coreHeld: make(chan struct{}), releaseCore: make(chan struct{}), unrelatedHeld: make(chan struct{}), done: make(chan error, 1)}
+	var coreOnce, unrelatedOnce atomic.Bool
+	p.ctx = context.WithValue(ctx, sharedNativeCaptureHooksKey{}, &sharedNativeCaptureHooks{product: func(ctx context.Context, s SelectedSnapshot, r SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
+		if holdCore && r.LogicalPath == "/features/core" && coreOnce.CompareAndSwap(false, true) {
+			close(p.coreHeld)
+			select {
+			case <-p.releaseCore:
+			case <-ctx.Done():
+				return ProductPageContent{}, ctx.Err()
+			}
+		}
+		if r.LogicalPath == "/design-system" && unrelatedOnce.CompareAndSwap(false, true) {
+			close(p.unrelatedHeld)
+			<-ctx.Done()
+			return ProductPageContent{}, ctx.Err()
+		}
+		return CaptureSelectedProductPage(ctx, s, r, related)
+	}})
+	return p
+}
+func (p *hostedMinIOPrefix) stop(t *testing.T, out, name string) error {
+	if p.stopped {
+		return nil
+	}
+	p.cancel()
+	select {
+	case err := <-p.done:
+		p.stopped = true
+		onlyCancellation := hostedMinIOOnlyCancellation(err)
+		hostedMinIOWrite(t, out, name+"-worker-stop.json", map[string]any{"error": fmt.Sprint(err), "onlyCancellation": onlyCancellation, "unrelatedOwner": "/design-system", "completeSelection": false})
+		if !onlyCancellation {
+			if err == nil {
+				return fmt.Errorf("%s native prefix unexpectedly completed instead of holding unrelated owner", name)
+			}
+			return fmt.Errorf("%s native prefix retained non-cancellation failure: %w", name, err)
+		}
+		return nil
+	case <-time.After(10 * time.Second):
+		return fmt.Errorf("%s owned native prefix did not stop", name)
+	}
+}
+
+// Synchronize only the actual selectors needed by the retained browser and SDK
+// assertions. Every route must name the unchanged original native envelope and
+// exact delivery bytes; an incomplete prerequisite remains a hard failure.
+func hostedMinIORequiredRoutes(t *testing.T, ctx context.Context, r *sharedHostedRuntime, records []hostedMinIONative) []map[string]any {
+	t.Helper()
+	homeAccepted := false
+	core := map[Representation]bool{RepresentationFull: false, RepresentationHX: false, RepresentationHXKeptShell: false, RepresentationHXReplacementShell: false}
+	targets := map[string]bool{saga.FragmentTarget("capture", "story"): false, saga.FragmentTarget("capture", "other"): false}
+	var accepted []map[string]any
+	for _, n := range records {
+		wanted := n.Spec.Kind == SurfacePageShell && (n.Request.Path == "/features/core" || n.Request.Path == "/" && n.Request.Representation == RepresentationFull)
+		if n.Spec.Kind == SurfacePageShell && n.Request.Path == "/" && n.Request.Representation == RepresentationFull {
+			homeAccepted = true
+		}
+		if n.Spec.Kind == SurfacePageShell && n.Request.Path == "/features/core" {
+			if _, ok := core[n.Request.Representation]; ok {
+				core[n.Request.Representation] = true
+			}
+		}
+		if n.Spec.Kind == SurfaceNarrative {
+			if _, ok := targets[n.Spec.Surface.Target]; ok {
+				wanted = true
+				targets[n.Spec.Surface.Target] = true
+			}
+		}
+		if !wanted {
+			continue
+		}
+		declaration, e := r.declaration(ctx, n.Spec.SurfaceRequest)
+		if e != nil {
+			t.Fatal(e)
+		}
+		body, _, status, e := hostedMinIOGet(ctx, declaration.Declaration.Route.ReceiptURL)
+		if e != nil || status != 200 {
+			t.Fatalf("required exact native route not accepted %s HTTP%d err=%v", declaration.Declaration.Route.Key, status, e)
+		}
+		var receipt SharedHostedReadyReceipt
+		if e = json.Unmarshal(body, &receipt); e != nil {
+			t.Fatal(e)
+		}
+		if receipt.Context != r.projection.Context || receipt.Key != declaration.Declaration.Route.Key {
+			t.Fatal("required ready identity differs", declaration.Declaration.Route.Key)
+		}
+		found := false
+		for _, entry := range receipt.Entries {
+			if entry.Key != receipt.Key {
+				continue
+			}
+			raw, media, status, e := hostedMinIOGet(ctx, entry.ObjectURL)
+			if e != nil || status != 200 || media != "application/octet-stream" || !bytes.Equal(raw, n.Body) || !reflect.DeepEqual(entry.Descriptor, n.Descriptor) || entry.Response.Status != n.Status || entry.Response.MediaType != n.Media || !reflect.DeepEqual(entry.Response.Headers, n.Result.Headers) {
+				t.Fatalf("required exact native bytes/envelope differ %s HTTP%d media=%s err=%v", entry.Key, status, media, e)
+			}
+			accepted = append(accepted, map[string]any{"key": entry.Key, "context": receipt.Context, "input": entry.Descriptor.Input, "output": entry.Descriptor.Output, "ready": declaration.Declaration.Route.ReceiptURL, "object": entry.ObjectURL, "http": status})
+			found = true
+		}
+		if !found {
+			t.Fatal("required ready omitted exact native entry", receipt.Key)
+		}
+	}
+	if !homeAccepted {
+		t.Fatal("required native HOME Full absent")
+	}
+	for representation, found := range core {
+		if !found {
+			t.Fatal("required Core native representation absent", representation)
+		}
+	}
+	for target, found := range targets {
+		if !found {
+			t.Fatal("required real native narrative absent", target)
+		}
+	}
+	t.Logf("accepted exact required native routes=%d before unrelated owner cancellation", len(accepted))
+	return accepted
 }
 
 func hostedMinIOVerifyNative(t *testing.T, ctx context.Context, r *sharedHostedRuntime, records []hostedMinIONative, path string) {
@@ -417,6 +549,9 @@ func hostedMinIOVerifyNative(t *testing.T, ctx context.Context, r *sharedHostedR
 		var receipt SharedHostedReadyReceipt
 		if e = json.Unmarshal(b, &receipt); e != nil {
 			t.Fatal(e)
+		}
+		if receipt.Context != r.projection.Context || receipt.Key != declaration.Declaration.Route.Key {
+			t.Fatal("native readiness context/selector differs", path)
 		}
 		matched := false
 		for _, entry := range receipt.Entries {

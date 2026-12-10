@@ -373,3 +373,33 @@ Exact diagnostics, original DOM, screenshots and
 The probe changes only observation; no hydration was forced. This single
 exception has settled, and no further run is queued while awaiting the final
 accepted combined hash.
+
+Final-test timing/coordination has been prepared **without** a production import,
+Go build, MinIO publication or browser run while awaiting root's combined hash.
+The proposed selector remains `^TestSharedHostedMinIONativeAcceptance$`. Its
+coordination now uses two selected native prefixes instead of two 147-unit
+sweeps: Core is initially held for strict pending Full/original-link/reload
+checks, then the next actual `/design-system` owner is held after the four Core
+shell variants. Before each ready milestone, real gateway GETs must verify HOME
+Full, every Core shell, both native narrative receipts and exact original native
+bodies/descriptors/status/media/headers. Only then is the unrelated owner
+cancelled/reaped; every non-cancellation error leaf is a failure. No unrelated
+native read is declared successful or silently dropped.
+
+A `first-browsed` handshake requires original pending Full recovery, actual HX/
+lazy prose and ready reload before creating the second Git commit. Second-source
+browser checks, retained first-source direct/reload checks, immutable bootstrap,
+read-only controls, CSS/font/SRI and actual SDK unchanged native/hosted zero-PUT
+reuse assertions remain required. Pending Full transport 404 is now a hard
+failure rather than an observational status. Worker results explicitly mark
+`completeSelection: false`. The required-readiness evidence is separate from
+native completion records, and browser failure promptly stops milestone waits.
+
+Proposed finite bounds: **5m overall native context / 6m Go timeout / 7m managed
+host / 4m30s browser watchdog / 2m maximum required milestone inside that overall
+budget**. The rationale is the measured 26 native units before Core plus its
+four shell units per prefix, versus 147 per old sweep; the accepted HOME-before-
+history proof took 8.52s. These are planned bounds for the smaller actual fixture,
+not a claimed passing final run. Only Go formatting, JS syntax and diff checks
+were performed during preparation. Root's exact final accepted combined hash
+and authorization still precede any final test/build/publication run.
