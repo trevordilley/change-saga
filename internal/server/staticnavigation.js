@@ -33,7 +33,9 @@
     for (const resource of delivery.resources) {
       const path = prefix + resource.resource_url;
       if (!packages.has(path)) packages.set(path,[]);
-      if (!packages.get(path).some(item=>item.path===resource.path)) packages.get(path).push(resource);
+      // Several exact native renditions can use one isolated document wrapper.
+      // Keep each owner so query selection still binds its own native input.
+      if (!packages.get(path).some(item=>item.path===resource.path&&item.native_input===resource.native_input)) packages.get(path).push(resource);
       const entry = requests.preparedEntries().find(entry=>entry.expected_input===resource.native_input);
       if (!entry) fail('hosted resource lacks ready native owner');
       delivered.set(resource.path,{resource,entry});
