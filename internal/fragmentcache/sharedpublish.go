@@ -115,6 +115,10 @@ func (u *SharedPublishUnit) publish(ctx context.Context, options SharedOptions, 
 	if u == nil || u.records[0].key == "" || u.records[1].key == "" || u.records[2].key == "" {
 		return ErrSharedPublishUnit
 	}
+	return publishSharedRecords(ctx, options, client, factory, u.records[:], []string{"object", "descriptor", "entry"})
+}
+
+func publishSharedRecords(ctx context.Context, options SharedOptions, client SharedPublishS3Client, factory func(context.Context, SharedOptions) (SharedPublishS3Client, error), records []sharedPublishRecord, stages []string) error {
 	if ctx.Done() == nil {
 		return ErrSharedUploadContext
 	}
@@ -139,13 +143,13 @@ func (u *SharedPublishUnit) publish(ctx context.Context, options SharedOptions, 
 			return ErrSharedPublishRemote
 		}
 	}
-	for n, record := range u.records {
+	for n, record := range records {
 		key := record.key
 		if options.UploadPrefix != "" {
 			key = options.UploadPrefix + "/" + key
 		}
 		if err := record.publish(ctx, client, options.UploadBucket, key); err != nil {
-			return fmt.Errorf("shared publication %s: %w", [...]string{"object", "descriptor", "entry"}[n], err)
+			return fmt.Errorf("shared publication %s: %w", stages[n], err)
 		}
 	}
 	return nil
