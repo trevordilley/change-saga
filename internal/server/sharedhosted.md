@@ -116,3 +116,34 @@ browser tests and finite HTMX browser tests. The final progressive report is
 that owned tracked test was stopped, and the bounded launch-server probe then
 passed. No cloud deployment, MinIO transport, watcher runtime or literal
 selected-repository acceptance is claimed by this component delivery.
+
+The optional `NewSharedHostedPublication(snapshot, projection, ready, keyForPath)`
+wrapper now performs that composition directly. Preparation seals the exact
+catalog, context and artifact receipts; the constructor rejects edited fields,
+foreign catalogs, conflicting placements or invalid keys before any I/O. It
+freezes all bodies before invoking the synchronous placement callback, so a
+caller cannot alter a later record by reusing its original buffers. The
+callback supplies the actual relative S3 key for every explicit HTTP path.
+The configured gateway mount must agree; no placement is inferred from a DTO.
+
+`publication.Publish(ctx, options, client)` uses one 30-second total deadline,
+loads the accepted standard background client once when none is supplied, and
+delegates each record to `SharedPublishRecord.Publish`. It stops on the first
+failed/conflicting/canceled predecessor, leaving receipt and entry unpublished.
+An exact retry verifies already published objects through the existing shared
+protocol. The caller still uses its normal original-owner `EnsurePersist` for
+prepared results; this wrapper retains no cache or source handles.
+
+The root-owned record constructor's safe-key policy remains authoritative.
+In particular, its current validation excludes literal percent, question mark
+and hash characters. An incompatible mapping fails before publication; the
+integration must supply compatible concrete placements or a root-owned policy
+extension for authored filenames requiring those literal S3 key characters.
+
+Publisher composition checks: `/tmp/sharedhosted-publish-checked.log` passed
+focused `SharedHosted|SharedPublish|SharedTransfer` under the same Go 1.26.6 race
+limits (server 8.270s, fragmentcache 1.932s; browser intentionally not repeated).
+After adding callback-buffer isolation, `/tmp/sharedhosted-publish-owned.log`
+passed the focused publication tests in 3.646s. These use a bounded fake S3
+client to verify ordering, exact MIME/bytes, retry, conditional conflict and
+cancellation; actual MinIO/gateway publication remains root integration work.

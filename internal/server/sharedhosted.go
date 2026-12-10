@@ -53,6 +53,7 @@ type SharedHostedProjection struct {
 	HTMX       StaticHTMXProjection
 	Navigation StaticNavigationProjection
 	Provider   StaticRequestArtifact
+	binding    fragmentcache.OutputDigest
 }
 
 // Artifacts returns the common bootstrap in dependency order, launcher last.
@@ -180,7 +181,12 @@ func (p SurfacePreparer) PrepareSharedHostedWithOptions(ctx context.Context, cap
 	}
 	launcher := base + staticNavigationNamespace + string(key)[strings.LastIndex(string(key), ":")+1:] + "/index.html"
 	navigation, err := p.PrepareStaticNavigation(ctx, requests, htmx, StaticNavigationOptions{LauncherPath: launcher, HostedProvider: &provider})
-	return SharedHostedProjection{key, requests, htmx, navigation, provider}, err
+	if err != nil {
+		return SharedHostedProjection{}, err
+	}
+	projection := SharedHostedProjection{Context: key, Requests: requests, HTMX: htmx, Navigation: navigation, Provider: provider}
+	projection.binding, err = sharedHostedPublicationBinding(key, requests.Config, projection.Artifacts())
+	return projection, err
 }
 
 type SharedHostedUnit struct {
@@ -209,8 +215,10 @@ type SharedHostedReady struct {
 	Entry *StaticRequestArtifact
 	// Objects must be durably published before Receipt. Active originals are
 	// inert asset_payload data only and never appear among HTTP object files.
-	Objects []StaticRequestArtifact
-	Receipt StaticRequestArtifact
+	Objects      []StaticRequestArtifact
+	Receipt      StaticRequestArtifact
+	catalogInput fragmentcache.InputKey
+	binding      fragmentcache.OutputDigest
 }
 
 // Artifacts returns prerequisites, ready receipt and finally the public entry.
@@ -385,7 +393,9 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		}
 		ready.Entry = &a
 	}
-	return ready, nil
+	ready.catalogInput = projection.Requests.Initializer.Result.descriptor.Input
+	ready.binding, err = sharedHostedPublicationBinding(contextKey, ready.catalogInput, ready.Artifacts())
+	return ready, err
 }
 
 // Only immediate resource attributes gate a page. Lazy data/hx requests remain
