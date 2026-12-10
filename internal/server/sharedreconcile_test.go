@@ -78,6 +78,58 @@ func TestSharedReconcileFinitePassFairness(t *testing.T) {
 	}
 }
 
+func TestSharedReconcilePassBudgetPreservesUnvisitedWork(t *testing.T) {
+	now := time.Unix(1000, 0)
+	r := &sharedReconcileState{now: func() time.Time { return now }}
+	// A time-limited pass can prepare fewer than the 64-unit bound. Even when
+	// every old unit's verification TTL has expired, subsequent interrupted
+	// passes must reach the untouched tail before re-verifying that prefix.
+	const units, perPass = 79, 11
+	prepared := map[string]int{}
+	for pass := 0; pass < (units+perPass-1)/perPass; pass++ {
+		r.begin("selected")
+		attempts := 0
+		for i := 0; i < units; i++ {
+			id := fmt.Sprintf("native-%03d", i)
+			due, err := r.due(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !due {
+				continue
+			}
+			prepared[id]++
+			if prepared[id] != 1 {
+				t.Fatalf("budget interruption reverified %s before reaching the tail", id)
+			}
+			r.complete(id, true, true, nil)
+			attempts++
+			if attempts == perPass {
+				break
+			}
+		}
+		r.finish(errors.Join(context.DeadlineExceeded, errSharedReconcilePassBudget))
+		if r.status.LastError != "selected preparation budget exhausted" {
+			t.Fatal(r.status)
+		}
+		now = now.Add(time.Hour)
+	}
+	if len(prepared) != units {
+		t.Fatalf("only %d of %d native units reached", len(prepared), units)
+	}
+	// A genuinely completed walk starts the next verification sweep. An inner
+	// publication deadline also does so: it is not the outer pass interruption.
+	for _, completedWalk := range []error{nil, context.DeadlineExceeded} {
+		r.finish(completedWalk)
+		r.begin("selected")
+		if due, err := r.due("native-000"); !due || err != nil {
+			t.Fatalf("finished catalog no longer re-verifies: due=%v err=%v", due, err)
+		}
+		r.complete("native-000", true, true, nil)
+		now = now.Add(time.Hour)
+	}
+}
+
 func TestSharedStatusOriginIsNotCDNVisibility(t *testing.T) {
 	a := &app{shared: fragmentcache.SharedOptions{UploadBucket: "test"}, fragmentPersistence: &fragmentPersistence{}}
 	a.fragmentPersistence.recordSkipped()
@@ -504,7 +556,12 @@ func TestSharedReconcileLatestNativeSelectionBetweenUnitsAndStopJoin(t *testing.
 		reads.Add(1)
 		observed <- struct{}{}
 		return s, err
-	}, publish: func(ctx context.Context, c fragmentcache.SnapshotContext, _ fragmentcache.Descriptor, b []byte) error {
+	}, publish: func(ctx context.Context, c fragmentcache.SnapshotContext, d fragmentcache.Descriptor, b []byte) error {
+		// Infrastructure now precedes prose. Hold the actual narrative whose
+		// source changes below; immutable theme/font bytes cannot carry that edit.
+		if d.Surface.Representation != "narrative-html" {
+			return nil
+		}
 		uploads.Add(1)
 		started <- c
 		if firstUnit.CompareAndSwap(false, true) {

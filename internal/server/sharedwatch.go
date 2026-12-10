@@ -98,8 +98,11 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 				}
 				r.start()
 				r.current = func() bool { return generation.Load() == job.generation }
-				runCtx, cancelRun := context.WithTimeout(ctx, sharedReconcilePassBudget)
+				runCtx, cancelRun := context.WithTimeoutCause(ctx, sharedReconcilePassBudget, errSharedReconcilePassBudget)
 				err := hooks.prepare(runCtx, job.selection)
+				if errors.Is(context.Cause(runCtx), errSharedReconcilePassBudget) {
+					err = errors.Join(err, context.DeadlineExceeded, errSharedReconcilePassBudget)
+				}
 				cancelRun()
 				r.finish(err)
 				select {
@@ -176,7 +179,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 			}
 
 			active = false
-			if errors.Is(err, errSharedReconcileYield) {
+			if errors.Is(err, errSharedReconcileYield) || errors.Is(err, errSharedReconcilePassBudget) {
 				retryAt = now().Add(sharedWatchInterval)
 			} else if err != nil {
 				if failures < 255 {

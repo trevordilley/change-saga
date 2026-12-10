@@ -22,6 +22,11 @@ const (
 
 var errSharedReconcileYield = errors.New("selected reconciliation yielded between units")
 
+// Only the outer selected-pass deadline interrupts a sweep. A publication's
+// own deadline is an ordinary unit failure and must not prevent verification
+// after the catalog has actually been traversed.
+var errSharedReconcilePassBudget = errors.New("selected reconciliation pass budget exhausted")
+
 type sharedUnitProgress struct {
 	next                 time.Time
 	sweep                uint64
@@ -213,7 +218,7 @@ func (r *sharedReconcileState) counts() {
 func (r *sharedReconcileState) finish(err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !errors.Is(err, errSharedReconcileYield) {
+	if !errors.Is(err, errSharedReconcileYield) && !errors.Is(err, errSharedReconcilePassBudget) {
 		r.sweep++
 	}
 	r.counts()

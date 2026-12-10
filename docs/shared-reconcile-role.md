@@ -514,3 +514,30 @@ The executable commands are retained in `/tmp/native-progressive-completion-norm
 `git diff --check` pass. No broad server suite, literal Saga export, real MinIO,
 CDN visibility, hosted/browser result or canonical Task/human gate is claimed by
 these component checks.
+
+### Interrupted pass fairness
+
+An outer preparation deadline now keeps the current reconciliation sweep, just
+as the existing 64-unit yield does. Previously a timed-out walk advanced the
+sweep and made expired prefix units eligible again before unvisited tail units;
+the literal publisher stopped advancing at 239 accepted units while the first
+Onboarding SVG had not even been declared. The outer pass has a distinct context
+cause. A shorter publication deadline remains an ordinary unit failure, so a
+completed catalog walk still advances verification. Cancellation, the ten-minute
+pass limit, per-unit backoff and the 64-unit limit remain in force.
+
+`TestSharedReconcilePassBudgetPreservesUnvisitedWork` reproduced the old behavior
+in `/tmp/static-saga-pass-budget-red.log`: the second interrupted pass reverified
+`native-000` before reaching the tail. The corrected regression reaches all 79
+units across interrupted 11-unit passes even after each verification TTL expires,
+then verifies that a completed walk and an inner deadline permit re-verification.
+Focused normal checks passed in 3.729s
+(`/tmp/static-saga-pass-budget-verified.log`). The initial combined check also
+exposed an older supersession fixture that expected changed narrative prose in
+whichever object published first; it now holds actual `narrative-html` objects
+because native infrastructure publishes first. Its original context/body and
+shutdown/join assertions remain. No publication or browser success is inferred
+from these scheduler checks.
+The same focused group also passed with `-race` in 7.361s
+(`/tmp/static-saga-pass-budget-race.log`), pinned Go 1.26.6, 512MiB,
+`-p=1 -parallel=2 -count=1 -timeout=150s`, one managed three-minute job.
