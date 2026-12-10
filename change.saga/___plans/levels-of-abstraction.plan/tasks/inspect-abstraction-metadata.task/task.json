@@ -48,6 +48,22 @@
       "end": 469,
       "digest": "sha256:d958e3b6166394e8dd4e0cc2e8d9b92fc6582e52f2b326f93b86210f785e7def",
       "note": "Bounded focused inspection adds only selected instances plus exact source-scope context and effective membership."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/abstraction_composition.go",
+      "start": 233,
+      "end": 271,
+      "digest": "sha256:cd9b83aaeafcda8ea2734b3d3177df8b2506c951f5e219e660173bbd270a08b4",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/abstraction_review_test.go",
+      "start": 57,
+      "end": 94,
+      "digest": "sha256:ca1570fb4eeb43e17d1f2dfe3420da39d201c155302110cef0fdd50e4f6db2de",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
     }
   ],
   "sizing": {

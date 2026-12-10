@@ -58,3 +58,22 @@ read-only file-hash checks passed; all inspected exact source pins remain saved.
 The final Go 1.26.6 diagram, CLI, requirements, server and grammar suites
 passed. These observations do not pass the next human checkpoint or establish
 the human Assumptions and Expectations. Original baseline pins remain exact.
+
+## Independent data review follow-up
+
+The separate Claude review prompted failing-then-passing regressions for
+unrelated operations through the focused command, null/empty metadata through
+general add/update, invalid clone decoding, suppressed effective membership and
+missing selected-level export context. Core corrections are in e639f352 with
+a diagnostic clarification in 872ab637. Exact owning implementation/test pins
+are appended here. Data-review-followup.md records the bounded checks, remaining
+notes and disputed Describe-alias claim; no assumption or human gate is passed.
+
+Focused diagram/requirements/CLI checks passed (0.473s/0.895s/2.301s), as did
+full diagram/requirements/Saga checks (0.710s/35.388s/1.832s). The clean full CLI rerun passed
+(106.133s) after correcting an old help expectation and freezing the bundled
+guide to avoid a packaging-test race. Task state and original human wording
+are preserved; this is implementation/evidence maintenance, not acceptance.
+
+Final server checks passed (8.666s). Saga validation has zero errors with the
+identical 269 baseline warning records; all appended exact code pins match.

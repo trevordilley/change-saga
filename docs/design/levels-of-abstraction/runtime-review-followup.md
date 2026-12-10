@@ -34,4 +34,5 @@ Browser/device details and the full manual gesture matrix were not supplied.
 This records positive feedback without inventing those observations. All human
 Assumption/Expectation wording and assessments remain unchanged; acceptance is
 unpassed and the Plan remains at 22/24 Tasks done. Independent-Saga merge scope
-is still unconfirmed. The separate data/schema/CLI review is outstanding.
+is still unconfirmed. The separate [data and CLI review](data-review-followup.md) now records its
+confirmed fixes and remaining notes.

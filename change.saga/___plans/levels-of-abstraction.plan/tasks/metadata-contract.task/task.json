@@ -61,6 +61,38 @@
       "end": 247,
       "digest": "sha256:038469d5ef47efac27069a4ec8e90014c8727b8dfbb1e7978b52168b94df4840",
       "note": "Follow-up parity at every Document ingress, including complete-source publication; reject null/unsupported metadata rather than dropping it."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 32,
+      "end": 78,
+      "digest": "sha256:e860972c9537a4b40e5369d08dc0ca5e23fd658746fff6c44dd4cdb7e2e08272",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/abstraction_review_test.go",
+      "start": 9,
+      "end": 56,
+      "digest": "sha256:dfb90b9a90e1490a46615aa5a5ef8f1e33e0d11548ce42605b6bb4a4cac38570",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 261,
+      "end": 307,
+      "digest": "sha256:18ec5deee0d0753f1d7bb0b3be2d0e396d8a8fe4b502a10afcc71f39a8cc2062",
+      "note": "Raw null metadata rejection during general patching and clone marshal/decode error propagation."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/diagram/edit.go",
+      "start": 337,
+      "end": 350,
+      "digest": "sha256:36397b71e371152147dcf3d7a72ed43b294ef7946216e1390f62a883880ae206",
+      "note": "Raw null metadata rejection during general patching and clone marshal/decode error propagation."
     }
   ],
   "sizing": {

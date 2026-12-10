@@ -82,6 +82,14 @@
       "end": 76,
       "digest": "sha256:504e936b87d2b4f3ef7182bac9796f424e5bf324876065f20ea4d17b06e60f50",
       "note": "Portable installed guidance and actual shared-CLI workflow from embedded inputs without repository example files."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "skills/change-saga/references/levels-of-abstraction.md",
+      "start": 126,
+      "end": 145,
+      "digest": "sha256:b0c374aea2aeeec51543d9dc40429e42d3f1173cd68ae4ff3d0271cc0577cb71",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
     }
   ],
   "sizing": {

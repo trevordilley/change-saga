@@ -57,6 +57,22 @@
       "end": 260,
       "digest": "sha256:59c9217e0e8b3e6521ccff3e2a76b86e3533b50dae042408dc566e03dabbf7b2",
       "note": "Actual public slide/whiteboard CLI parity and unchanged slide evidence/criterion pins."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/requirements/whiteboard_abstraction.go",
+      "start": 25,
+      "end": 41,
+      "digest": "sha256:a2189584c824a21ac3257452b7562431903bf86401542b3b38da31546a0a4d51",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
+    },
+    {
+      "commit": "872ab63740867c0811aa16efcc8ad59f77cc60a7",
+      "path": "internal/cli/abstraction_review_test.go",
+      "start": 14,
+      "end": 40,
+      "digest": "sha256:3a8ce6940713d40db6e0cd2fe391d2e4fe7fa4bb94719719130becfba895f0a4",
+      "note": "Independent data-review follow-up: focused operation boundary, strict raw metadata, presented membership and selected export context."
     }
   ],
   "sizing": {

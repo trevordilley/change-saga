@@ -151,4 +151,17 @@ also passing. Initial meter maximum was corrected too. The reviewer has now
 retracted the hidden-hit and stale-trace claims: the former omitted production
 CSS, and the latter omitted the camera-state observer. The scoped probe and
 static re-verification limits are recorded in the linked adjudication. The
-separate data/schema/CLI review is still outstanding. No human gate is passed.
+separate [data and CLI review](data-review-followup.md) records its confirmed
+fixes and remaining notes. No human gate is passed.
+
+## Independent data and CLI review
+
+The [data review follow-up](data-review-followup.md) distinguishes four
+reproduced contract defects and clone hardening from lower-priority notes and
+the challenged Describe-alias claim. Focused regressions pass; full domain,
+requirements and Saga packages pass; the clean full CLI rerun also passes
+(106.133s), including installed-skill checks. The changes
+constrain the focused command, reject null metadata, report presented membership
+and label selected exports; existing authored source/pins are preserved.
+No manual device observations, assumption assessments or checkpoint passes are
+invented from these code checks.
