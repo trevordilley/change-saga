@@ -153,7 +153,6 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 // comparisonAttributes asks Git about the effective rules on the full union of
 // compared paths, including nested/global/info attributes and index fallback.
 func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]byte, error) {
-	paths := map[string]bool{}
 	for _, commit := range []string{from, to} {
 		// Object availability is checked even on a cache hit: a fetch or gc
 		// may have changed it without moving a ref.
@@ -168,11 +167,38 @@ func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]
 		if kind != "commit" {
 			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
 		}
+	}
+	var paths string
+	var err error
+	if capture, ok := ctx.Value(comparisonPathsContextKey{}).(*comparisonPathsCapture); ok {
+		paths, err = capture.pathsFor(ctx, repo, from, to, state)
+	} else {
+		paths, err = comparisonPathUnion(ctx, repo, from, to, state)
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Always ask Git afresh, even when its exact path-union stdin was reused.
+	// Nested/untracked/global/info rules and index fallback remain native reads.
+	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
+	if paths != "" {
+		command.Stdin = strings.NewReader(paths)
+	}
+	attributes, err := command.Output()
+	if err != nil {
+		return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+	}
+	return attributes, nil
+}
+
+func comparisonPathUnion(ctx context.Context, repo, from, to, state string) (string, error) {
+	paths := map[string]bool{}
+	for _, commit := range []string{from, to} {
 		output, err := gitexec.Stable(ctx, repo, []string{commit}, []string{"tree-cache-paths", state, commit}, func() ([]byte, error) {
 			return gitexec.CommandContext(ctx, "-C", repo, "ls-tree", "-r", "--name-only", "-z", commit).Output()
 		})
 		if err != nil {
-			return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
+			return "", fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
 		}
 		for path := range bytes.SplitSeq(output, []byte{0}) {
 			if len(path) != 0 {
@@ -185,18 +211,10 @@ func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]
 		ordered = append(ordered, path)
 	}
 	sort.Strings(ordered)
-	// Ask Git for effective attributes on every compared path. This covers
-	// nested, untracked, global, info/attributes and index fallback rules,
-	// without relying on mtimes or guessing where attribute files live.
-	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
-	if len(ordered) > 0 {
-		command.Stdin = strings.NewReader(strings.Join(ordered, "\x00") + "\x00")
+	if len(ordered) == 0 {
+		return "", nil
 	}
-	attributes, err := command.Output()
-	if err != nil {
-		return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
-	}
-	return attributes, nil
+	return strings.Join(ordered, "\x00") + "\x00", nil
 }
 
 // ComparisonIdentity describes the native committed comparison's effective
