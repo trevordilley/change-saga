@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "project-depth-and-opacity",
+  "title": "Calculate physical zoom and reversible abstraction depth",
+  "phase": "projection",
+  "story": "urn:change-saga:change-saga:story:follow-depth-specific-connections",
+  "depends_on": [
+    "validate-abstraction-graph"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/render.go",
+      "start": 20,
+      "end": 23,
+      "digest": "sha256:452673448a4308295366fe50d38038e1ed77e60da9a2af19848a743436fbc913",
+      "note": "Render options currently have only title/description; projection is a new domain helper."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 430,
+      "end": 483,
+      "digest": "sha256:b4e6e0ac6c855d6174cbb63b7030ccf9c1e6ac029f91a9f78f778936bbee1255",
+      "note": "Existing pointer-anchored zoom, keyboard zoom and wheel normalization must remain the input path."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:38.338036Z"
+}

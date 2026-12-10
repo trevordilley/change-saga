@@ -107,7 +107,9 @@ type ManagedOptions struct {
 	// Range is how the Saga is opened; the zero value observes HEAD.
 	Range gitdiff.Range
 	// Shared is non-secret, independent public-read/background-upload config.
-	Shared        fragmentcache.SharedOptions
+	Shared fragmentcache.SharedOptions
+	// OpenPath is a CLI-selected relative reader destination; runtime identity stays at the root.
+	OpenPath      string
 	ShutdownToken string
 	OnReady       func(string) error
 }
@@ -489,9 +491,9 @@ func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowse
 			return fmt.Errorf("publish managed server state: %w", err)
 		}
 	}
-	fmt.Fprintf(out, "Change Saga is available at %s\nPress Ctrl-C to stop.\n", serverURL)
+	fmt.Fprintf(out, "Change Saga is available at %s\nPress Ctrl-C to stop.\n", serverURL+options.OpenPath)
 	if openBrowser {
-		if err := launchBrowser(serverURL); err != nil {
+		if err := launchBrowser(serverURL + options.OpenPath); err != nil {
 			fmt.Fprintf(out, "Could not open a browser automatically: %v\n", err)
 		}
 	}
@@ -565,6 +567,7 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /plans/{id}/walkthrough", application.planWalkthroughPage)
 	page("GET /plans/{id}/tasks/{task}", application.taskPage)
 	page("GET /plans/{id}/tasks", application.planTasksPage)
+	handle("GET /plans/{id}/tasks-state", application.planTasksLive)
 	handle("GET /plans/{id}/visual/{slide}", application.planVisual)
 	page("GET /reviews", application.reviewIndex)
 	page("GET /reviews/{id}", application.reviewPage)

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "set-level-names",
+        "statement": "Each abstraction level can have its own authored name."
+      },
+      {
+        "id": "show-authored-names",
+        "statement": "Named-level navigation outside the gauge, the current-level readout and element membership feedback display the authored level names."
+      },
+      {
+        "id": "rename-preserves-structure",
+        "statement": "Renaming a level preserves its order, diagrams, and connections."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request",
+      "urn:change-saga:change-saga:citation:whiteboard-zoom-requirements"
+    ],
+    "overview": "Proposed requirements refined with the user’s explicit whiteboard-zoom and read-only-gauge clarification. Physical zoom is distinct from abstraction depth: one-level and multi-level boards both zoom normally. The earlier prototype illustrates the original feel; it does not demonstrate the revised gauge, Home/resize contract or production integration. These criteria do not assert delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:architect"
+    ],
+    "statement": "As an Architect, I can name abstraction levels so readers can navigate using terms that fit the architecture I am describing.",
+    "story": "urn:change-saga:change-saga:story:name-abstraction-levels",
+    "title": "Name levels for the architecture"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:name-abstraction-levels"
+  }
+}

@@ -16,6 +16,40 @@ The Plan opens on Overview, with sidebar destinations for Assumptions & Expectat
 
 An Item's explicit Task record association derives the slide's deduplicated Task set, done count, and reverse slide links on Task pages, drawers and queries. Two Items naming the same Task count once on that slide; another slide remains another destination. Done state is read from Tasks without republishing diagrams. Titles and code paths do not infer these associations. Plan-to-feature lists are also derived through Task story links, including after a story moves; no parallel membership list is authored.[^reader]
 
+## Follow canonical Task state in place {#live-tasks}
+
+The Tasks view has an explicit Live on/off control. `open --plan ID --tasks
+--live` selects that destination using the ordinary managed reader; navigation
+is separate from server identity. Equivalent explicit, omitted and symlinked
+source paths reuse the same physical checkout; different worktrees stay distinct.
+Its existing Saga root and selected source checkout remain authoritative. About two seconds after a read finishes, one
+conditional request checks the native freshness fingerprint. Unchanged state
+returns 304 before loading the Saga, comparing Reviews or rendering the board.
+Changed state renders the same canonical Tasks template as the normal page.
+Uncommitted edits are observed through native working-tree freshness. The first
+Live read establishes the validator; ordinary Tasks navigation requires no extra
+full freshness walk. Review landing labels also follow the native source-ref
+identity, so an updated main ref can refresh them while the checkout HEAD and
+Saga files stay unchanged.[^live]
+
+The browser retains the board and SVG camera surface, replaces the drawing,
+header and drawer templates, then restores the selected path, visible drawer,
+keyboard focus, scroll and expanded details. The camera keeps its current view
+while Fit uses updated bounds. One request and one scheduled check are bounded
+by the existing page lifecycle; Off or navigation aborts them. A persisted
+browser restoration resumes enabled checks. Intentional aborts do not report
+disconnection. Transient failures leave the last state visible with a disconnected
+notice and retry. A missing Plan stops checks but leaves the toggle enabled for
+an explicit retry after restoration. Unavailable openings disable Live. Pinned
+openings and delivered Plans do not offer Live; static templates have no Live
+capability. The viewer writes no Saga records and has no activity protocol or
+cross-worktree aggregation.[^live]
+
+An operator still authors Task state, dependencies and checkpoint judgments
+through ordinary commands or schema-aware raw edits. Commit observation can
+refresh review context, but never infers completion or supplies assessments.
+Checkpoint and human-assessment authority remain in the existing model.[^live]
+
 ## Human statements and observed evidence are distinct {#assumptions}
 
 Plan assumptions retain human-input provenance and separate Assumptions (premises) from Expectations (expected consequences). Their stable IDs, statements, checks, if-false consequences and affected Task IDs are authored together. An empty Task list means the whole Plan. Authors must ask for both sets and save only supplied or explicitly confirmed statements. Absent input is uncollected, unlike an explicit human answer of no assumptions.[^assumptions][^guide]
@@ -47,3 +81,5 @@ Existing story criteria and lifecycle decisions remain intact. Code opening and 
 [^assumptions]: Typed human-supplied sets, assessment evidence, warnings and affected-Task navigation.
 [^model]: Native Data Model rendering, explicit bindings and distinct unassessed/no-change/legacy states.
 [^sources]: Exact canonical baseline resolution and board-digest/instance-path ERD destinations.
+
+[^live]: Conditional canonical Plan Tasks reads, explicit Live lifecycle and in-place board preservation.

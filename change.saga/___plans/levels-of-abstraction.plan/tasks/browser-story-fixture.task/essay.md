@@ -1,0 +1,49 @@
+# Verify containment, persistence and connections in the browser {#task-overview}
+
+Deliver the existing story `reveal-contained-diagrams` through the bounded change below. This
+is planned implementation, not a claim that the behavior already exists.
+
+## Starting point and intended change {#current-and-change}
+
+Extend e2e/tests/whiteboard-abstraction.spec.ts and the representative helper already created by reader-fixture; do not create the first fixture here. Camera/aspect/gauge navigation matrices are owned by browser-zoom-acceptance.
+
+Inspected baseline integration points (not proof of future behavior):
+
+- `e2e/tests/whiteboard-navigation.spec.ts:610-645` — Existing browser fixtures exercise native element hover/focus and wheel-driven camera changes.
+- `e2e/tests/whiteboard-prototypes.spec.ts:47-104` — Existing browser coverage checks live iframe identity, state, camera alignment and accessible navigation.
+- `e2e/playwright.config.ts:1-27` — Existing browser projects, timeouts and screenshot/trace configuration.
+
+## Implementation {#implementation}
+
+1. Extend production reader checks for all containment/region/reverse criteria, retained content and prototype state, connection ranges/endpoints and new connections on persistent Identity.
+2. Cover mapped/frozen nested/repeated sources, summary-to-frame geometry, one-level rich imports, legacy visibility precedence and membership on plain/nested elements and edges.
+3. Capture light/dark and narrow/desktop evidence and run supported browser projects. Functional Tasks already added their positive cases before experience review; this Task adds regression/negative scene coverage and documents actual limits.
+
+## Dependencies and human input {#dependencies}
+
+Phase: `verification`. Dependencies: reader-fixture, accessible-persistent-interaction, static-consumer-wiring.
+Relevant slides: compatibility, execution. Applicable human input:
+existing-sagas, intuitive-zoom, compact-depth-and-membership. Preserve the human statements and keep them
+unverified until actual observations support or refute them. Checkpoints in the
+Plan gate execution; this document passes none. General app/sidebar UX remains
+outside scope.
+
+## Verification and completion {#verification}
+
+Run after implementation with the repository's pinned toolchains and tracked
+execution workflow:
+
+```sh
+cd e2e && npm run typecheck && npm test -- tests/whiteboard-abstraction.spec.ts tests/whiteboard-prototypes.spec.ts
+```
+
+Scene criteria have reproducible browser evidence using the same pre-checkpoint fixture; navigation coverage is neither duplicated nor left until this Task.
+
+Record real results and inspect the diff/output before reporting done. No command
+listed here is evidence that the proposed implementation has already passed.
+
+## Size {#size}
+
+1.5 human developer day(s), coding without AI help, for this bounded
+change using the cited existing infrastructure. Dependent work is assigned to
+separate Tasks rather than hidden in this estimate.

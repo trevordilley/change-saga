@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Keep imported diagrams filled across host levels</title>
+  <desc id="diagram-desc">A frame range gates its source appearance; no map freezes the child opening level, while an explicit complete map interpolates and clamps inside the frame range.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-normal-ink:#172033;--diagram-purple-accent:#6d28d9;--diagram-purple-ink:#2e1065;--diagram-purple-tint:#f1ebff;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-normal-ink:#e6edf3;--diagram-purple-accent:#bc8cff;--diagram-purple-ink:#eddeff;--diagram-purple-tint:#1f1830;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;}}</style>
+    <marker id="diagram-head-replace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-holds" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <g id="summary" data-diagram-kind="node" transform="translate(50 65)" role="group" aria-label="Host summary">
+    <rect width="360" height="135" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Host summary</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="73">Landscape only; known world bounds.</tspan></text>
+  </g>
+  <g id="frame" data-diagram-kind="node" transform="translate(570 65)" role="group" aria-label="Incoming pinned frame">
+    <rect width="650" height="135" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Incoming pinned frame</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Systems through Internals; expands the host summary in the same region.</tspan></text>
+  </g>
+  <g id="replace" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="replace" data-from="summary" data-to="frame">
+    <path d="M410 132 L570 132" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-replace)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="440" y="108" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="440" y="108">replace</tspan></text>
+  </g>
+  <g id="mapped" data-diagram-kind="node" transform="translate(600 310)" role="group" aria-label="Explicit complete map">
+    <rect width="350" height="145" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Explicit complete map</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Child overview → Systems</tspan><tspan x="18" y="91.75">Child detail → Services</tspan></text>
+  </g>
+  <g id="clamp" data-diagram-kind="node" transform="translate(1000 310)" role="group" aria-label="At host Internals">
+    <rect width="230" height="145" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">At host Internals</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Keep child detail.</tspan><tspan x="18" y="91.75">No empty frame.</tspan></text>
+  </g>
+  <g id="holds" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="clamp" data-from="mapped" data-to="clamp">
+    <path d="M950 382 L1000 382" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-holds)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="920" y="288" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="920" y="288">clamp</tspan></text>
+  </g>
+  <g id="frozen" data-diagram-kind="node" transform="translate(50 370)" role="group" aria-label="No map: freeze child opening level">
+    <rect width="440" height="165" rx="8" fill="#f1ebff" stroke="#6d28d9" stroke-width="2" style="fill:var(--diagram-purple-tint,#f1ebff);stroke:var(--diagram-purple-accent,#6d28d9)"/>
+    <text x="18" y="40" font-size="22" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="40">No map: freeze child opening level</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#2e1065" xml:space="preserve" style="fill:var(--diagram-purple-ink,#2e1065)"><tspan x="18" y="73">A one-level host can contain a richer pinned source</tspan><tspan x="18" y="91.75">without inventing host levels.</tspan></text>
+  </g>
+  <g id="bounds" data-diagram-kind="text" transform="translate(65 600)" role="group" aria-label="VALIDATE: first map anchor = frame start; every child level mapped in order within the frame range. Summary/frame ranges are adjacent and incoming world bounds stay in the summary region.">
+    <text x="0" y="20" font-size="20" fill="#172033" xml:space="preserve" style="fill:var(--diagram-normal-ink,#172033)"><tspan x="0" y="20">VALIDATE: first map anchor = frame start; every child level mapped in order within the frame range. Summary/frame</tspan><tspan x="0" y="45">ranges are adjacent and incoming world bounds stay in the summary region.</tspan></text>
+  </g>
+</svg>

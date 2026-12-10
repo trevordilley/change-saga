@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "compact-widget-membership",
+  "title": "Add the read-only depth gauge and separate level navigation",
+  "phase": "reader-controls",
+  "story": "urn:change-saga:change-saga:story:see-and-select-abstraction-level",
+  "depends_on": [
+    "camera-depth-navigation",
+    "scene-visibility-runtime",
+    "inspect-abstraction-metadata"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard.go",
+      "start": 300,
+      "end": 329,
+      "digest": "sha256:33a894108cc4dfefcf776823323206056ec1bb68b73363452a8c54c41afc8bca",
+      "note": "Existing canvas, toolbar and named focus controls to extend."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_elements.go",
+      "start": 26,
+      "end": 71,
+      "digest": "sha256:475a5eb618e87fabd1f2285482feecd01aab4e569963044b8086a0fb779447bc",
+      "note": "Existing native semantic element enhancement."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-navigation.spec.ts",
+      "start": 610,
+      "end": 645,
+      "digest": "sha256:e4b771990341da0d2c1a0bebfceda85288dc558dd39499326c370b7316b50455",
+      "note": "Existing browser fixtures exercise native element hover/focus and wheel-driven camera changes."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:48.229346Z"
+}

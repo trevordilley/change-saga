@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "id": "plan-live",
+  "label": "Conditional canonical Plan Tasks reads, explicit Live lifecycle and in-place board preservation.",
+  "selector": {
+    "type": "text",
+    "exact": "Conditional canonical Plan Tasks reads, explicit Live lifecycle and in-place board preservation."
+  }
+}

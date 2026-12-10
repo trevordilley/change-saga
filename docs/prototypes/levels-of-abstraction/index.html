@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levels of abstraction — Change Saga experiment</title>
+<style>
+:root{color-scheme:dark;--bg:#101416;--panel:#171d20;--line:#303a3f;--muted:#9ba9b0;--text:#edf2f4;--mint:#9ce2bc;--purple:#c3b4f6;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-size:16px}button,input{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:5px}button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:9px 13px}button:hover{border-color:#71858e}button:disabled{opacity:.35;cursor:default}header{height:82px;padding:0 30px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:16px}.brand{display:flex;align-items:center;gap:15px}.mark{width:31px;height:31px;display:grid;gap:4px;transform:skewY(-16deg)}.mark i{background:var(--mint);height:6px;border-radius:1px}.brand strong{font-size:16px;letter-spacing:-.3px}.brand small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.experiment{font-size:12px;color:var(--mint);border:1px solid #3a5749;padding:7px 11px;border-radius:20px;white-space:nowrap}.intro{padding:24px 30px 22px;display:flex;align-items:end;justify-content:space-between;gap:25px}h1{font-weight:500;font-size:28px;letter-spacing:-1px;margin:0 0 9px}.intro p{color:var(--muted);font-size:14px;margin:0;line-height:1.6}.path{color:var(--muted);font-size:12px;letter-spacing:.02em;margin-bottom:14px}.path span{color:var(--text)}.legend{display:flex;gap:18px;color:var(--muted);font-size:12px;white-space:nowrap}.legend span{display:flex;gap:7px;align-items:center}.swatch{width:8px;height:8px;border:1px solid var(--mint);border-radius:2px}.swatch.persistent{border-color:var(--purple);background:#c3b4f622}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 238px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:620px;height:calc(100dvh - 245px)}.canvas{position:relative;overflow:hidden;background-color:#101719;background-image:radial-gradient(#3c494d 1px,transparent 1px);background-size:24px 24px;touch-action:none;cursor:grab;min-height:620px}.canvas.dragging{cursor:grabbing}.canvas-top{position:absolute;top:22px;left:25px;z-index:3;pointer-events:none}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:var(--muted)}.canvas-title{font-size:14px;margin-top:7px}.canvas-top .pill{display:inline-block;font-size:11px;color:var(--mint);margin-top:10px;padding:4px 7px;border:1px solid #45614e;background:#172820;border-radius:4px}.stage{position:absolute;transform-origin:0 0;width:1100px;height:650px;will-change:transform}.edges{position:absolute;inset:0;width:1100px;height:650px;overflow:visible;pointer-events:none}.edge path{fill:none;stroke:#7d9b9b;stroke-width:1.5}.edge.persist path{stroke:var(--purple);stroke-dasharray:5 5;opacity:.7}.edge text{fill:#bac9cd;font-size:12px;paint-order:stroke;stroke:#101719;stroke-width:7px;stroke-linejoin:round}.node{position:absolute;text-align:left;background:#192428;border:1px solid #516c6d;border-radius:11px;padding:17px 19px;box-shadow:0 12px 25px #0002;transform-origin:center;will-change:opacity,transform;cursor:pointer;overflow:hidden}.node:hover{background:#203034;border-color:var(--mint)}.node.selected{border-color:var(--mint);box-shadow:0 0 0 3px #9ce2bc16}.node .type{font-size:10px;color:var(--mint);letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:12px}.node strong{font-size:19px;letter-spacing:-.5px;display:block;font-weight:500}.node .desc{font-size:12px;color:#a8babe;margin-top:9px;display:block;line-height:1.5}.node .count{border-top:1px solid #35474b;padding-top:12px;margin-top:17px;color:#afc9bf;font-size:11px;display:block}.node.compact{padding:13px 15px}.node.compact .type{margin-bottom:7px;font-size:10px}.node.compact strong{font-size:16px}.node.compact .desc{font-size:11px;margin-top:6px}.node.persistent{border-color:#8a7da7;background:#272232}.node.persistent .type,.node.persistent .count{color:var(--purple)}.node.persistent:hover{background:#30293e;border-color:var(--purple)}.node.persistent.selected{border-color:var(--purple)}.boundary{position:absolute;border:1px dashed #52686666;background:#8cbda903;border-radius:17px;pointer-events:none}.boundary span{position:absolute;top:-9px;left:19px;padding:0 8px;background:#101719;color:#81958e;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.canvas-bottom{position:absolute;bottom:20px;left:24px;right:24px;display:flex;align-items:end;justify-content:space-between;gap:15px;z-index:3;pointer-events:none}.hint{font-size:12px;color:var(--muted);line-height:1.8;max-width:460px;background:#101719e8;padding:5px 9px;border-radius:5px}.zoom{display:flex;align-items:center;gap:4px;padding:4px;background:#171d20;border:1px solid var(--line);border-radius:9px;pointer-events:auto}.zoom button{border:0;font-size:18px;min-width:35px;padding:6px}.zoom output{font-size:12px;font-variant-numeric:tabular-nums;min-width:47px;text-align:center}.zoom .fit{font-size:12px;border-left:1px solid var(--line);border-radius:0;margin-left:4px;padding:8px 11px}.elevation{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:25px 23px;gap:20px}.elevation h2{font-size:15px;font-weight:500;margin:0 0 7px}.elevation p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}.depth-value{display:flex;align-items:baseline;gap:8px;margin-top:18px}.depth-value output{font-size:32px;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}.depth-value span{font-size:12px;color:var(--muted)}.elevator{display:grid;grid-template-columns:21px 1fr;position:relative;flex:1;min-height:275px;max-height:370px;column-gap:17px}.shaft{position:relative;margin:26px 0;background:#303c40;width:3px;left:8px}.shaft:before{content:"";position:absolute;inset:0 0 auto;background:var(--mint);height:var(--travel,0%)}.car{position:absolute;top:var(--travel,0%);left:-7px;width:17px;height:25px;border:1px solid var(--mint);border-radius:4px;background:#2b4438;transform:translateY(-50%);box-shadow:0 0 18px #9ce2bc19;pointer-events:none}.car:after{content:"";position:absolute;left:7px;top:3px;bottom:3px;width:1px;background:var(--mint)}.stops{display:flex;flex-direction:column;justify-content:space-between;gap:12px}.stop{border:0;padding:9px 0;background:transparent;text-align:left;border-radius:0;color:var(--muted);position:relative}.stop:before{content:"";position:absolute;left:-31px;top:24px;width:9px;height:1px;background:#738780}.stop.active{color:var(--mint)}.stop strong{display:block;font-size:14px;font-weight:500}.stop small{display:block;font-size:11px;color:var(--muted);margin-top:6px}.depth-range{width:100%;accent-color:var(--mint);margin:0;cursor:ns-resize}.depth-label{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-top:8px}.persistence-note{border-top:1px solid var(--line);padding-top:19px}.persistence-note strong{font-size:12px;color:var(--purple);font-weight:500;display:block;margin-bottom:8px}.span-bars{display:flex;gap:3px;margin-top:12px}.span-bars i{height:4px;flex:1;background:#6d5e8b;border-radius:2px}.span-bars i.current{background:var(--purple)}footer{display:flex;justify-content:space-between;gap:20px;padding:16px 30px;color:var(--muted);font-size:12px;line-height:1.6}footer strong{font-weight:400;color:#cfdbdf}.detail{position:absolute;top:20px;right:22px;z-index:4;max-width:290px;border:1px solid var(--line);border-radius:9px;background:#1b2428f5;padding:17px;box-shadow:0 15px 35px #0004;cursor:default}.detail[hidden]{display:none}.detail h3{font-size:15px;margin:0 25px 8px 0}.detail p{color:#b4c2c7;font-size:12px;line-height:1.7;margin:0}.detail .close{position:absolute;top:7px;right:7px;padding:4px 8px;border:0;background:transparent;font-size:18px}.detail .tag{display:block;color:var(--mint);font-size:11px;margin-top:10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.elevation{gap:16px}.elevator{min-height:200px}.stop strong{overflow-wrap:anywhere}
+@media(min-width:1500px){.workspace{grid-template-columns:minmax(0,1fr) 270px}.elevation{padding:28px}}
+@media(max-width:800px){header{padding:0 18px;height:70px}.intro{padding:20px 18px;display:block}.intro h1{font-size:25px}.legend{margin-top:15px}.workspace{grid-template-columns:minmax(0,1fr) 190px;height:690px}.elevation{padding:22px 15px}.canvas-top{left:16px}.canvas-bottom{left:12px;right:12px;flex-wrap:wrap}.hint{font-size:11px}.detail{right:12px;left:12px;top:95px}.path{margin-bottom:11px}footer{padding:14px 18px;flex-wrap:wrap}}
+@media(max-width:560px){.experiment{font-size:10px;padding:6px 8px}.brand{gap:10px}.brand strong{font-size:14px}.brand small{font-size:10px}.intro p{font-size:13px}.workspace{display:flex;flex-direction:column-reverse;height:auto}.canvas{height:650px;min-height:650px}.elevation{border-left:0;border-bottom:1px solid var(--line);padding:17px;display:grid;grid-template-columns:1fr 1fr;gap:16px}.depth-value{margin-top:7px}.depth-value output{font-size:25px}.elevator{grid-column:1/-1;display:block;min-height:0;max-height:none;order:2}.shaft{display:none}.stops{flex-direction:row;gap:5px}.stop:before{display:none}.stop{padding:7px 0}.stop strong{font-size:12px}.stop small{font-size:10px}.range-control{align-self:center}.persistence-note{display:none}.canvas-top{top:16px}.canvas-bottom{bottom:15px}.hint{max-width:225px}.zoom{margin-left:auto}.detail{top:87px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>change saga <span style="color:#71818a;font-weight:400">/ explorations</span></strong><small>A small experiment in seeing the bigger picture.</small></div></div><span class="experiment">Interactive prototype</span></header>
+<section class="intro"><div><div class="path">Roadmap <span>/ Levels of abstraction</span></div><h1>One architecture. Different depths.</h1><p>Descend into the details. Keep the connections that matter.</p></div><div class="legend"><span><i class="swatch"></i>Unfolds with depth</span><span><i class="swatch persistent"></i>Spans multiple levels</span></div></section>
+<main class="workspace">
+ <section id="canvas" class="canvas" aria-label="Interactive architecture canvas. Pinch or Control/Command plus wheel to zoom through abstraction levels. Scroll or drag to pan.">
+  <div class="canvas-top"><div class="eyebrow">Example architecture</div><div class="canvas-title">An order’s journey</div><div class="pill" id="level-pill">Landscape view</div></div>
+  <div class="stage" id="stage"><svg class="edges" id="edges" viewBox="0 0 1100 650" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#90aaa9"/></marker><marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c3b4f6"/></marker></defs></svg></div>
+  <aside class="detail" id="detail" hidden><button class="close" aria-label="Close diagram detail">×</button><h3 id="detail-title"></h3><p id="detail-body"></p><span class="tag" id="detail-tag"></span></aside>
+  <div class="canvas-bottom"><div class="hint">Pinch or Ctrl/⌘ + wheel to zoom through levels.<br>Scroll or drag to pan · Click a diagram to inspect</div><div class="zoom"><button id="out" aria-label="Ascend one level">−</button><output id="zoom-value" aria-label="Semantic zoom">100%</output><button id="in" aria-label="Descend one level">+</button><button class="fit" id="fit">Fit view</button></div></div>
+ </section>
+ <aside class="elevation" aria-label="Levels of abstraction"><div><h2>Levels of abstraction</h2><p>The deeper you go,<br>the more you see.</p><div class="depth-value"><output id="depth-value">0.00</output><span>/ depth 3</span></div></div>
+  <div class="elevator"><div class="shaft" id="shaft"><div class="car"></div></div><nav class="stops" aria-label="Abstraction levels"><button class="stop active" data-depth="0"><strong>Landscape</strong><small>The whole picture</small></button><button class="stop" data-depth="1"><strong>Systems</strong><small>Inside each domain</small></button><button class="stop" data-depth="2"><strong>Services</strong><small>Working parts</small></button><button class="stop" data-depth="3"><strong>Internals</strong><small>How it happens</small></button></nav></div>
+  <div class="range-control"><label class="sr-only" for="depth">Abstraction depth</label><input class="depth-range" id="depth" type="range" min="0" max="3" step="0.01" value="0" aria-valuetext="Landscape, depth 0"><div class="depth-label"><span>Higher / overview</span><span>Deeper / detail</span></div><label for="level-name" style="display:block;font-size:11px;color:var(--muted);margin-top:17px;margin-bottom:7px">Name this level</label><input id="level-name" type="text" value="Landscape" maxlength="30" style="width:100%;min-width:0;border:1px solid var(--line);border-radius:5px;padding:8px;background:var(--bg);color:var(--text);font-size:14px"></div>
+  <div class="persistence-note"><strong>Identity stays in view</strong><p>One diagram, four depths.<br>Its detail stays the same.<br>Its connections evolve.</p><div class="span-bars" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i></div></div>
+ </aside>
+</main>
+<footer><span id="status" role="status" aria-live="polite"><strong>Landscape</strong> · Three domains and one shared foundation.</span><span>Concept study · Example data</span></footer>
+<script>
+(() => {
+ 'use strict';
+ const $ = id => document.getElementById(id);
+ const stage = $('stage'), canvas = $('canvas'), svg = $('edges');
+ const defaultNames = ['Landscape', 'Systems', 'Services', 'Internals'];
+ let names = [...defaultNames];
+ try {const saved=JSON.parse(localStorage.getItem('abstraction-level-names'));if(Array.isArray(saved)&&saved.length===4&&saved.every(n=>typeof n==='string'&&n.trim()&&n.length<=30))names=saved;} catch {}
+ const summaries = [
+  'Three domains and one shared foundation.',
+  'Domains give way to systems; Identity keeps its place.',
+  'Systems unfold into services and more specific connections.',
+  'Checkout unfolds again. Other services keep their level of detail.'
+ ];
+ // A diagram owns a continuous depth interval, rather than belonging to one slide.
+ // Children occupy their parent's region. Stable identities are reused by all edges.
+ const nodes = [
+  {id:'experience',title:'Customer experience',type:'Domain',desc:'Discover, choose, and order',count:'2 systems inside',x:55,y:145,w:270,h:190,from:0,to:0,parent:null,children:['store','mobile']},
+  {id:'commerce',title:'Commerce',type:'Domain',desc:'Turn intent into an order',count:'2 systems inside',x:415,y:145,w:270,h:190,from:0,to:0,children:['checkout','fulfillment']},
+  {id:'operations',title:'Operations',type:'Domain',desc:'Move goods, keep records',count:'2 systems inside',x:775,y:145,w:270,h:190,from:0,to:0,children:['warehouse','ledger']},
+  {id:'store',title:'Web storefront',type:'System',desc:'Browse and place orders',x:60,y:122,w:250,h:100,from:1,to:3,parent:'experience'},
+  {id:'mobile',title:'Mobile app',type:'System',desc:'Shop from anywhere',x:60,y:280,w:250,h:100,from:1,to:3,parent:'experience'},
+  {id:'checkout',title:'Checkout',type:'System',desc:'Validate, price, and pay',x:420,y:122,w:250,h:100,from:1,to:1,parent:'commerce',children:['orders','payments']},
+  {id:'fulfillment',title:'Fulfillment',type:'System',desc:'Reserve and dispatch goods',x:420,y:280,w:250,h:100,from:1,to:1,parent:'commerce',children:['inventory','dispatch']},
+  {id:'warehouse',title:'Warehouse',type:'System',desc:'Stock and shipping',x:780,y:122,w:250,h:100,from:1,to:1,parent:'operations',children:['stock','shipping']},
+  {id:'ledger',title:'Financial ledger',type:'System',desc:'Accounts and settlement',x:780,y:280,w:250,h:100,from:1,to:3,parent:'operations'},
+  {id:'orders',title:'Order API',type:'Service',desc:'Create the order',x:405,y:105,w:125,h:96,from:2,to:2,parent:'checkout',children:['validate','write']},
+  {id:'payments',title:'Payments',type:'Service',desc:'Authorize payment',x:563,y:105,w:135,h:96,from:2,to:3,parent:'checkout'},
+  {id:'inventory',title:'Inventory',type:'Service',desc:'Reserve stock',x:405,y:285,w:130,h:96,from:2,to:3,parent:'fulfillment'},
+  {id:'dispatch',title:'Dispatch',type:'Service',desc:'Route the order',x:563,y:285,w:135,h:96,from:2,to:3,parent:'fulfillment'},
+  {id:'stock',title:'Stock store',type:'Data service',desc:'Available goods',x:780,y:105,w:135,h:96,from:2,to:3,parent:'warehouse'},
+  {id:'shipping',title:'Shipping',type:'Service',desc:'Carrier handoff',x:950,y:105,w:125,h:96,from:2,to:3,parent:'warehouse'},
+  {id:'validate',title:'Validate',type:'Handler',desc:'Check the basket',x:397,y:70,w:140,h:85,from:3,to:3,parent:'orders'},
+  {id:'write',title:'Order store',type:'Database',desc:'Persist the order',x:397,y:185,w:140,h:85,from:3,to:3,parent:'orders'},
+  {id:'identity',title:'Identity & access',type:'Shared foundation',desc:'Sign-in · tokens · policy',x:422,y:484,w:260,h:120,from:0,to:3,persistent:true}
+ ];
+ const byId = new Map(nodes.map(n => [n.id,n]));
+ const edges = [
+  ['experience','commerce','places order',0,0],['commerce','operations','fulfills',0,0],
+  ['store','checkout','HTTPS',1,1],['mobile','checkout','HTTPS',1,1],['checkout','fulfillment','order placed',1,1],['fulfillment','warehouse','reserve / ship',1,1],['checkout','ledger','payment',1,1],
+  ['store','orders','POST /orders',2,2],['mobile','orders','',2,2],['orders','payments','authorize',2,2],['orders','inventory','order.created',2,2],['inventory','stock','reserve',2,3],['inventory','dispatch','ready',2,3],['dispatch','shipping','dispatch',2,3],['payments','ledger','settle',2,3],
+  ['store','validate','POST /orders',3,3],['mobile','validate','',3,3],['validate','payments','authorize',3,3],['validate','write','save',3,3],['write','inventory','order.created',3,3],
+  ['identity','experience','sign-in',0,0,true],['identity','commerce','policy',0,0,true],
+  ['identity','store','sign-in',1,3,true],['identity','checkout','tokens',1,1,true],
+  ['identity','orders','verify token',2,2,true],['identity','payments','policy',2,3,true],['identity','validate','JWT claims',3,3,true]
+ ];
+ const boundaries = [
+  {title:'Customer experience',x:40,y:92,w:290,h:315,from:1,to:3},
+  {title:'Commerce',x:380,y:92,w:335,h:315,from:1,to:2},
+  {title:'Commerce',x:378,y:48,w:340,h:360,from:3,to:3},
+  {title:'Operations',x:758,y:80,w:332,h:327,from:1,to:3}
+ ];
+ const visual = [];
+ for (const b of boundaries) {
+  const el=document.createElement('div');el.className='boundary';el.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+  const label=document.createElement('span');label.textContent=b.title;el.append(label);stage.append(el);visual.push({el,...b});
+ }
+ for (const n of nodes) {
+  const el=document.createElement('button');n.el=el;el.type='button';el.id='diagram-'+n.id;
+  el.className='node'+(n.h<125?' compact':'')+(n.persistent?' persistent':'');
+  el.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px`;
+  el.innerHTML=`<span class="type">${n.type}</span><strong>${n.title}</strong><span class="desc">${n.desc}</span>${n.count?`<span class="count">${n.count}</span>`:''}`;
+  el.addEventListener('click',() => { if(!dragged) inspect(n); });stage.append(el);visual.push(n);
+ }
+ const ns='http://www.w3.org/2000/svg';
+ for (const [from,to,label,min,max,persistent] of edges) {
+  const a=byId.get(from),b=byId.get(to),g=document.createElementNS(ns,'g');g.setAttribute('class','edge'+(persistent?' persist':''));
+  let ax,ay,bx,by;
+  if(persistent){ax=a.x+a.w/2;ay=a.y;bx=b.x+b.w/2;by=b.y+b.h;}
+  else if(Math.abs(a.y-b.y)>75 && Math.abs(a.x-b.x)<180){ax=a.x+a.w/2;ay=a.y+a.h;bx=b.x+b.w/2;by=b.y;}
+  else {ax=a.x+a.w;ay=a.y+a.h/2;bx=b.x;by=b.y+b.h/2;}
+  const path=document.createElementNS(ns,'path');
+  const bend=persistent?`C ${ax} ${ay-55}, ${bx} ${by+55}, ${bx} ${by}`:`C ${(ax+bx)/2} ${ay}, ${(ax+bx)/2} ${by}, ${bx} ${by}`;
+  path.setAttribute('d',`M ${ax} ${ay} ${bend}`);path.setAttribute('marker-end',persistent?'url(#purple-arrow)':'url(#arrow)');g.append(path);
+  if(label){const t=document.createElementNS(ns,'text');t.textContent=label;const vertical=Math.abs(ax-bx)<60;t.setAttribute('x',vertical?(ax+bx)/2+10:(ax+bx)/2);t.setAttribute('y',(ay+by)/2-9);t.setAttribute('text-anchor',vertical?'start':'middle');g.append(t);}
+  svg.append(g);visual.push({el:g,from:min,to:max,edge:true});
+ }
+ let depth=0,target=0,pan={x:0,y:0},fitScale=1,raf=0,last=0,selected=null,dragged=false;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
+ function opacity(v){return Math.min(v.from===0?1:smooth((depth-v.from+.73)/.46),v.to===3?1:1-smooth((depth-v.to-.27)/.46));}
+ function render(){
+  const scale=fitScale*(1+depth*.065),r=canvas.getBoundingClientRect();
+  const x=(r.width-1100*scale)/2+pan.x,y=(r.height-650*scale)/2+pan.y;
+  stage.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+  for(const v of visual){const o=opacity(v);v.el.style.opacity=o;v.el.style.visibility=o<.005?'hidden':'visible';
+   if(!v.edge){v.el.style.pointerEvents=o>.55?'auto':'none';if(v.el.tagName==='BUTTON'){v.el.disabled=o<=.55;v.el.setAttribute('aria-hidden',o<=.55);v.el.style.transform=`scale(${.94+.06*o})`;}}
+  }
+  const level=Math.round(depth);
+  $('depth-value').value=depth.toFixed(2);$('depth').value=depth.toFixed(2);$('depth').setAttribute('aria-valuetext',`${names[level]}, depth ${depth.toFixed(2)}`);
+  $('shaft').style.setProperty('--travel',`${depth/3*100}%`);$('zoom-value').value=Math.round(100*Math.pow(1.7,depth))+'%';$('level-pill').textContent=names[level]+' view';
+  document.querySelectorAll('.stop').forEach((el,i)=>{el.querySelector('strong').textContent=names[i];el.classList.toggle('active',i===level);if(i===level)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+  if(document.activeElement!==$('level-name'))$('level-name').value=names[level];
+  document.querySelectorAll('.span-bars i').forEach((el,i)=>el.classList.toggle('current',i===level));
+  $('out').disabled=target<=0;$('in').disabled=target>=3;
+  if(selected && opacity(selected)<=.55) closeDetail();
+ }
+ function announce(){const level=Math.round(depth);$('status').textContent=names[level]+' · '+summaries[level];}
+ function tick(now){const dt=Math.min((now-last)||16,50);last=now;depth+=(target-depth)*(1-Math.exp(-dt/90));if(Math.abs(target-depth)<.001)depth=target;render();if(depth!==target)raf=requestAnimationFrame(tick);else{raf=0;announce();}}
+ function setDepth(value,immediate=false){target=clamp(value,0,3);if(immediate||reduced){cancelAnimationFrame(raf);raf=0;depth=target;render();announce();}else if(!raf){last=0;raf=requestAnimationFrame(tick);}}
+ function resize(){const r=canvas.getBoundingClientRect();fitScale=Math.min((r.width-36)/1100,(r.height-110)/650,1.22);render();}
+ function inspect(n){if(selected)selected.el.classList.remove('selected');selected=n;n.el.classList.add('selected');$('detail-title').textContent=n.title;
+  const parent=n.parent?byId.get(n.parent).title:null;
+  $('detail-body').textContent=n.persistent?'This same diagram spans every depth. It keeps its identity, position, and content while its connections change with the surrounding detail.':n.children?`${n.desc}. Descend to reveal ${n.children.map(id=>byId.get(id).title).join(' and ')} in this region.`:`${n.desc}.${parent?` Part of ${parent}.`:''} This diagram remains visible through the deeper levels.`;
+  $('detail-tag').textContent=`Visible: ${names[n.from]}${n.to!==n.from?' – '+names[n.to]:''}`;$('detail').hidden=false;
+ }
+ function closeDetail(){if(selected)selected.el.classList.remove('selected');selected=null;$('detail').hidden=true;}
+ $('detail').querySelector('button').addEventListener('click',closeDetail);
+ $('depth').addEventListener('input',e=>setDepth(Number(e.target.value),true));
+ let editingLevel=0;
+ $('level-name').addEventListener('focus',()=>{editingLevel=Math.round(depth);});
+ $('level-name').addEventListener('input',e=>{names[editingLevel]=e.target.value.trim()||defaultNames[editingLevel];render();announce();if(selected)inspect(selected);});
+ $('level-name').addEventListener('change',()=>{try{localStorage.setItem('abstraction-level-names',JSON.stringify(names));}catch{}});
+ $('level-name').addEventListener('blur',()=>{$('level-name').value=names[Math.round(depth)];});
+ document.querySelectorAll('.stop').forEach(el=>el.addEventListener('click',()=>setDepth(Number(el.dataset.depth))));
+ $('out').addEventListener('click',()=>setDepth(Math.ceil(target-.01)-1));$('in').addEventListener('click',()=>setDepth(Math.floor(target+.01)+1));
+ $('fit').addEventListener('click',()=>{pan={x:0,y:0};resize();});
+ canvas.addEventListener('wheel',e=>{
+  if(e.target.closest('.detail,.zoom'))return;
+  e.preventDefault();
+  const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+  // Trackpad pinch arrives as a Ctrl+wheel event. Negative delta is zoom in.
+  // Plain two-finger scroll (or a plain mouse wheel) pans the canvas.
+  if(e.ctrlKey||e.metaKey)setDepth(target-e.deltaY*unit*.008);
+  else{pan.x-=e.deltaX*unit;pan.y-=e.deltaY*unit;render();}
+ },{passive:false});
+ const pointers=new Map();let previousDistance=0;
+ canvas.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom,.detail'))return;dragged=false;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()];previousDistance=Math.hypot(a.x-b.x,a.y-b.y);}if(!e.target.closest('.node'))canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{const old=pointers.get(e.pointerId);if(!old)return;const dx=e.clientX-old.x,dy=e.clientY-old.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){const [a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(previousDistance)setDepth(target+(d-previousDistance)*.009);previousDistance=d;dragged=true;}
+  else if(Math.abs(dx)+Math.abs(dy)>2||dragged){dragged=true;canvas.setPointerCapture(e.pointerId);pan.x+=dx;pan.y+=dy;canvas.classList.add('dragging');render();}
+ });
+ function pointerEnd(e){pointers.delete(e.pointerId);previousDistance=0;if(!pointers.size)canvas.classList.remove('dragging');}
+ canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);canvas.addEventListener('lostpointercapture',pointerEnd);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();if(e.target.matches('input,button,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();setDepth(Math.floor(target+.01)+1);}if(e.key==='-'){e.preventDefault();setDepth(Math.ceil(target-.01)-1);}});
+ new ResizeObserver(resize).observe(canvas);resize();announce();
+})();
+</script>
+</body>
+</html>

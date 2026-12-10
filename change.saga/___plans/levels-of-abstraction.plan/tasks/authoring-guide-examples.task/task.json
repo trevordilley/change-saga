@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "authoring-guide-examples",
+  "title": "Publish tested CLI examples for intuitive multi-level diagrams",
+  "phase": "verification",
+  "story": "urn:change-saga:change-saga:story:name-abstraction-levels",
+  "depends_on": [
+    "author-abstraction-cli",
+    "inspect-abstraction-metadata",
+    "static-consumer-wiring"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 498,
+      "end": 548,
+      "digest": "sha256:14637bef76615447508ee106d3c6ed9553aef1971861d7b63fbdc03abc962700",
+      "note": "Installed diagram contract is the existing offline discovery surface."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 31,
+      "end": 87,
+      "digest": "sha256:6a5c1e36f109b2eb16079f3fb4abd9bbc0235d4ff340ad10b1ed64b4605d96e2",
+      "note": "Current command dispatch accepts complete board publication, not focused abstraction edits."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/spec_whiteboard_test.go",
+      "start": 50,
+      "end": 77,
+      "digest": "sha256:fe09f0aa53600167757ea8f44ba9b50d847063e097f966b20656ddaccbf99438",
+      "note": "Existing help/spec alignment checks."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:51:00.40349Z"
+}

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "merge-safety",
+  "content": {
+    "asset": "24-a-f765dd07e4ee7e04fd6e0b6bb410315084e3471f401a90e5d1a6.svg",
+    "asset_digest": "sha256:f765dd07e4ee7e04fd6e0b6bb410315084e3471f401a90e5d1a6ead1610bc7e5",
+    "diagram": {
+      "source": "24-a-8cc78379c5853c027a1cc8edbea34d32f3da0e2f54de53e3bab0.json",
+      "source_digest": "sha256:8cc78379c5853c027a1cc8edbea34d32f3da0e2f54de53e3bab01c5ab6def374",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "inputs",
+          "slide": "merge-safety",
+          "rank": 10,
+          "kind": "node",
+          "label": "Base + both contributions",
+          "description": "Ours renames Systems.\nTheirs adds a service range and a connection.",
+          "selector": {
+            "type": "element",
+            "element_id": "inputs"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:merge-reconciliation-fixtures"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "reconcile",
+          "slide": "merge-safety",
+          "rank": 20,
+          "kind": "node",
+          "label": "AI reconciles edits",
+          "description": "Read schema and all three inputs. Preserve stable identities and both compatible edits.",
+          "selector": {
+            "type": "element",
+            "element_id": "reconcile"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:merge-reconciliation-fixtures"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "validate",
+          "slide": "merge-safety",
+          "rank": 30,
+          "kind": "node",
+          "label": "Validate + render",
+          "description": "Broken ranges/maps fail. Verify each resulting level and the retained exact source pins.",
+          "selector": {
+            "type": "element",
+            "element_id": "validate"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:merge-reconciliation-fixtures"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "read",
+          "slide": "merge-safety",
+          "rank": 40,
+          "kind": "edge",
+          "label": "read all",
+          "description": "read all",
+          "selector": {
+            "type": "element",
+            "element_id": "read"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "check",
+          "slide": "merge-safety",
+          "rank": 50,
+          "kind": "edge",
+          "label": "check",
+          "description": "check",
+          "selector": {
+            "type": "element",
+            "element_id": "check"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "intent",
+          "slide": "merge-safety",
+          "rank": 60,
+          "kind": "node",
+          "label": "Human intent still matters",
+          "description": "Two schema-valid but contradictory level orders are not automatically a correct merge.",
+          "selector": {
+            "type": "element",
+            "element_id": "intent"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:completion-evidence"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "ambiguous",
+          "slide": "merge-safety",
+          "rank": 70,
+          "kind": "edge",
+          "label": "meaning conflict",
+          "description": "meaning conflict",
+          "selector": {
+            "type": "element",
+            "element_id": "ambiguous"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "scope",
+          "slide": "merge-safety",
+          "rank": 80,
+          "kind": "statement",
+          "label": "Scope",
+          "description": "CONCRETE FIXTURE SCOPE: branches/copies of the same Saga. The broader merge assumption stays unverified until scope and evidence support it. No silent ID consolidation, source-pin refresh, or lost contribution.",
+          "selector": {
+            "type": "element",
+            "element_id": "scope"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:authoring-guide-examples"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Exercise compatible edits and broken references with base/ours/theirs fixtures.",
+        "Keep IDs and exact pins; do not invent another history store.",
+        "Independent-Saga consolidation remains an explicit scope question."
+      ],
+      "version": 4,
+      "id": "merge-safety",
+      "deck": "levels-of-abstraction",
+      "title": "A valid schema helps merge edits; it cannot decide intent",
+      "rank": 55,
+      "section": "Compatibility and merge evidence",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-f765dd07e4ee7e04fd6e0b6bb410315084e3471f401a90e5d1a6.svg",
+      "takeaway": "An AI reads base and both contributions, preserves identities and validates the merged result; contradictory meaning still requires a human decision.",
+      "reading_order": [
+        "inputs",
+        "reconcile",
+        "validate",
+        "read",
+        "check",
+        "intent",
+        "ambiguous",
+        "scope"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

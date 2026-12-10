@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "abstraction-design-reveal-contained-diagrams",
+  "type": "addresses",
+  "from": "urn:change-saga:change-saga:fragment:levels-of-abstraction-approach",
+  "to": "urn:change-saga:change-saga:story:reveal-contained-diagrams",
+  "scope": "self",
+  "rationale": "Read and reassessed this current story and its criteria against the corrected approach: physical zoom for one/many levels, explicit camera Home/Fit/resize, read-only gauge, membership, fixed visibility precedence, contained expansion and mapped/frozen frames. The design still addresses this story; this does not assert implementation.",
+  "to_revision": "sha256:5f3aaf4dee9af2167bc9d688b6547bbebd6b9e1349ce00cf711edf8222f593d3",
+  "from_content_digest": "sha256:0e80d9e7c35e00a76d0f1d8c8fff85a03852be2f9ae44821df3b7166f174e4dc",
+  "state": "active",
+  "created_at": "2026-12-08T19:34:35.225329Z",
+  "request_id": "abstraction-design-reveal-contained-diagrams-20261208"
+}

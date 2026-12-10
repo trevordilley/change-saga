@@ -1,0 +1,53 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "camera-depth-navigation",
+  "title": "Drive abstraction depth from normal whiteboard zoom",
+  "phase": "reader",
+  "story": "urn:change-saga:change-saga:story:explore-abstraction-depth",
+  "depends_on": [
+    "reader-fixture",
+    "composed-representation-layers",
+    "project-depth-and-opacity"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 430,
+      "end": 483,
+      "digest": "sha256:b4e6e0ac6c855d6174cbb63b7030ccf9c1e6ac029f91a9f78f778936bbee1255",
+      "note": "Existing pointer-anchored zoom, keyboard zoom and wheel normalization must remain the input path."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 263,
+      "end": 270,
+      "digest": "sha256:da19ea6e235ba388a4c0cc33541b13d166076b994cd4a1948dd0b0136f2630da",
+      "note": "Screen scale currently drives the percentage; semantic depth must use world width."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 381,
+      "end": 438,
+      "digest": "sha256:cb939d94a0ed874bab1badf42f054843693fa50fc626491d5f1eba82749119e6",
+      "note": "Home/Fit/zoom currently use different width paths."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/whiteboard_script.go",
+      "start": 565,
+      "end": 575,
+      "digest": "sha256:9df5c4099e368c3667c116ec483b2eea1e4caa020c04f9e8feba5db5e5187b00",
+      "note": "ResizeObserver currently re-fits Home/Fit views."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:44.663427Z"
+}

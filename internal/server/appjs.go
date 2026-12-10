@@ -3303,7 +3303,7 @@ const appJavaScript = `(() => {
     }
   }
 
-` + diagramInteractionsJavaScript + diagramTracingJavaScript + whiteboardNavigationJavaScript + whiteboardJavaScript + deprecationJavaScript + planJavaScript + `
+` + diagramInteractionsJavaScript + diagramTracingJavaScript + whiteboardNavigationJavaScript + whiteboardJavaScript + deprecationJavaScript + planJavaScript + planLiveJavaScript + `
   applyDiffLayout(rememberedDiffLayout());
   // ----- The page lifecycle -----
   // The shell is loaded once per session: this script, the stylesheet, the
@@ -3323,6 +3323,7 @@ const appJavaScript = `(() => {
       url.searchParams.delete('focus');
       if (url.searchParams.get('view') === 'all') url.searchParams.delete('view');
     }
+    if (/^\/plans\/[^/]+\/tasks$/.test(url.pathname)) url.searchParams.delete('live');
     viewParams.forEach(key => url.searchParams.delete(key));
     url.searchParams.sort();
     return url.pathname + url.search;
@@ -3372,6 +3373,7 @@ const appJavaScript = `(() => {
     highlightCode(root);
     bindERDVisuals(root);
     prepareWhiteboards(root);
+    preparePlanLive(root);
     applyDiffLayout(diffLayout);
     syncSlidePresentation();
     reviewAsync = makeReviewAsync(pageScope.signal);

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "crossfade",
+  "content": {
+    "asset": "24-a-40c8795d19d2c72c55d8e24b4f380727de5affd7109bca4eeace.svg",
+    "asset_digest": "sha256:40c8795d19d2c72c55d8e24b4f380727de5affd7109bca4eeace2077b1671d28",
+    "diagram": {
+      "source": "24-a-c35d0f7c59a18c15ab835b0239157fe07c90da3cab5e7971f8ff.json",
+      "source_digest": "sha256:c35d0f7c59a18c15ab835b0239157fe07c90da3cab5e7971f8ffa1134d460a26",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "state-0",
+          "slide": "crossfade",
+          "rank": 10,
+          "kind": "node",
+          "label": "Depth 1.3",
+          "description": "Checkout: 100%\nChildren: 0%",
+          "selector": {
+            "type": "element",
+            "element_id": "state-0"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:project-depth-and-opacity"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "state-1",
+          "slide": "crossfade",
+          "rank": 20,
+          "kind": "node",
+          "label": "Depth 1.5",
+          "description": "Checkout: 50%\nChildren: 50%",
+          "selector": {
+            "type": "element",
+            "element_id": "state-1"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "state-2",
+          "slide": "crossfade",
+          "rank": 30,
+          "kind": "node",
+          "label": "Depth 1.7",
+          "description": "Checkout: 0%\nChildren: 100%",
+          "selector": {
+            "type": "element",
+            "element_id": "state-2"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "descend-a",
+          "slide": "crossfade",
+          "rank": 40,
+          "kind": "edge",
+          "label": "zoom",
+          "description": "zoom",
+          "selector": {
+            "type": "element",
+            "element_id": "descend-a"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "descend-b",
+          "slide": "crossfade",
+          "rank": 50,
+          "kind": "edge",
+          "label": "zoom",
+          "description": "zoom",
+          "selector": {
+            "type": "element",
+            "element_id": "descend-b"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "identity",
+          "slide": "crossfade",
+          "rank": 60,
+          "kind": "node",
+          "label": "Identity \u0026 access · 100% throughout",
+          "description": "One ID, one authored representation. Endpoint-specific policy/token connections change with depth.",
+          "selector": {
+            "type": "element",
+            "element_id": "identity"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:accessible-persistent-interaction"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "edges",
+          "slide": "crossfade",
+          "rank": 70,
+          "kind": "statement",
+          "label": "Edges",
+          "description": "CONNECTION RULE: opacity(edge) = min(own range, source opacity, destination opacity). Hidden endpoints cannot leave floating connections. Authors supply overview edges explicitly.",
+          "selector": {
+            "type": "element",
+            "element_id": "edges"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "At depth 1.3 show Checkout; at 1.7 show its children.",
+        "At 1.5 both representations are half visible; incoming owns interaction.",
+        "Identity remains visible and gains finer connections."
+      ],
+      "version": 4,
+      "id": "crossfade",
+      "deck": "levels-of-abstraction",
+      "title": "Keep shared diagrams through a reversible boundary",
+      "rank": 30,
+      "section": "Projection",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-40c8795d19d2c72c55d8e24b4f380727de5affd7109bca4eeace.svg",
+      "takeaway": "Container-to-child transitions reverse with zoom; connections fade no later than their endpoint diagrams.",
+      "reading_order": [
+        "state-0",
+        "state-1",
+        "state-2",
+        "descend-a",
+        "descend-b",
+        "identity",
+        "edges"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

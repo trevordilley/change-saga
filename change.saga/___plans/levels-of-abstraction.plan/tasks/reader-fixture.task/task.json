@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "reader-fixture",
+  "title": "Create the representative board and browser spec before reader integration",
+  "phase": "reader-fixture",
+  "story": "urn:change-saga:change-saga:story:explore-abstraction-depth",
+  "depends_on": [
+    "composed-representation-layers",
+    "author-abstraction-cli"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-navigation.spec.ts",
+      "start": 1,
+      "end": 40,
+      "digest": "sha256:e428b2fe93dbd562b78e971114f1ab886c14893701aff7912e9e842986798af4",
+      "note": "Existing deterministic fixture publication and pinned repeated-source pattern."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-prototypes.spec.ts",
+      "start": 47,
+      "end": 70,
+      "digest": "sha256:62f957fef1a6f3e9a03a9f4ceab510f8b7f2771fdd289cd7063250ce0a6c18c8",
+      "note": "Current live counter fixture and server-opening pattern."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1 human developer day(s) for the bounded split responsibility; see the essay."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T21:47:42.972656Z"
+}

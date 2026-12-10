@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "shared-level-operations",
+  "title": "Add shared operations for named abstraction levels",
+  "phase": "authoring-levels",
+  "story": "urn:change-saga:change-saga:story:name-abstraction-levels",
+  "depends_on": [
+    "metadata-contract",
+    "validate-abstraction-graph"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/edit.go",
+      "start": 11,
+      "end": 45,
+      "digest": "sha256:756be139ef87bce6a45e3a6ebdff93f9d432df9f8dec80adf835f3e9c57f7866",
+      "note": "Existing strict operation structure and clone-before-edit entry point."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 498,
+      "end": 548,
+      "digest": "sha256:14637bef76615447508ee106d3c6ed9553aef1971861d7b63fbdc03abc962700",
+      "note": "Offline installed diagram contract to extend."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded split responsibility; see the essay."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T21:47:34.51557Z"
+}

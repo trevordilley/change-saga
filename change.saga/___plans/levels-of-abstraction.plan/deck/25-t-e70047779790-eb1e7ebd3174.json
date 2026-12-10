@@ -1,0 +1,323 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "compact-control",
+  "content": {
+    "asset": "24-a-29eeccf7a334a34c8b0111b5a963825c00d4a3ce37fd673220a1.svg",
+    "asset_digest": "sha256:29eeccf7a334a34c8b0111b5a963825c00d4a3ce37fd673220a1c3711c7a6538",
+    "diagram": {
+      "source": "24-a-586beaff7645e64c15984a62413a1141ede4283ae96db738d4f6.json",
+      "source_digest": "sha256:586beaff7645e64c15984a62413a1141ede4283ae96db738d4f689caf50d7db4",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "board",
+          "slide": "compact-control",
+          "rank": 10,
+          "kind": "region",
+          "label": "Working whiteboard",
+          "description": "Working whiteboard",
+          "selector": {
+            "type": "element",
+            "element_id": "board"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "checkout",
+          "slide": "compact-control",
+          "rank": 20,
+          "kind": "node",
+          "label": "Checkout",
+          "description": "Visible at Systems; children replace it deeper.",
+          "selector": {
+            "type": "element",
+            "element_id": "checkout"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "identity",
+          "slide": "compact-control",
+          "rank": 30,
+          "kind": "node",
+          "label": "Identity \u0026 access",
+          "description": "One authored identity across all four levels.",
+          "selector": {
+            "type": "element",
+            "element_id": "identity"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:accessible-persistent-interaction"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "policy",
+          "slide": "compact-control",
+          "rank": 40,
+          "kind": "edge",
+          "label": "policy",
+          "description": "policy",
+          "selector": {
+            "type": "element",
+            "element_id": "policy"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "membership",
+          "slide": "compact-control",
+          "rank": 50,
+          "kind": "node",
+          "label": "Identity \u0026 access · Levels",
+          "description": "Landscape · Systems\nServices · Internals",
+          "selector": {
+            "type": "element",
+            "element_id": "membership"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:element-level-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "hover",
+          "slide": "compact-control",
+          "rank": 60,
+          "kind": "edge",
+          "label": "hover",
+          "description": "Hover or focus reveals this element’s named level membership.",
+          "selector": {
+            "type": "element",
+            "element_id": "hover"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:element-level-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "widget",
+          "slide": "compact-control",
+          "rank": 70,
+          "kind": "node",
+          "label": "Read-only depth gauge",
+          "description": "A small display-only gauge follows camera depth; no slider, draggable thumb or selectable stops.",
+          "selector": {
+            "type": "element",
+            "element_id": "widget"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "widget-title",
+          "slide": "compact-control",
+          "rank": 80,
+          "kind": "statement",
+          "label": "Levels of abstraction",
+          "description": "Levels of abstraction",
+          "selector": {
+            "type": "element",
+            "element_id": "widget-title"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "abstract",
+          "slide": "compact-control",
+          "rank": 90,
+          "kind": "statement",
+          "label": "abstract",
+          "description": "abstract",
+          "selector": {
+            "type": "element",
+            "element_id": "abstract"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "level-0",
+          "slide": "compact-control",
+          "rank": 100,
+          "kind": "statement",
+          "label": "Landscape",
+          "description": "Landscape",
+          "selector": {
+            "type": "element",
+            "element_id": "level-0"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "level-1",
+          "slide": "compact-control",
+          "rank": 110,
+          "kind": "statement",
+          "label": "Systems: current level",
+          "description": "Current level readout; this is not a selectable stop.",
+          "selector": {
+            "type": "element",
+            "element_id": "level-1"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "level-2",
+          "slide": "compact-control",
+          "rank": 120,
+          "kind": "statement",
+          "label": "Services",
+          "description": "Services",
+          "selector": {
+            "type": "element",
+            "element_id": "level-2"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "level-3",
+          "slide": "compact-control",
+          "rank": 130,
+          "kind": "statement",
+          "label": "Internals",
+          "description": "Internals",
+          "selector": {
+            "type": "element",
+            "element_id": "level-3"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "concrete",
+          "slide": "compact-control",
+          "rank": 140,
+          "kind": "statement",
+          "label": "concrete",
+          "description": "concrete",
+          "selector": {
+            "type": "element",
+            "element_id": "concrete"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "constraint",
+          "slide": "compact-control",
+          "rank": 150,
+          "kind": "statement",
+          "label": "Constraint",
+          "description": "READ-ONLY GAUGE: zoom drives depth on one or many levels. No slider or clickable stops. Membership inspection includes plain and nested elements with no evidence links. Separate level navigation never forces frame focus.",
+          "selector": {
+            "type": "element",
+            "element_id": "constraint"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compact-widget-membership"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "abstract at the top; concrete at the bottom.",
+        "The gauge is read-only. Mouse/touchpad zoom changes depth.",
+        "Hover, focus or touch inspection shows the named levels an element belongs to."
+      ],
+      "version": 4,
+      "id": "compact-control",
+      "deck": "levels-of-abstraction",
+      "title": "Show depth with a gauge; use normal zoom to navigate",
+      "rank": 45,
+      "section": "Reader interaction",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-29eeccf7a334a34c8b0111b5a963825c00d4a3ce37fd673220a1.svg",
+      "takeaway": "The compact read-only gauge follows camera depth from abstract to concrete; it has no slider or selectable stops. Hover reveals element membership.",
+      "reading_order": [
+        "board",
+        "checkout",
+        "identity",
+        "policy",
+        "membership",
+        "hover",
+        "widget",
+        "widget-title",
+        "abstract",
+        "level-0",
+        "level-1",
+        "level-2",
+        "level-3",
+        "concrete",
+        "constraint"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

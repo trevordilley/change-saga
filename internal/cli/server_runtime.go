@@ -61,7 +61,11 @@ type detachedServerPublicState struct {
 	Active    bool                        `json:"active"`
 }
 
-func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, out io.Writer) error {
+func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, openPath string, out io.Writer) error {
+	shared, err := fragmentcache.NormalizeSharedOptions(shared)
+	if err != nil {
+		return err
+	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -73,12 +77,20 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 	if existing, readErr := readDetachedState(statePath); readErr == nil {
 		// One reviewer runs per Saga. It is reused only when it was opened the
 		// same way; opening another comparison replaces it.
-		sameOpening := detachedOpeningMatches(existing, rng, shared)
+		selectedSource, err := sourceCheckoutIdentity(ctx, absRoot, sourceDir)
+		if err != nil {
+			return err
+		}
+		existingSource, err := sourceCheckoutIdentity(ctx, existing.Saga, existing.Source)
+		if err != nil {
+			return err
+		}
+		sameOpening := detachedOpeningMatches(existing, rng, shared) && existingSource == selectedSource
 		if sameOpening && detachedServerActive(ctx, existing) {
 			if openBrowser {
-				_ = reviewserver.OpenBrowser(existing.URL)
+				_ = reviewserver.OpenBrowser(existing.URL + openPath)
 			}
-			fmt.Fprintf(out, "Change Saga is already running at %s (PID %d)\n", existing.URL, existing.PID)
+			fmt.Fprintf(out, "Change Saga is already running at %s (PID %d)\n", existing.URL+openPath, existing.PID)
 			return nil
 		}
 		// The control endpoint deliberately stays independent from page rendering
@@ -126,9 +138,9 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 		state, readErr := readDetachedState(statePath)
 		if readErr == nil && state.PID == pid && detachedServerActive(ctx, state) {
 			if openBrowser {
-				_ = reviewserver.OpenBrowser(state.URL)
+				_ = reviewserver.OpenBrowser(state.URL + openPath)
 			}
-			fmt.Fprintf(out, "Change Saga is available at %s\nPID: %d\nLog: %s\n", state.URL, state.PID, state.Log)
+			fmt.Fprintf(out, "Change Saga is available at %s\nPID: %d\nLog: %s\n", state.URL+openPath, state.PID, state.Log)
 			return nil
 		}
 		select {
@@ -166,7 +178,27 @@ func detachedOpeningMatches(existing detachedServerState, rng gitdiff.Range, sha
 	return existing.Against == rng.Against && existing.Head == rng.HeadRevision() && previous == shared
 }
 
-func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, statePath, token string, out io.Writer) error {
+// sourceCheckoutIdentity compares the checkout the native server actually reads.
+// An omitted --repo means the Saga's checkout; aliases/subdirectories of one
+// checkout are equivalent, while separate worktrees retain separate roots.
+func sourceCheckoutIdentity(ctx context.Context, root, source string) (string, error) {
+	if source == "" {
+		source = root
+	}
+	if top, err := gitTopLevel(ctx, source); err == nil {
+		source = top
+	}
+	absolute, err := filepath.Abs(source)
+	if err != nil {
+		return "", err
+	}
+	if physical, err := filepath.EvalSymlinks(absolute); err == nil {
+		absolute = physical
+	}
+	return absolute, nil
+}
+
+func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, shared fragmentcache.SharedOptions, addr string, openBrowser bool, statePath, token, openPath string, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -178,7 +210,7 @@ func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.R
 		}
 	}
 	logPath := strings.TrimSuffix(statePath, ".json") + ".log"
-	options := reviewserver.ManagedOptions{Range: rng, Shared: shared, ShutdownToken: token, OnReady: func(url string) error {
+	options := reviewserver.ManagedOptions{Range: rng, Shared: shared, OpenPath: openPath, ShutdownToken: token, OnReady: func(url string) error {
 		return writeDetachedState(statePath, detachedServerState{Shared: shared, Saga: absRoot, Source: sourceDir, Against: rng.Against, Head: rng.HeadRevision(), PID: os.Getpid(), URL: url, StartedAt: time.Now().UTC(), ShutdownToken: token, Log: logPath})
 	}}
 	defer removeDetachedState(statePath, os.Getpid())

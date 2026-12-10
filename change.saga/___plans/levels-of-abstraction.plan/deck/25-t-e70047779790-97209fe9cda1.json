@@ -1,0 +1,152 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "relationships",
+  "content": {
+    "asset": "24-a-33c528644ee7c4ab38a5cd05d7784925c5e168dc60a861c2f830.svg",
+    "asset_digest": "sha256:33c528644ee7c4ab38a5cd05d7784925c5e168dc60a861c2f830f750dde789ff",
+    "diagram": {
+      "source": "24-a-a4e895ecc82ab5dba1e26d5fb1cf32fe15f70fbdab9e41725fa3.json",
+      "source_digest": "sha256:a4e895ecc82ab5dba1e26d5fb1cf32fe15f70fbdab9e41725fa3d0fc9b162c07",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "levels",
+          "slide": "relationships",
+          "rank": 10,
+          "kind": "node",
+          "label": "Named level registry",
+          "description": "One or many named levels. IDs remain stable when names change.",
+          "selector": {
+            "type": "element",
+            "element_id": "levels"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:metadata-contract"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "ranges",
+          "slide": "relationships",
+          "rank": 20,
+          "kind": "node",
+          "label": "Visibility ranges",
+          "description": "Identity: landscape…internals\nCheckout: landscape…systems",
+          "selector": {
+            "type": "element",
+            "element_id": "ranges"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:validate-abstraction-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "level-refs",
+          "slide": "relationships",
+          "rank": 30,
+          "kind": "edge",
+          "label": "level IDs",
+          "description": "level IDs",
+          "selector": {
+            "type": "element",
+            "element_id": "level-refs"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:shared-level-operations"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "wrapper",
+          "slide": "relationships",
+          "rank": 40,
+          "kind": "node",
+          "label": "Geometric region",
+          "description": "Existing parent coordinates and world transforms remain active.",
+          "selector": {
+            "type": "element",
+            "element_id": "wrapper"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "expands",
+          "slide": "relationships",
+          "rank": 50,
+          "kind": "node",
+          "label": "Semantic expansion",
+          "description": "Validate and Payments expand Checkout in its original region.",
+          "selector": {
+            "type": "element",
+            "element_id": "expands"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "independent",
+          "slide": "relationships",
+          "rank": 60,
+          "kind": "statement",
+          "label": "Independent",
+          "description": "Parent controls geometry. Frame range gates its imported source. A separate host summary can be replaced by an incoming frame; validate adjacent ranges and contained world bounds.",
+          "selector": {
+            "type": "element",
+            "element_id": "independent"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:author-abstraction-cli"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Levels have stable IDs and editable names.",
+        "Ranges refer to level IDs, while endpoints retain diagram identity.",
+        "Expansion must not inherit the hiding behavior of an SVG parent."
+      ],
+      "version": 4,
+      "id": "relationships",
+      "deck": "levels-of-abstraction",
+      "title": "Separate geometric parents from semantic expansion",
+      "rank": 20,
+      "section": "Data model",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-33c528644ee7c4ab38a5cd05d7784925c5e168dc60a861c2f830.svg",
+      "takeaway": "A transform wrapper stays alive when a summary fades; a separate expansion relation explains what unfolds inside its region.",
+      "reading_order": [
+        "levels",
+        "ranges",
+        "level-refs",
+        "wrapper",
+        "expands",
+        "independent"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

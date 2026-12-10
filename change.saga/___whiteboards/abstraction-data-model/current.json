@@ -1,0 +1,556 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "document": {
+      "version": 1,
+      "width": 1780,
+      "height": 1250,
+      "styles": {
+        "body": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@diagram-normal-ink",
+          "stroke_width": 1,
+          "font_size": 20
+        },
+        "entity": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "runtime": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        }
+      },
+      "elements": [
+        {
+          "id": "title",
+          "kind": "text",
+          "label": "Proposed model: one drawing, many levels of detail",
+          "x": 55,
+          "y": 30,
+          "width": 1660,
+          "height": 65,
+          "style": "title",
+          "wrap": true
+        },
+        {
+          "id": "intro",
+          "kind": "text",
+          "label": "Logical embedded records, not new database tables. IDs carry meaning; names are editable. Crow’s feet show multiplicity. Blue = authored data.",
+          "x": 55,
+          "y": 105,
+          "width": 1660,
+          "height": 65,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "document",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Diagram document",
+          "x": 70,
+          "y": 220,
+          "width": 385,
+          "height": 134,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "identity",
+              "type": "existing stable owner",
+              "key": "pk"
+            },
+            {
+              "name": "abstraction.levels",
+              "type": "ordered Level[]"
+            },
+            {
+              "name": "initial_level",
+              "type": "optional Level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "level",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Abstraction level",
+          "x": 690,
+          "y": 220,
+          "width": 385,
+          "height": 134,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "id",
+              "type": "stable within document",
+              "key": "pk"
+            },
+            {
+              "name": "name",
+              "type": "editable display text"
+            },
+            {
+              "name": "zoom",
+              "type": "positive, increasing anchor"
+            }
+          ]
+        },
+        {
+          "id": "element",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Diagram element",
+          "x": 1280,
+          "y": 220,
+          "width": 420,
+          "height": 162,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "id",
+              "type": "existing local identity",
+              "key": "pk"
+            },
+            {
+              "name": "parent",
+              "type": "geometry-only group ID",
+              "key": "fk"
+            },
+            {
+              "name": "expands",
+              "type": "optional semantic target ID",
+              "key": "fk"
+            },
+            {
+              "name": "abstraction",
+              "type": "optional VisibilityRange"
+            }
+          ]
+        },
+        {
+          "id": "mapping",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Frame level mapping",
+          "x": 70,
+          "y": 670,
+          "width": 385,
+          "height": 134,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "frame",
+              "type": "existing instance owner",
+              "key": "fk"
+            },
+            {
+              "name": "source_level",
+              "type": "pinned child level ID",
+              "key": "fk"
+            },
+            {
+              "name": "host_level",
+              "type": "host document level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "range",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Visibility range",
+          "x": 690,
+          "y": 670,
+          "width": 385,
+          "height": 134,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "owner",
+              "type": "one element or connection",
+              "key": "fk"
+            },
+            {
+              "name": "from",
+              "type": "first Level ID",
+              "key": "fk"
+            },
+            {
+              "name": "through",
+              "type": "last Level ID",
+              "key": "fk"
+            }
+          ]
+        },
+        {
+          "id": "connection",
+          "kind": "node",
+          "shape": "entity",
+          "label": "Connection element",
+          "x": 1280,
+          "y": 670,
+          "width": 420,
+          "height": 162,
+          "style": "entity",
+          "fields": [
+            {
+              "name": "id",
+              "type": "same element record",
+              "key": "pk"
+            },
+            {
+              "name": "from",
+              "type": "existing endpoint identity",
+              "key": "fk"
+            },
+            {
+              "name": "to",
+              "type": "existing endpoint identity",
+              "key": "fk"
+            },
+            {
+              "name": "abstraction",
+              "type": "optional VisibilityRange"
+            }
+          ]
+        },
+        {
+          "id": "owns-levels",
+          "kind": "edge",
+          "label": "0, or 1–32",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "document",
+          "to": "level",
+          "points": [
+            {
+              "x": 455,
+              "y": 265
+            },
+            {
+              "x": 690,
+              "y": 265
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 480,
+            "y": 220,
+            "width": 190,
+            "height": 40
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "owns-elements",
+          "kind": "edge",
+          "label": "owns elements",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "document",
+          "to": "element",
+          "points": [
+            {
+              "x": 260,
+              "y": 220
+            },
+            {
+              "x": 260,
+              "y": 185
+            },
+            {
+              "x": 1490,
+              "y": 185
+            },
+            {
+              "x": 1490,
+              "y": 220
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 765,
+            "y": 158,
+            "width": 210,
+            "height": 28
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "element-range",
+          "kind": "edge",
+          "label": "one optional range",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "element",
+          "to": "range",
+          "points": [
+            {
+              "x": 1280,
+              "y": 335
+            },
+            {
+              "x": 1190,
+              "y": 335
+            },
+            {
+              "x": 1190,
+              "y": 570
+            },
+            {
+              "x": 880,
+              "y": 570
+            },
+            {
+              "x": 880,
+              "y": 670
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 950,
+            "y": 525,
+            "width": 250,
+            "height": 35
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "level-bounds",
+          "kind": "edge",
+          "label": "each bound refers to one level",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "level",
+          "to": "range",
+          "points": [
+            {
+              "x": 880,
+              "y": 354
+            },
+            {
+              "x": 880,
+              "y": 670
+            }
+          ],
+          "head": "zero-or-many",
+          "label_box": {
+            "x": 620,
+            "y": 470,
+            "width": 260,
+            "height": 60
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "connection-range",
+          "kind": "edge",
+          "label": "one optional range",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "connection",
+          "to": "range",
+          "points": [
+            {
+              "x": 1280,
+              "y": 748
+            },
+            {
+              "x": 1075,
+              "y": 748
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 1080,
+            "y": 687,
+            "width": 195,
+            "height": 52
+          },
+          "tail": "only-one",
+          "line": "solid"
+        },
+        {
+          "id": "frame-mappings",
+          "kind": "edge",
+          "label": "frame owner",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "mapping",
+          "to": "element",
+          "points": [
+            {
+              "x": 455,
+              "y": 738
+            },
+            {
+              "x": 550,
+              "y": 738
+            },
+            {
+              "x": 550,
+              "y": 865
+            },
+            {
+              "x": 1755,
+              "y": 865
+            },
+            {
+              "x": 1755,
+              "y": 310
+            },
+            {
+              "x": 1700,
+              "y": 310
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 580,
+            "y": 820,
+            "width": 200,
+            "height": 35
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "endpoints",
+          "kind": "edge",
+          "label": "each endpoint",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "connection",
+          "to": "element",
+          "points": [
+            {
+              "x": 1510,
+              "y": 670
+            },
+            {
+              "x": 1510,
+              "y": 382
+            }
+          ],
+          "head": "only-one",
+          "label_box": {
+            "x": 1530,
+            "y": 460,
+            "width": 200,
+            "height": 40
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "expands",
+          "kind": "edge",
+          "label": "reveals contents of",
+          "x": 0,
+          "y": 0,
+          "style": "secondary",
+          "from": "element",
+          "to": "element",
+          "points": [
+            {
+              "x": 1700,
+              "y": 280
+            },
+            {
+              "x": 1730,
+              "y": 280
+            },
+            {
+              "x": 1730,
+              "y": 420
+            },
+            {
+              "x": 1600,
+              "y": 420
+            },
+            {
+              "x": 1600,
+              "y": 382
+            }
+          ],
+          "head": "zero-or-one",
+          "label_box": {
+            "x": 1310,
+            "y": 405,
+            "width": 270,
+            "height": 35
+          },
+          "tail": "zero-or-many",
+          "line": "solid"
+        },
+        {
+          "id": "range-key",
+          "kind": "text",
+          "label": "RANGE RULE\nOmitted range spans all levels. Frame range gates its entire source appearance. Geometric parent does not gate child paint.",
+          "x": 65,
+          "y": 920,
+          "width": 510,
+          "height": 150,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "expansion-key",
+          "kind": "text",
+          "label": "EXPANSION RULE\nSummary and incoming diagrams share one world region. Ranges are adjacent; no cycles. A frame can expand a separate host summary.",
+          "x": 635,
+          "y": 920,
+          "width": 510,
+          "height": 165,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "mapping-key",
+          "kind": "text",
+          "label": "COMPOSITION RULE\nNo map: freeze child opening level. A map covers every child level in order; clamp after its last anchor. Each frame appearance is independent.",
+          "x": 1205,
+          "y": 920,
+          "width": 510,
+          "height": 165,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "boundary",
+          "kind": "text",
+          "label": "No metadata: 0 saved levels. Opted in: 1–32 named levels. One level still zooms normally. Preserve IDs and exact pins; reads never migrate.",
+          "x": 65,
+          "y": 1130,
+          "width": 1640,
+          "height": 65,
+          "style": "caption",
+          "wrap": true
+        }
+      ]
+    },
+    "name": "Levels of abstraction: proposed data model"
+  }
+}

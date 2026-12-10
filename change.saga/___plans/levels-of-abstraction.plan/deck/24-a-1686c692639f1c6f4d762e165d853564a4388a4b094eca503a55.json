@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "model",
+      "kind": "node",
+      "shape": "rect",
+      "label": "1 · Data contract",
+      "detail": "Levels, ranges, expansion and frame mapping.",
+      "x": 50,
+      "y": 75,
+      "width": 340,
+      "height": 125,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "projector",
+      "kind": "node",
+      "shape": "rect",
+      "label": "2 · Shared projector",
+      "detail": "Deterministic depth, opacity and endpoint visibility.",
+      "x": 470,
+      "y": 75,
+      "width": 340,
+      "height": 125,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "integration",
+      "kind": "node",
+      "shape": "rect",
+      "label": "3–4 · Author + read",
+      "detail": "Expose authoring/query fields; integrate the camera and widget.",
+      "x": 890,
+      "y": 75,
+      "width": 340,
+      "height": 125,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "model-projector",
+      "kind": "edge",
+      "label": "needs",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "model",
+      "to": "projector",
+      "points": [
+        {
+          "x": 390,
+          "y": 137
+        },
+        {
+          "x": 470,
+          "y": 137
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 395,
+        "y": 90,
+        "width": 70,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "projector-integration",
+      "kind": "edge",
+      "label": "needs",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "projector",
+      "to": "integration",
+      "points": [
+        {
+          "x": 810,
+          "y": 137
+        },
+        {
+          "x": 890,
+          "y": 137
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 815,
+        "y": 90,
+        "width": 70,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "review",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Human experience review",
+      "detail": "Inspect real zoom behavior, persistence and connections.",
+      "x": 470,
+      "y": 310,
+      "width": 340,
+      "height": 145,
+      "style": "warning",
+      "wrap": true
+    },
+    {
+      "id": "verify",
+      "kind": "node",
+      "shape": "rect",
+      "label": "5–6 · Export + verify",
+      "detail": "Selected-level snapshots; legacy, keyboard, reduced-motion and iframe checks.",
+      "x": 890,
+      "y": 310,
+      "width": 340,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "review-work",
+      "kind": "edge",
+      "label": "review",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "integration",
+      "to": "review",
+      "points": [
+        {
+          "x": 1060,
+          "y": 200
+        },
+        {
+          "x": 1060,
+          "y": 255
+        },
+        {
+          "x": 640,
+          "y": 255
+        },
+        {
+          "x": 640,
+          "y": 310
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 745,
+        "y": 215,
+        "width": 110,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "gate-verify",
+      "kind": "edge",
+      "label": "pass",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "review",
+      "to": "verify",
+      "points": [
+        {
+          "x": 810,
+          "y": 382
+        },
+        {
+          "x": 890,
+          "y": 382
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 820,
+        "y": 337,
+        "width": 70,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "readiness",
+      "kind": "text",
+      "label": "WORK-PLAN DRAFT: 18 scoped Tasks; none started. Human input is recorded and unverified. Review real zoom and the compact control at the first checkpoint; inspect all story and assumption evidence at final acceptance.",
+      "x": 65,
+      "y": 550,
+      "width": 1150,
+      "height": 110,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

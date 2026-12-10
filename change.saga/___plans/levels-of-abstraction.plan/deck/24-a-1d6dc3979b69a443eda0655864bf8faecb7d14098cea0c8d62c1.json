@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "inputs",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Zoom + level controls",
+      "detail": "Pinch / Ctrl/Cmd wheel / buttons / named level",
+      "x": 50,
+      "y": 80,
+      "width": 330,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "camera",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Reconciled camera",
+      "detail": "R = viewport.width or document.width.\nW is normalized world width.",
+      "x": 475,
+      "y": 80,
+      "width": 330,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "depth",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Derived depth",
+      "detail": "Depth uses R/W and log anchors.\nOne level stays constant.",
+      "x": 900,
+      "y": 80,
+      "width": 330,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "input-camera",
+      "kind": "edge",
+      "label": "zoom",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "inputs",
+      "to": "camera",
+      "points": [
+        {
+          "x": 380,
+          "y": 155
+        },
+        {
+          "x": 475,
+          "y": 155
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 390,
+        "y": 110,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "camera-depth",
+      "kind": "edge",
+      "label": "derive",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "camera",
+      "to": "depth",
+      "points": [
+        {
+          "x": 805,
+          "y": 155
+        },
+        {
+          "x": 900,
+          "y": 155
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 815,
+        "y": 110,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "pan",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Scroll + drag",
+      "detail": "Only camera position changes.",
+      "x": 75,
+      "y": 380,
+      "width": 350,
+      "height": 130,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "paint",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Project + paint",
+      "detail": "Update opacity, active controls and accessible state together.",
+      "x": 760,
+      "y": 380,
+      "width": 460,
+      "height": 130,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "pan-camera",
+      "kind": "edge",
+      "label": "position",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "pan",
+      "to": "camera",
+      "points": [
+        {
+          "x": 425,
+          "y": 445
+        },
+        {
+          "x": 640,
+          "y": 445
+        },
+        {
+          "x": 640,
+          "y": 225
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 450,
+        "y": 385,
+        "width": 130,
+        "height": 40
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "depth-paint",
+      "kind": "edge",
+      "label": "depth",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "depth",
+      "to": "paint",
+      "points": [
+        {
+          "x": 1065,
+          "y": 225
+        },
+        {
+          "x": 1065,
+          "y": 380
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 1090,
+        "y": 280,
+        "width": 110,
+        "height": 40
+      },
+      "line": "solid"
+    },
+    {
+      "id": "interaction",
+      "kind": "text",
+      "label": "IMPLEMENTATION CHANGE: Home sets the initial anchor; Fit explicitly fits. Resize preserves center and world width, never re-fits. Level jumps use a separate action, not frame focus. Gauge only reports depth.",
+      "x": 65,
+      "y": 590,
+      "width": 1150,
+      "height": 90,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

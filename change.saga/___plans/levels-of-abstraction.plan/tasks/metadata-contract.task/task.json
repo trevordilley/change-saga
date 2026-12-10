@@ -1,0 +1,49 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "metadata-contract",
+  "title": "Add optional abstraction metadata to the drawing contract",
+  "phase": "contract",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 104,
+      "end": 179,
+      "digest": "sha256:433839c817c6cfba7a158a94517d591118a9bdbef2fa7c40fda116918daaf3c5",
+      "note": "Existing element and document fields to extend without changing their identities."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 230,
+      "end": 261,
+      "digest": "sha256:a900bf874e314c74f5a1c2f9168ca5ce312ea854149d699cbcb81740887fd069",
+      "note": "Strict decoding and canonical encoding; omitted optional metadata must remain absent."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "schema/v5/diagram.schema.json",
+      "start": 1,
+      "end": 76,
+      "digest": "sha256:51b3c40daf8ae300367e858fb28d72cdcb329d84f5d815d0c4eb9d756a26616d",
+      "note": "Existing version-1 document schema rejects unknown properties."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/schema_test.go",
+      "start": 38,
+      "end": 61,
+      "digest": "sha256:fa54ff14d29289babc9650ddf0bc1c415e813f993329d851c580029245da0641",
+      "note": "Existing positive and negative schema contract checks."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:32.863073Z",
+  "depends_on": []
+}

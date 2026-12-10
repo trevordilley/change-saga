@@ -1,0 +1,45 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "browser-story-fixture",
+  "title": "Verify containment, persistence and connections in the browser",
+  "phase": "verification",
+  "story": "urn:change-saga:change-saga:story:reveal-contained-diagrams",
+  "depends_on": [
+    "reader-fixture",
+    "accessible-persistent-interaction",
+    "static-consumer-wiring"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-navigation.spec.ts",
+      "start": 610,
+      "end": 645,
+      "digest": "sha256:e4b771990341da0d2c1a0bebfceda85288dc558dd39499326c370b7316b50455",
+      "note": "Existing browser fixtures exercise native element hover/focus and wheel-driven camera changes."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/tests/whiteboard-prototypes.spec.ts",
+      "start": 47,
+      "end": 104,
+      "digest": "sha256:457b8468eefb8e4c9b1508086a5f05734c2c93d80fbb519d5081138c33b4c0b8",
+      "note": "Existing browser coverage checks live iframe identity, state, camera alignment and accessible navigation."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "e2e/playwright.config.ts",
+      "start": 1,
+      "end": 27,
+      "digest": "sha256:c6041d1ff508c8eada99259eb57eb24ae122eb927b14e8e14b340d1715ed589b",
+      "note": "Existing browser projects, timeouts and screenshot/trace configuration."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:50:57.570443Z"
+}

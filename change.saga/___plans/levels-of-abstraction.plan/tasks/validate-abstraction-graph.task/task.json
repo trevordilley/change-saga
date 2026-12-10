@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "validate-abstraction-graph",
+  "title": "Validate ranges, expansion boundaries and connection overlap",
+  "phase": "validation",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "metadata-contract"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 266,
+      "end": 281,
+      "digest": "sha256:20c9cadc85e562f2d36ac49b4ebc598e91ff7a5e89ce77168a6c8cece1a52a0b",
+      "note": "Existing aggregated validation entry point."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/composition.go",
+      "start": 359,
+      "end": 382,
+      "digest": "sha256:79d03fa020b563116a9f9bc5f492184b4fe4e9f883487db38fe5a1e23c3beb98",
+      "note": "Endpoint references resolve after the instance index is populated."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:34.976424Z"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "zoom-in-descends",
+        "statement": "On a multi-level whiteboard, zooming in with a touchpad pinch or Ctrl/Cmd plus mouse wheel moves toward more concrete levels when their authored thresholds are crossed."
+      },
+      {
+        "id": "zoom-out-ascends",
+        "statement": "On a multi-level whiteboard, zooming out crosses the same thresholds in reverse, restoring the more abstract diagrams and connections."
+      },
+      {
+        "id": "pan-preserves-depth",
+        "statement": "Ordinary scrolling or dragging pans the whiteboard without changing its physical zoom or abstraction depth."
+      },
+      {
+        "id": "physical-zoom",
+        "statement": "Mouse/touchpad zoom continuously changes the geometric scale about the pointer on whiteboards with no authored abstraction metadata, one named level, or multiple named levels."
+      },
+      {
+        "id": "single-level-zoom",
+        "statement": "An abstraction-enabled whiteboard with one named level remains at that level while physical zoom continues normally; zoom alone neither replaces its diagrams nor changes their authored detail."
+      },
+      {
+        "id": "resize-preserves-camera",
+        "statement": "Resizing the whiteboard viewport preserves the camera’s world center, world zoom and current abstraction depth, including immediately after Home or Fit; resize does not implicitly invoke Home or Fit."
+      },
+      {
+        "id": "home-opens-initial-level",
+        "statement": "On a whiteboard with authored abstraction levels, Home and initial load return to the authored opening region’s center and configured initial level, or the first level by default, independent of viewport aspect ratio."
+      },
+      {
+        "id": "fit-and-depth",
+        "statement": "Fit explicitly fits the complete whiteboard and may change physical zoom; the depth gauge immediately reflects the abstraction depth derived from that resulting camera."
+      },
+      {
+        "id": "physical-zoom-at-boundaries",
+        "statement": "At the most abstract or concrete level, physical zoom continues within supported camera limits while semantic depth stays at that endpoint; zoom does not jump when returning from Home or Fit."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request",
+      "urn:change-saga:change-saga:citation:whiteboard-zoom-requirements"
+    ],
+    "overview": "Proposed requirements refined with the user’s explicit whiteboard-zoom and read-only-gauge clarification. Physical zoom is distinct from abstraction depth: one-level and multi-level boards both zoom normally. The earlier prototype illustrates the original feel; it does not demonstrate the revised gauge, Home/resize contract or production integration. These criteria do not assert delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can zoom and pan a whiteboard consistently whether it has one abstraction level or many, so I can inspect diagrams without confusing camera movement with a change in architectural detail.",
+    "story": "urn:change-saga:change-saga:story:explore-abstraction-depth",
+    "title": "Zoom a whiteboard at any level of detail"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:explore-abstraction-depth"
+  }
+}

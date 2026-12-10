@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "persist-within-range",
+        "statement": "A diagram remains visible throughout its assigned range of abstraction levels."
+      },
+      {
+        "id": "preserve-own-detail",
+        "statement": "A diagram spanning several levels retains its identity and authored content while surrounding diagrams change."
+      },
+      {
+        "id": "respect-range-boundaries",
+        "statement": "A diagram appears or disappears when crossing its assigned depth boundaries, rather than being forced to change at every level."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request"
+    ],
+    "overview": "Draft for review, grounded in the prototype discussion recorded by the linked citation. This story describes intended product behavior; it does not assert production delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can keep a diagram visible across several abstraction levels so I can follow its role while other parts of the architecture unfold.",
+    "story": "urn:change-saga:change-saga:story:retain-diagrams-across-depths",
+    "title": "Keep shared diagrams in context"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:retain-diagrams-across-depths"
+  }
+}

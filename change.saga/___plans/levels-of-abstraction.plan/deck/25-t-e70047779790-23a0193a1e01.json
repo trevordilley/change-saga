@@ -1,0 +1,224 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "camera",
+  "content": {
+    "asset": "24-a-08cd82287b090465ac210db132afe16364f400ac2f48499bed96.svg",
+    "asset_digest": "sha256:08cd82287b090465ac210db132afe16364f400ac2f48499bed96b55aa66a8c68",
+    "diagram": {
+      "source": "24-a-1d6dc3979b69a443eda0655864bf8faecb7d14098cea0c8d62c1.json",
+      "source_digest": "sha256:1d6dc3979b69a443eda0655864bf8faecb7d14098cea0c8d62c11ccad7b62d35",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "inputs",
+          "slide": "camera",
+          "rank": 10,
+          "kind": "node",
+          "label": "Zoom + level controls",
+          "description": "Pinch / Ctrl/Cmd wheel / buttons / named level",
+          "selector": {
+            "type": "element",
+            "element_id": "inputs"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "camera",
+          "slide": "camera",
+          "rank": 20,
+          "kind": "node",
+          "label": "Reconciled camera",
+          "description": "R = viewport.width or document.width.\nW is normalized world width.",
+          "selector": {
+            "type": "element",
+            "element_id": "camera"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "depth",
+          "slide": "camera",
+          "rank": 30,
+          "kind": "node",
+          "label": "Derived depth",
+          "description": "Depth uses R/W and log anchors.\nOne level stays constant.",
+          "selector": {
+            "type": "element",
+            "element_id": "depth"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:project-depth-and-opacity"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "input-camera",
+          "slide": "camera",
+          "rank": 40,
+          "kind": "edge",
+          "label": "zoom",
+          "description": "zoom",
+          "selector": {
+            "type": "element",
+            "element_id": "input-camera"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "camera-depth",
+          "slide": "camera",
+          "rank": 50,
+          "kind": "edge",
+          "label": "derive",
+          "description": "derive",
+          "selector": {
+            "type": "element",
+            "element_id": "camera-depth"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "pan",
+          "slide": "camera",
+          "rank": 60,
+          "kind": "node",
+          "label": "Scroll + drag",
+          "description": "Only camera position changes.",
+          "selector": {
+            "type": "element",
+            "element_id": "pan"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:camera-depth-navigation"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "paint",
+          "slide": "camera",
+          "rank": 70,
+          "kind": "node",
+          "label": "Project + paint",
+          "description": "Update opacity, active controls and accessible state together.",
+          "selector": {
+            "type": "element",
+            "element_id": "paint"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:scene-visibility-runtime"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "pan-camera",
+          "slide": "camera",
+          "rank": 80,
+          "kind": "edge",
+          "label": "position",
+          "description": "position",
+          "selector": {
+            "type": "element",
+            "element_id": "pan-camera"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "depth-paint",
+          "slide": "camera",
+          "rank": 90,
+          "kind": "edge",
+          "label": "depth",
+          "description": "depth",
+          "selector": {
+            "type": "element",
+            "element_id": "depth-paint"
+          }
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "interaction",
+          "slide": "camera",
+          "rank": 100,
+          "kind": "statement",
+          "label": "Interaction",
+          "description": "IMPLEMENTATION CHANGE: Home sets the initial anchor; Fit explicitly fits. Resize preserves center and world width, never re-fits. Level jumps use a separate action, not frame focus. Gauge only reports depth.",
+          "selector": {
+            "type": "element",
+            "element_id": "interaction"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:accessible-persistent-interaction"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Pinch and modified wheel zoom around the pointer.",
+        "Pan changes position without changing depth.",
+        "Level selection moves the same camera to a named anchor."
+      ],
+      "version": 4,
+      "id": "camera",
+      "deck": "levels-of-abstraction",
+      "title": "One camera drives the widget and visible scene",
+      "rank": 40,
+      "section": "Reader interaction",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-08cd82287b090465ac210db132afe16364f400ac2f48499bed96.svg",
+      "takeaway": "Derive continuous depth from world-relative zoom; panning and viewport resize do not select a different abstraction level.",
+      "reading_order": [
+        "inputs",
+        "camera",
+        "depth",
+        "input-camera",
+        "camera-depth",
+        "pan",
+        "paint",
+        "pan-camera",
+        "depth-paint",
+        "interaction"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}

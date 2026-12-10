@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="diagram-title" data-renderer="change-saga-diagram/2" aria-describedby="diagram-desc">
+  <title id="diagram-title">Adopt levels one drawing at a time; preserve existing Sagas</title>
+  <desc id="diagram-desc">Optional metadata enables gradual adoption: existing Sagas keep their behavior, reads never migrate, and older strict readers may reject newly annotated content.</desc>
+  <defs>
+    <style>@font-face{font-family:"Change Saga Diagram";src:url("/_diagram/fonts/go-regular.ttf") format("truetype")}text{font-family:"Change Saga Diagram",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:400}:root{color-scheme:light dark;--diagram-blue-accent:#1d4ed8;--diagram-blue-ink:#172554;--diagram-blue-tint:#e8f1ff;--diagram-green-accent:#15803d;--diagram-green-ink:#052e16;--diagram-green-tint:#e7f8eb;--diagram-normal-ink:#172033;--diagram-secondary-ink:#526174;--diagram-secondary-stroke:#94a3b8;--diagram-warning-fill:#fff7e6;--diagram-warning-ink:#805015;--diagram-warning-stroke:#b7791f;}@media (prefers-color-scheme:dark){:root{--diagram-blue-accent:#58a6ff;--diagram-blue-ink:#cae8ff;--diagram-blue-tint:#121d2f;--diagram-green-accent:#56d364;--diagram-green-ink:#d2f8d9;--diagram-green-tint:#12261e;--diagram-normal-ink:#e6edf3;--diagram-secondary-ink:#9198a1;--diagram-secondary-stroke:#6e7681;--diagram-warning-fill:#2d240c;--diagram-warning-ink:#f2cc60;--diagram-warning-stroke:#d29922;}}</style>
+    <marker id="diagram-head-validate-document" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-interactive-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-static-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+    <marker id="diagram-head-error-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#94a3b8" style="fill:var(--diagram-secondary-stroke,#94a3b8)"/>
+    </marker>
+  </defs>
+  <g id="document" data-diagram-kind="node" transform="translate(50 95)" role="group" aria-label="Authored drawing">
+    <rect width="330" height="145" rx="8" fill="#e8f1ff" stroke="#1d4ed8" stroke-width="2" style="fill:var(--diagram-blue-tint,#e8f1ff);stroke:var(--diagram-blue-accent,#1d4ed8)"/>
+    <text x="18" y="40" font-size="22" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="40">Authored drawing</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#172554" xml:space="preserve" style="fill:var(--diagram-blue-ink,#172554)"><tspan x="18" y="73">New optional levels/ranges; existing</tspan><tspan x="18" y="91.75">sources and IDs.</tspan></text>
+  </g>
+  <g id="validate" data-diagram-kind="node" transform="translate(475 95)" role="group" aria-label="Validate">
+    <path d="M165 0L330 72.5L165 145L0 72.5Z" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="82.5" y="72.75" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="82.5" y="72.75">Validate</tspan></text>
+  </g>
+  <g id="interactive" data-diagram-kind="node" transform="translate(900 55)" role="group" aria-label="Interactive projection">
+    <rect width="330" height="145" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Interactive projection</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Same source and range rules; continuous</tspan><tspan x="18" y="91.75">depth.</tspan></text>
+  </g>
+  <g id="static" data-diagram-kind="node" transform="translate(900 330)" role="group" aria-label="Static renderer">
+    <rect width="330" height="145" rx="8" fill="#e7f8eb" stroke="#15803d" stroke-width="2" style="fill:var(--diagram-green-tint,#e7f8eb);stroke:var(--diagram-green-accent,#15803d)"/>
+    <text x="18" y="40" font-size="22" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="40">Static renderer</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#052e16" xml:space="preserve" style="fill:var(--diagram-green-ink,#052e16)"><tspan x="18" y="73">Select the authored opening level or an</tspan><tspan x="18" y="91.75">explicit level.</tspan></text>
+  </g>
+  <g id="invalid" data-diagram-kind="node" transform="translate(50 390)" role="group" aria-label="Actionable error">
+    <rect width="450" height="150" rx="8" fill="#fff7e6" stroke="#b7791f" stroke-width="2" style="fill:var(--diagram-warning-fill,#fff7e6);stroke:var(--diagram-warning-stroke,#b7791f)"/>
+    <text x="18" y="37" font-size="19" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="37">Actionable error</tspan></text>
+    <text x="18" y="73" font-size="15" fill="#805015" xml:space="preserve" style="fill:var(--diagram-warning-ink,#805015)"><tspan x="18" y="73">Missing level, reversed range, cycle, bad map, or</tspan><tspan x="18" y="91.75">unsupported version.</tspan></text>
+  </g>
+  <g id="validate-document" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="check" data-from="document" data-to="validate">
+    <path d="M380 165 L475 165" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-validate-document)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="390" y="138" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="390" y="138">check</tspan></text>
+  </g>
+  <g id="interactive-out" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="valid" data-from="validate" data-to="interactive">
+    <path d="M805 165 L850 165 L850 125 L900 125" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-interactive-out)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="815" y="100" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="815" y="100">valid</tspan></text>
+  </g>
+  <g id="static-out" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="valid" data-from="validate" data-to="static">
+    <path d="M640 240 L640 405 L900 405" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#diagram-head-static-out)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="715" y="375" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="715" y="375">valid</tspan></text>
+  </g>
+  <g id="error-out" data-diagram-kind="edge" transform="translate(0 0)" role="group" aria-label="reject" data-from="validate" data-to="invalid">
+    <path d="M475 205 L445 205 L445 330 L275 330 L275 390" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#diagram-head-error-out)" style="stroke:var(--diagram-secondary-stroke,#94a3b8)"/>
+    <text x="290" y="303" font-size="18" fill="#526174" xml:space="preserve" style="fill:var(--diagram-secondary-ink,#526174)"><tspan x="290" y="303">reject</tspan></text>
+  </g>
+  <g id="gate" data-diagram-kind="text" transform="translate(65 600)" role="group" aria-label="NO REWRITE: opt in per drawing; omitted ranges mean all levels. Reads and unrelated saves preserve ordinary drawings. Older strict readers may reject new metadata; never silently flatten or discard it.">
+    <text x="0" y="20" font-size="20" fill="#172033" xml:space="preserve" style="fill:var(--diagram-normal-ink,#172033)"><tspan x="0" y="20">NO REWRITE: opt in per drawing; omitted ranges mean all levels. Reads and unrelated saves preserve ordinary drawings.</tspan><tspan x="0" y="45">Older strict readers may reject new metadata; never silently flatten or discard it.</tspan></text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "author-abstraction-cli",
+  "title": "Add a focused abstraction authoring command with atomic validation",
+  "phase": "authoring",
+  "story": "urn:change-saga:change-saga:story:name-abstraction-levels",
+  "depends_on": [
+    "shared-range-operations",
+    "compile-instance-levels"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 31,
+      "end": 87,
+      "digest": "sha256:6a5c1e36f109b2eb16079f3fb4abd9bbc0235d4ff340ad10b1ed64b4605d96e2",
+      "note": "Current command dispatch accepts complete board publication, not focused abstraction edits."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 321,
+      "end": 374,
+      "digest": "sha256:85be03ec85d1e092de054d31cafabbd97ec202aa68f978366aee9effb241ada2",
+      "note": "Publication validates and resolves a board under the Saga lock before writing current content."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/edit.go",
+      "start": 217,
+      "end": 243,
+      "digest": "sha256:9927bb92fb759037bf55f4e28c186fb68775bd25e3f579e0c34fb1d72c926e88",
+      "note": "Existing element patch semantics preserve IDs and remove explicitly null fields."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:39.988719Z"
+}

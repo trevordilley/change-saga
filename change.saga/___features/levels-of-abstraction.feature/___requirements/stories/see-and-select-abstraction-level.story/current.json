@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "show-current-level",
+        "statement": "A compact read-only Levels of abstraction gauge shows the current authored level and position, with abstract at the top and concrete at the bottom; a one-level board shows its sole level without implying a depth transition."
+      },
+      {
+        "id": "select-named-level",
+        "statement": "Selecting a named level through navigation outside the gauge moves the same camera to that level and updates the gauge without selecting a frame or forcing frame detail."
+      },
+      {
+        "id": "consistent-navigation",
+        "statement": "Zoom gestures, zoom buttons, keyboard zoom, Home, Fit and named-level navigation update one camera; the gauge reports its derived depth rather than maintaining an independent selection."
+      },
+      {
+        "id": "gauge-is-read-only",
+        "statement": "The depth gauge has no slider, draggable thumb or selectable stops; interacting with the gauge cannot independently change the abstraction depth."
+      },
+      {
+        "id": "inspect-level-membership",
+        "statement": "Hovering an element or connection reveals the authored names of the abstraction levels it belongs to, including single-level and multi-level membership, even when it has no evidence metadata or appears in a nested frame."
+      }
+    ],
+    "citations": [
+      "urn:change-saga:change-saga:citation:levels-of-abstraction-prototype-request",
+      "urn:change-saga:change-saga:citation:whiteboard-zoom-requirements"
+    ],
+    "overview": "Proposed requirements refined with the user’s explicit whiteboard-zoom and read-only-gauge clarification. Physical zoom is distinct from abstraction depth: one-level and multi-level boards both zoom normally. The earlier prototype illustrates the original feel; it does not demonstrate the revised gauge, Home/resize contract or production integration. These criteria do not assert delivery.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can read my current named abstraction depth, inspect which levels an element belongs to, and choose a named level through navigation, so I stay oriented while exploring the whiteboard.",
+    "story": "urn:change-saga:change-saga:story:see-and-select-abstraction-level",
+    "title": "Read depth and inspect level membership"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:see-and-select-abstraction-level"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/citation.schema.json",
+  "version": 3,
+  "id": "levels-of-abstraction-prototype-request",
+  "kind": "decision",
+  "title": "Levels of abstraction: prototype discussion and story-drafting request",
+  "reference": "docs/prototypes/levels-of-abstraction/request-notes.md",
+  "created_at": "2026-12-08T19:02:41.15366Z",
+  "request_id": "levels-of-abstraction-prototype-request-20261208"
+}

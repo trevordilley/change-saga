@@ -1,0 +1,467 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "document": {
+      "version": 1,
+      "width": 1820,
+      "height": 1530,
+      "styles": {
+        "body": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@diagram-normal-ink",
+          "stroke_width": 1,
+          "font_size": 20
+        },
+        "entity": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "runtime": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 22
+        }
+      },
+      "elements": [
+        {
+          "id": "title",
+          "kind": "text",
+          "label": "Proposed camera: normal zoom with one or many levels",
+          "x": 55,
+          "y": 30,
+          "width": 1700,
+          "height": 65,
+          "style": "title",
+          "wrap": true
+        },
+        {
+          "id": "intro",
+          "kind": "text",
+          "label": "Blue = authored data and existing source seams. Green = derived runtime state. Arrows show proposed data flow; evidence below identifies current code.",
+          "x": 55,
+          "y": 105,
+          "width": 1700,
+          "height": 60,
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "pipeline",
+          "kind": "group",
+          "shape": "section",
+          "label": "Proposed projection — no writes on zoom",
+          "x": 45,
+          "y": 205,
+          "width": 1730,
+          "height": 610,
+          "style": "boundary",
+          "color": "green"
+        },
+        {
+          "id": "authored",
+          "kind": "node",
+          "shape": "document",
+          "label": "Authored diagram",
+          "detail": "Named levels, ranges, stable IDs and pinned child sources",
+          "x": 40,
+          "y": 90,
+          "width": 340,
+          "height": 140,
+          "parent": "pipeline",
+          "style": "entity",
+          "wrap": true
+        },
+        {
+          "id": "compiler",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Resolve + compile",
+          "detail": "Instance paths, transforms, ranges, level mappings and endpoint index",
+          "x": 465,
+          "y": 90,
+          "width": 340,
+          "height": 140,
+          "parent": "pipeline",
+          "style": "runtime",
+          "wrap": true
+        },
+        {
+          "id": "projector",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Project active scene",
+          "detail": "depth → opacity; edge opacity ≤ both endpoint opacities",
+          "x": 890,
+          "y": 90,
+          "width": 340,
+          "height": 140,
+          "parent": "pipeline",
+          "style": "runtime",
+          "wrap": true
+        },
+        {
+          "id": "scene",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Browser presentation",
+          "detail": "Update SVG representation layers, controls and accessibility",
+          "x": 1315,
+          "y": 90,
+          "width": 365,
+          "height": 140,
+          "parent": "pipeline",
+          "style": "runtime",
+          "wrap": true
+        },
+        {
+          "id": "resolve",
+          "kind": "edge",
+          "label": "load",
+          "x": 0,
+          "y": 0,
+          "parent": "pipeline",
+          "style": "secondary",
+          "from": "authored",
+          "to": "compiler",
+          "points": [
+            {
+              "x": 380,
+              "y": 160
+            },
+            {
+              "x": 465,
+              "y": 160
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 385,
+            "y": 115,
+            "width": 75,
+            "height": 35
+          },
+          "line": "solid"
+        },
+        {
+          "id": "project",
+          "kind": "edge",
+          "label": "index",
+          "x": 0,
+          "y": 0,
+          "parent": "pipeline",
+          "style": "secondary",
+          "from": "compiler",
+          "to": "projector",
+          "points": [
+            {
+              "x": 805,
+              "y": 160
+            },
+            {
+              "x": 890,
+              "y": 160
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 810,
+            "y": 115,
+            "width": 75,
+            "height": 35
+          },
+          "line": "solid"
+        },
+        {
+          "id": "paint",
+          "kind": "edge",
+          "label": "paint",
+          "x": 0,
+          "y": 0,
+          "parent": "pipeline",
+          "style": "secondary",
+          "from": "projector",
+          "to": "scene",
+          "points": [
+            {
+              "x": 1230,
+              "y": 160
+            },
+            {
+              "x": 1315,
+              "y": 160
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 1235,
+            "y": 115,
+            "width": 75,
+            "height": 35
+          },
+          "line": "solid"
+        },
+        {
+          "id": "camera",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Reconciled camera + inputs",
+          "detail": "Home = initial anchor; Fit = explicit fit; resize retains center and world width",
+          "x": 460,
+          "y": 370,
+          "width": 350,
+          "height": 135,
+          "parent": "pipeline",
+          "style": "runtime",
+          "wrap": true
+        },
+        {
+          "id": "depth",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Derived depth",
+          "detail": "R = viewport.width or document.width. Depth uses R / W; one level is constant.",
+          "x": 890,
+          "y": 370,
+          "width": 340,
+          "height": 135,
+          "parent": "pipeline",
+          "style": "runtime",
+          "wrap": true
+        },
+        {
+          "id": "camera-depth",
+          "kind": "edge",
+          "label": "zoom",
+          "x": 0,
+          "y": 0,
+          "parent": "pipeline",
+          "style": "secondary",
+          "from": "camera",
+          "to": "depth",
+          "points": [
+            {
+              "x": 810,
+              "y": 430
+            },
+            {
+              "x": 890,
+              "y": 430
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 815,
+            "y": 385,
+            "width": 75,
+            "height": 35
+          },
+          "line": "solid"
+        },
+        {
+          "id": "depth-project",
+          "kind": "edge",
+          "label": "depth + retained pan",
+          "x": 0,
+          "y": 0,
+          "parent": "pipeline",
+          "style": "secondary",
+          "from": "depth",
+          "to": "projector",
+          "points": [
+            {
+              "x": 1060,
+              "y": 370
+            },
+            {
+              "x": 1060,
+              "y": 230
+            }
+          ],
+          "head": "arrow",
+          "label_box": {
+            "x": 1080,
+            "y": 260,
+            "width": 220,
+            "height": 70
+          },
+          "line": "solid"
+        },
+        {
+          "id": "no-write",
+          "kind": "text",
+          "label": "PROPOSED: resize preserves center/W, including after Home/Fit. One level holds depth while geometry zooms. Reads never write.",
+          "x": 40,
+          "y": 530,
+          "width": 1630,
+          "height": 55,
+          "parent": "pipeline",
+          "style": "caption",
+          "wrap": true
+        },
+        {
+          "id": "baseline",
+          "kind": "group",
+          "shape": "section",
+          "label": "Existing code seams — evidence at commit 6241aae8",
+          "x": 45,
+          "y": 880,
+          "width": 1730,
+          "height": 540,
+          "style": "boundary",
+          "color": "blue"
+        },
+        {
+          "id": "document-code",
+          "kind": "node",
+          "shape": "document",
+          "label": "Document / Element",
+          "detail": "Explicit geometry, parent, endpoints, source pins and existing presentation metadata",
+          "x": 45,
+          "y": 90,
+          "width": 490,
+          "height": 150,
+          "parent": "baseline",
+          "style": "entity",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/diagram/model.go",
+              "start": 104,
+              "end": 179,
+              "digest": "sha256:433839c817c6cfba7a158a94517d591118a9bdbef2fa7c40fda116918daaf3c5",
+              "note": "Current drawing fields; the proposed level registry and ranges are absent."
+            }
+          ]
+        },
+        {
+          "id": "composition-code",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Resolved composition",
+          "detail": "Canonical instance paths retain bounds, transforms and connection endpoints",
+          "x": 615,
+          "y": 90,
+          "width": 490,
+          "height": 150,
+          "parent": "baseline",
+          "style": "entity",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/diagram/composition.go",
+              "start": 75,
+              "end": 110,
+              "digest": "sha256:a48795893181bda6986122ebf6393a1a62d417a332e34a9372e0cb4e2bbd65bf",
+              "note": "Current Instance and Composition projection and existing bounded composition limits."
+            }
+          ]
+        },
+        {
+          "id": "camera-code",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Reader camera",
+          "detail": "Pointer-anchored zoom and wheel normalization; plain scroll pans",
+          "x": 1185,
+          "y": 90,
+          "width": 490,
+          "height": 150,
+          "parent": "baseline",
+          "style": "entity",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 430,
+              "end": 483,
+              "digest": "sha256:b4e6e0ac6c855d6174cbb63b7030ccf9c1e6ac029f91a9f78f778936bbee1255",
+              "note": "Existing camera/input path to reconcile."
+            },
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 381,
+              "end": 438,
+              "digest": "sha256:cb939d94a0ed874bab1badf42f054843693fa50fc626491d5f1eba82749119e6",
+              "note": "Current Home/Fit use fitBox rather than exact abstraction anchors."
+            },
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 565,
+              "end": 575,
+              "digest": "sha256:9df5c4099e368c3667c116ec483b2eea1e4caa020c04f9e8feba5db5e5187b00",
+              "note": "Current resize implicitly invokes Home/Fit; the proposed behavior must change it."
+            }
+          ]
+        },
+        {
+          "id": "integration-warning",
+          "kind": "text",
+          "label": "PRECEDENCE\nCurrent visibility/detail_scale and focus choose detail. In abstraction mode, freeze detailed presentation and let ranges alone choose depth. Frame source gates differ from geometric parents.",
+          "x": 45,
+          "y": 295,
+          "width": 1050,
+          "height": 160,
+          "parent": "baseline",
+          "style": "body",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 267,
+              "end": 289,
+              "digest": "sha256:84b7bd9990fe4e1004e716b37ab7886aa3f83cf6b9887dc6b5c244e17cde02c8",
+              "note": "Current frame culling and summary/detail decisions depend on focus and rendered scale."
+            }
+          ]
+        },
+        {
+          "id": "compatibility-warning",
+          "kind": "text",
+          "label": "COMPATIBILITY GATE\nOld Sagas need no rewrite. Opt in per drawing; reads never migrate. Strict older readers may reject new metadata; never silently drop it.",
+          "x": 1185,
+          "y": 295,
+          "width": 490,
+          "height": 160,
+          "parent": "baseline",
+          "style": "body",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "path": "internal/diagram/model.go",
+              "start": 230,
+              "end": 246,
+              "digest": "sha256:87f7ce5e8e484fc7d497dc0c0d64bbbac8c1bd7f8c8b638f7fa87950b797836d",
+              "note": "Strict document decoding rejects fields absent from the current drawing structs."
+            }
+          ]
+        },
+        {
+          "id": "draft-boundary",
+          "kind": "text",
+          "label": "Design study, not delivered behavior. See the approach essay for midpoint interaction ownership, static exports, frame mapping, compatibility, and verification questions.",
+          "x": 55,
+          "y": 1450,
+          "width": 1710,
+          "height": 60,
+          "style": "caption",
+          "wrap": true
+        }
+      ]
+    },
+    "name": "Levels of abstraction: proposed runtime"
+  }
+}

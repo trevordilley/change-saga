@@ -1,0 +1,52 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "static-consumer-wiring",
+  "title": "Wire selected-level output into exports and saved slide assets",
+  "phase": "static-consumers",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "selected-level-svg",
+    "author-abstraction-cli"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 437,
+      "end": 458,
+      "digest": "sha256:15ae3e3b0838d741a9b182077e6e05e4ad45786b57bebe443568032d69ba6329",
+      "note": "Existing resolved whiteboard rendering seam."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram_whiteboard.go",
+      "start": 31,
+      "end": 87,
+      "digest": "sha256:6a5c1e36f109b2eb16079f3fb4abd9bbc0235d4ff340ad10b1ed64b4605d96e2",
+      "note": "Current command dispatch accepts complete board publication, not focused abstraction edits."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/cli/diagram.go",
+      "start": 103,
+      "end": 124,
+      "digest": "sha256:b357c49d5b796ae5e21725870543284d0aff5f268dae614e569388f2e0d76ac7",
+      "note": "Existing complete diagram transaction retains the source alongside slide metadata."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/server/plan_model.go",
+      "start": 87,
+      "end": 112,
+      "digest": "sha256:5f58ccc4d9e55961de3930cf5a79032b5e9aedf8001f281632becbd47a77c05c",
+      "note": "Independent Plan Data Model composition/whiteboard builder."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "1.5 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:53.422732Z"
+}

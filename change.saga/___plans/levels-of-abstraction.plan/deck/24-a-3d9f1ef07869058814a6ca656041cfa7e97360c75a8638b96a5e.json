@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "width": 1280,
+  "height": 720,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "body": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@diagram-normal-ink",
+      "stroke_width": 1,
+      "font_size": 20
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 22
+    }
+  },
+  "elements": [
+    {
+      "id": "document",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Authored drawing",
+      "detail": "New optional levels/ranges; existing sources and IDs.",
+      "x": 50,
+      "y": 95,
+      "width": 330,
+      "height": 145,
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "validate",
+      "kind": "node",
+      "shape": "decision",
+      "label": "Validate",
+      "x": 475,
+      "y": 95,
+      "width": 330,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "interactive",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Interactive projection",
+      "detail": "Same source and range rules; continuous depth.",
+      "x": 900,
+      "y": 55,
+      "width": 330,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "static",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Static renderer",
+      "detail": "Select the authored opening level or an explicit level.",
+      "x": 900,
+      "y": 330,
+      "width": 330,
+      "height": 145,
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "invalid",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Actionable error",
+      "detail": "Missing level, reversed range, cycle, bad map, or unsupported version.",
+      "x": 50,
+      "y": 390,
+      "width": 450,
+      "height": 150,
+      "style": "warning",
+      "wrap": true
+    },
+    {
+      "id": "validate-document",
+      "kind": "edge",
+      "label": "check",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "document",
+      "to": "validate",
+      "points": [
+        {
+          "x": 380,
+          "y": 165
+        },
+        {
+          "x": 475,
+          "y": 165
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 390,
+        "y": 120,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "interactive-out",
+      "kind": "edge",
+      "label": "valid",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "validate",
+      "to": "interactive",
+      "points": [
+        {
+          "x": 805,
+          "y": 165
+        },
+        {
+          "x": 850,
+          "y": 165
+        },
+        {
+          "x": 850,
+          "y": 125
+        },
+        {
+          "x": 900,
+          "y": 125
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 815,
+        "y": 82,
+        "width": 80,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "static-out",
+      "kind": "edge",
+      "label": "valid",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "validate",
+      "to": "static",
+      "points": [
+        {
+          "x": 640,
+          "y": 240
+        },
+        {
+          "x": 640,
+          "y": 405
+        },
+        {
+          "x": 900,
+          "y": 405
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 715,
+        "y": 357,
+        "width": 100,
+        "height": 35
+      },
+      "line": "solid"
+    },
+    {
+      "id": "error-out",
+      "kind": "edge",
+      "label": "reject",
+      "x": 0,
+      "y": 0,
+      "style": "secondary",
+      "from": "validate",
+      "to": "invalid",
+      "points": [
+        {
+          "x": 475,
+          "y": 205
+        },
+        {
+          "x": 445,
+          "y": 205
+        },
+        {
+          "x": 445,
+          "y": 330
+        },
+        {
+          "x": 275,
+          "y": 330
+        },
+        {
+          "x": 275,
+          "y": 390
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 290,
+        "y": 285,
+        "width": 110,
+        "height": 35
+      },
+      "line": "dashed"
+    },
+    {
+      "id": "gate",
+      "kind": "text",
+      "label": "NO REWRITE: opt in per drawing; omitted ranges mean all levels. Reads and unrelated saves preserve ordinary drawings. Older strict readers may reject new metadata; never silently flatten or discard it.",
+      "x": 65,
+      "y": 600,
+      "width": 1150,
+      "height": 80,
+      "style": "body",
+      "wrap": true
+    }
+  ]
+}

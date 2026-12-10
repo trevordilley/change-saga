@@ -1,0 +1,44 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "merge-reconciliation-fixtures",
+  "title": "Demonstrate schema-guided reconciliation of conflicting diagram edits",
+  "phase": "verification",
+  "story": "urn:change-saga:change-saga:story:author-abstraction-ranges",
+  "depends_on": [
+    "author-abstraction-cli",
+    "inspect-abstraction-metadata"
+  ],
+  "code": [
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 230,
+      "end": 261,
+      "digest": "sha256:a900bf874e314c74f5a1c2f9168ca5ce312ea854149d699cbcb81740887fd069",
+      "note": "Strict decoding and canonical encoding; omitted optional metadata must remain absent."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/diagram/model.go",
+      "start": 266,
+      "end": 281,
+      "digest": "sha256:20c9cadc85e562f2d36ac49b4ebc598e91ff7a5e89ce77168a6c8cece1a52a0b",
+      "note": "Validation is the structural check, not an intent oracle."
+    },
+    {
+      "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+      "path": "internal/requirements/whiteboard.go",
+      "start": 326,
+      "end": 342,
+      "digest": "sha256:183031eb7cd7c4ffd42a7f52a51d891ec751be1a9d143732eba0aa08c15309e6",
+      "note": "Current publication already preserves ambiguous legacy inputs rather than choosing a head."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "2 human developer day(s) for the bounded corrected Task; split dependent responsibilities have their own Tasks. No future code or human approval is treated as already delivered."
+  },
+  "state": "planned",
+  "created_at": "2026-12-08T20:49:57.151758Z"
+}

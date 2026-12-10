@@ -1,0 +1,162 @@
+{
+  "status": "Proposed fields, not accepted by the current diagram decoder",
+  "diagram_version": 1,
+  "abstraction": {
+    "initial_level": "landscape",
+    "levels": [
+      {
+        "id": "landscape",
+        "name": "Landscape",
+        "zoom": 1
+      },
+      {
+        "id": "systems",
+        "name": "Systems",
+        "zoom": 2
+      },
+      {
+        "id": "services",
+        "name": "Services",
+        "zoom": 4
+      },
+      {
+        "id": "internals",
+        "name": "Internals",
+        "zoom": 8
+      }
+    ],
+    "version": 1
+  },
+  "elements": [
+    {
+      "id": "checkout-region",
+      "kind": "group",
+      "x": 400,
+      "y": 100,
+      "width": 400,
+      "height": 300
+    },
+    {
+      "id": "checkout",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Checkout",
+      "x": 20,
+      "y": 40,
+      "width": 350,
+      "height": 180,
+      "abstraction": {
+        "from": "landscape",
+        "through": "systems"
+      }
+    },
+    {
+      "id": "validate",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Validate order",
+      "x": 30,
+      "y": 40,
+      "width": 160,
+      "height": 100,
+      "abstraction": {
+        "from": "services",
+        "through": "internals",
+        "expands": "checkout"
+      }
+    },
+    {
+      "id": "payments",
+      "kind": "node",
+      "parent": "checkout-region",
+      "label": "Payments",
+      "x": 210,
+      "y": 40,
+      "width": 160,
+      "height": 100,
+      "abstraction": {
+        "from": "services",
+        "through": "internals",
+        "expands": "checkout"
+      }
+    },
+    {
+      "id": "identity",
+      "kind": "node",
+      "label": "Identity & access",
+      "x": 420,
+      "y": 500,
+      "width": 260,
+      "height": 120,
+      "abstraction": {
+        "from": "landscape",
+        "through": "internals"
+      }
+    },
+    {
+      "id": "overview-policy",
+      "kind": "edge",
+      "from": "identity",
+      "to": "checkout",
+      "label": "policy",
+      "abstraction": {
+        "from": "landscape",
+        "through": "systems"
+      }
+    },
+    {
+      "id": "verify-token",
+      "kind": "edge",
+      "from": "identity",
+      "to": "validate",
+      "label": "verify token",
+      "abstraction": {
+        "from": "services",
+        "through": "internals"
+      }
+    },
+    {
+      "id": "authorize",
+      "kind": "edge",
+      "from": "validate",
+      "to": "payments",
+      "label": "authorize",
+      "abstraction": {
+        "from": "services",
+        "through": "internals"
+      }
+    }
+  ],
+  "composition_example": {
+    "frame_id": "another-appearance",
+    "pinned_source": "An exact existing source pin is required; omitted from this conceptual example",
+    "abstraction": {
+      "level_map": {
+        "overview": "systems",
+        "detail": "services"
+      },
+      "from": "systems",
+      "through": "internals",
+      "expands": "host-summary"
+    },
+    "host_summary": {
+      "id": "host-summary",
+      "abstraction": {
+        "from": "landscape",
+        "through": "landscape"
+      }
+    },
+    "mapping_rule": "Map every child level in increasing order; clamp child detail through host Internals. Omitting level_map freezes the child at its pinned opening level, including in a one-level host."
+  },
+  "single_level_example": {
+    "version": 1,
+    "initial_level": "overview",
+    "levels": [
+      {
+        "id": "overview",
+        "name": "Overview",
+        "zoom": 1
+      }
+    ]
+  }
+}

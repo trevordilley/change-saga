@@ -1,0 +1,51 @@
+# Drive abstraction depth from normal whiteboard zoom {#task-overview}
+
+Deliver the existing story `explore-abstraction-depth` through the bounded change below. This
+is planned implementation, not a claim that the behavior already exists.
+
+## Starting point and intended change {#current-and-change}
+
+Reconcile the existing Home/Fit/resize/input paths rather than assuming they already match the new requirements. Use the shared camera/depth helpers and the early reader fixture; this Task owns missing platform gesture handling and its fixes.
+
+Inspected baseline integration points (not proof of future behavior):
+
+- `internal/server/whiteboard_script.go:430-483` — Existing pointer-anchored zoom, keyboard zoom and wheel normalization must remain the input path.
+- `internal/server/whiteboard_script.go:263-270` — Screen scale currently drives the percentage; semantic depth must use world width.
+- `internal/server/whiteboard_script.go:381-438` — Home/Fit/zoom currently use different width paths.
+- `internal/server/whiteboard_script.go:565-575` — ResizeObserver currently re-fits Home/Fit views.
+
+## Implementation {#implementation}
+
+1. Keep pointer-anchored wheel/pinch, buttons and keyboard zoom. Add feature-detected Safari gesture start/change/end fallback where Ctrl+wheel is absent, suppress duplicate application when both signals occur, and clean up listeners with page scope.
+2. For authored levels Home/initial load set W=R/initialAnchor and center the opening region in the usable screen area by translation, not fit scaling. Ordinary no-metadata Home retains opening fit. Fit explicitly fits the board; resize for every board preserves world center/W, updates aspect-derived height and never calls Home/Fit implicitly.
+3. Use a separate level-navigation action (not focus(path)); it must not set focused or force frame detail. Keep level anchors reachable and zoom smoothly from Fit. Over an active embed the app owns input; existing Navigate canvas mode transfers navigation to the board, with toolbar/keyboard always available.
+4. Add passing camera cases to the existing early spec and shared vectors: zero/one/many levels, non-first initial anchor, wide/tall Home, resize at Home/Fit and physical zoom at semantic endpoints. Record real mouse/touchpad checks before experience review; synthetic WebKit events alone do not establish Safari support.
+
+## Dependencies and human input {#dependencies}
+
+Phase: `reader`. Dependencies: reader-fixture, composed-representation-layers, project-depth-and-opacity.
+Relevant slides: camera, outcome, zoom-contract. Applicable human input:
+existing-sagas, intuitive-zoom. Preserve the human statements and keep them
+unverified until actual observations support or refute them. Checkpoints in the
+Plan gate execution; this document passes none. General app/sidebar UX remains
+outside scope.
+
+## Verification and completion {#verification}
+
+Run after implementation with the repository's pinned toolchains and tracked
+execution workflow:
+
+```sh
+go test ./internal/server -run 'TestWhiteboard'; cd e2e && npm test -- tests/whiteboard-abstraction.spec.ts --grep camera
+```
+
+Every revised camera criterion is exercised on an existing fixture before the experience checkpoint. A single-level board zooms geometrically without changing representation; Home/resize/limits no longer contradict the depth formula.
+
+Record real results and inspect the diff/output before reporting done. No command
+listed here is evidence that the proposed implementation has already passed.
+
+## Size {#size}
+
+2 human developer day(s), coding without AI help, for this bounded
+change using the cited existing infrastructure. Dependent work is assigned to
+separate Tasks rather than hidden in this estimate.

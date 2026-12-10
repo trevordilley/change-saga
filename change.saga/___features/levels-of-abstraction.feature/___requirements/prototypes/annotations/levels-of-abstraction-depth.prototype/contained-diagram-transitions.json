@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/prototype-annotation.schema.json",
+  "version": 3,
+  "id": "contained-diagram-transitions",
+  "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+  "target": "urn:change-saga:change-saga:story:reveal-contained-diagrams",
+  "rationale": "At the first transition, Customer experience, Commerce, and Operations fade into their contents within the same regions. Ascending reverses the transition.",
+  "story_revision": "sha256:5f3aaf4dee9af2167bc9d688b6547bbebd6b9e1349ce00cf711edf8222f593d3",
+  "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
+  "selector": {
+    "kind": "element",
+    "element_id": "stage"
+  },
+  "created_at": "2026-12-08T19:05:11.615117Z"
+}

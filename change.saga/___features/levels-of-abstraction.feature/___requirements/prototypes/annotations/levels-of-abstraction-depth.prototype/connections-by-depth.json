@@ -1,0 +1,15 @@
+{
+  "$schema": "https://changesaga.dev/schema/v3/prototype-annotation.schema.json",
+  "version": 3,
+  "id": "connections-by-depth",
+  "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
+  "target": "urn:change-saga:change-saga:story:follow-depth-specific-connections",
+  "rationale": "Edges change with depth. The persistent Identity diagram connects to domains at overview depth and to token validation or policy endpoints at finer detail.",
+  "story_revision": "sha256:929af286aee0a51b81103ddf271eb96ab9261ebe16fd34b1801ef3f46dc22374",
+  "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
+  "selector": {
+    "kind": "element",
+    "element_id": "edges"
+  },
+  "created_at": "2026-12-08T19:05:11.615339Z"
+}

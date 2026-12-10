@@ -1,0 +1,190 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "levels-of-abstraction",
+  "slide": "composition",
+  "content": {
+    "asset": "24-a-787363e365a9cb86ea70ae24238391b9ceb05d72ec7b83012e63.svg",
+    "asset_digest": "sha256:787363e365a9cb86ea70ae24238391b9ceb05d72ec7b83012e63b89c51c0fb5f",
+    "diagram": {
+      "source": "24-a-9eb02c352a689dd8e0dda0a6393a259333e4fbc6a2a44947fb04.json",
+      "source_digest": "sha256:9eb02c352a689dd8e0dda0a6393a259333e4fbc6a2a44947fb048bebb1e4d15b",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "summary",
+          "slide": "composition",
+          "rank": 10,
+          "kind": "node",
+          "label": "Host summary",
+          "description": "Landscape only; known world bounds.",
+          "selector": {
+            "type": "element",
+            "element_id": "summary"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:validate-abstraction-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "frame",
+          "slide": "composition",
+          "rank": 20,
+          "kind": "node",
+          "label": "Incoming pinned frame",
+          "description": "Systems through Internals; expands the host summary in the same region.",
+          "selector": {
+            "type": "element",
+            "element_id": "frame"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:composed-representation-layers"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "replace",
+          "slide": "composition",
+          "rank": 30,
+          "kind": "edge",
+          "label": "replace",
+          "description": "replace",
+          "selector": {
+            "type": "element",
+            "element_id": "replace"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "mapped",
+          "slide": "composition",
+          "rank": 40,
+          "kind": "node",
+          "label": "Explicit complete map",
+          "description": "Child overview → Systems\nChild detail → Services",
+          "selector": {
+            "type": "element",
+            "element_id": "mapped"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "clamp",
+          "slide": "composition",
+          "rank": 50,
+          "kind": "node",
+          "label": "At host Internals",
+          "description": "Keep child detail.\nNo empty frame.",
+          "selector": {
+            "type": "element",
+            "element_id": "clamp"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:selected-level-svg"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "holds",
+          "slide": "composition",
+          "rank": 60,
+          "kind": "edge",
+          "label": "clamp",
+          "description": "clamp",
+          "selector": {
+            "type": "element",
+            "element_id": "holds"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "frozen",
+          "slide": "composition",
+          "rank": 70,
+          "kind": "node",
+          "label": "No map: freeze child opening level",
+          "description": "A one-level host can contain a richer pinned source without inventing host levels.",
+          "selector": {
+            "type": "element",
+            "element_id": "frozen"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:compile-instance-levels"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "bounds",
+          "slide": "composition",
+          "rank": 80,
+          "kind": "statement",
+          "label": "Bounds",
+          "description": "VALIDATE: first map anchor = frame start; every child level mapped in order within the frame range. Summary/frame ranges are adjacent and incoming world bounds stay in the summary region.",
+          "selector": {
+            "type": "element",
+            "element_id": "bounds"
+          },
+          "record": "urn:change-saga:change-saga:plan:levels-of-abstraction:task:validate-abstraction-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Use a separate host summary and incoming frame for expansion.",
+        "No map supports a rich source inside a one-level host.",
+        "Mapped last-level detail persists through the frame’s remaining host levels."
+      ],
+      "version": 4,
+      "id": "composition",
+      "deck": "levels-of-abstraction",
+      "title": "Keep imported diagrams filled across host levels",
+      "rank": 47,
+      "section": "Composition",
+      "intent": "explain",
+      "layout": "custom",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-787363e365a9cb86ea70ae24238391b9ceb05d72ec7b83012e63.svg",
+      "takeaway": "A frame range gates its source appearance; no map freezes the child opening level, while an explicit complete map interpolates and clamps inside the frame range.",
+      "reading_order": [
+        "summary",
+        "frame",
+        "replace",
+        "mapped",
+        "clamp",
+        "holds",
+        "frozen",
+        "bounds"
+      ],
+      "exception_rationale": "The mechanism needs separate input, ownership, transition, and constraint Items; explicit geometry keeps these related details together."
+    }
+  }
+}
