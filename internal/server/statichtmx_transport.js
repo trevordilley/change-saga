@@ -127,12 +127,15 @@
       failures.get(host)?.remove();
       const box = document.createElement('div');
       box.setAttribute('role','alert'); box.dataset.sagaStaticError = '';
+      box.style.cssText = 'color:#1f2328;background:#fff;border:1px solid #8c959f;border-radius:6px;padding:12px 16px;margin:12px';
       const text = document.createElement('p'); text.textContent = 'This prepared view could not be loaded. ' + error.message;
+      text.style.margin = '0 0 12px';
       box.append(text);
       let fallback = null;
       try { fallback = documentURL(url); } catch (_) { /* no fake logical route */ }
       if (fallback) {
         const link = document.createElement('a'); link.href = fallback; link.setAttribute('hx-boost','false'); link.textContent = 'Open the full prepared page'; box.append(link);
+        link.style.color = '#0969da';
       }
       host.append(box);
       failures.set(host,box);

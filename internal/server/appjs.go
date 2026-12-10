@@ -388,7 +388,9 @@ const appJavaScript = `(() => {
       const box = document.createElement('div');
       box.dataset.preparedFrameError = '';
       box.setAttribute('role', 'alert');
+      box.style.cssText = 'color:#1f2328;background:#fff;border:1px solid #8c959f;border-radius:6px;padding:12px 16px;margin:12px';
       const text = document.createElement('p');
+      text.style.margin = '0 0 12px';
       text.textContent = error.name === 'SharedHostedNotReady' ? 'This slide is not ready yet. Retry after publication.' : 'This prepared slide could not be loaded.';
       const retry = document.createElement('button');
       retry.type = 'button'; retry.textContent = 'Retry this slide';

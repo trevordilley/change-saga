@@ -51,7 +51,15 @@ try{
  evidence.samples.push({case:'actual native caller without representation resolves ready lazy HTML from empty immutable catalog',request:fixture.Lazy.request,status:lazy.status});
  await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);
  const original=await page.locator(`a[href="${origin+fixture.Base}plans/work"]`).first().getAttribute('href');
- phase('missing-selection-declaration');const first=evidence.requests.length;await page.locator(`a[href="${original}"]`).first().click();await page.getByRole('button',{name:'Retry this captured request'}).waitFor();
+ phase('missing-selection-declaration');const first=evidence.requests.length;
+ await page.locator('#page').evaluate(host=>{host.style.background='#111';host.style.color='#1f2328';});
+ await page.locator(`a[href="${original}"]`).first().click();await page.getByRole('button',{name:'Retry this captured request'}).waitFor();
+ const alertContrast=await page.locator('[data-saga-static-error]').last().evaluate(box=>{
+  const background=getComputedStyle(box).backgroundColor,foreground=getComputedStyle(box.querySelector('p')).color;
+  const luminance=value=>value.match(/\d+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const a=luminance(background),b=luminance(foreground);return {background,foreground,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+ });
+ assert.match(alertContrast.background,/^rgb\(/,'pending alert needs an opaque surface on the native black slide canvas');assert(alertContrast.ratio>=7,JSON.stringify(alertContrast));evidence.alertContrast=alertContrast;
  assert.match(await page.locator('[data-saga-static-error]').last().innerText(),/not ready/);
  assert(evidence.requests.slice(first).some(r=>r.url===fixture.HeldSelection&&r.status===404));
  assert(!evidence.requests.slice(first).some(r=>r.url===fixture.HeldBinding||r.url===fixture.HeldReceipt),'unannounced request cannot fetch binding/readiness');
