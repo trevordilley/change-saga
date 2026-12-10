@@ -128,12 +128,19 @@
       headers(entry.response);
       if (entry.asset_payload !== undefined && (!entry.asset_payload || Object.keys(entry.asset_payload).some(name=>name!=='bytes') || typeof entry.asset_payload.bytes !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(entry.asset_payload.bytes) || entry.request.representation !== 'asset' || !['native-asset','native-visual'].includes(selector.Kind) || !/^(?:text\/html|image\/svg\+xml|application\/xhtml\+xml|text\/xml|application\/xml)(?:;|$)/i.test(entry.response.media_type))) fail('invalid inert active-asset receipt');
       if (entry.response.status >= 300 || entry.response.status === 202) fail('noncompleted native object');
-      if (canonicalPath(entry.object_url) !== entry.object_url || !entry.object_url.startsWith(config.base_path) || entry.object_url === config.base_path || entry.object_url.startsWith(config.base_path+'_saga/static-requests/')) fail('object outside immutable package placement');
+      const objectBase=config.object_base_path||config.base_path;
+      if (canonicalPath(entry.object_url) !== entry.object_url || !entry.object_url.startsWith(objectBase) || entry.object_url === objectBase || entry.object_url.startsWith(config.base_path+'_saga/static-requests/')) fail('object outside immutable package placement');
     }
     try {
       if (!live) {
         config = JSON.parse(JSON.stringify(source));
         if (config.adapter !== 'static-request-v1' || typeof config.base_path !== 'string' || !config.base_path.endsWith('/') || (config.base_path !== '/' && canonicalPath(config.base_path.slice(0,-1)) !== config.base_path.slice(0,-1)) || !Array.isArray(config.entries) || !config.query_names || !Array.isArray(config.native_absences) || !Array.isArray(config.record_redirects)) fail('malformed configuration');
+        if (config.object_base_path !== undefined && config.object_base_path !== '') {
+          const objectBase=config.object_base_path;
+          if(typeof objectBase!=='string'||!objectBase.endsWith('/')||(objectBase!=='/'&&canonicalPath(objectBase.slice(0,-1))!==objectBase.slice(0,-1)))fail('invalid same-origin object directory');
+          const collision=(a,b)=>a.startsWith(b)||b.startsWith(a.replace(/\/$/,'')+'/');
+          if(objectBase!==config.base_path&&['_saga/static-requests/','_saga/static-navigation/','_saga/static-htmx/','_saga/static-directories/'].some(ns=>collision(objectBase,config.base_path+ns)))fail('object directory overlaps trusted bootstrap namespace');
+        }
         for (const names of Object.values(config.query_names)) if (!Array.isArray(names) || names.some(n => typeof n !== 'string') || new Set(names).size !== names.length) fail('malformed query contract');
         const placements = new Map();
         for (const entry of config.entries) {

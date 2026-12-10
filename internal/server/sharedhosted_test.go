@@ -28,7 +28,12 @@ type sharedHostedFixture struct {
 // full route-graph export. Capture runs once; every projection is detached.
 func newSharedHostedFixture(t *testing.T) sharedHostedFixture {
 	t.Helper()
+	return newSharedHostedFixtureTitle(t, "Read the whole Plan")
+}
+func newSharedHostedFixtureTitle(t *testing.T, title string) sharedHostedFixture {
+	t.Helper()
 	sources := planSurfaceFixture(t)
+	sources.Document.Plans[0].Title = title
 	sources.Document.Plans[0].Deck.Slides = nil
 	sources.Document.Plans[0].Deck.Overview = nil
 	sources.Document.Plans[0].DataModel = nil

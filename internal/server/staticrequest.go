@@ -26,7 +26,9 @@ const staticRequestMediaType = "text/javascript; charset=utf-8"
 type StaticRequestOptions struct {
 	// Canonical absolute directory, including trailing slash ("/" at root).
 	BasePath string
-	// The package's concrete immutable placement, including BasePath. The
+	// Optional explicit same-origin immutable object directory. Empty retains BasePath.
+	ObjectBasePath string
+	// The package's concrete immutable placement within its declared object base. The
 	// callback is consumed before lookup, never retained as a deferred locator.
 	ObjectURL func(fragmentcache.Descriptor) (string, error)
 	// Actual completed public active-asset results. Their original bytes are
@@ -46,10 +48,11 @@ type StaticRequestEntry struct {
 }
 
 type StaticRequestConfig struct {
-	Hosted   *SharedHostedConfig  `json:"hosted,omitempty"`
-	Adapter  string               `json:"adapter"`
-	BasePath string               `json:"base_path"`
-	Entries  []StaticRequestEntry `json:"entries"`
+	Hosted         *SharedHostedConfig  `json:"hosted,omitempty"`
+	Adapter        string               `json:"adapter"`
+	BasePath       string               `json:"base_path"`
+	ObjectBasePath string               `json:"object_base_path,omitempty"`
+	Entries        []StaticRequestEntry `json:"entries"`
 	// Names come from the same native contract as StaticRequest.Key, avoiding
 	// a second browser endpoint catalog. Values still retain native Get/link
 	// semantics, rather than indiscriminately sorting repeated query values.
@@ -83,7 +86,11 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 	if !staticDocumentBasePath(options.BasePath) || options.ObjectURL == nil {
 		return StaticRequestProjection{}, fmt.Errorf("static requests require canonical base directory and concrete object placements")
 	}
-	config := StaticRequestConfig{Adapter: StaticRequestAdapter, BasePath: options.BasePath,
+	objectBase, err := staticRequestObjectBase(options.BasePath, options.ObjectBasePath)
+	if err != nil {
+		return StaticRequestProjection{}, err
+	}
+	config := StaticRequestConfig{Adapter: StaticRequestAdapter, BasePath: options.BasePath, ObjectBasePath: options.ObjectBasePath,
 		Entries: []StaticRequestEntry{}, QueryNames: map[string][]string{},
 		NativeAbsences: append([]StaticNativeAbsence{}, manifest.NativeAbsences...), RecordRedirects: append([]StaticRecordRedirect{}, manifest.RecordRedirects...), AnchorIndex: manifest.AnchorIndex}
 	objects := map[string]StaticManifestObject{}
@@ -107,7 +114,7 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 		if err != nil {
 			return StaticRequestProjection{}, err
 		}
-		if !staticDocumentPath(url) || !strings.HasPrefix(url, options.BasePath) || url == options.BasePath ||
+		if !staticDocumentPath(url) || !strings.HasPrefix(url, objectBase) || url == objectBase ||
 			staticDocumentCollision(url, options.BasePath+staticRequestNamespace) {
 			return StaticRequestProjection{}, fmt.Errorf("invalid concrete static object placement %q", url)
 		}
@@ -184,6 +191,29 @@ func (p SurfacePreparer) prepareStaticRequestConfig(ctx context.Context, config 
 		return StaticRequestProjection{}, err
 	}
 	return StaticRequestProjection{Config: config, Initializer: initializer, Bootstrap: bootstrap}, nil
+}
+
+// The optional object root is a canonical same-origin path, never an URL or
+// permission to occupy a trusted bootstrap namespace. The empty/default mode
+// retains the original finite-export prefix contract.
+func staticRequestObjectBase(base, objects string) (string, error) {
+	if !staticDocumentBasePath(base) {
+		return "", fmt.Errorf("invalid static view base")
+	}
+	if objects == "" {
+		return base, nil
+	}
+	if !staticDocumentBasePath(objects) {
+		return "", fmt.Errorf("invalid same-origin static object directory")
+	}
+	if objects != base {
+		for _, namespace := range []string{staticRequestNamespace, staticNavigationNamespace, staticHTMXNamespace, "_saga/static-directories/"} {
+			if staticDocumentCollision(objects, base+namespace) {
+				return "", fmt.Errorf("object directory overlaps trusted bootstrap namespace")
+			}
+		}
+	}
+	return objects, nil
 }
 
 type staticRequestArgs struct {

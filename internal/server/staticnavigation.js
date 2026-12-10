@@ -62,7 +62,10 @@
       }
     }
     const path=raw.split(/[?#]/,1)[0];
-    if (prefix && (nativePath || path !== prefix && !path.startsWith(prefix+'/'))) raw=prefix+raw;
+    // Only an already-bound concrete object placement can be outside the view
+    // base without being interpreted as a native logical URL. This keeps
+    // repeated mounts inert when an explicit shared object root is used.
+    if (prefix && !placements.has(path) && (nativePath || path !== prefix && !path.startsWith(prefix+'/'))) raw=prefix+raw;
     return location.origin+raw;
   }
   const rawPath = value => value.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i,'').split(/[?#]/,1)[0];

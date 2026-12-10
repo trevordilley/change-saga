@@ -235,3 +235,99 @@ The v1 initial-description guard passed the focused Go 1.26.6 race run in
 `/tmp/sharedhosted-initial-description-limit.log` (3.494s, `-p=1 -parallel=2
 -count=1`). This is the finite-catalog limit check described above; it adds no
 browser initial-acquisition failure-recovery acceptance claim.
+
+## Multiple contexts and a shared immutable object namespace
+
+A project can retain multiple captured views concurrently. Each view has its
+own immutable `BasePath`; entry-v3's fixed launcher target, the request config
+and native navigation's logical/history URLs all retain that view prefix.
+Publishing B never rewrites A's entry, launcher or route receipt. In the checked
+layout, the view ID includes `SnapshotContext.Key()`'s context digest, so the
+context remains visible in the URL after both full-document `replaceState` and
+native HTMX navigation. A direct old URL and its reload continue to select A
+while B is present. An additional catalog generation is required for v1 view
+reissuance within the same captured context, as explained above; do not reuse
+an existing immutable view prefix for a different frozen catalog.
+
+`StaticRequestOptions.ObjectBasePath`, `StaticRequestConfig.object_base_path`
+and `SharedHostedOptions.ObjectBasePath` are one optional placement contract:
+a canonical rooted **same-origin directory** for immutable raw native objects.
+Omission retains the original `BasePath` confinement and the default hosted
+`BasePath + _saga/shared-hosted/objects/` layout. The finite export config omits
+the empty field and keeps its existing behavior. An explicit separate root
+cannot be relative, a URL, noncanonical, or overlap a trusted bootstrap
+namespace. Concrete object URLs must stay within the declared root; the
+existing exact native input/selector/renderer/finite-envelope/body-digest checks
+still apply. It is not a live fallback, relaxed origin policy or inferred URL.
+
+For hosted preparation with an explicit root, the raw body path is
+`ObjectBasePath + <output-sha256-hex> + / + <sha256-of-exact-native-MIME> + .bin`.
+Neither captured context nor source commit enters that raw placement. Equal
+native bytes and MIME therefore share one object across views, including lazy
+HTML bodies and native shell assets. The MIME suffix permits identical native
+bytes to have distinct legitimate HTTP media without mutating an existing
+object's content type. Native shared-cache objects/descriptors/entries retain
+their existing keys and bytes; this explicit HTTP delivery placement does not
+rewrite their original octet-stream container metadata.
+
+Bootstrap, ready receipts, entry stubs, active-document wrappers and other
+package projections remain view-scoped. A package projection may still require
+a view-specific delivery path or adapted bytes under its existing sealed
+contract; this change does not claim universal deduplication of every derived
+package artifact. Raw active originals remain inert receipt payloads, never
+executable objects in the shared raw namespace. The publisher accepts an
+out-of-view prerequisite only under the sealed config's declared object root;
+common bootstrap, receipt and entry are still confined to the view base.
+Navigation treats an outside-view URL as a physical resource only when it is
+an already-bound exact object placement. Thus repeated DOM mounts retain a
+shared stylesheet/object URL instead of adding the view prefix to it.
+
+The exact reference layout used by the two-context proof is:
+
+| Artifact | Public path |
+| --- | --- |
+| View A / B | `/hosted/project/views/<context-A-or-B-digest>/` |
+| Raw native object | `/hosted/project/objects/<output-hex>/<MIME-hash>.bin` |
+| Trusted provider | `<view>_saga/shared-hosted/<code-hash>.provider.js` |
+| Request / HTMX scripts | `<view>_saga/static-requests/…` and `<view>_saga/static-htmx/…` |
+| Navigation scripts | `<view>_saga/static-navigation/…` |
+| Immutable launcher | `<view>_saga/static-navigation/<context-digest>/index.html` |
+| Route readiness | `<view>_saga/shared-hosted/<context-digest>/routes/<native-request-key-hash>.json` |
+| Native page entry | `<view><native-path-without-leading-slash>/index.html` |
+| Package deliveries | Existing view-scoped package/document projection paths |
+
+With the fixture's explicit `keyForPath = strings.TrimPrefix(path, "/")` and
+`UploadPrefix = "team"`, `/hosted/project/…` maps to S3 key
+`team/hosted/project/…`. Root can mount a trusted hosted gateway prefix onto
+those exact concrete keys, or supply a different explicit agreeing mapping.
+Artifact `Path`, media and bytes are returned by the preparation APIs; the
+gateway need not infer them. Browser query/hash state remains with entry and
+navigation machinery, not S3 `versionId` or another storage query selector.
+Directory-index/query normalization and gateway CSP/header behavior remain
+root-owned integration work; no MinIO/gateway fix or actual hosted-site
+acceptance is implied by this local proof.
+
+The two-context fixture publishes A with the accepted conditional record
+protocol, snapshots its concrete object table, then publishes B into the same
+project table. It verifies one PUT per unique raw key and shared native lazy
+body placement. Its browser first opens A, then observes B's publication,
+opens B, returns to A's saved native direct URL and reloads it, checking the
+captured context and distinct native page content throughout. It also checks
+native HTMX history, remounting shared resources, body SHA mismatch, forbidden
+object-prefix fetches, malformed object roots and replay of A's receipt into B.
+These are two explicit native capture fixture contexts with real native owner
+results; the proof does not replace literal selected-Git, watcher or MinIO
+integration acceptance.
+
+Checked optional-object-root/two-context delivery:
+`/tmp/sharedhosted-object-namespace-final.log` passed the focused Go 1.26.6
+race selector in 33.946s with the same bounded queue/build limits. The new
+installed-Chrome159 report
+`/tmp/sharedhosted-two-contexts-final/browser-evidence.json` passed four samples,
+73 GETs and no page errors; nine native asset receipts reused shared raw URLs,
+with 20 unique raw-object PUTs across both views and one PUT per key. The
+unchanged native lazy HTML body also has one shared placement. The default
+progressive probe still passed six samples/122 GETs, and finite request and
+HTMX browser regressions passed with the optional field omitted. The first
+new probe run failed only an overly specific expected error-message assertion
+for a malformed object root; the canonical path validator already rejected it.

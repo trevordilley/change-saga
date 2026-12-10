@@ -90,6 +90,7 @@ func NewSharedHostedPublication(captured fragmentcache.SnapshotContext, projecti
 	}
 	hasEntry := ready.Entry != nil
 	base := projection.Requests.Config.BasePath
+	objectBase := projection.Requests.Config.ObjectBasePath
 	publication := &SharedHostedPublication{}
 	type placed struct {
 		output fragmentcache.OutputDigest
@@ -97,7 +98,7 @@ func NewSharedHostedPublication(captured fragmentcache.SnapshotContext, projecti
 	}
 	keys := map[string]placed{}
 	add := func(a StaticRequestArtifact, stage string) error {
-		if !strings.HasPrefix(a.Path, base) || a.Path == base {
+		if !(strings.HasPrefix(a.Path, base) && a.Path != base) && !(stage == "prerequisite" && objectBase != "" && strings.HasPrefix(a.Path, objectBase) && a.Path != objectBase) {
 			return ErrSharedHostedPublication
 		}
 		objectKey, e := keyForPath(a.Path)

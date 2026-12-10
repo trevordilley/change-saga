@@ -41,7 +41,9 @@ type SharedHostedConfig struct {
 	Routes  []SharedHostedRoute      `json:"routes"`
 }
 type SharedHostedOptions struct {
-	BasePath        string
+	BasePath string
+	// Optional immutable same-origin raw-object root shared across view prefixes.
+	ObjectBasePath  string
 	NativeAbsences  []StaticNativeAbsence
 	RecordRedirects []StaticRecordRedirect
 	AnchorIndex     *StaticAnchorIndex
@@ -104,7 +106,10 @@ func (p SurfacePreparer) PrepareSharedHostedWithOptions(ctx context.Context, cap
 	if !staticDocumentBasePath(base) {
 		return SharedHostedProjection{}, fmt.Errorf("hosted delivery requires canonical base path")
 	}
-	config := StaticRequestConfig{Adapter: StaticRequestAdapter, BasePath: base, Entries: []StaticRequestEntry{}, QueryNames: map[string][]string{}, NativeAbsences: []StaticNativeAbsence{}, RecordRedirects: []StaticRecordRedirect{}, Hosted: &SharedHostedConfig{Adapter: SharedHostedAdapter, Context: key, Routes: []SharedHostedRoute{}}}
+	if _, err = staticRequestObjectBase(base, options.ObjectBasePath); err != nil {
+		return SharedHostedProjection{}, err
+	}
+	config := StaticRequestConfig{Adapter: StaticRequestAdapter, BasePath: base, ObjectBasePath: options.ObjectBasePath, Entries: []StaticRequestEntry{}, QueryNames: map[string][]string{}, NativeAbsences: []StaticNativeAbsence{}, RecordRedirects: []StaticRecordRedirect{}, Hosted: &SharedHostedConfig{Adapter: SharedHostedAdapter, Context: key, Routes: []SharedHostedRoute{}}}
 	seen := map[string]bool{}
 	selectors := map[string]bool{}
 	for _, spec := range specs {
@@ -287,7 +292,11 @@ func (p SurfacePreparer) PrepareSharedHostedReady(ctx context.Context, captured 
 		if response.Status >= 300 || response.Status == 202 {
 			return ready, fmt.Errorf("hosted ready requires successful completed native object")
 		}
-		path := config.BasePath + sharedHostedNamespace + "objects/" + strings.TrimPrefix(string(result.OutputDigest), "sha256:") + "/" + staticDocumentHash([]byte(result.MediaType)) + ".bin"
+		objectRoot := config.ObjectBasePath
+		if objectRoot == "" {
+			objectRoot = config.BasePath + sharedHostedNamespace + "objects/"
+		}
+		path := objectRoot + strings.TrimPrefix(string(result.OutputDigest), "sha256:") + "/" + staticDocumentHash([]byte(result.MediaType)) + ".bin"
 		entry := StaticRequestEntry{Key: k, Request: logical, Selector: ref.Selector, ExpectedInput: ref.ExpectedInput, Descriptor: *result.descriptor, Response: response, ObjectURL: path}
 		if result.Asset != nil && authoredClass(result.MediaType) == AssetActive {
 			if err := validateStaticDocumentAsset(result); err != nil {
