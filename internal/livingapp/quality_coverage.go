@@ -240,6 +240,11 @@ func (s *session) qualityCoverage(ctx context.Context, resolver coverage.Resolve
 			for _, entry := range e.Bank.Tests {
 				for _, mapping := range entry.Cases {
 					why := append([]string{}, issues...)
+					for _, block := range e.Blocks {
+						if block.Kind != "invocation" || contains(block.AutomatedTests, entry.ID) {
+							why = append(why, currency[block.ID][""]...)
+						}
+					}
 					if len(why) == 0 {
 						bindings[mapping.TestCase] = append(bindings[mapping.TestCase], executionBinding{e.Bank, entry, mapping})
 					} else {

@@ -550,6 +550,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			if local {
 				for _, m := range entry.Cases {
 					directTests[m.TestCase] = true
+					if canonical := tests[m.TestCase]; canonical != nil && canonical.CurrentLifecycle != nil && (canonical.CurrentLifecycle.State == quality.StateRetired || canonical.CurrentLifecycle.State == quality.StateDeprecated) {
+						gap("inactive_case_mapping", target, "Selected automated entry maps an inactive canonical case: "+m.TestCase+" ("+string(canonical.CurrentLifecycle.State)+")")
+					}
 					if tests[m.TestCase] == nil {
 						gap("invalid_execution_link", target, "Missing canonical test case: "+m.TestCase)
 					}
@@ -643,7 +646,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			if !contains(test.EvidenceHeads, eid) || e.Role == quality.EvidenceExecutionArtifact {
 				continue
 			}
-			source := PlannedEvidence{Evidence: eid, Role: e.Role, TestRevision: e.TestRevision, Code: append([]coderef.Reference{}, e.Code...), Current: true, Reasons: []string{}}
+			source := PlannedEvidence{Evidence: eid, Role: e.Role, TestRevision: e.TestRevision, Steps: append([]string{}, e.Steps...), Code: append([]coderef.Reference{}, e.Code...), Current: true, Reasons: []string{}}
 			if e.TestRevision != revision {
 				source.Reasons = append(source.Reasons, "pins an earlier test definition")
 			}
@@ -704,26 +707,32 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 					gap("test_definition_issue", urn, issue)
 				}
 			}
-			covered := map[string]bool{}
-			whole := false
+			covered := map[string]map[string]bool{}
+			whole := map[string]bool{}
 			for _, bank := range emitted.quality.Banks {
 				for _, entry := range bank.Tests {
 					for _, m := range entry.Cases {
 						if m.TestCase == urn && m.TestRevision == revision && entry.Active() {
+							if covered[bank.Platform] == nil {
+								covered[bank.Platform] = map[string]bool{}
+							}
 							if len(m.Steps) == 0 {
-								whole = true
+								whole[bank.Platform] = true
 							}
 							for _, step := range m.Steps {
-								covered[step] = true
+								covered[bank.Platform][step] = true
 							}
 						}
 					}
 				}
 			}
-			if !whole {
+			for _, platform := range sortedKeys(covered) {
+				if whole[platform] {
+					continue
+				}
 				for _, step := range test.CurrentRevision.Steps {
-					if !covered[step.ID] {
-						gap("manual_portion", urn, "No automated implementation in the selected bank/platform scope maps case step "+step.ID+"; manual or additional verification is needed.")
+					if !covered[platform][step.ID] {
+						gap("manual_portion", urn, "No automated implementation for platform "+platform+" in the selected scope maps case step "+step.ID+"; manual or additional verification is needed.")
 					}
 				}
 			}
@@ -774,7 +783,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		sort.Slice(row.Via, func(i, j int) bool { return strings.Join(row.Via[i], "\x00") < strings.Join(row.Via[j], "\x00") })
 		result.Stories = append(result.Stories, *row)
 		if !selectedByStory[urn] {
-			gap("no_automated_tests", urn, "No automated test is linked to this affected story.")
+			gap("no_automated_tests", urn, "No current selectable test case remains for this affected story in the requested scope.")
 		}
 		if story := stories[urn]; story.CurrentRevision != nil && broadStories[urn] {
 			for _, criterion := range story.CurrentRevision.AcceptanceCriteria {
@@ -864,6 +873,7 @@ type PlannedEvidence struct {
 	Evidence     string               `json:"evidence"`
 	Role         quality.EvidenceRole `json:"role"`
 	TestRevision string               `json:"test_revision"`
+	Steps        []string             `json:"steps,omitempty"`
 	Code         []coderef.Reference  `json:"code"`
 	Current      bool                 `json:"current"`
 	Reasons      []string             `json:"reasons"`

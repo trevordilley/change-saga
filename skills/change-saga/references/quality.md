@@ -154,3 +154,13 @@ missing commands and manual portions remain gaps; exit 3 means partial selection
 Do not infer tests from paths or assume query traceability already exposes all
 bank paths. Single-line, inclusive ranges and whole-file intersections are supported;
 missing source and invalid locations fail explicitly.
+
+Canonical current-head product evidence also constrains bank implementation
+currency; respect relevant step/criterion scopes and do not refresh stale pins.
+For a legacy case without step criteria, full step maps retain case-level
+relevance; partial step maps need explicit assertion/criterion links. Manual
+portions stay per platform even when selecting all banks. Template instruction
+availability includes relevant block/needs/shared dependencies; unrelated
+invocations remain independent. Report active entries pointing at inactive cases
+explicitly. When emitting shell comments, route all dynamic gap text through
+`lines` and prefix each line: Git filenames may contain newlines.

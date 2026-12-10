@@ -149,7 +149,7 @@ case content digests from `query quality` and exact code pins from committed sou
       "shell": "./scripts/remove-fixtures.sh"
     }
   ],
-  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}# {{.Code}}: {{.Target}} \u2014 {{.Message}}\n{{end}}saga_source_root=$PWD\n(\nset -e\n{{range .Blocks}}# {{.Kind}}: {{.ID}}\n{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{if and .Current .Shell}}{{if .Cwd}}(\ncd \"$saga_source_root\"/{{shquote .Cwd}}\n{{.Shell}}\n)\n{{else}}{{.Shell}}\n{{end}}{{end}}{{end}})\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n"
+  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}{{range lines (printf \"%s: %s \u2014 %s\" .Code .Target .Message)}}# {{.}}\n{{end}}{{end}}saga_source_root=$PWD\n(\nset -e\n{{range .Blocks}}# {{.Kind}}: {{.ID}}\n{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{if and .Current .Shell}}{{if .Cwd}}(\ncd \"$saga_source_root\"/{{shquote .Cwd}}\n{{.Shell}}\n)\n{{else}}{{.Shell}}\n{{end}}{{end}}{{end}})\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n"
 }
 ```
 
@@ -419,3 +419,26 @@ When canonical test source has no matching entry ownership, selection retains th
 case and its stories with `unmapped_automated_source` and any missing-command gap,
 without emitting a disjoint same-file entry. This is a missing execution mapping,
 not a missing recorded story path or a failed test.
+
+Current bank implementations also honor relevant current-head canonical
+`implementation_under_test` evidence. A stale product pin prevents current E2E
+coverage and remains a visible selection gap. Superseded evidence and product
+pins explicitly scoped to another assertion step do not stale an unrelated
+implementation. Old test-source evidence is independent of each bank entry's
+explicit test source, so another platform's test does not override that source.
+
+For cases that retain only case-level criterion links, a bank can map the whole
+case or every canonical step. A partial step map without criterion-specific
+assertion links cannot establish criterion coverage. Explicit step criteria retain
+their narrower meaning. Manual portions are assessed per platform within the
+selected banks: complementary banks on the same platform may supply different
+steps, while another platform's steps cannot close the gap. A selected automated
+entry pointing at a retired/deprecated case reports `inactive_case_mapping` even
+when the case has no story links.
+
+Instruction availability checks template dependencies and relevant invocation,
+prerequisite and shared setup/cleanup block dependencies. An unrelated invocation
+is not a dependency merely because it sits in the same bank. Keep multiline gap
+text inside comments with `{{range lines (printf "%s: %s — %s" .Code .Target .Message)}}# {{.}}`:
+Git filenames can contain newlines. Templates determine their output, including
+escaping appropriate to that output language; emission never executes it.

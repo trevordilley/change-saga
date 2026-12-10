@@ -245,6 +245,19 @@ func BankTestIssues(doc Document, bank TestBank, test AutomatedTest, mapping Exe
 	}
 	if canonical != nil && canonical.CurrentRevision != nil && len(mapping.Steps) > 0 {
 		relevant := criterion == ""
+		explicit := false
+		for _, step := range canonical.CurrentRevision.Steps {
+			explicit = explicit || len(step.Criteria) > 0
+		}
+		if !explicit && criterion != "" {
+			relevant = true
+			for _, step := range canonical.CurrentRevision.Steps {
+				relevant = relevant && executionContains(mapping.Steps, step.ID)
+			}
+			if !relevant {
+				reasons = append(reasons, "partial automated step mapping has no criterion-specific assertion links")
+			}
+		}
 		for _, id := range mapping.Steps {
 			found := false
 			for _, step := range canonical.CurrentRevision.Steps {
@@ -261,10 +274,11 @@ func BankTestIssues(doc Document, bank TestBank, test AutomatedTest, mapping Exe
 				reasons = append(reasons, "automated mapping names a missing canonical step: "+id)
 			}
 		}
-		if !relevant {
+		if !relevant && explicit {
 			reasons = append(reasons, "automated implementation does not map this criterion's assertion step")
 		}
 	}
+	reasons = append(reasons, canonicalProductIssues(doc, canonical, mapping, criterion, resolve)...)
 	if len(test.Code) == 0 {
 		reasons = append(reasons, "missing current test_implementation evidence")
 	}
@@ -320,4 +334,54 @@ func (bank TestBank) MarshalJSON() ([]byte, error) {
 		value.Blocks = &bank.Blocks
 	}
 	return json.Marshal(value)
+}
+
+// Canonical product evidence remains a dependency of the case's implementations.
+// Test-source evidence is implementation-specific; another platform's old test
+// source does not override the explicitly authored bank source.
+func canonicalProductIssues(doc Document, canonical *TestCase, mapping ExecutionMapping, criterion string, resolve func(coderef.Reference) bool) []string {
+	issues := []string{}
+	if canonical == nil || canonical.CurrentRevision == nil {
+		return issues
+	}
+	pin, _ := qualityid.Revision(doc.SagaID, canonical.Identity.ID, canonical.CurrentRevision.ID)
+	explicit := false
+	for _, step := range canonical.CurrentRevision.Steps {
+		explicit = explicit || len(step.Criteria) > 0
+	}
+	for _, evidence := range canonical.Evidence {
+		eid, _ := qualityid.Evidence(doc.SagaID, canonical.Identity.ID, evidence.ID)
+		if evidence.Role != EvidenceImplementationUnderTest || !executionContains(canonical.EvidenceHeads, eid) {
+			continue
+		}
+		if len(evidence.Steps) > 0 {
+			relevant := false
+			for _, step := range canonical.CurrentRevision.Steps {
+				if executionContains(evidence.Steps, step.ID) && (len(mapping.Steps) == 0 || executionContains(mapping.Steps, step.ID)) && (criterion == "" || !explicit || executionContains(step.Criteria, criterion)) {
+					relevant = true
+				}
+			}
+			if !relevant {
+				continue
+			}
+		}
+		if evidence.TestRevision != pin {
+			issues = append(issues, "stale implementation_under_test definition pin: "+eid)
+		}
+		for _, ref := range evidence.Code {
+			if resolve == nil || !resolve(ref) {
+				issues = append(issues, "stale implementation_under_test source: "+ref.Location().String())
+			}
+		}
+	}
+	return executionUnique(issues)
+}
+
+func executionContains(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
 }

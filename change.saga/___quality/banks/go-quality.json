@@ -6,7 +6,7 @@
   "platform": "cli",
   "runtime": "Go 1.26.6",
   "description": "The bank owns its complete emitted shell template. Explicit suite selectors choose integration/unit tooling checks; neither entry is classified as E2E. Templates can emit any authored text, independently of historical runs or CLI formatting.",
-  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}# {{.Code}}: {{.Target}} — {{.Message}}\n{{end}}{{range .Blocks}}{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{end}}saga_source_root=$PWD\n(\nset -e\ncd \"$saga_source_root\"\nexport GOTOOLCHAIN=go1.26.6\ngo test ./internal/quality ./internal/livingapp ./internal/cli ./internal/server ./internal/saga ./internal/changeview -run {{shquote (join .Selectors \"|\")}} -count=1\n)\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n",
+  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}{{range lines (printf \"%s: %s — %s\" .Code .Target .Message)}}# {{.}}\n{{end}}{{end}}{{range .Blocks}}{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{end}}saga_source_root=$PWD\n(\nset -e\ncd \"$saga_source_root\"\nexport GOTOOLCHAIN=go1.26.6\ngo test ./internal/quality ./internal/livingapp ./internal/cli ./internal/server ./internal/saga ./internal/changeview -run {{shquote (join .Selectors \"|\")}} -count=1\n)\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n",
   "template_code": [
     {
       "commit": "7bf860aeb6abefce75b0a8d67bde78a4fb271bca",

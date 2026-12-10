@@ -308,3 +308,27 @@ func TestQualityExecRejectsFormatOverridesWithCleanStdout(t *testing.T) {
 		}
 	}
 }
+
+func TestAuthoredProjectBankGapCommentsCannotBecomeShellLines(t *testing.T) {
+	for _, id := range []string{"go-quality", "playwright-chromium"} {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "change.saga", "___quality", "banks", id+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var bank quality.TestBank
+		if err := json.Unmarshal(raw, &bank); err != nil {
+			t.Fatal(err)
+		}
+		output, err := quality.RenderBankTemplate(bank.Template, quality.TemplateData{Bank: quality.TemplateBank{ID: bank.ID, Title: bank.Title}, Selectors: []string{"TestExample"}, Gaps: []quality.TemplateGap{{Code: "unmapped_change", Target: "docs/a\ntouch /tmp/not-executed #.md", Message: "A gap\nwith another line"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(output, "\n") {
+			if strings.Contains(line, "not-executed") || strings.Contains(line, "with another line") {
+				if !strings.HasPrefix(line, "# ") {
+					t.Fatalf("%s emitted active shell from a gap: %q", id, line)
+				}
+			}
+		}
+	}
+}
