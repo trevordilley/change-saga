@@ -340,14 +340,16 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			priorityAssets[key] = true
 		}
 	}
+	// Required resources still come first. Visible annotation reads must not
+	// wait for every deferred slide rendition or recursive history owner.
 	for pass := 0; pass < 4; pass++ {
 		for _, read := range earlyReads {
 			readPass := 3
 			if read.Kind == SurfaceDeprecationRead {
-				readPass = 2
+				readPass = 1
 			}
 			if read.Kind == SurfaceAsset || read.Kind == SurfaceVisual {
-				readPass = 1
+				readPass = 2
 				if logical, err := NativeStaticRequest(read); err == nil {
 					if key, err := logical.Key(); err == nil && priorityAssets[key] {
 						readPass = 0

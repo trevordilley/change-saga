@@ -108,7 +108,7 @@ func TestSharedReconcileDeckSlideDeprecationsBeforeHomeProse(t *testing.T) {
 			defer cancel()
 			completed := map[string]bool{}
 			held, home, decks := false, false, false
-			assetCount, peerCount := 0, 0
+			assetCount := 0
 			err = ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
 				facts, e := captureSelectedNativeFacts(ctx, selected)
 				if e != nil {
@@ -189,8 +189,8 @@ func TestSharedReconcileDeckSlideDeprecationsBeforeHomeProse(t *testing.T) {
 						}
 						if r.Kind == SurfaceAsset || r.Kind == SurfaceVisual {
 							if strings.HasPrefix(r.LogicalPath, "/f/") {
-								if peerCount != 0 {
-									return fmt.Errorf("owned asset moved behind lightweight deprecation reads")
+								if len(completed) != len(expected) {
+									return fmt.Errorf("deferred visual preceded exact native deprecation Ready receipts")
 								}
 								assetCount++
 							}
@@ -230,14 +230,13 @@ func TestSharedReconcileDeckSlideDeprecationsBeforeHomeProse(t *testing.T) {
 						if r.Kind != SurfaceDeprecationRead {
 							return nil
 						}
-						peerCount++
 						id, e := r.canonical()
 						if e != nil {
 							return e
 						}
 						if response, ok := expected[string(id)]; ok {
-							if assetCount == 0 || !home || !decks {
-								return fmt.Errorf("deprecation peer preceded native roots/asset preparation")
+							if assetCount != 0 || !home || !decks {
+								return fmt.Errorf("native deprecation peer was delayed behind unrelated deferred assets")
 							}
 							assertNativeDeprecationResponse(t, result.SurfaceResponse, response)
 							if len(result.Body) == 0 {
@@ -294,7 +293,7 @@ func TestSharedReconcileDeckSlideDeprecationsBeforeHomeProse(t *testing.T) {
 			if !home || !decks || assetCount == 0 || len(completed) != len(requests) {
 				t.Fatalf("HOME %s recursion starved native deck/slide deprecation Ready: home=%v decks=%v assets=%d complete=%d/%d", holdKind, home, decks, assetCount, len(completed), len(requests))
 			}
-			t.Logf("actual template deck+slide compact/children selectors=%d: native bytes/status/headers/input/output/store/Ready exact before held HOME %s; native roots then %d assets then peer reads, cancellation retained", len(completed), holdKind, assetCount)
+			t.Logf("actual template deck+slide compact/children selectors=%d: native bytes/status/headers/input/output/store/Ready exact before %d deferred assets and held HOME %s; cancellation retained", len(completed), assetCount, holdKind)
 		})
 	}
 }
