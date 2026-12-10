@@ -120,3 +120,45 @@ sources/logs remain in `/tmp`. The single 8.257 s passed check above was not
 repeated for this logging-only cleanup. Root owns automatic sibling/default
 settlement timing across complete sweeps; this test proves explicit cached
 callback retries only.
+
+## HOME pitch/description cannot hold later early roots
+
+The earlier small deck fixture omitted root pitch/description. With real native
+`___overview/pitch.fragment` and `description.fragment`, HOME's owned
+`DirectoryRaw.LazyNarratives` includes both. The catalog formerly recursed
+through those reads before advancing from HOME to the `/decks` early root.
+A held native narrative or history Describe therefore stopped deck acquisition
+even after successful HOME preparation.
+
+The new ordering test reproduces this with actual native files/producers and
+both declared targets. A wrapper observes the original native Describe entry
+without replacing capture/rendering. Both cases failed before the fix:
+HOME prepared once, deck render count 0 at the held `/api/fragment` or
+`/api/history` acquisition. Red evidence is preserved at
+`/tmp/sharedreconcile-decks-home-order-repro.log` (1.932 s).
+
+During early roots only, the catalog now retains deduplicated owned
+`SurfaceRequest` identities locally to that one enumeration, bounded to the
+existing 100000 identity scale. It does not retain rendered bytes, completed
+bodies, producers or retry state. Each early root still passes through the same
+Describe, peer/visual checks, registry and caller yield; normal preparation and
+runtime mandatory readiness checks are unchanged. After all early roots have
+visited, the same `visit`/`seen` closure processes the saved identities and their
+normal dependency recursion. A nil `earlyStages` never activates deferral and
+retains strict export's original walk. No persistent queue or new scheduler,
+renderer, protocol, owner bypass or eager rendition policy is introduced.
+
+Focused managed Go1.26.6 / GOMEMLIMIT512MiB / `-p=1 -parallel=2 -count=1` run:
+
+```
+-run '^(TestSharedReconcileDecks(EarlyRootsBeforeHomeProse|HostedPendingResourceRetry)|TestStaticRouteDeckValidatorAdaptationIsExplicitAndKeyed)$'
+```
+
+PASS **7.217 s**, `/tmp/sharedreconcile-decks-home-order-fixed.log`:
+actual HOME/pitch/description ordering cases 1.72 s, with HOME and exact native
+decks each persisted once before held narrative/history acquisition and correct
+cancellation; existing hosted font/deferred-SVG retry proof 5.10 s; strict native
+deck adaptation identity check passed. No broad suite or full export was run.
+Only the selected catalog, new deck ordering test and this document changed;
+no imports or runtime/app/HTMX/service/harness edits. Root's frozen literal
+service/head and final literal/canonical acceptance remain independently owned.

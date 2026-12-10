@@ -128,6 +128,15 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		c.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
 		c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
 	}
+	// Early roots must yield independently before recursive reads of a prior
+	// root can acquire prose/history. Retain owned request identities only for
+	// this enumeration; strict export's nil earlyStages keeps its original walk.
+	deferEarlyReads := len(n.earlyStages) > 0
+	var earlyReads []SurfaceRequest
+	var earlyReadKeys map[string]bool
+	if deferEarlyReads {
+		earlyReadKeys = map[string]bool{}
+	}
 	var visit func(SurfaceRequest, SurfaceProducer) error
 	visit = func(request SurfaceRequest, producer SurfaceProducer) error {
 		if sharedNativePrimaryPage(request) {
@@ -252,6 +261,23 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		// Its owned explicit reads can still be useful independently.
 		reads = append(append([]SurfaceRequest{}, spec.Dependencies...), reads...)
 		for _, read := range reads {
+			if deferEarlyReads {
+				canonical, err := read.canonical()
+				if err != nil {
+					recordFailure(err)
+					continue
+				}
+				id := string(canonical)
+				if seen[id] || earlyReadKeys[id] {
+					continue
+				}
+				if len(earlyReadKeys) >= 100000 {
+					return fmt.Errorf("native selected early reads exceed finite bound")
+				}
+				earlyReadKeys[id] = true
+				earlyReads = append(earlyReads, read)
+				continue
+			}
 			if err := visit(read, nil); err != nil {
 				return err
 			}
@@ -296,6 +322,18 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			recordFailure(err)
 		}
 	}
+	// Flush through the same visit/seen closure after every early root. Normal
+	// mandatory checks/preparation/publication remain in the yield callback;
+	// this changes only independently discovered catalog traversal order.
+	deferEarlyReads = false
+	for _, read := range earlyReads {
+		if err := visit(read, nil); err != nil {
+			return err
+		}
+	}
+	earlyReads = nil
+	earlyReadKeys = nil
+
 	for _, f := range n.families {
 		if narrative, ok := f.Producer.(NarrativeSurfaceProducer); ok {
 			f.Catalog = narrative
