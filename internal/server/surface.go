@@ -201,6 +201,9 @@ type SurfacePreparer struct {
 	Producer SurfaceProducer
 	Cache    narrativeLookup
 	Store    surfaceStore
+	// Shared is opt-in for native read-only units after cache admission.
+	// Its child deadline never replaces the caller context used to render.
+	Shared *fragmentcache.SharedReader
 	// Selected capture uses this guard after readiness and before publication.
 	// Live demand leaves it nil. It must not render or change owned inputs.
 	ValidateContext func(context.Context) error
@@ -257,21 +260,18 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	if key != spec.InputFingerprint {
 		return PrepareResult{}, fmt.Errorf("surface inputs changed after description")
 	}
-	cache := p.Cache
-	if cache == nil && p.Store != nil {
-		cache = p.Store
-	}
 	var response SurfaceResponse
 	var descriptor fragmentcache.Descriptor
-	if cache != nil {
-		if hit, ok := cache.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer); ok {
-			descriptor = hit.Descriptor
-			response = SurfaceResponse{Completion: SurfaceCompleted, Body: hit.Body, MediaType: hit.ContentType, Status: descriptor.Status, Headers: descriptor.Headers}
-		}
+	if hit, ok := p.lookupPrepared(ctx, spec); ok {
+		descriptor = hit.Descriptor
+		response = SurfaceResponse{Completion: SurfaceCompleted, Body: hit.Body, MediaType: hit.ContentType, Status: descriptor.Status, Headers: descriptor.Headers}
 	}
 	var renderErr error
 	var preparedInputs []PrepareResult
 	if response.Completion == 0 {
+		if err := ctx.Err(); err != nil {
+			return PrepareResult{}, err
+		}
 		observeSurfaceRender(ctx, spec)
 		if composition, ok := spec.OwnedInputs.(surfaceInputComposer); ok && composition.preparesSurfaceInputs() {
 			renderContext, completedInputs := p.withSurfaceInputs(ctx)

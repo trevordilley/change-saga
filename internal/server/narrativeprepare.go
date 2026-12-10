@@ -24,6 +24,7 @@ type preparedNarrativeFragment struct {
 
 type narrativePreparer struct {
 	cache   narrativeLookup
+	shared  *fragmentcache.SharedReader
 	capture narrativeCaptureFunc
 	render  func(*template.Template, saga.NarrativeFragmentInputs) ([]byte, string, error)
 }
@@ -37,12 +38,21 @@ func narrativeRenderer() fragmentcache.Renderer {
 // callers must use their live fallback, without cache lookup or persistence.
 // Producer failures are errors, never a reason to serve partial output or retry.
 func (p narrativePreparer) prepareNarrativeFragment(document *saga.Saga, target string, tmpl *template.Template, contextKey *fragmentcache.ContextKey) (preparedNarrativeFragment, bool, error) {
-	preparer := SurfacePreparer{Cache: p.cache, Producer: NarrativeSurfaceProducer{Document: document, Template: tmpl, capture: p.capture, render: p.render}}
-	spec, err := preparer.DescribeSurface(context.Background(), CapturedViewContext{}, NarrativeSurfaceRequest(target))
+	return p.prepareNarrativeFragmentContext(context.Background(), document, target, tmpl, contextKey)
+}
+
+// HTTP callers pass request cancellation through capture, shared lookup and
+// ordinary generation. Direct/warmed callers retain the original wrapper.
+func (p narrativePreparer) prepareNarrativeFragmentContext(ctx context.Context, document *saga.Saga, target string, tmpl *template.Template, contextKey *fragmentcache.ContextKey) (preparedNarrativeFragment, bool, error) {
+	preparer := SurfacePreparer{Cache: p.cache, Shared: p.shared, Producer: NarrativeSurfaceProducer{Document: document, Template: tmpl, capture: p.capture, render: p.render}}
+	spec, err := preparer.DescribeSurface(ctx, CapturedViewContext{}, NarrativeSurfaceRequest(target))
 	if err != nil {
+		if ctx.Err() != nil {
+			return preparedNarrativeFragment{}, true, ctx.Err()
+		}
 		return preparedNarrativeFragment{}, false, nil
 	}
-	ready, err := preparer.PrepareSurface(context.Background(), spec)
+	ready, err := preparer.PrepareSurface(ctx, spec)
 	if err != nil {
 		return preparedNarrativeFragment{}, true, err
 	}

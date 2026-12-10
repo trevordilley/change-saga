@@ -457,6 +457,10 @@ func ListenManaged(ctx context.Context, root, sourceDir, addr string, openBrowse
 		return err
 	}
 	application := &app{shared: shared, root: abs, sourceDir: sourceDir, rng: options.Range, template: tmpl, shutdownToken: options.ShutdownToken, mutationToken: mutationToken, generations: generations, ledger: reviewstate.OpenLedger(context.Background(), sourceDir)}
+	application.narratives.shared, err = newSharedResponseReader(shared, nil)
+	if err != nil {
+		return err
+	}
 	application.shutdown = func() {
 		select {
 		case stopCh <- struct{}{}:
@@ -699,7 +703,7 @@ func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
 	if a.fragmentPersistence != nil {
 		contextKey = a.fragmentPersistence.contextFor(document)
 	}
-	prepared, eligible, err := a.narratives.prepareNarrativeFragment(document, fragment.Target, a.template, contextKey)
+	prepared, eligible, err := a.narratives.prepareNarrativeFragmentContext(r.Context(), document, fragment.Target, a.template, contextKey)
 	if err != nil {
 		writeIncrementalHeaders(w, "text/html; charset=utf-8")
 		http.Error(w, "The explanation could not be rendered.", http.StatusInternalServerError)
@@ -707,6 +711,12 @@ func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
 	}
 	if eligible {
 		writeIncrementalHeaders(w, prepared.ContentType)
+		for _, header := range prepared.Descriptor.Headers {
+			w.Header().Set(string(header.Name), header.Value)
+		}
+		if prepared.Descriptor.Status != 0 {
+			w.WriteHeader(prepared.Descriptor.Status)
+		}
 		n, err := w.Write(prepared.Body)
 		if err == nil && n == len(prepared.Body) && http.NewResponseController(w).Flush() == nil && a.fragmentPersistence != nil {
 			a.fragmentPersistence.trySubmit(prepared)

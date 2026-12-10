@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -28,6 +29,7 @@ type fragmentPersistence struct {
 	namespace fragmentcache.Namespace
 	mutex     sync.Mutex
 	accepting bool
+	skipped   atomic.Uint32
 	document  *saga.Saga
 	current   fragmentcache.ContextKey
 	pending   map[fragmentcache.ContextKey]int
@@ -77,10 +79,12 @@ func (p *fragmentPersistence) contextFor(document *saga.Saga) *fragmentcache.Con
 // optional data, with no synchronous persistence fallback.
 func (p *fragmentPersistence) trySubmit(ready preparedNarrativeFragment) bool {
 	if ready.Entry == nil || !p.mutex.TryLock() {
+		p.recordSkipped()
 		return false
 	}
 	defer p.mutex.Unlock()
 	if !p.accepting || p.ctx.Err() != nil || len(p.queue) == cap(p.queue) {
+		p.recordSkipped()
 		return false
 	}
 	ready.Body = append([]byte(nil), ready.Body...)
@@ -93,7 +97,18 @@ func (p *fragmentPersistence) trySubmit(ready preparedNarrativeFragment) bool {
 		p.pending[entry.Context]++
 		return true
 	default:
+		p.recordSkipped()
 		return false
+	}
+}
+
+// recordSkipped is a saturating diagnostic, never a durable pending/publication
+// count. It needs no intake/mutation lock and uses constant memory.
+func (p *fragmentPersistence) recordSkipped() {
+	for value := p.skipped.Load(); value != ^uint32(0); value = p.skipped.Load() {
+		if p.skipped.CompareAndSwap(value, value+1) {
+			return
+		}
 	}
 }
 

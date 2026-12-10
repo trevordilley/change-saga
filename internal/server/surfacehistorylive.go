@@ -164,7 +164,7 @@ func (a *app) writeHistorySurface(w http.ResponseWriter, r *http.Request, reques
 		return
 	}
 	p := &HistorySurfaceProducer{Template: a.template, native: a}
-	preparer := SurfacePreparer{Producer: p, Cache: a.narratives.cache}
+	preparer := a.liveSurfacePreparer(p)
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, request)
 	var ready PrepareResult
 	if ineligible, ok := err.(*historyReadIneligible); ok {

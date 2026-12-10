@@ -472,7 +472,7 @@ func (a *app) writeCoverageSurface(w http.ResponseWriter, r *http.Request, args 
 	}
 	p := &CoverageSurfaceProducer{Document: document, Template: a.template, native: a}
 	request := CoverageSurfaceRequest(r.URL.Path, args)
-	preparer := SurfacePreparer{Producer: p, Cache: a.narratives.cache}
+	preparer := a.liveSurfacePreparer(p)
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, request)
 	if err != nil {
 		status := 500

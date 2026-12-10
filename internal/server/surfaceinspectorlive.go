@@ -43,7 +43,7 @@ func (a *app) writeLiveTechnicalInspector(w http.ResponseWriter, r *http.Request
 		args.Panel = ""
 	}
 	producer := TechnicalInspectorSurfaceProducer{Template: a.template, live: sources}
-	preparer := SurfacePreparer{Producer: producer, Cache: a.narratives.cache}
+	preparer := a.liveSurfacePreparer(producer)
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, TechnicalInspectorRequest(r.URL.Path, args))
 	if err != nil {
 		return false
@@ -71,6 +71,12 @@ func (a *app) writeLiveTechnicalInspector(w http.ResponseWriter, r *http.Request
 		return false
 	}
 	writeIncrementalHeaders(w, ready.MediaType)
+	for _, header := range ready.Headers {
+		w.Header().Set(string(header.Name), header.Value)
+	}
+	if ready.Status != 0 {
+		w.WriteHeader(ready.Status)
+	}
 	n, err := w.Write(ready.Body)
 	if err == nil && n == len(ready.Body) && http.NewResponseController(w).Flush() == nil {
 		a.submitNativePrepared(document, ready)

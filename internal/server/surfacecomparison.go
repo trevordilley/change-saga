@@ -646,7 +646,7 @@ func (a *app) writeComparisonSurface(w http.ResponseWriter, r *http.Request, doc
 		return
 	}
 	producer := ComparisonSurfaceProducer{Document: document, Template: a.template, SourceRoot: a.sourceDir, Range: a.rng, live: a}
-	preparer := SurfacePreparer{Producer: producer, Cache: a.narratives.cache}
+	preparer := a.liveSurfacePreparer(producer)
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, ComparisonSurfaceRequest(r.URL.EscapedPath(), args))
 	if err != nil {
 		status := 500
@@ -656,7 +656,12 @@ func (a *app) writeComparisonSurface(w http.ResponseWriter, r *http.Request, doc
 		http.Error(w, err.Error(), status)
 		return
 	}
-	ready, err := preparer.PrepareSurface(r.Context(), spec)
+	var ready PrepareResult
+	if spec.OwnedInputs.(ComparisonSurfaceInputs).Provisional {
+		ready.SurfaceResponse, err = producer.RenderSurface(r.Context(), spec)
+	} else {
+		ready, err = preparer.PrepareSurface(r.Context(), spec)
+	}
 	if err != nil && !errors.Is(err, errComparisonProvisional) {
 		http.Error(w, "The comparison could not be rendered.", 500)
 		return
@@ -664,6 +669,9 @@ func (a *app) writeComparisonSurface(w http.ResponseWriter, r *http.Request, doc
 	writeIncrementalHeaders(w, ready.MediaType)
 	for _, header := range ready.Headers {
 		w.Header().Set(string(header.Name), header.Value)
+	}
+	if ready.Status != 0 {
+		w.WriteHeader(ready.Status)
 	}
 	n, writeErr := w.Write(ready.Body)
 	if writeErr == nil && n == len(ready.Body) && http.NewResponseController(w).Flush() == nil && ready.descriptor != nil && a.fragmentPersistence != nil {

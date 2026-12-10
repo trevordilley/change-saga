@@ -519,7 +519,7 @@ func (p PinnedCodeSurfaceProducer) DiscoverReadDependencies(ctx context.Context,
 // and supported Flush completed before the existing nonblocking writer intake.
 func (a *app) writePinnedCode(w http.ResponseWriter, r *http.Request, document *saga.Saga, args PinnedCodeArgs) {
 	producer := PinnedCodeSurfaceProducer{Document: document, Template: a.template, SourceRoot: a.sourceDir, Range: a.rng, AllowUnavailable: true, live: a}
-	preparer := SurfacePreparer{Producer: producer, Cache: a.narratives.cache}
+	preparer := a.liveSurfacePreparer(producer)
 	spec, err := preparer.DescribeSurface(r.Context(), CapturedViewContext{}, PinnedCodeSurfaceRequest(r.URL.Path, args))
 	if err != nil {
 		status := 500
@@ -547,6 +547,12 @@ func (a *app) writePinnedCode(w http.ResponseWriter, r *http.Request, document *
 		return
 	}
 	writeIncrementalHeaders(w, ready.MediaType)
+	for _, header := range ready.Headers {
+		w.Header().Set(string(header.Name), header.Value)
+	}
+	if ready.Status != 0 {
+		w.WriteHeader(ready.Status)
+	}
 	n, err := w.Write(ready.Body)
 	if err == nil && n == len(ready.Body) && http.NewResponseController(w).Flush() == nil && a.fragmentPersistence != nil {
 		if contextKey := a.fragmentPersistence.contextFor(document); contextKey != nil {

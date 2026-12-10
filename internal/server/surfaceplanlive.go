@@ -19,7 +19,7 @@ func (a *app) prepareLivePlanEssays(ctx context.Context, plan *saga.Plan) (map[s
 	essays := map[string]template.HTML{}
 	var results []PrepareResult
 	for _, unit := range units {
-		ready, err := (SurfacePreparer{Producer: unit.Producer, Cache: a.narratives.cache}).PrepareSurface(ctx, unit.Spec)
+		ready, err := a.liveSurfacePreparer(unit.Producer).PrepareSurface(ctx, unit.Spec)
 		if err != nil {
 			return nil, nil, err
 		}
