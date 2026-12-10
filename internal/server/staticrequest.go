@@ -46,6 +46,7 @@ type StaticRequestEntry struct {
 }
 
 type StaticRequestConfig struct {
+	Hosted   *SharedHostedConfig  `json:"hosted,omitempty"`
 	Adapter  string               `json:"adapter"`
 	BasePath string               `json:"base_path"`
 	Entries  []StaticRequestEntry `json:"entries"`
@@ -143,6 +144,12 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 		config.QueryNames["/api/locate"] = staticQueryNames("/api/locate")
 	}
 	sort.Slice(config.Entries, func(i, j int) bool { return config.Entries[i].Key < config.Entries[j].Key })
+	return p.prepareStaticRequestConfig(ctx, config)
+}
+
+// Both finite exports and progressive delivery use the same owned transport.
+func (p SurfacePreparer) prepareStaticRequestConfig(ctx context.Context, config StaticRequestConfig) (StaticRequestProjection, error) {
+	base := config.BasePath
 	// Detach every slice/map, descriptor, response and anchor receipt. This exact
 	// typed value is the preimage; the context/whole commit is not a key input.
 	data, err := json.Marshal(config)
@@ -155,9 +162,9 @@ func (p SurfacePreparer) PrepareStaticRequests(ctx context.Context, manifest Sta
 	projector := p
 	projector.Producer = staticRequestProducer{}
 	prepare := func(kind string, body []byte) (StaticRequestArtifact, error) {
-		path := options.BasePath + staticRequestNamespace + string(fragmentcache.DigestOutput(body))[7:] + "." + kind + ".js"
+		path := base + staticRequestNamespace + string(fragmentcache.DigestOutput(body))[7:] + "." + kind + ".js"
 		args := staticRequestArgs{Kind: kind}
-		inputs := staticRequestInputs{Adapter: StaticRequestAdapter, BasePath: options.BasePath, Kind: kind, Body: bytes.Clone(body)}
+		inputs := staticRequestInputs{Adapter: StaticRequestAdapter, BasePath: base, Kind: kind, Body: bytes.Clone(body)}
 		spec, err := NewSurfaceSpec(SurfaceRequest{Kind: "static-request-projection", Representation: RepresentationAsset, LogicalPath: path, CanonicalArgs: args}, inputs, staticRequestRenderer(), nil)
 		if err != nil {
 			return StaticRequestArtifact{}, err

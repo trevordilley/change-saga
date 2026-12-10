@@ -25,6 +25,8 @@ type StaticNavigationOptions struct {
 	LauncherPath string
 	Directory    *StaticDirectoryProjection
 	Packages     *StaticPackageProjection
+	// HostedProvider is verified against the captured request config before use.
+	HostedProvider *StaticRequestArtifact
 	// NativeHTML and NativeFonts are optional completed native results, bound
 	// to the request catalog before lookup. They authorize exact inline-style
 	// delivery adaptations; native bodies and descriptors remain unchanged.
@@ -96,7 +98,17 @@ func (p SurfacePreparer) PrepareStaticNavigation(ctx context.Context, requests S
 			return StaticNavigationProjection{}, fmt.Errorf("navigation requires exact owned completed htmx %s", item.kind)
 		}
 	}
-	scripts := []string{requests.Initializer.Path, requests.Bootstrap.Path}
+	scripts := []string{}
+	if requests.Config.Hosted != nil {
+		provider := options.HostedProvider
+		if provider == nil || !sharedHostedProviderReceipt(base, *provider) {
+			return StaticNavigationProjection{}, fmt.Errorf("hosted navigation requires owned provider bootstrap")
+		}
+		scripts = append(scripts, provider.Path)
+	} else if options.HostedProvider != nil {
+		return StaticNavigationProjection{}, fmt.Errorf("hosted provider requires explicit captured context")
+	}
+	scripts = append(scripts, requests.Initializer.Path, requests.Bootstrap.Path)
 	if directory := options.Directory; directory != nil {
 		if directory.Config.BasePath != base {
 			return StaticNavigationProjection{}, fmt.Errorf("navigation directory prefix differs")

@@ -52,7 +52,7 @@
     // A missing config is the only live mode. A supplied invalid config never
     // degrades to live endpoint requests on a headerless host.
     const live = source == null;
-    let config, configError;
+    let config, configError, provider;
     const entries = new Map(), absences = new Map(), redirects = new Map(), anchors = new Map(), flights = new Map();
     function key(path, query, representation) {
       if (!representations.has(representation)) fail('unsupported representation');
@@ -158,12 +158,21 @@
           for (const response of redirect.responses) if (!['native-full','native-hx'].includes(response.representation) || ![204,302].includes(response.status) || response.location !== undefined && response.location !== redirect.target || response.hx_redirect !== undefined && ![redirect.path,redirect.target].includes(response.hx_redirect)) fail('malformed redirect variant');
           redirects.set(redirect.path,redirect);
         }
+        if (config.hosted) {
+          if (!globalThis.ChangeSagaSharedHosted || config.entries.length) fail('hosted transport requires its trusted provider and uncompleted catalog');
+          provider = ChangeSagaSharedHosted.createProvider(config.hosted,config.base_path,{
+            path:value=>typeof value==='string'&&canonicalPath(value)===value,key,validateEntry,
+            checkEntry:entry=>{const prior=entries.get(entry.key);if(prior&&JSON.stringify(prior)!==JSON.stringify(entry))fail('conflicting immutable entry');},
+            install:entry=>entries.set(entry.key,entry)
+          });
+        }
         if (config.anchor_index) {
           const index = config.anchor_index;
           if (index.version !== 1 || index.rule !== 'native-anchor-exact-then-owner-suffix-v1' || !outputKey(index.input_digest) || !Array.isArray(index.entries)) fail('unsupported anchor receipt');
           for (const anchor of index.entries) {
             if (!anchor.anchor || anchors.has(anchor.anchor)) fail('ambiguous anchor');
-            const entry = entries.get(key('/api/locate',{anchor:[anchor.anchor]},'json'));
+            const anchorKey=key('/api/locate',{anchor:[anchor.anchor]},'json');
+            const entry = entries.get(anchorKey) || provider?.reference(anchorKey);
             if (!entry || entry.selector !== anchor.selector) fail('anchor missing concrete native object');
             anchors.set(anchor.anchor,entry);
           }
@@ -242,7 +251,7 @@
           let changed=false;
           if (parts[2]==='whiteboards' && candidate.focus?.[0]) {delete candidate.focus;changed=true;}
           if (['system','component'].includes(parts[2]) && /^sha256[:-][a-f0-9]{64}$/.test(candidate.content_digest?.[0]||'')) {const value=candidate.content_digest[0];candidate.content_digest=[(value[6]===':'?'sha256-':'sha256:')+value.slice(7)];changed=true;}
-          if(changed){const alternate=key(path,candidate,mappedRequest.representation), selected=entries.get(alternate);if(selected){entry=selected;requestKey=alternate;mappedRequest=deepFreeze({path:entry.request.path,query:cloneQuery(entry.request.query||{}),representation:entry.request.representation,hxBoosted:!!mapped.hxBoosted});}}
+          if(changed){const alternate=key(path,candidate,mappedRequest.representation), selected=entries.get(alternate), reference=selected||provider?.reference(alternate);if(reference){entry=selected;requestKey=alternate;mappedRequest=deepFreeze({path:reference.request.path,query:cloneQuery(reference.request.query||{}),representation:reference.request.representation,hxBoosted:!!mapped.hxBoosted});}}
         }
       }
       if (entry) return resolved({kind:'object',entry,objectURL:entry.object_url,response:entry.response});
@@ -264,13 +273,14 @@
         let owner = anchor;
         while (owner) {
           const found = anchors.get(owner);
-          if (found) return resolved({kind:'object',entry:found,objectURL:found.object_url,response:found.response});
+          if (found) {const selected=entries.get(found.key);if(!selected&&provider)throw provider.pending(found.key);return resolved({kind:'object',entry:selected||found,objectURL:(selected||found).object_url,response:(selected||found).response});}
           const cut = owner.lastIndexOf('--');
           if (cut <= 0) break;
           owner = owner.slice(0,cut);
         }
         return resolved({kind:'native-anchor-error',response:{status:anchor ? 404 : 400,media_type:'text/plain; charset=utf-8',headers:[{name:'X-Content-Type-Options',value:'nosniff'}]},body:(anchor ? 'unknown anchor' : 'missing anchor')+'\n'});
       }
+      if (provider) {const error=provider.pending(requestKey);error.logicalResolution=resolved({kind:'pending'});throw error;}
       fail('missing prepared variant ' + requestKey);
     }
     function nativeResponse(resolved, bytes) {
@@ -324,18 +334,29 @@
     }
     async function preparedFetch(logicalRequest, options) {
       if (live) return nativeFetch(logicalRequest,options);
-      const resolved = resolvePreparedRequest(logicalRequest);
-      if (!resolved) fail('URL is not a logical native endpoint');
-      if (resolved.kind === 'native-redirect') fail('redirect requires the navigation adapter');
       const init = options || {};
       if (Object.keys(init).some(k => !['signal','method','deduplicate'].includes(k)) || init.method !== undefined && init.method !== 'GET' || init.deduplicate !== undefined && typeof init.deduplicate !== 'boolean') fail('unsupported static fetch options');
       if (init.signal !== undefined && init.signal !== null && !(init.signal instanceof AbortSignal)) fail('invalid AbortSignal');
       if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted','AbortError');
+      const resolved = await prepareRequest(logicalRequest,options?.signal);
+      if (!resolved) fail('URL is not a logical native endpoint');
+      if (resolved.kind === 'native-redirect') fail('redirect requires the navigation adapter');
       const body = resolved.kind === 'object' ? await readObject(resolved,init.signal,init.deduplicate !== false) : resolved.body;
       if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted','AbortError');
       return nativeResponse(resolved,body);
     }
-    return Object.freeze({resolvePreparedRequest,preparedFetch});
+    async function prepareRequest(logicalRequest,signal) {
+      try { return resolvePreparedRequest(logicalRequest); }
+      catch(error) {
+        if (error.name !== 'SharedHostedNotReady' || typeof error.prepare !== 'function') throw error;
+        await error.prepare(signal);
+        return resolvePreparedRequest(logicalRequest);
+      }
+    }
+    return Object.freeze({resolvePreparedRequest,preparedFetch,prepareRequest,
+      preparedEntries:()=>[...entries.values()],
+      routeCatalog:()=>provider?.routes||config?.entries||[],
+      delivery:()=>provider?.delivery()||null});
   }
   globalThis.ChangeSagaStaticRequests = Object.freeze({...createTransport(globalThis.__changeSagaStaticRequests),createTransport});
 })();

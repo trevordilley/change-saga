@@ -9,8 +9,8 @@
   const requests = ChangeSagaStaticRequests.createTransport(globalThis.__changeSagaStaticRequests,
     globalThis.SagaStaticDirectories ? {mapLogicalRequest:SagaStaticDirectories.mapLogicalRequest} : {});
   const prefix = config.base_path.slice(0,-1);
-  const entries = globalThis.__changeSagaStaticRequests.entries;
-  const placements = new Map(entries.filter(e => e.request.representation === 'asset').map(e => [e.object_url,e]));
+  const entries = requests.routeCatalog();
+  const placements = new Map(globalThis.__changeSagaStaticRequests.entries.filter(e => e.request.representation === 'asset').map(e => [e.object_url,e]));
   const packages = new Map();
   for (const resource of config.resources || []) {
     const path = prefix + resource.resource_url;
@@ -26,6 +26,23 @@
   }
   const notice = 'Read-only snapshot. Feedback, runtime controls and automatic refresh are disabled.';
   const styles = new Map((config.styles || []).map(style => [style.original,style.delivery]));
+  let deliveryRevision = -1;
+  function refreshDelivery() {
+    const delivery = requests.delivery();
+    if (!delivery || deliveryRevision === delivery.revision) return;
+    for (const resource of delivery.resources) {
+      const path = prefix + resource.resource_url;
+      if (!packages.has(path)) packages.set(path,[]);
+      if (!packages.get(path).some(item=>item.path===resource.path)) packages.get(path).push(resource);
+      const entry = requests.preparedEntries().find(entry=>entry.expected_input===resource.native_input);
+      if (!entry) fail('hosted resource lacks ready native owner');
+      delivered.set(resource.path,{resource,entry});
+      if (resource.active_open_path) delivered.set(resource.active_open_path,{resource,entry});
+    }
+    for (const entry of requests.preparedEntries()) if(entry.request.representation==='asset') placements.set(entry.object_url,entry);
+    for (const style of delivery.styles) styles.set(style.original,style.delivery);
+    deliveryRevision = delivery.revision;
+  }
   function logicalURL(value) {
     if (typeof value !== 'string') value = String(value);
     if (!value || value.startsWith('#') || /^(?:data|blob|mailto|tel|javascript):/i.test(value)) return value;
@@ -55,6 +72,7 @@
     return url.href;
   }
   function resource(value, active = false) {
+    refreshDelivery();
     const logical = logicalURL(value);
     if (logical === value && (!value || value.startsWith('#') || new URL(value,location.href).origin !== location.origin || /^(?:data|blob):/i.test(value))) return {url:value};
     const url = new URL(logical,location.href), path = rawPath(logical);
@@ -81,10 +99,11 @@
     return 'sha256-' + btoa(String.fromCharCode(...output.slice(7).match(/../g).map(v=>parseInt(v,16))));
   }
   function fullDocumentURL(resolved) {
-    if (resolved?.kind !== 'object' || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
+    if (resolved?.kind !== 'object' && !(globalThis.__changeSagaStaticRequests.hosted && resolved?.kind === 'pending') || resolved.mappedRequest.representation !== 'native-full') fail('full native receipt required');
     return config.launcher;
   }
   async function fetchNative(input, init, representation) {
+    refreshDelivery();
     if ((init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() !== 'GET') fail(notice);
     let value = input instanceof Request ? input.url : String(input);
     if (/^(?:data|blob):/i.test(value) || new URL(value,location.href).origin !== location.origin) return globalThis.fetch(input,init);
@@ -114,6 +133,7 @@
 
   const lazyAttributes = ['data-whiteboard-url','data-href','data-surface-href','data-surface-next','data-aux-file-next','data-file-diff-href','data-fragment-href','data-section-href','data-history-href','data-target-code-href','data-totals-href','data-review-item-diffs-href','data-coverage-file-href','data-coverage-target-href','data-manifest-diff-href','data-lazy-href','data-frame-src','data-landmark-base','hx-get','data-hx-get'];
   function mount(root) {
+    refreshDelivery();
     const nodes = root.nodeType === 1 ? [root,...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
     for (const node of nodes) {
       // Authored documents own their own isolated resource contract. Templates
@@ -169,7 +189,7 @@
       if (handoffs.length !== 1 || !handoffs[0].startsWith('/') || handoffs[0].startsWith('//')) fail('one logical entry handoff required');
       let url = handoffs[0], resolved;
       for (let count=0; count<16; count++) {
-        resolved = requests.resolvePreparedRequest({path:url,representation:'native-full'});
+        resolved = await requests.prepareRequest({path:url,representation:'native-full'});
         if (resolved?.kind !== 'native-redirect') break;
         url = resolved.entry.target + (resolved.entry.target.includes('#') ? '' : new URL(resolved.logicalURL).hash);
       }
@@ -199,7 +219,13 @@
         for (const attr of original.attributes) if (!['defer','async'].includes(attr.name)) script.setAttribute(attr.name,attr.value);
         script.async=false; script.onload=resolve; script.onerror=()=>reject(new Error('Captured native script failed to load.')); document.head.append(script);
       });
-    } catch (error) { showError(error); }
+    } catch (error) {
+      showError(error);
+      if (globalThis.__changeSagaStaticRequests.hosted) {
+        const retry=document.createElement('button');retry.type='button';retry.textContent='Retry this captured page';
+        retry.onclick=()=>{retry.remove();void launch();};document.body.append(retry);
+      }
+    }
   }
   globalThis.ChangeSagaStaticNavigation = Object.freeze({requests,logicalURL,unprefix,resourceURL:(value,active=true)=>resource(value,active).url,resourceSourceURL:value=>resource(value).sourceURL||logicalURL(value),fullDocumentURL,fetch:fetchNative,mount,notice,launch});
   document.addEventListener('submit',event=>{

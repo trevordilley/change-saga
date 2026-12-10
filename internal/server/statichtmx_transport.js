@@ -43,7 +43,7 @@
     return 'sha256:' + hash.map(value => (value>>>0).toString(16).padStart(8,'0')).join('');
   }
   function createTransport(source, options = {}) {
-    const live = source == null, handlers = [], records = new WeakMap();
+    const live = source == null, handlers = [], records = new WeakMap(), continuations = new WeakMap(), preflights = new Set();
     let config, requests, configError, installed = false;
     const shells = new Map();
     try {
@@ -97,8 +97,10 @@
       fail('native redirect chain exceeds bound');
     }
     function documentURL(url) {
-      const resolved = follow(url,'native-full');
-      if (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type)) fail('no completed full-document fallback');
+      let resolved;
+      try {resolved=follow(url,'native-full');}
+      catch(error){if(error.name!=='SharedHostedNotReady'||!config.requests.hosted||!error.logicalResolution)throw error;resolved=error.logicalResolution;}
+      if (resolved.kind !== 'pending' && (resolved.kind !== 'object' || resolved.response.status !== 200 || !/^text\/html(?:;|$)/i.test(resolved.response.media_type))) fail('no completed full-document fallback');
       const logical = new URL(resolved.logicalURL);
       const nativePath = logical.pathname.slice(config.requests.base_path.length-1) || '/';
       let placement = resolved.objectURL;
@@ -142,6 +144,22 @@
       detail.pathInfo.responsePath = record.logicalURL;
       detail.pathInfo.anchor = new URL(record.logicalURL).hash.slice(1);
     }
+    function shellFor(key) { return shells.get(key) || requests.delivery?.()?.shells.find(shell=>shell.key===key); }
+    function pending(error,detail,url,continuation) {
+      const run=()=>{
+        if (!continuation || continuations.get(detail.elt)!==continuation || continuation.controller.signal.aborted) return;
+        preflights.add(continuation.controller);
+        void error.prepare(continuation.controller.signal).then(()=>{
+          if(continuations.get(detail.elt)===continuation&&!continuation.controller.signal.aborted) continuation.issueRequest(true);
+        }).catch(failure=>{
+          if(continuation.controller.signal.aborted)return;
+          showError(failure,url,detail.target);
+          const retry=document.createElement('button');retry.type='button';retry.textContent='Retry this captured request';
+          retry.onclick=()=>{retry.remove();run();};(detail.target||document.body).append(retry);
+        }).finally(()=>preflights.delete(continuation.controller));
+      };
+      run();
+    }
     function configure(event) {
       if (live) return;
       const detail = event.detail;
@@ -177,20 +195,21 @@
           // appjs adds this header later in its own document listener.
           detail.headers['X-Saga-Shell'] = keptShell ?? '';
           resolved = follow(url,'native-hx-replacement-shell',!!detail.boosted);
-          const shell = shells.get(resolved.key);
+          const shell = shellFor(resolved.key);
           if (!shell) fail('page has no captured replacement-shell receipt');
           if (shell.version && keptShell === shell.version) {
             resolved = follow(url,'native-hx-kept-shell',!!detail.boosted);
-            if (shells.get(resolved.key)?.version !== keptShell) fail('kept shell differs from captured target shell');
+            if (shellFor(resolved.key)?.version !== keptShell) fail('kept shell differs from captured target shell');
           }
           representation = resolved.mappedRequest.representation;
         } else {
           // The completed catalog owns lazy HTML representations. An explicit
           // attribute can disambiguate a caller, never add an unprepared route.
           const explicit = detail.elt?.getAttribute('data-saga-static-representation');
-          const candidates = explicit ? [explicit] : [...new Set(config.requests.entries.filter(entry => !['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(entry.request.representation)).map(entry => entry.request.representation))];
-          const matches = [];
-          for (const candidate of candidates) { try { const match = follow(url,candidate,!!detail.boosted); if (match?.kind === 'object' && /^text\/html(?:;|$)/i.test(match.response.media_type)) matches.push(match); } catch (_) {} }
+          const candidates = explicit ? [explicit] : [...new Set((requests.routeCatalog?.() || config.requests.entries).filter(entry => !['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(entry.request.representation)).map(entry => entry.request.representation))];
+          const matches = []; let waiting;
+          for (const candidate of candidates) { try { const match = follow(url,candidate,!!detail.boosted); if (match?.kind === 'object' && /^text\/html(?:;|$)/i.test(match.response.media_type)) matches.push(match); } catch (error) { if(error.name==='SharedHostedNotReady')waiting ||= error; } }
+          if (waiting) throw waiting;
           if (matches.length !== 1) fail('missing or ambiguous prepared lazy HTML variant');
           resolved = matches[0]; representation = resolved.mappedRequest.representation;
         }
@@ -199,7 +218,13 @@
         records.set(detail,record);
         detail.path = resolved.objectURL;
         detail.parameters = {};
-      } catch (error) { event.preventDefault(); showError(error,url,detail.target); }
+      } catch (error) {
+        event.preventDefault();
+        if (error.name === 'SharedHostedNotReady' && config.requests.hosted) {
+          event.stopImmediatePropagation();
+          pending(error,detail,url,continuations.get(detail.elt));
+        } else showError(error,url,detail.target);
+      }
     }
     function beforeLoad(event) {
       if (live) return;
@@ -225,6 +250,14 @@
       if (installed || live) return;
       installed = true;
       const on = (name,handler) => { document.addEventListener(name,handler); handlers.push([name,handler]); };
+      if (config?.requests?.hosted && !configError) {
+        on('htmx:confirm',event=>{
+          const detail=event.detail;
+          continuations.get(detail.elt)?.controller.abort();
+          continuations.set(detail.elt,{issueRequest:detail.issueRequest,controller:new AbortController()});
+        });
+        for (const name of ['htmx:abort','htmx:beforeCleanupElement']) on(name,event=>continuations.get(event.detail?.elt||event.target)?.controller.abort());
+      }
       on('htmx:configRequest',configure);
       on('htmx:beforeRequest',event => preservePaths(event.detail));
       on('htmx:beforeOnLoad',beforeLoad);
@@ -239,7 +272,7 @@
         showError(new Error('The prepared object request failed.'),record.logicalURL,event.detail.target);
       });
     }
-    function uninstall() { for (const [name,handler] of handlers) document.removeEventListener(name,handler); handlers.length = 0; installed = false; }
+    function uninstall() { for(const controller of preflights)controller.abort();preflights.clear();for (const [name,handler] of handlers) document.removeEventListener(name,handler); handlers.length = 0; installed = false; }
     return Object.freeze({metadata,logicalURL,responseHeader,documentURL,restoreHistory,install,uninstall});
   }
   const navigation = globalThis.ChangeSagaStaticNavigation;
