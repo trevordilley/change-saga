@@ -403,3 +403,38 @@ history proof took 8.52s. These are planned bounds for the smaller actual fixtur
 not a claimed passing final run. Only Go formatting, JS syntax and diff checks
 were performed during preparation. Root's exact final accepted combined hash
 and authorization still precede any final test/build/publication run.
+
+Root subsequently accepted clean combined production
+`9559f4c91ac65a97d4a262842a2eb2765e71f8ca` and authorized one final managed
+fixture/native-reader run behind its own literal job. On the clean owned chain,
+only these exact root commits were imported in order, without conflicts or
+repicking equivalents:
+
+| Exact root source | Local cherry-pick |
+| --- | --- |
+| `a5f29235c387024b9c0f015be6aae40f4b43f5ba` | `f97a3975ed5bbdb9cea5f685f8f91712a17a8d53` |
+| `a0cd01bab839517222491eec5776bab73d8f14d2` | `4251f9e1a29b46bd74907b11ece50da5d78fb733` |
+| `e4e61f0d93a3babe80eae23009eff744ab376722` | `c4511e8c403752b2b4dfc8622d241e382d69bec9` |
+| `9559f4c91ac65a97d4a262842a2eb2765e71f8ca` | `1509c3e56356754df0a3e47dcb6f76e0532534e9` |
+
+A source comparison against accepted `9559f4c` found only the owned test/probe
+files different under `internal/server`; no unaccepted runtime patch was added.
+Static final-test review uses the actual four native shell representations
+(Full, read-only Core, kept HX, replacement HX) and the accepted direct pending
+button `Retry this captured page`. Pending direct/reload must return HTTP 200
+and preserve the exact original request in the fixed entry-v3 context launcher;
+Ready must restore the original browser URL. Actual stored pending/Ready entry
+bytes and MIME are also compared unchanged. This follows the accepted native
+handoff rather than inventing an entry or replacing a response.
+
+The final authorized bound supersedes the smaller proposal: **10m overall
+context / 9m30s browser / 5m required milestone inside overall / 12m Go / 13m
+managed host**. The prior measured complete fixture sweep was 261s; two such
+sweeps would consume roughly 523s before browser/read/cleanup overhead. The
+smaller two-prefix coordination remains, while this explicit finite bound
+provides measured headroom instead of weakening acceptance. One selector,
+`^TestSharedHostedMinIONativeAcceptance$`, includes both strict HTTPS normal-
+owner native cache readers and the full retained browser/SDK assertions; no
+second duplicate job or literal-repository fixture is needed. Earlier failures
+and the positive held-history evidence remain preserved. Execution evidence is
+recorded separately after this single queued run settles.

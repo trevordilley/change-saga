@@ -125,7 +125,7 @@ func hostedMinIOWait(ctx context.Context, out, name string) error {
 
 func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	out := hostedMinIOGuard(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Minute)
 	defer cancel()
 	for _, probe := range []struct {
 		url    string
@@ -220,6 +220,11 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 		}
 	}
 	hostedMinIOVerifyNative(t, ctx, r, initialRecords, "/")
+	pendingEntry, pendingMedia, pendingStatus, e := hostedMinIOGet(ctx, fixture.Base+"features/core")
+	hostedMinIOWrite(t, out, "pending-full-entry.json", map[string]any{"http": pendingStatus, "media": pendingMedia, "body": pendingEntry, "error": fmt.Sprint(e)})
+	if e != nil || pendingStatus != 200 || pendingMedia != "text/html; charset=utf-8" {
+		t.Fatalf("selected pending Full entry missing before Core capture: HTTP%d media=%s err=%v", pendingStatus, pendingMedia, e)
+	}
 
 	// Browser coordinates release only through local evidence files. It talks
 	// exclusively to existing nginx, with its original fetch/XHR implementations.
@@ -272,6 +277,10 @@ func TestSharedHostedMinIONativeAcceptance(t *testing.T) {
 	// real gateway. It does not depend on completion of unrelated directories,
 	// technical pages, Plans or Reviews, and does not claim a complete selection.
 	accepted := hostedMinIORequiredRoutes(t, ctx, r, all)
+	readyEntry, readyMedia, readyStatus, e := hostedMinIOGet(ctx, fixture.Base+"features/core")
+	if e != nil || readyStatus != 200 || readyMedia != pendingMedia || !bytes.Equal(readyEntry, pendingEntry) {
+		t.Fatalf("actual pending/Ready Full entry bytes or MIME changed: HTTP%d media=%s err=%v", readyStatus, readyMedia, e)
+	}
 	hostedMinIOWrite(t, out, "required-ready-first.json", accepted)
 	if e = firstRun.stop(t, out, "first"); e != nil {
 		t.Fatal(e)
@@ -461,7 +470,7 @@ func (p *hostedMinIOPrefix) stop(t *testing.T, out, name string) error {
 func hostedMinIORequiredRoutes(t *testing.T, ctx context.Context, r *sharedHostedRuntime, records []hostedMinIONative) []map[string]any {
 	t.Helper()
 	homeAccepted := false
-	core := map[Representation]bool{RepresentationFull: false, RepresentationHX: false, RepresentationHXKeptShell: false, RepresentationHXReplacementShell: false}
+	core := map[Representation]bool{RepresentationFull: false, RepresentationCore: false, RepresentationHXKeptShell: false, RepresentationHXReplacementShell: false}
 	targets := map[string]bool{saga.FragmentTarget("capture", "story"): false, saga.FragmentTarget("capture", "other"): false}
 	var accepted []map[string]any
 	for _, n := range records {

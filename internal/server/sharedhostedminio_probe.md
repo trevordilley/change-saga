@@ -16,11 +16,14 @@ separate from the public hosted delivery directories.
 The real selected `/features/core` product capture waits on a local channel,
 then calls `CaptureSelectedProductPage`. HOME must already be ready. The browser
 follows the original product link and requires honest pending behavior, including
-an actual HTTP 200 Full entry and reload at that same link/context/bootstrap.
+an actual HTTP 200 Full entry/reload and the exact native entry-v3 original-
+request handoff within that context/bootstrap. The accepted launcher temporarily
+owns the pending URL; Ready must restore the exact original browser URL. Actual
+stored entry bytes and MIME must be identical before and after Ready.
 It then signals product release through a local evidence file. The next actual
 `/design-system` product capture is held independently, after Core's four native
-shell representations have been visited. Exact HOME Full, Core Full/HX/kept/
-replacement and the `story`/`other` native lazy receipts, descriptors, response
+shell representations have been visited. Exact HOME Full, Core Full/read-only Core/kept-HX/
+replacement-HX and the `story`/`other` native lazy receipts, descriptors, response
 metadata and raw bytes must be accepted through the real gateway before a ready
 milestone is written. The unrelated owner is cancelled and reaped, with every
 non-cancellation failure leaf rejected. No directory, technical, Plan or Review
@@ -52,21 +55,21 @@ Run only with the existing local services healthy, the active infrastructure
 checkout preserved, and the wrapper's empty AWS files and fake local credentials:
 
 ```sh
-# Submit this command once through hivecontrol exec oneshot 7m, adding this
+# Submit this command once through hivecontrol exec oneshot 13m, adding this
 # agent's current --agent-context immediately before the literal -- separator.
 /path/to/active/dev/shared-minio/with-local-env.sh env \
   CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE=1 \
   CHANGE_SAGA_HOSTED_MINIO_OUTPUT=/tmp/sharedhosted-minio-UNIQUE-RUN \
   STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE=/path/to/playwright/package.json \
   go test ./internal/server -run '^TestSharedHostedMinIONativeAcceptance$' \
-    -p=1 -parallel=2 -count=1 -timeout=6m -v
+    -p=1 -parallel=2 -count=1 -timeout=12m -v
 ```
 
 Use a fresh evidence directory each run: milestone files coordinate only this
-owned browser and native worker. Planned final bounds are five minutes overall
-inside Go, a six-minute Go test timeout, a seven-minute managed host job, and a
-four-minute-thirty-second browser watchdog. Each required milestone has at most
-two minutes within that existing overall budget. This is based on two roughly
+owned browser and native worker. Authorized final bounds are ten minutes overall
+inside Go, a twelve-minute Go test timeout, a thirteen-minute managed host job,
+and a nine-minute-thirty-second browser watchdog. Each required milestone has
+at most five minutes within that existing overall budget. This is based on two roughly
 30-unit selected prefixes (the measured 26 units before Core plus four Core
 shells), rather than the earlier two 147-unit sweeps. The accepted strict HOME
 case took 8.52 seconds; no new final timing result is claimed before root sends
