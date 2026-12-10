@@ -21,6 +21,17 @@ re-verification, and no focused e2e suite was run by that reviewer. These
 corrections require no additional runtime code change; they preserve the
 separately reproduced camera defects and their actual software checks.
 
+In follow-up message `5bef6f3b-ede6-4035-861b-077150aa19dc`, the reviewer also
+inspected the `265206f4` diff and found its pending-Home, cached-Fit,
+gesture-end and meter-maximum corrections sound, with no new blocking finding.
+No tests were run for that inspection. The message referred to the older
+44176e25 snapshot; its requested retraction updates were already committed in
+`a53e2594`, and it does not review the later data/CLI corrections.
+The reviewer retained two nonblocking notes: programmatic navigation before a
+hidden board's first valid layout can cancel pending Home, and overlay resize
+callbacks refresh the cached fitting bound and schedule paint. These are not
+claims of observed hardware failures or human acceptance.
+
 The three new Chromium camera/gesture regressions failed before their fixes.
 Afterward, the complete navigation file passed **15 cases across Chromium,
 Firefox and WebKit** (1.3m), including wide/tall ordinary/one/many boards,
