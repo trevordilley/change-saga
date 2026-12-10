@@ -95,8 +95,8 @@ const planLiveJavaScript = `
     const toggle = q('[data-plan-live-toggle]', controls), status = q('[data-plan-live-status]', controls);
     const signal = pageScope.signal;
     let enabled = toggle.getAttribute('aria-pressed') === 'true';
-    let etag = surface.dataset.planLiveEtag, timer = 0, request = null;
-    const active = () => enabled && !signal.aborted && surface.isConnected;
+    let etag = surface.dataset.planLiveEtag, timer = 0, request = null, pageHidden = false;
+    const active = () => enabled && !pageHidden && !signal.aborted && surface.isConnected;
     function say(message, error = false) {
       if (status.textContent !== message) status.textContent = message;
       status.toggleAttribute('data-plan-live-error', error);
@@ -116,9 +116,16 @@ const planLiveJavaScript = `
       // settles. There is never more than one request for this page.
       if (value && !request) void check();
     }
+    function finish(message, error = false) {
+      setEnabled(false); toggle.disabled = true; say(message, error);
+    }
     toggle.addEventListener('click', () => setEnabled(!enabled), {signal});
     signal.addEventListener('abort', stop, {once:true});
-    addEventListener('pagehide', stop, {signal});
+    addEventListener('pagehide', () => { pageHidden = true; stop(); }, {signal});
+    addEventListener('pageshow', event => {
+      pageHidden = false;
+      if (event.persisted) void check();
+    }, {signal});
 
     // Remember only reading state; fresh markup always comes from the server.
     // Summary labels and semantic data/href attributes survive title/state edits.
@@ -144,8 +151,8 @@ const planLiveJavaScript = `
           if (index >= 0) { const saved = remaining.splice(index, 1)[0]; node.open = saved.open; node.scrollTop = saved.top; }
         }
         container.scrollTop = top; container.scrollLeft = left;
-        if (focused && !focused.isConnected) {
-          const target = findFocus() || q('[data-whiteboard-viewport]', surface) || toggle;
+        if (focused && document.activeElement !== focused) {
+          const target = focused.isConnected ? focused : findFocus() || q('[data-whiteboard-viewport]', surface) || toggle;
           if (focused.hasAttribute('tabindex')) target.setAttribute('tabindex', focused.getAttribute('tabindex'));
           target.focus({preventScroll:true});
         }
@@ -218,12 +225,17 @@ const planLiveJavaScript = `
       if (!active() || request) return;
       const controller = new AbortController();
       request = controller;
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      let timedOut = false;
+      const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 10000);
       try {
         const response = await fetch(surface.dataset.planLiveUrl, {
           signal:controller.signal, cache:'no-store', headers:{'If-None-Match':etag}
         });
         if (!active() || controller.signal.aborted) return;
+        if (response.status === 404 || response.status === 410) {
+          finish(response.status === 404 ? 'This Plan no longer exists — updates stopped' : 'Live updates are unavailable for this opening — updates stopped', true);
+          return;
+        }
         if (response.status !== 304) {
           if (!response.ok) throw new Error('update failed');
           const html = await response.text();
@@ -235,12 +247,12 @@ const planLiveJavaScript = `
           etag = response.headers.get('ETag') || '';
           surface.dataset.planLiveEtag = etag;
           if (!next.dataset.planLiveUrl) {
-            setEnabled(false); toggle.disabled = true; say('Plan delivered — updates stopped'); return;
+            finish('Plan delivered — updates stopped'); return;
           }
         }
         say('Following this server’s Plan state');
       } catch (error) {
-        if (active()) say('Updates disconnected — retrying', true);
+        if (active() && (!controller.signal.aborted || timedOut)) say('Updates disconnected — retrying', true);
       } finally {
         clearTimeout(timeout);
         request = null;

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { git, runCLI, type SagaFixture } from "../support/fixture-builder.js";
 import { expect, test, waitForSettledSaga } from "../support/test.js";
@@ -182,3 +182,95 @@ test("Plan Live invalidates cached Task code after ordinary reference edits", as
   await expect(drawer.locator('[data-task-code-view] figure')).toContainText("docs/guide.md");
   await expect(drawer.locator('[data-task-code-view]')).not.toContainText("Original code pin");
 });
+
+
+test("Plan Live preserves toggle focus through canonical updates", async ({page,saga}) => {
+  setup(saga);
+  await page.goto(`${saga.baseURL}/plans/live-plan/tasks`);
+  await waitForSettledSaga(page);
+  const toggle=page.locator('[data-plan-live-toggle]');
+  await toggle.click();
+  await expect(page.locator('[data-plan-tasks]')).toHaveAttribute('data-plan-live-etag',/\S/);
+  await expect(toggle).toBeFocused();
+  run(saga,"task","set","--plan","live-plan","--task","display","--title","Updated with toggle focused");
+  await expect(page.locator('[data-plan-node="task:display"]')).toContainText("Updated with toggle focused");
+  await expect(toggle).toBeFocused();
+});
+
+test("Plan Live resumes after persisted page lifecycle restoration", async ({page,saga}) => {
+  setup(saga);
+  let updates=0;
+  page.on('request',request=>{if(request.url().includes('/tasks-state')) updates++;});
+  await page.goto(`${saga.baseURL}/plans/live-plan/tasks?live=1`);
+  await waitForSettledSaga(page);
+  await expect(page.locator('[data-plan-tasks]')).toHaveAttribute('data-plan-live-etag',/\S/);
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  const hidden=updates;
+  await page.waitForTimeout(2300);
+  expect(updates).toBe(hidden);
+  run(saga,"task","set","--plan","live-plan","--task","display","--title","Updated while page was hidden");
+  // Exercise the persisted lifecycle contract explicitly. The default Chromium
+  // harness disables real bfcache, so this does not claim a real bfcache run.
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect(page.locator('[data-plan-node="task:display"]')).toContainText("Updated while page was hidden");
+  await expect(page.locator('[data-plan-live-toggle]')).toHaveAttribute('aria-pressed','true');
+  expect(updates).toBeGreaterThan(hidden);
+});
+
+test("Plan Live rapid Off and On does not report an intentional abort as disconnected", async ({page,saga}) => {
+  setup(saga);
+  let release!:()=>void, started=false, requests=0;
+  const held=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/plans/live-plan/tasks-state',async route=>{
+    requests++;
+    if(requests===1){started=true;await held;}
+    await route.continue().catch(()=>{});
+  });
+  await page.goto(`${saga.baseURL}/plans/live-plan/tasks`);
+  await waitForSettledSaga(page);
+  await page.locator('[data-plan-live-toggle]').click();
+  await expect.poll(()=>started).toBe(true);
+  await page.evaluate(()=>{
+    const toggle=document.querySelector('[data-plan-live-toggle]') as HTMLButtonElement;
+    toggle.click();toggle.click();
+  });
+  // Let the intentionally aborted fetch reject before observing its status.
+  await page.waitForTimeout(100);
+  await expect(page.locator('[data-plan-live-status]')).not.toContainText('disconnected');
+  await expect(page.locator('[data-plan-live-toggle]')).toHaveAttribute('aria-pressed','true');
+  release();
+  run(saga,"task","set","--plan","live-plan","--task","display","--title","Updated after rapid toggle");
+  await expect(page.locator('[data-plan-node="task:display"]')).toContainText("Updated after rapid toggle");
+  expect(requests).toBeGreaterThanOrEqual(2);
+});
+
+for(const ending of [404,410,"delivered"] as const){
+  test(`Plan Live stops on terminal ${ending}`,async({page,saga})=>{
+    setup(saga);
+    let requests=0;
+    page.on('request',request=>{if(request.url().includes('/tasks-state')) requests++;});
+    await page.goto(`${saga.baseURL}/plans/live-plan/tasks?live=1`);
+    await waitForSettledSaga(page);
+    await expect(page.locator('[data-plan-tasks]')).toHaveAttribute('data-plan-live-etag',/\S/);
+    if(ending===404){
+      rmSync(join(saga.sagaRoot,"___plans","live-plan.plan"),{recursive:true,force:true});
+    }else if(ending===410){
+      await page.route('**/plans/live-plan/tasks-state',route=>route.fulfill({status:410,body:"Unavailable opening"}));
+    }else{
+      const file=join(saga.sagaRoot,"___plans","live-plan.plan","plan.json");
+      const plan=JSON.parse(readFileSync(file,"utf8"));
+      plan.delivered_at=new Date().toISOString();
+      writeFileSync(file,JSON.stringify(plan,null,2));
+    }
+    const status=page.locator('[data-plan-live-status]');
+    await expect(status).toContainText('stopped');
+    if(ending===404) await expect(status).toContainText('no longer exists');
+    if(ending===410) await expect(status).toContainText('unavailable');
+    if(ending==="delivered") await expect(status).toContainText('delivered');
+    await expect(page.locator('[data-plan-live-toggle]')).toBeDisabled();
+    await expect(page.locator('[data-plan-live-toggle]')).toHaveAttribute('aria-pressed','false');
+    const stopped=requests;
+    await page.waitForTimeout(2300);
+    expect(requests).toBe(stopped);
+  });
+}
