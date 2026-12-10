@@ -137,6 +137,7 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 	var earlyReadKeys map[string]bool
 	if deferEarlyReads {
 		earlyReadKeys = map[string]bool{}
+		defer func() { n.priorityAssets = nil }()
 	}
 	var visit func(SurfaceRequest, SurfaceProducer) error
 	visit = func(request SurfaceRequest, producer SurfaceProducer) error {
@@ -327,13 +328,29 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 	// mandatory checks/preparation/publication remain in the yield callback;
 	// this changes only independently discovered catalog traversal order.
 	deferEarlyReads = false
-	// Already-owned early asset reads must reach the unchanged native owner gate
-	// before independent HOME prose can recurse into history. Preserve discovery
-	// order within each pass; do not synthesize another inventory or capture path.
-	for _, assetsFirst := range []bool{true, false} {
+	// Freeze the parent callbacks' required-closure identities after all early
+	// roots. This orders existing reads only; every owner gate remains in visit.
+	if len(n.priorityAssets) > 100000 {
+		return fmt.Errorf("native selected priority assets exceed finite bound")
+	}
+	priorityAssets := make(map[string]bool, len(n.priorityAssets))
+	for key, priority := range n.priorityAssets {
+		if priority {
+			priorityAssets[key] = true
+		}
+	}
+	for pass := 0; pass < 3; pass++ {
 		for _, read := range earlyReads {
-			isAsset := read.Kind == SurfaceAsset || read.Kind == SurfaceVisual
-			if isAsset != assetsFirst {
+			readPass := 2
+			if read.Kind == SurfaceAsset || read.Kind == SurfaceVisual {
+				readPass = 1
+				if logical, err := NativeStaticRequest(read); err == nil {
+					if key, err := logical.Key(); err == nil && priorityAssets[key] {
+						readPass = 0
+					}
+				}
+			}
+			if readPass != pass {
 				continue
 			}
 			if err := visit(read, nil); err != nil {
@@ -341,6 +358,7 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			}
 		}
 	}
+	n.priorityAssets = nil
 	earlyReads = nil
 	earlyReadKeys = nil
 

@@ -202,3 +202,90 @@ render** and **0 unrelated product captures**. The competing asset owner refusal
 and strict native deck validator adaptation checks passed. Cancellation remains
 checked. No broad suite, literal export, browser/MinIO run or canonical
 acceptance is claimed; runtime/app/HTMX/harness and root services are untouched.
+
+## Required parent assets precede independent deferred assets
+
+The callback-local `selectedNativeCatalog.priorityAssets map[string]bool` accepts
+exact `NativeStaticRequest(request).Key()` identities from the root runtime's
+existing required-resource closure metadata. The catalog freezes true keys after
+all early roots (maximum100000), then visits already-owned early reads in three
+stable passes: required Asset/Visual identities, other Asset/Visual identities,
+remaining reads. It creates no request or owner. Every pass still uses the same
+`visit`/`seen`, `acquireRequest`/`acquireAssets`, all competing expectations,
+native checks, preparation and original-owner persistence. It clears the live
+map after draining and on early cancellation/error. Nil earlyStages has no early
+reads and keeps strict export's original traversal.
+
+Root owns the runtime producer of this metadata: for an actual nonasset HTML
+parent, union the existing expanded `needed` StaticRequest keys before the
+normal registry/store completion checks can return pending. Its expansion must
+retain existing exact sibling/scheme/font/internal-source requirements and the
+100000 bound. The consumer does not infer native ownership from markup, render
+another parent or acquire unknown URLs. The only runtime change in this worker
+line is the explicitly imported root prerequisite described below.
+
+`TestSharedReconcileDecksRequiredAssetsBeforeDeferred` uses an actual native deck
+whose overview embeds an immediate SVG image. Another real slide is a deferred
+frame and sorts earlier in actual native read discovery. The test prepares the
+parent normally once and checks exact native mux bytes. Its final form invokes
+actual `newSharedHostedRuntime`/`unitReady`: the unprepared mandatory resources
+leave the parent honestly pending, publish no Ready record, and supply actual
+priority metadata for the three owned renditions/fonts while excluding the
+unrelated deferred asset. No priority keys are injected. The unrelated asset's
+normal acquisition is held only after required default/light/dark units have
+each rendered and persisted under their original owner and exact described keys.
+After each critical callback the test clears the live metadata map; remaining
+critical ranks must still use the post-root frozen snapshot. Cancellation
+removes callback priority state. All required competing-owner acquisition is
+allowed; no wrapper-receipt bypass, new path family or scheduler is installed.
+
+Managed Go1.26.6 / GOMEMLIMIT512MiB / `-p=1 -parallel=2 -count=1` evidence:
+
+* `/tmp/sharedreconcile-decks-required-priority-1.log`: retained compile red,
+  new test used `Deck` instead of native `SlideManifest.DeckID`; corrected.
+* `/tmp/sharedreconcile-decks-required-priority-2.log`: retained new fixture red,
+  declared source repository correctly refused a missing origin; corrected by
+  adding its actual matching test remote, without an override. Existing actual
+  pitch/history ordering passed1.62s and competing-owner refusal passed2.53s.
+* `/tmp/sharedreconcile-decks-required-priority-3.log`: final new-test-only
+  selector `^TestSharedReconcileDecksRequiredAssetsBeforeDeferred$` passed
+  **1.073s**, test0.73s. The previous guards were not unnecessarily repeated.
+
+The 1.073s check above proved the initial consumer with an authorized injected
+real-owned metadata set. The final runtime callback integration below supersedes
+that temporary injection. These remain bounded recording-origin component
+checks, without literal preview/browser/MinIO/canonical acceptance. The unchanged
+global asset gate can still wait for mandatory technical/inspector capture. The earlier exact literal three-SVG diagnostic
+already proved normal source/render eligibility; its TestMain cache misses are
+not live-service evidence and worker/native build identities must stay distinct.
+
+
+### Checked runtime prerequisite and final callback proof
+
+Imported only root `a7265315267d9ac6b80f45e63fc95be4c57ea8f0`, local
+`8bacf72437ef79b8c492dd7b351928c3f15328b5`, parent
+`2210b29ee10646a6713b3e37119678bf7fbdd268`. Git auto-merged without textual
+conflicts but added a duplicate struct field at another position. Reconciled
+only that duplicate: keep the root declaration beside `assets`, remove the
+worker's identical commented declaration at the struct end. The root's15-line
+required-closure runtime delta and new pending-priority test are unchanged. The
+worker has not imported root's separate completed-rendition settlement change;
+this test exercises pending callback ordering, not that distinct publication
+behavior. No other root commits, drafts or source files were imported.
+
+One final focused managed Go1.26.6 / GOMEMLIMIT512MiB /
+`-p=1 -parallel=2 -count=1 -timeout=4m` check under a5m host bound:
+
+```
+-run '^(TestSharedReconcileDecksRequiredAssetsBeforeDeferred|TestSharedHostedRuntimePendingParentPriorities|TestSharedReconcileDecksHostedPendingResourceRetry|TestSharedReconcileLazyCompetingAssetExpectationBeforeYield|TestSharedHostedRuntimeInternalAssetPrerequisite)$'
+```
+
+PASS **10.382s**, `/tmp/sharedreconcile-decks-required-priority-runtime-1.log`:
+actual required-vs-deferred runtime callback proof1.43s; root pending/no-render/
+no-Ready priority test0.32s; actual font pending/retry/deferred-SVG proof4.83s
+(resources3, peer1, parentrender1, unrelated product0); competing asset refusal
+2.92s; internal source prerequisite boundary0.47s. The actual runtime callback
+replaced injected priorities, and explicit default/light/dark receipt checks plus
+live-map mutation cover required rendition completion and frozen drain ranks.
+No further baseline, literal acquisition/export, service restart or bucket write
+was performed by this worker.
