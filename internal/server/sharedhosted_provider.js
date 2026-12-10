@@ -16,6 +16,8 @@
   return expected.length===actual.length;
  };
  const queryNames=(source,path)=>source?.adapter==='shared-hosted-v3' ? source.admission?.find(rule=>matches(rule.pattern,path))?.query_names : undefined;
+ // Candidate discovery only; the shared resolver still owns request validation.
+ const representations=(source,path)=>source?.adapter==='shared-hosted-v3' ? [...new Set((source.admission||[]).filter(rule=>matches(rule.pattern,path)).flatMap(rule=>rule.owners.map(owner=>owner.representation)))] : undefined;
  function createProvider(source,base,hooks){
   const dynamic=source.adapter==='shared-hosted-v3',declared=dynamic||source.adapter==='shared-hosted-v2';
   if(!['shared-hosted-v1','shared-hosted-v2','shared-hosted-v3'].includes(source.adapter)||!/^context:v1:sha256:[a-f0-9]{64}$/.test(source.context)||!Array.isArray(source.routes))fail('invalid captured context');
@@ -211,5 +213,5 @@
   }
   return Object.freeze({pending,ensure,nativeOutcome,reference:key=>bound.get(key)||refs.get(key),delivery:()=>currentDelivery,routes:source.routes});
  }
- globalThis.ChangeSagaSharedHosted=Object.freeze({createProvider,queryNames});
+ globalThis.ChangeSagaSharedHosted=Object.freeze({createProvider,queryNames,representations});
 })();
