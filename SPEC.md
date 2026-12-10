@@ -792,14 +792,17 @@ A bank's optional `template` is authored Go text/template. `quality exec` suppli
 Bank metadata, selected Tests and deduplicated authored Selectors, canonical Cases,
 needed ordered Blocks, Against/Head commits and Complete/Gaps. It emits exactly
 interpolated text; banks define shell/runner/JSON/list output themselves. Helpers
-are join, json, shquote and lines; there is no filesystem/network/process API.
+are join, json, shquote, psquote and lines; there is no filesystem/network/process API.
 Optional template_code holds exact dependencies of that template. Selectors are
 optional per-entry runner IDs/labels/paths, never inferred. Blocks may be omitted
 when a template uses test metadata directly. Each selected bank renders once;
 multiple outputs concatenate in bank order without inserted separators. list --json
 retains separate outputs and diagnostics. Missing templates remain explicit gaps;
 old banks still load and no output format is fabricated. spec.quality_execution_template
-publishes the binding contract. No commands execute and no pin refresh occurs on read.
+publishes the binding contract. JSON helper output uses snake_case keys; template
+field bindings keep Go field names. `.Complete`/`.Gaps` describe the whole selection.
+Authoring validates current/partial samples; dynamic render errors remain possible.
+No commands execute and no pin refresh occurs on read.
 
 Native routes are `/quality`, `/quality/test-cases`, `/quality/automated-testing`
 and `/quality/banks/<id>`. `quality bank set --from FILE|- [--dry-run] [--json]`
@@ -817,7 +820,14 @@ unassessed source currency. `quality list` and `quality exec` take exactly one o
 `--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`, or
 `--all`. Explicit comparisons are exact Git ranges, including releases; named
 reviews adapt their existing range resolution. Selection reuses review test-plan's
-recorded dependency traversal and conservatively selects whole stories. JSON
+recorded dependency traversal. Intent/product changes conservatively select whole
+stories; bank test/config changes select recorded entries. Ownership walks all banks
+before output filtering, preserving known excluded-bank changes. Committed bank,
+case, story and relation edits in the compared source repository also select their
+current definition/lifecycle owners; bank edits conservatively select that bank.
+Run/evidence metadata edits are not selection triggers; exact implementation source
+evidence still participates in the dependency walk. Unknown/removed
+Quality/intent records produce gaps. JSON
 returns cases, reasons, story/criterion links, source evidence, ordered invocation
 mappings and gaps. `exec` interpolates each bank’s authored `template` and emits its exact output,
 with no --format/--json override or CLI-added wrapper. Blocks remain ordered input
@@ -825,7 +835,9 @@ data, including needed prerequisites and shared setup; the template controls she
 working-directory and cleanup syntax when those apply. One mapped block appears once for several
 selected cases; distinct authored contexts remain distinct. Templates receive
 explicit completeness/gap data and CLI exit 3 reports partial output; the CLI
-does not alter authored text. No tests are executed.
+does not alter authored text. Broken or missing relevant bank templates make exec
+return a hard error (exit 1) with empty stdout; list retains the detailed gaps.
+No tests are executed.
 
 Quality staleness includes definitions/criterion pins, exact test implementation
 and implementation-under-test source pins, and relevant execution mappings and

@@ -123,6 +123,42 @@ func TestBankTemplateRoundTripAndInertRendering(t *testing.T) {
 	}
 }
 
+func TestBankTemplateValidatesPartialBranchesAndManifestCasing(t *testing.T) {
+	for _, body := range []string{
+		"{{range .Gaps}}{{.Bogus}}{{end}}",
+		"{{if not .Complete}}{{.Bogus}}{{end}}",
+		"{{range .Tests}}{{if not .Current}}{{.Bogus}}{{end}}{{end}}",
+		"{{range .Blocks}}{{if not .Current}}{{.Bogus}}{{end}}{{end}}",
+	} {
+		bank := testBankFixture()
+		bank.Template = body
+		if err := ValidateBankTemplate(bank); err == nil {
+			t.Fatalf("partial binding accepted: %s", body)
+		}
+	}
+	data := TemplateData{Bank: TemplateBank{ID: "dotnet"}, Cases: []TemplateCase{{TestCase: "case"}}, Blocks: []TemplateBlock{{Current: true, SelectedTests: []string{"case"}}}}
+	out, err := RenderBankTemplate("{{json .}}", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(out), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"bank", "against", "head", "complete", "tests", "selectors", "cases", "blocks", "gaps"} {
+		if _, ok := manifest[key]; !ok {
+			t.Fatalf("missing manifest field %s: %s", key, out)
+		}
+	}
+	if strings.Contains(out, `"TestCase"`) || strings.Contains(out, `"SelectedTests"`) || !strings.Contains(out, `"test_case":"case"`) || !strings.Contains(out, `"selected_tests":["case"]`) {
+		t.Fatal(out)
+	}
+	out, err = RenderBankTemplate("{{psquote .Bank.Title}}", TemplateData{Bank: TemplateBank{Title: "O'Brien $env:HOME `test"}})
+	if err != nil || out != "'O''Brien $env:HOME `test'" {
+		t.Fatalf("PowerShell quoting: %q %v", out, err)
+	}
+}
+
 func TestBankTemplateProseLinesAndOutputLimit(t *testing.T) {
 	output, err := RenderBankTemplate("{{range lines .Bank.Title}}# {{.}}\n{{end}}", TemplateData{Bank: TemplateBank{Title: "Setup\nEnvironment"}})
 	if err != nil || output != "# Setup\n# Environment\n" {

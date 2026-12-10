@@ -3,8 +3,8 @@
 A canonical test case is a human-readable verification scenario. It can link to
 unit, integration, or end-to-end implementation evidence without listing every
 individual automated test function. One authored suite invocation can cover many
-canonical cases. A label, package, project or custom wrapper script is just part
-of that invocation's shell text; Change Saga does not discover its meaning from
+canonical cases. A label, package, project or custom wrapper script is authored
+runner metadata or invocation text; Change Saga does not discover its meaning from
 filenames or runner conventions.
 
 An author (human or AI) records those instructions once. Afterward, the CLI can
@@ -24,7 +24,15 @@ review range resolver. The source checkout can be supplied with `--repo PATH`.
 Story and criterion selection conservatively include all linked cases of the
 whole story, and say so. Diff selection reuses the review planner's recorded
 source → dependency → story traversal, plus cases whose own evidence or execution
-dependencies intersect the changed code. It never infers dependencies from
+dependencies intersect the changed code. Bank test/config dependencies select their
+recorded entries; product dependencies select whole stories across banks. The
+ownership walk includes all banks before applying output filters, so a known source
+from an excluded bank does not become an unmapped change. Committed bank, case,
+story and relation edits also select their current owners when the Saga lives in
+the compared source repository. Historical run/evidence metadata edits do not
+trigger selection; their recorded exact implementation source still participates
+in the dependency walk. Bank edits conservatively select that bank; removed
+or unknown Quality/intent records remain explicit gaps. It never infers dependencies from
 names or nearby files. Unmapped changes remain gaps.
 
 `list --json` returns selected cases, reasons, criterion/story identities, exact
@@ -36,7 +44,8 @@ command, JSON, a file list or any other authored text. There is no `--format` or
 
 Exit 3 means partial selection; inspect `quality list --json` for gaps. Templates
 can expose `.Gaps` in their own output. Exit 0 reports no selection gaps, never a
-passing result. The CLI never inserts comments or a failure guard into the bank's
+passing result. Broken templates or a relevant bank without a template make exec
+fail with exit 1 and empty stdout; use list for diagnostics. The CLI never inserts comments or a failure guard into the bank's
 text. Missing templates and stale template dependencies stay explicit; no format
 is fabricated. An old bank without a template remains readable.
 
@@ -141,7 +150,7 @@ case content digests from `query quality` and exact code pins from committed sou
 }
 ```
 
-Commands are arbitrary authored shell. Use `dotnet test --filter Category=Smoke`,
+Templates can emit commands for any runner. Use `dotnet test --filter Category=Smoke`,
 `./gradlew integrationTest`, `npm test -- --grep smoke`, `pwsh -File verify.ps1`,
 or `./scripts/verify.sh --suite checkout` in the appropriate bank. Change Saga
 does not interpret labels or invent runner arguments. A wrapper can manage any
@@ -159,7 +168,9 @@ Upgrade strict older readers before using project Quality or test banks.
 ## Bank interpolation contract
 
 The template is Go `text/template`, validated by `quality bank set --dry-run`.
-Unknown syntax, functions and bindings are errors. Rendering only produces text;
+Syntax/functions and bindings are checked with current and partial sample data.
+Conditions depending on actual selection values can still fail at rendering;
+exec treats these errors atomically as hard failures, with no partial stdout. Rendering only produces text;
 templates receive no filesystem, network, environment lookup or process API.
 The input is:
 
@@ -174,10 +185,13 @@ The input is:
 | `.Complete`, `.Gaps` | Selection completeness and gaps (`Code`, `Target`, `Message`) |
 
 Helpers are `join` (string array then separator), `json`, `shquote` (POSIX shell
-argument quoting), and `lines` (split prose into lines), plus standard template
+argument quoting), `psquote` (PowerShell single-quoted argument escaping), and `lines` (split prose into lines), plus standard template
 operations such as `range`, `if` and `printf`. Use the quoting appropriate to the
 bank's chosen output; `shquote` does not imply shell is the required format.
-Templates are bounded to 1 MiB and output to 16 MiB per bank.
+JSON produced by the `json` helper consistently uses snake_case keys, while Go
+template field bindings retain the names above. `.Complete` and `.Gaps` describe
+the entire selection, including other banks; use `list --json` for separate outputs
+and their template issues. Templates are bounded to 1 MiB and output to 16 MiB per bank.
 
 A selector can be a suite, label, runner ID or path. It is authored explicitly;
 source evidence alone does not invent a runner selector. For example, a bank with
@@ -233,8 +247,8 @@ sharing canonical cases. Their templates can combine selected entries differentl
 | A custom wrapper | A project-defined suite ID | `./scripts/verify{{range .Selectors}} --suite {{shquote .}}{{end}}` |
 
 These templates target POSIX shell; a Windows bank can author PowerShell instead.
-For example, PowerShell can consume `{{json .Selectors}}` as JSON data and pass the
-result as arguments to its runner. Do not use `shquote` for PowerShell or assume
+Use `psquote` for literal arguments, or consume `{{json .Selectors}}` as JSON data
+and pass the result as arguments to its runner. Do not use `shquote` for PowerShell or assume
 one runner's filter syntax works in another. A bank may simply emit
 `{{json .Selectors}}` for an existing cross-platform wrapper to consume.
 

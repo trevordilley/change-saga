@@ -143,7 +143,7 @@
       "minLength": 1,
       "maxLength": 1048576,
       "pattern": "\\S",
-      "description": "Authored Go text/template output. quality exec interpolates selected Tests/Selectors/Cases/Blocks, Bank, Against, Head, Complete and Gaps. Functions: join, json, shquote, lines. No execution or CLI output-format wrapper."
+      "description": "Authored Go text/template output. quality exec interpolates selected Tests/Selectors/Cases/Blocks, Bank, Against, Head, Complete and Gaps. Functions: join, json, shquote, psquote, lines. JSON helper keys use snake_case; Go bindings retain field names. Dynamic render errors fail exec with empty stdout. No execution or CLI output-format wrapper."
     },
     "template_code": {
       "type": "array",

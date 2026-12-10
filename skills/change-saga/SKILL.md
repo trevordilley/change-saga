@@ -195,12 +195,17 @@ before drawing slides; nothing else is needed.
 Coverage is an omission check, not proof that a slide is right. Never widen a
 selector just to finish coverage.
 
-To select automated tests for a review, use `change-saga review test-plan
---review ID --json change.saga` (with `--repo PATH` for a separate source
-checkout). It follows changed code to affected stories and selects all their
-linked automated tests, deduplicated across stories. Inspect `gaps` before
-using `commands`; exit 3 means the plan has missing or uncertain mappings.
-Commands are recorded invocations, not guessed or executed by the planner.
+To select tests mechanically from a diff, use `change-saga quality list
+--against BASE --head HEAD --json change.saga`, then `quality exec` with the same
+scope to interpolate bank-owned output templates. `--review ID` is an optional
+range adapter. Product/intent changes conservatively select whole stories;
+bank test/config changes select their recorded entries, with all-bank ownership
+retained when filtering output. Committed Quality record edits are also inspected
+when the Saga lives in the compared repository. Missing/removed owners stay gaps.
+Inspect list diagnostics; exit 3 means partial selection. Exec returns a hard error
+and empty stdout for broken/missing bank templates. Output is authored text, never
+executed or inferred. `review test-plan` remains a legacy adapter; only its fallback
+for Sagas without execution documents may expose historical command metadata.
 
 A Saga of reviews alone is complete; do not pitch more. If the user asks to
 document the application itself (personas, stories, features, design, living

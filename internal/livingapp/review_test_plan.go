@@ -76,6 +76,7 @@ type TestSelectionOptions struct {
 	Against, Head, Story, Criterion, Review string
 	Bank, Platform                          string
 	All                                     bool
+	qualityChanges                          []string
 	LegacyFallback                          bool // only the deprecated review adapter may consult run metadata
 }
 
@@ -98,7 +99,7 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		return ReviewTestPlan{}, err
 	}
 	s := opened.(*session)
-	s, err = s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
+	_, err = s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
 	if err != nil {
 		return ReviewTestPlan{}, err
 	}
@@ -163,6 +164,12 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		base, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, source)
 		inherited = append(inherited, base...)
 	}
+	if comparing {
+		options.qualityChanges, err = qualityRecordChanges(ctx, checkout, s.saga.Root, rng.BaseOID, rng.HeadOID)
+		if err != nil {
+			return ReviewTestPlan{}, err
+		}
+	}
 	result := s.selectQualityTests(ctx, review, rng, changes, resolver, inherited, options)
 	if sourceErr != nil {
 		result.Gaps = append(result.Gaps, TestPlanGap{Code: "source_unavailable", Target: s.saga.Manifest.Source.Repository, Message: sourceErr.Error()})
@@ -183,7 +190,7 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 }
 func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, rng reviewstate.Range, changes gitdiff.ChangeSet, resolver coverage.Resolver, inherited []coverage.InheritedReference, options TestSelectionOptions) ReviewTestPlan {
 	result := ReviewTestPlan{Filter: AutomationFilter{Bank: options.Bank, Platform: options.Platform}, Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
-		Strategy: "whole-story selection through recorded dependencies, plus tests whose own evidence changed; no inferred dependencies",
+		Strategy: "whole-story selection for intent/product changes through recorded dependencies; bank-entry selection for test/recipe changes; no inferred dependencies",
 		Stories:  []TestPlanStory{}, Tests: []PlannedTest{}, Commands: []string{}, Gaps: []TestPlanGap{}}
 	gaps := map[TestPlanGap]bool{}
 	gap := func(code, target, message string) {
@@ -269,6 +276,8 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 	}
 	// Resolve evidence on both sides of the comparison. Only this review is walked;
 	// unrelated review decks cannot introduce stories into its plan.
+	entryCases := map[string][]string{}
+	entrySources := map[string][]string{}
 	ownership := testPlanOwnership(ctx, func(visit func(string, []saga.CodeFile)) {
 		coverage.WalkDocumentCode(s.saga, visit)
 		if review.Deck != nil {
@@ -283,9 +292,18 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		}
 		for _, bank := range s.quality.Banks {
 			for _, entry := range bank.Tests {
+				target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
 				for _, mapping := range entry.Cases {
-					visit(mapping.TestCase, []saga.CodeFile{{Path: quality.BankPath(bank.ID) + "#" + entry.ID, References: append(append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...), bank.TemplateCode...)}})
+					entryCases[target] = append(entryCases[target], mapping.TestCase)
+					for _, ref := range entry.Code {
+						key := mapping.TestCase + "\x00" + ref.Path
+						entrySources[key] = append(entrySources[key], target)
+					}
+					// Product changes fan out through intent; test/config changes remain
+					// local to the authored implementation, even across platform filters.
+					visit(mapping.TestCase, []saga.CodeFile{{References: entry.ImplementationUnderTest}})
 				}
+				visit(target, []saga.CodeFile{{References: append(append([]coderef.Reference{}, entry.Code...), bank.TemplateCode...)}})
 			}
 		}
 		for _, e := range s.quality.Executions {
@@ -303,6 +321,14 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 						owners = append(owners, m.TestCase)
 					}
 				}
+				if e.Bank != nil {
+					owners = nil
+					for _, entry := range e.Bank.Tests {
+						if b.Kind != "invocation" || contains(b.AutomatedTests, entry.ID) {
+							owners = append(owners, quality.AutomatedTestTarget(s.quality.SagaID, e.Bank.ID, entry.ID))
+						}
+					}
+				}
 				for _, u := range uniqueSorted(owners) {
 					visit(u, []saga.CodeFile{{Path: e.Path() + "#" + b.ID, References: b.Code}})
 				}
@@ -312,7 +338,15 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			for _, evidence := range test.Evidence {
 				eid, _ := qualityid.Evidence(s.requirements.SagaID, test.Identity.ID, evidence.ID)
 				if contains(test.EvidenceHeads, eid) && evidence.Role != quality.EvidenceExecutionArtifact {
-					visit(urn, []saga.CodeFile{{Path: eid, References: evidence.Code}})
+					for _, ref := range evidence.Code {
+						targets := []string{urn}
+						if evidence.Role == quality.EvidenceTestImplementation && len(entrySources[urn+"\x00"+ref.Path]) > 0 {
+							targets = entrySources[urn+"\x00"+ref.Path]
+						}
+						for _, target := range targets {
+							visit(target, []saga.CodeFile{{Path: eid, References: []coderef.Reference{ref}}})
+						}
+					}
 				}
 			}
 		}
@@ -323,9 +357,27 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			owners[owner.Target] = true
 		}
 	}
+	for _, path := range options.qualityChanges {
+		targets := s.qualityRecordOwners(path)
+		if len(targets) == 0 {
+			gap("quality_record_changed", path, "A Quality/intent record changed or was removed without a current selectable owner; inspect it and choose an explicit story or --all scope.")
+		}
+		for _, target := range targets {
+			owners[target] = true
+		}
+	}
 	ownerMapped := map[string]bool{}
 	directTests := map[string]bool{}
 	for _, owner := range sortedKeys(owners) {
+		if len(entryCases[owner]) > 0 {
+			// This source is known even when its bank is outside the requested
+			// emission scope. Filtering must not turn it into an unmapped change.
+			ownerMapped[owner] = true
+			continue
+		}
+		if storyOf(owner) != "" {
+			ownerMapped[owner] = addStory(owner, []string{owner})
+		}
 		for _, reach := range graph.Requirements[owner] {
 			if addStory(reach.Requirement, reach.Path) {
 				ownerMapped[owner] = true
@@ -410,13 +462,71 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			directTests[urn] = true
 		}
 	}
+	// Only intent/product changes select whole stories. Implementation-only
+	// changes select the matching entries, while retaining their story links.
+	broadStories := map[string]bool{}
+	for urn := range affected {
+		broadStories[urn] = true
+	}
+	broadTests := map[string]bool{}
+	for urn := range directTests {
+		broadTests[urn] = true
+	}
+	emitted, _ := s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
+	selectedBanks := []quality.TestBank{}
+	for _, bank := range emitted.quality.Banks {
+		selectedEntries := []quality.AutomatedTest{}
+		for _, entry := range bank.Tests {
+			target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
+			local := owners[target]
+			include := local || options.All
+			for _, m := range entry.Cases {
+				include = include || broadTests[m.TestCase]
+				for _, link := range verifies[m.TestCase] {
+					include = include || broadStories[storyOf(link.To)]
+				}
+			}
+			if !include {
+				continue
+			}
+			selectedEntries = append(selectedEntries, entry)
+			if local {
+				for _, m := range entry.Cases {
+					directTests[m.TestCase] = true
+					if tests[m.TestCase] == nil {
+						gap("invalid_execution_link", target, "Missing canonical test case: "+m.TestCase)
+					}
+					for _, link := range verifies[m.TestCase] {
+						addStory(link.To, []string{target, m.TestCase, link.To})
+					}
+				}
+			}
+		}
+		if len(selectedEntries) > 0 {
+			bank.Tests = selectedEntries
+			selectedBanks = append(selectedBanks, bank)
+		}
+	}
+	// Preserve legacy non-bank documents, and replace only the bank projection.
+	projected := emitted.quality
+	projected.Banks = selectedBanks
+	projected.Executions = nil
+	for _, e := range emitted.quality.Executions {
+		if e.Bank == nil {
+			projected.Executions = append(projected.Executions, e)
+		}
+	}
+	for _, bank := range selectedBanks {
+		projected.Executions = append(projected.Executions, quality.BankExecution(bank))
+	}
+	s = &session{snapshot: emitted.snapshot, saga: emitted.saga, requirements: emitted.requirements, quality: projected, currency: emitted.currency, exceptions: emitted.exceptions, adopted: emitted.adopted}
 	selectedByStory := map[string]bool{}
 	selectedByCriterion := map[string]bool{}
 	for _, urn := range sortedKeys(tests) {
 		test := tests[urn]
 		storySet, criteria := []string{}, []string{}
 		for _, link := range verifies[urn] {
-			if story := storyOf(link.To); affected[story] != nil {
+			if story := storyOf(link.To); affected[story] != nil && (broadStories[story] || directTests[urn]) {
 				storySet = append(storySet, story)
 				criteria = append(criteria, link.To)
 			}
@@ -447,7 +557,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			if options.All {
 				row.Reasons = append(row.Reasons, "included by --all")
 			} else {
-				row.Reasons = append(row.Reasons, "test evidence or an execution dependency intersects changed code")
+				row.Reasons = append(row.Reasons, "test source or an execution dependency intersects changed code, or execution metadata changed")
 			}
 		}
 		if len(verifies[urn]) == 0 {
@@ -535,7 +645,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			}
 			covered := map[string]bool{}
 			whole := false
-			for _, bank := range s.quality.Banks {
+			for _, bank := range emitted.quality.Banks {
 				for _, entry := range bank.Tests {
 					for _, m := range entry.Cases {
 						if m.TestCase == urn && m.TestRevision == revision && entry.Active() {
@@ -552,7 +662,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			if !whole {
 				for _, step := range test.CurrentRevision.Steps {
 					if !covered[step.ID] {
-						gap("manual_portion", urn, "No selected automated implementation maps case step "+step.ID+"; manual or additional verification is needed.")
+						gap("manual_portion", urn, "No automated implementation in the selected bank/platform scope maps case step "+step.ID+"; manual or additional verification is needed.")
 					}
 				}
 			}
@@ -605,7 +715,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		if !selectedByStory[urn] {
 			gap("no_automated_tests", urn, "No automated test is linked to this affected story.")
 		}
-		if story := stories[urn]; story.CurrentRevision != nil {
+		if story := stories[urn]; story.CurrentRevision != nil && broadStories[urn] {
 			for _, criterion := range story.CurrentRevision.AcceptanceCriteria {
 				id, _ := livingid.Criterion(s.requirements.SagaID, story.Identity.ID, criterion.ID)
 				if !selectedByCriterion[id] {

@@ -78,6 +78,11 @@ func finalizeBankTemplates(plan *ReviewTestPlan) {
 	}
 }
 func QualityExecOutput(plan ReviewTestPlan) (string, error) {
+	for _, gap := range plan.Gaps {
+		if gap.Code == "execution_template_error" || gap.Code == "missing_execution_template" {
+			return "", fmt.Errorf("cannot emit Quality instructions: %s: %s; inspect quality list --json", gap.Target, gap.Message)
+		}
+	}
 	var out strings.Builder
 	for _, row := range plan.Execution {
 		if row.Bank == "" && len(row.Blocks) > 0 {

@@ -13,29 +13,39 @@ import (
 // TemplateData is the documented, inert interpolation contract. Values come
 // from authored mappings and selection; templates have no filesystem/exec API.
 type TemplateData struct {
-	Bank          TemplateBank
-	Against, Head string
-	Complete      bool
-	Tests         []TemplateTest
-	Selectors     []string
-	Cases         []TemplateCase
-	Blocks        []TemplateBlock
-	Gaps          []TemplateGap
+	Bank      TemplateBank    `json:"bank"`
+	Against   string          `json:"against"`
+	Head      string          `json:"head"`
+	Complete  bool            `json:"complete"`
+	Tests     []TemplateTest  `json:"tests"`
+	Selectors []string        `json:"selectors"`
+	Cases     []TemplateCase  `json:"cases"`
+	Blocks    []TemplateBlock `json:"blocks"`
+	Gaps      []TemplateGap   `json:"gaps"`
 }
-type TemplateBank struct{ ID, Title, Platform, Runtime string }
+type TemplateBank struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Platform string `json:"platform"`
+	Runtime  string `json:"runtime"`
+}
 type TemplateTest struct {
 	AutomatedTest
 	Current bool     `json:"current"`
 	Issues  []string `json:"issues"`
 }
 type TemplateCase struct {
-	TestCase, Title            string
-	Stories, Criteria, Reasons []string
+	TestCase string   `json:"test_case"`
+	Title    string   `json:"title"`
+	Stories  []string `json:"stories"`
+	Criteria []string `json:"criteria"`
+	Reasons  []string `json:"reasons"`
 }
 type TemplateBlock struct {
 	ExecutionBlock
-	Current               bool
-	Issues, SelectedTests []string
+	Current       bool     `json:"current"`
+	Issues        []string `json:"issues"`
+	SelectedTests []string `json:"selected_tests"`
 }
 type TemplateGap struct {
 	Code    string `json:"code"`
@@ -54,6 +64,7 @@ func parseBankTemplate(body string) (*template.Template, error) {
 		"join":    strings.Join,
 		"lines":   func(value string) []string { return strings.Split(value, "\n") },
 		"json":    func(value any) (string, error) { b, err := json.Marshal(value); return string(b), err },
+		"psquote": func(value string) string { return "'" + strings.ReplaceAll(value, "'", "''") + "'" },
 		"shquote": func(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" },
 	}).Parse(body)
 }
@@ -95,10 +106,23 @@ func ValidateBankTemplate(bank TestBank) error {
 	for _, b := range bank.Blocks {
 		data.Blocks = append(data.Blocks, TemplateBlock{ExecutionBlock: b, Current: true, Issues: []string{}, SelectedTests: []string{}})
 	}
-	_, err := RenderBankTemplate(bank.Template, data)
-	if err != nil {
-		return fmt.Errorf("bank template: %w", err)
+	// Exercise current and populated partial data. This catches common
+	// binding mistakes hidden inside range/if branches; runtime errors still fail
+	// exec atomically because arbitrary template conditions cannot be exhausted.
+	samples := []TemplateData{data}
+	partial := data
+	partial.Complete = false
+	partial.Gaps = []TemplateGap{{Code: "validation_sample", Target: "sample", Message: "sample"}}
+	partial.Tests = []TemplateTest{{AutomatedTest: AutomatedTest{ID: "sample", Selector: "sample", Cases: []ExecutionMapping{{TestCase: "sample"}}}, Issues: []string{"sample"}}}
+	partial.Cases = []TemplateCase{{TestCase: "sample", Stories: []string{"sample"}, Criteria: []string{"sample"}, Reasons: []string{"sample"}}}
+	partial.Blocks = []TemplateBlock{{ExecutionBlock: ExecutionBlock{ID: "sample", Kind: "invocation", Prose: "sample", Shell: "sample", Cwd: ".", Needs: []string{"sample"}}, Issues: []string{"sample"}, SelectedTests: []string{"sample"}}}
+	samples = append(samples, partial)
+	for _, sample := range samples {
+		if _, err := RenderBankTemplate(bank.Template, sample); err != nil {
+			return fmt.Errorf("bank template: %w", err)
+		}
 	}
+
 	return nil
 }
 

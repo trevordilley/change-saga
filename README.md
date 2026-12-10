@@ -650,7 +650,7 @@ separate repository from the code.
 | `review list` | Each review slide's decisions, whether they are out of date, and each deck's coverage. |
 | `review follow` | Set the ref an open review follows. |
 | `review refresh-coverage` | Re-pin a review deck's moved references and report new uncovered lines. |
-| `review test-plan` | Select the automated tests reached by the review's changed code and stories. |
+| `review test-plan` | Legacy review adapter; use `quality list` / `exec` for authored bank selection and output. |
 | `review approve` / `request-changes` / `withdraw` | Record or withdraw a decision on one review slide at the current head. |
 | `review comment` | Comment on a slide, Item or diff lines, or reply to a comment. |
 

@@ -165,14 +165,14 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 			}
 			block.Issues = uniqueSorted(block.Issues)
 			block.Current = len(block.Issues) == 0
-			if row.Template == "" && block.Current && b.Kind == "invocation" && strings.TrimSpace(b.Shell) != "" {
+			if e.Bank == nil && row.Template == "" && block.Current && b.Kind == "invocation" && strings.TrimSpace(b.Shell) != "" {
 				for _, u := range block.SelectedTests {
 					mapped[u] = true
 					selected[u].Commands = append(selected[u].Commands, TestPlanCommand{Command: b.Shell, Source: row.Source + "#" + b.ID, Cwd: b.Cwd})
 				}
 			}
 			row.Blocks = append(row.Blocks, block)
-			if row.Template == "" && block.Current && b.Shell != "" {
+			if e.Bank == nil && row.Template == "" && block.Current && b.Shell != "" {
 				plan.Commands = append(plan.Commands, b.Shell)
 			}
 		}

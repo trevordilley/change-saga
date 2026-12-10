@@ -33,7 +33,7 @@ func TestQualityDiffEmitsAuthoredDotnetNodeAndJavaTemplates(t *testing.T) {
 	git(t, repo, "add", "src/Checkout.cs")
 	git(t, repo, "commit", "-m", "Change C# checkout")
 	head := strings.TrimSpace(git(t, repo, "rev-parse", "HEAD"))
-	root := filepath.Join(t.TempDir(), "app.saga")
+	root := filepath.Join(repo, "app.saga")
 	run(t, Init, "--repo", repo, "--id", "app", root)
 	addTestApp(t, root)
 	for _, id := range []string{"checkout", "unrelated"} {
@@ -43,6 +43,7 @@ func TestQualityDiffEmitsAuthoredDotnetNodeAndJavaTemplates(t *testing.T) {
 		runQuality(t, "", "test-case", "add", root, "--id", id, "--title", id, "--kind", "positive", "--step", `{"id":"assert","action":"Check value","expected_result":"Correct"}`, "--expected-result", "Correct")
 		run(t, Relation, "add", "--feature", testFeature, "--id", id+"-verifies", "--type", "verifies", "--from", caseID, "--to", story+":criterion:value", "--rationale", "Checks the value", root)
 	}
+	runQuality(t, "", "evidence", "add", root, "--test", "urn:change-saga:app:test-case:checkout", "--role", "test_implementation", "--repo", repo, "--code", head+":tests/Checkout.Tests/CheckoutTests.cs")
 	doc, err := quality.Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +74,7 @@ func TestQualityDiffEmitsAuthoredDotnetNodeAndJavaTemplates(t *testing.T) {
 		bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: example.id, Title: example.id, Platform: "server", Runtime: example.runtime, Template: example.template,
 			Tests: []quality.AutomatedTest{
 				{ID: "checkout-suite", Title: "Checkout suite", Selector: example.selector, Level: "integration", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:app:test-case:checkout", TestRevision: pins["checkout"]}}, Code: []coderef.Reference{ref(example.source)}, ImplementationUnderTest: []coderef.Reference{ref("src/Checkout.cs")}},
-				{ID: "unrelated-suite", Title: "Unrelated suite", Selector: "DO-NOT-SELECT", Level: "unit", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:app:test-case:unrelated", TestRevision: pins["unrelated"]}}, Code: []coderef.Reference{ref(example.source)}, ImplementationUnderTest: []coderef.Reference{ref("src/Unrelated.cs")}},
+				{ID: "unrelated-suite", Title: "Unrelated suite", Selector: "DO-NOT-SELECT", Level: "unit", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:app:test-case:unrelated", TestRevision: pins["unrelated"]}}, Code: []coderef.Reference{ref("src/Unrelated.cs")}, ImplementationUnderTest: []coderef.Reference{ref("src/Unrelated.cs")}},
 			}}
 		raw, _ := json.Marshal(bank)
 		runQuality(t, string(raw), "bank", "set", root, "--from", "-")
@@ -101,6 +102,81 @@ func TestQualityDiffEmitsAuthoredDotnetNodeAndJavaTemplates(t *testing.T) {
 			t.Fatalf("unrelated suite selected: %+v", row)
 		}
 	}
+	// A test-only edit selects its implementing entries, rather than every bank
+	// sharing the canonical case. An excluded known bank is not an unmapped gap.
+	writeFile(t, filepath.Join(repo, "tests/Checkout.Tests/CheckoutTests.cs"), "public class CheckoutTests { /* revised assertions */ }\n")
+	git(t, repo, "add", "tests/Checkout.Tests/CheckoutTests.cs")
+	git(t, repo, "commit", "-m", "Revise .NET tests only")
+	testHead := strings.TrimSpace(git(t, repo, "rev-parse", "HEAD"))
+	for _, bank := range []string{"", "node"} {
+		out.Reset()
+		args := []string{"list", "--against", head, "--head", testHead, "--repo", repo, "--json"}
+		if bank != "" {
+			args = append(args, "--bank", bank)
+		}
+		err := Quality(context.Background(), append(args, root), &out)
+		var status *StatusError
+		if err != nil && (!errors.As(err, &status) || status.Code != 3) {
+			t.Fatal(err, out.String())
+		}
+		if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+			t.Fatal(err)
+		}
+		if bank == "" {
+			if plan.Complete || len(plan.Tests) != 1 || len(plan.Execution) != 3 {
+				t.Fatalf("test-only selection: %s", out.String())
+			}
+			for _, e := range plan.Execution {
+				if e.Bank == "node" || e.Bank == "java" {
+					t.Fatalf("unrelated implementation selected: %+v", e)
+				}
+			}
+		} else if !plan.Complete || len(plan.Tests) != 0 || len(plan.Gaps) != 0 {
+			t.Fatalf("excluded known source reported unmapped: %s", out.String())
+		}
+	}
+	// A committed recipe edit conservatively selects that bank, despite the
+	// product diff's intentional exclusion of Saga-owned documentation.
+	git(t, repo, "add", "app.saga")
+	git(t, repo, "commit", "-m", "Author Quality metadata")
+	recipeBase := strings.TrimSpace(git(t, repo, "rev-parse", "HEAD"))
+	doc, err = quality.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range doc.Banks {
+		if b.ID != "node" {
+			continue
+		}
+		b.Template = "# revised recipe\n" + b.Template
+		raw, _ := json.Marshal(b)
+		runQuality(t, string(raw), "bank", "set", root, "--from", "-")
+	}
+	git(t, repo, "add", "app.saga/"+quality.BankPath("node"))
+	git(t, repo, "commit", "-m", "Revise Node recipe")
+	out.Reset()
+	if err := Quality(context.Background(), []string{"list", "--against", recipeBase, "--repo", repo, "--json", root}, &out); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Complete || len(plan.Execution) != 1 || plan.Execution[0].Bank != "node" || len(plan.Execution[0].TemplateTests) != 2 {
+		t.Fatalf("recipe edit omitted: %s", out.String())
+	}
+	// Conditions depending on real selection values cannot all be validated at
+	// authoring time. Such an execution error is fatal and produces no partial text.
+	b := doc.Banks[0]
+	b.Template = "{{if .Head}}{{.Unknown}}{{end}}"
+	raw, _ := json.Marshal(b)
+	runQuality(t, string(raw), "bank", "set", root, "--from", "-")
+	out.Reset()
+	err = Quality(context.Background(), []string{"exec", "--all", "--bank", b.ID, "--repo", repo, root}, &out)
+	var status *StatusError
+	if err == nil || errors.As(err, &status) || out.Len() != 0 || !strings.Contains(err.Error(), "cannot emit Quality instructions") {
+		t.Fatalf("broken template looked partial: %v %q", err, out.String())
+	}
+
 }
 
 func TestQualityDirectSelectionEmissionCoverageAndNoExecution(t *testing.T) {

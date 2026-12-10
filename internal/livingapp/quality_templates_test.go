@@ -4,7 +4,10 @@ import (
 	"context"
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/quality"
+	"github.com/twentyideas/changesaga/internal/reviewstate"
+	"github.com/twentyideas/changesaga/internal/saga"
 	"strings"
 	"testing"
 )
@@ -77,7 +80,8 @@ func TestBankTemplateMissingStaleAndInvalidBindingsStayExplicit(t *testing.T) {
 			s.quality.Executions = []quality.Execution{quality.BankExecution(s.quality.Banks[0])}
 			plan := selectFixture(s, o)
 			out, err := QualityExecOutput(plan)
-			if err != nil || out != "" || plan.Complete {
+			fatal := tc.code == "execution_template_error" || tc.code == "missing_execution_template"
+			if (err != nil) != fatal || out != "" || plan.Complete {
 				t.Fatalf("invalid template emitted output %q %v %+v", out, err, plan.Gaps)
 			}
 			found := false
@@ -118,7 +122,7 @@ func TestBankTemplatesExposeOtherBankBindingFailures(t *testing.T) {
 	s.quality.Executions = []quality.Execution{quality.BankExecution(s.quality.Banks[0]), quality.BankExecution(other)}
 	plan := selectFixture(s, o)
 	out, err := QualityExecOutput(plan)
-	if err != nil || out != "false|1" {
+	if err == nil || out != "" || len(plan.Execution) != 2 || plan.Execution[0].Output != "false|1" {
 		t.Fatalf("template received misleading completeness: %q %v %+v", out, err, plan.Gaps)
 	}
 }
@@ -131,5 +135,45 @@ func TestBankTemplateCurrencyUsesItsOwnDependencies(t *testing.T) {
 	out, err := QualityExecOutput(plan)
 	if err != nil || out != "web:refund\n" || !plan.Execution[0].TemplateCurrent {
 		t.Fatalf("unrelated documented runner staled output template: %q %v %+v", out, err, plan.Gaps)
+	}
+}
+
+func TestBankTestOnlyChangesKeepUnrelatedCriteriaOutsideSelection(t *testing.T) {
+	s, _ := selectorTemplateFixture()
+	changes := gitdiff.ChangeSet{BaseOID: fixtureBase, HeadOID: fixtureHead, Atoms: []gitdiff.Atom{{Key: "assertion", Kind: "line", Path: "e2e_test.go", Side: "new", Line: 6}}}
+	plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureBase, HeadOID: fixtureHead}, changes, coderesolve.Pinned{}, nil, TestSelectionOptions{})
+	if !plan.Complete || len(plan.Tests) != 1 || plan.Tests[0].TestCase != testURN("e2e") || len(plan.Execution) != 1 || len(plan.Execution[0].TemplateTests) != 1 {
+		t.Fatalf("test-only edit fanned out through the story: %+v", plan)
+	}
+	if len(plan.Tests[0].Criteria) != 1 || plan.Tests[0].Criteria[0] != criterionURN("eligible") {
+		t.Fatal(plan.Tests)
+	}
+}
+
+func TestBankTestOnlyChangesDoNotInventManualStepsFromUnselectedEntries(t *testing.T) {
+	s, _ := selectorTemplateFixture()
+	for i := range s.quality.TestCases {
+		if s.quality.TestCases[i].Identity.ID == "e2e" {
+			s.quality.TestCases[i].CurrentRevision.Steps = append(s.quality.TestCases[i].CurrentRevision.Steps, quality.Step{ID: "other", Action: "Check another outcome", ExpectedResult: "Expected"})
+		}
+	}
+	bank := &s.quality.Banks[0]
+	for i := range bank.Tests {
+		if bank.Tests[i].ID != "e2e" {
+			continue
+		}
+		bank.Tests[i].Cases[0].Steps = []string{"assert"}
+		other := bank.Tests[i]
+		other.ID = "e2e-other"
+		other.Cases = []quality.ExecutionMapping{{TestCase: testURN("e2e"), TestRevision: testRevisionURN("e2e", "r1"), Steps: []string{"other"}}}
+		other.Code = []coderef.Reference{{Commit: fixtureHead, Path: "other_test.go", Start: 5, End: 8}}
+		bank.Tests = append(bank.Tests, other)
+		break
+	}
+	s.quality.Executions = []quality.Execution{quality.BankExecution(*bank)}
+	changes := gitdiff.ChangeSet{BaseOID: fixtureBase, HeadOID: fixtureHead, Atoms: []gitdiff.Atom{{Key: "assertion", Kind: "line", Path: "e2e_test.go", Side: "new", Line: 6}}}
+	plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureBase, HeadOID: fixtureHead}, changes, coderesolve.Pinned{}, nil, TestSelectionOptions{})
+	if !plan.Complete || len(plan.Execution) != 1 || len(plan.Execution[0].TemplateTests) != 1 || plan.Execution[0].TemplateTests[0].Cases[0].Steps[0] != "assert" {
+		t.Fatalf("unselected implemented step reported manual: %+v", plan)
 	}
 }

@@ -82,13 +82,15 @@ Classification belongs to the entry, not the human-readable canonical case.
 Author the bank’s `template` to determine quality exec output completely. Go
 text/template receives Bank (ID/Title/Platform/Runtime), selected Tests, deduplicated
 authored Selectors, canonical Cases, needed ordered Blocks, Against/Head and
-Complete/Gaps. Helpers: join, json, shquote and lines. A selector is explicit runner
+Complete/Gaps. Helpers: join, json, shquote, psquote and lines. JSON helper output uses snake_case keys; template bindings retain Go field names. A selector is explicit runner
 metadata (suite/label/ID/path), never guessed from source. The template may emit
 shell, PowerShell, JSON, a file list or custom instructions. No --format or --json
 override exists on exec, and the CLI adds no wrapper, comments or output separators.
 Use list --json for structured diagnostics/separate bank outputs. Missing templates
 and stale template_code dependencies are gaps; no format is fabricated. Dry-run
-validates template syntax/functions/bindings. Rendering never executes text.
+checks syntax/functions and bindings with current/partial samples; dynamic conditions
+can still fail at rendering. Broken or missing relevant bank templates make exec
+fail with empty stdout (exit 1); list retains detailed gaps. Rendering never executes text.
 
 Optional ordered blocks carry Markdown prose and inert POSIX shell for setup, invocations,
 manual/environment requirements and optional cleanup. Invocation `automated_tests`
@@ -101,7 +103,13 @@ relevant dependencies and never infer coverage from runner names or paths.
 
 `quality list` / `quality exec` select by exact --against/--head comparison
 (including release tags), story, criterion (explicitly whole-story), all cases,
-or optional review adapter. --bank/--platform filters choose runner contexts.
+or optional review adapter. Product/intent changes select whole stories; bank test
+source/config changes select recorded entries. All-bank ownership is retained before
+--bank/--platform output filters. Committed bank/case/story/relation edits in the
+compared source repository also select current definition/lifecycle owners; run/evidence
+metadata edits do not trigger selection. Exact implementation source evidence still
+participates in dependency traversal. Unknown/removed owners stay
+explicit gaps. --bank/--platform filters choose runner contexts.
 Use list --json for selected cases, reasons, links, exact source, mappings and gaps;
 exec interpolates the bank-owned template, never executes. Do not run arbitrary emitted commands
 automatically. Missing/stale mappings, source, manual steps and unmapped changes
