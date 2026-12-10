@@ -2,6 +2,7 @@ package requirements
 
 import (
 	"fmt"
+
 	"github.com/twentyideas/changesaga/internal/diagram"
 )
 
@@ -15,7 +16,23 @@ func ExportWhiteboard(root, sagaID, boardID, level string) ([]byte, error) {
 	if resolved == nil {
 		return nil, fmt.Errorf("whiteboard %q does not exist", boardID)
 	}
-	svg, err := resolved.Composition.Render(diagram.Options{Title: resolved.Revision.Name, Level: level})
+	title := resolved.Revision.Name
+	if a := resolved.Revision.Document.Abstraction; a != nil && len(a.Levels) > 0 {
+		selected := level
+		if selected == "" {
+			selected = a.InitialLevel
+		}
+		if selected == "" {
+			selected = a.Levels[0].ID
+		}
+		for _, candidate := range a.Levels {
+			if candidate.ID == selected {
+				title += " — " + candidate.Name
+				break
+			}
+		}
+	}
+	svg, err := resolved.Composition.Render(diagram.Options{Title: title, Level: level})
 	if err != nil {
 		return nil, err
 	}

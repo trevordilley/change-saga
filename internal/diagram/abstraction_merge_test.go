@@ -103,9 +103,12 @@ func TestAbstractionMergeMapAdjacencyOrderAndBoundsConflicts(t *testing.T) {
 		{"bounds", func(d *Document) { d.Elements[1].Width = 500 }, "mapped"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			d := clone(base)
+			d, err := clone(base)
+			if err != nil {
+				t.Fatal(err)
+			}
 			tc.edit(&d)
-			err := d.Validate()
+			err = d.Validate()
 			if err == nil || !strings.Contains(err.Error(), tc.reference) {
 				t.Fatalf("missing affected reference %q: %v", tc.reference, err)
 			}

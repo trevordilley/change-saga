@@ -72,7 +72,7 @@ Levels of abstraction:
   Read the complete source with whiteboard get; inspect named levels, canonical
   paths, frozen/mapped sources and effective membership with whiteboard describe.
   Use the returned content_digest as --expected-content-digest for an atomic edit.
-  Both diagram edit and whiteboard abstraction edit accept the same operation array:
+  The focused level/range/expansion/map array is shared with diagram edit:
     {"op":"level-add","id":"overview","set":{"name":"Overview","zoom":1}}
     {"op":"level-add","id":"detail","set":{"name":"Detail","zoom":2}}
     {"op":"level-rename","id":"detail","set":{"name":"Service detail"}}
@@ -88,6 +88,11 @@ Levels of abstraction:
   level once in increasing host order, starting at the frame's first active level.
   --dry-run resolves and validates without writes; stale digests fail unchanged.
   Existing element IDs, geometry and exact pins are preserved by abstraction edits.
+  This focused command rejects move/remove/update and other general diagram edits.
+  level-move without before appends to the end, including a zoom-only change.
+  To retain a middle position, specify before with its next stable level ID.
+  range-set replaces both bounds; omitted bounds become unbounded. Include both
+  from and through when adjusting one bound while preserving the other.
   Initial-level selection and explicit opt-out remain complete-source edits.
   Complete-source whiteboard publish and slide authoring remain supported.
   whiteboard export --id ID [--level ID] --output FILE.svg writes one static root

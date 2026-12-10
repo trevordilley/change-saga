@@ -8,7 +8,8 @@ import (
 
 var abstractionOperationNames = []string{"level-add", "level-rename", "level-move", "level-remove", "range-set", "range-clear", "expand-set", "expand-clear", "level-map-set", "level-map-clear"}
 
-func isAbstractionOperation(name string) bool {
+// IsAbstractionOperation identifies the focused metadata-only edit vocabulary.
+func IsAbstractionOperation(name string) bool {
 	for _, n := range abstractionOperationNames {
 		if name == n {
 			return true

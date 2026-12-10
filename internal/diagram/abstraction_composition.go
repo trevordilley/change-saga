@@ -31,8 +31,8 @@ type AbstractionInstance struct {
 	From       string      `json:"from,omitempty"`
 	To         string      `json:"to,omitempty"`
 	Gates      []string    `json:"gates,omitempty"`
-	// Membership contains root level IDs after endpoint and frame gating. Local
-	// authored membership remains in Range and the owning scope's Levels.
+	// Membership contains painted root level IDs after suppression, endpoint
+	// and frame gating. Authored membership remains in Range and the scope Levels.
 	Membership []string `json:"membership"`
 	Suppressed bool     `json:"suppressed,omitempty"`
 }
@@ -235,15 +235,24 @@ func (c *Composition) compileAbstraction() error {
 	// registries are frozen and the sole check is the current opening state.
 	count := max(1, len(scene.Scopes[0].Levels))
 	overlap := make([]bool, len(scene.Instances))
+	presentedOverlap := make([]bool, len(scene.Instances))
 	for depth := 0; depth < count; depth++ {
-		active := scene.stableMembership(float64(depth), false)
+		structural := scene.stableMembership(float64(depth), false)
+		presented := scene.stableMembership(float64(depth), true)
 		for i, v := range scene.Instances {
-			if active[v.Path] {
-				overlap[i] = true
+			overlap[i] = overlap[i] || structural[v.Path]
+			if presented[v.Path] {
+				presentedOverlap[i] = true
 				if len(scene.Scopes[0].Levels) > 0 {
 					scene.Instances[i].Membership = append(scene.Instances[i].Membership, scene.Scopes[0].Levels[depth].ID)
 				}
 			}
+		}
+	}
+	// Suppression changes presentation, not whether legacy references are valid.
+	for i, v := range scene.Instances {
+		if v.From != "" && v.To != "" && overlap[i] && !presentedOverlap[i] {
+			scene.Diagnostics = append(scene.Diagnostics, AbstractionDiagnostic{Element: v.Path, Field: "endpoints", Message: "fixed detailed presentation suppresses this connection through an endpoint or source frame; authored references remain saved"})
 		}
 	}
 	// A frozen source is still a valid reusable multi-level drawing. Validate

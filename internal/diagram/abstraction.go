@@ -171,8 +171,8 @@ func abstractionContract() map[string]any {
 		"composition":      "frame range gates the whole import; absent map freezes child opening level; map every child level once to increasing distinct host levels, starting at frame.from; clamp at the last child level",
 		"presentation":     "opted-in appearances use fixed detail before abstraction: suppress overview-only paint; retain detail-only paint, authored fields, imported detail and exact endpoints; disable legacy scale gates, automatic summaries and collapsed edge promotion",
 		"camera":           "physical zoom is independent of semantic depth; reference width R is viewport.width or document.width; semanticZoom=R/cameraWidth; one level has constant depth zero",
-		"range_operations": []string{"range-set id set:{from?,through?}", "range-clear id", "expand-set id set:{expands}", "expand-clear id", "level-map-set id set:{level_map}", "level-map-clear id"},
-		"level_operations": []string{"level-add id [before] set:{name,zoom}", "level-rename id set:{name}", "level-move id [before] [set:{zoom}]", "level-remove id"},
+		"range_operations": []string{"range-set id set:{from?,through?}; replaces both bounds, omitted bounds span the registry", "range-clear id", "expand-set id set:{expands}", "expand-clear id", "level-map-set id set:{level_map}", "level-map-clear id"},
+		"level_operations": []string{"level-add id [before] set:{name,zoom}", "level-rename id set:{name}", "level-move id [before] [set:{zoom}]; omitted before appends to the end, including zoom-only edits", "level-remove id"},
 		"compatibility":    "drawing version 1 and Saga version 5 unchanged; absent metadata is never injected; unsupported metadata versions fail; exact source pins are never refreshed by adoption",
 	}
 }

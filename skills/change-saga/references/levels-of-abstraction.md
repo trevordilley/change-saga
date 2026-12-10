@@ -129,6 +129,15 @@ first in the same batch. Removing the last level is refused; explicit opt-out
 and initial-level selection are complete-source edits. Renaming changes display
 text, not IDs/order/geometry/ranges/pins. Preserve human wording and exact evidence.
 
+`level-move` without `before` moves the level to the end, even when `set` only
+changes its zoom. To keep a middle level in place, supply `before` with its next
+level's stable ID. Review ranges after any intentional reorder.
+`range-set` replaces both bounds: an omitted `from` or `through` becomes
+unbounded. To adjust one bound while retaining the other, include both values.
+The focused whiteboard command accepts only level/range/expansion/map operations;
+use complete-source publication for geometry, source or element changes. General
+saved-slide `diagram edit` retains its wider operation vocabulary.
+
 Each imported frame appearance owns a local registry and canonical instance path.
 Use a real registered source target plus its exact content digest; do not invent
 pins or silently follow current content. A complete ordered frame map names every

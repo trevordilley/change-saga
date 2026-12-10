@@ -41,6 +41,9 @@ func TestWhiteboardExportSelectedLevelReadOnly(t *testing.T) {
 	if err := requirements.ValidateVisual(initial, "", nil); err != nil {
 		t.Fatal("export is not a portable static SVG", err)
 	}
+	if !strings.Contains(string(initial), "Selected — Detail") {
+		t.Fatal("default export lacks selected level context")
+	}
 	if strings.Contains(string(initial), `id="plain"`) || !strings.Contains(string(initial), `id="detail"`) {
 		t.Fatal("default did not select initial detail")
 	}
@@ -50,6 +53,9 @@ func TestWhiteboardExportSelectedLevelReadOnly(t *testing.T) {
 	overview, err := os.ReadFile(output)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(string(overview), "Selected — Overview") {
+		t.Fatal("explicit export lacks selected level context")
 	}
 	if !strings.Contains(string(overview), `id="plain"`) || strings.Contains(string(overview), `id="detail"`) {
 		t.Fatal("selected output cached another level")

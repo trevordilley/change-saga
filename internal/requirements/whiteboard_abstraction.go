@@ -28,6 +28,11 @@ func EditWhiteboardAbstraction(ctx context.Context, root, sagaID, boardID, expec
 	if !livingid.ValidID(sagaID) || !livingid.ValidID(boardID) || !currentrecord.ValidDigest(expected) {
 		return result, fmt.Errorf("requires valid Saga/board IDs and an exact expected-content-digest")
 	}
+	for i, op := range operations {
+		if !diagram.IsAbstractionOperation(op.Op) {
+			return result, fmt.Errorf("operation %d (%s): whiteboard abstraction edit accepts only level/range/expansion/map operations", i, op.Op)
+		}
+	}
 	err := store.WithSagaLock(root, store.DefaultLockTimeout, func() error {
 		if err := ctx.Err(); err != nil {
 			return err
