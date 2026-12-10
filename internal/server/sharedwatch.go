@@ -432,7 +432,15 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				}
 				local, origin := false, false
 				if reconcile != nil {
-					due, err := reconcile.due(string(id))
+					var due bool
+					request := surface.Request
+					earlyHTML := request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" ||
+						request.Kind == SurfacePageShell && request.LogicalPath == "/" && request.Representation == RepresentationFull
+					if public && earlyHTML {
+						due, err = reconcile.dueDelivery(string(id))
+					} else {
+						due, err = reconcile.due(string(id))
+					}
 					if err != nil {
 						return err
 					}

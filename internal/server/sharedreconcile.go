@@ -106,6 +106,17 @@ func (r *sharedReconcileState) hostedPath(base string) {
 // called only between units; a superseding selection cannot relabel or abort
 // already-owned current bytes. The next observation owns the next pass.
 func (r *sharedReconcileState) due(id string) (bool, error) {
+	return r.dueUnit(id, false)
+}
+
+// Early HTML roots may have completed native bytes while awaiting independent
+// delivery prerequisites. Retry their normal preparation after backoff without
+// waiting for an entire catalog sweep. No bodies or separate retry work exist.
+func (r *sharedReconcileState) dueDelivery(id string) (bool, error) {
+	return r.dueUnit(id, true)
+}
+
+func (r *sharedReconcileState) dueUnit(id string, retryDelivery bool) (bool, error) {
 	if r.current != nil && !r.current() {
 		return false, errSharedReconcileYield
 	}
@@ -115,7 +126,11 @@ func (r *sharedReconcileState) due(id string) (bool, error) {
 	if !exists && len(r.units) >= sharedReconcileLimit {
 		return false, errSharedReconcileYield
 	}
-	if exists && (u.sweep == r.sweep || r.now().Before(u.next)) {
+	sameSweep := exists && u.sweep == r.sweep
+	if retryDelivery && u.local && u.origin && !u.ready && u.failure == sharedSafeError(ErrSurfaceNotCompleted) {
+		sameSweep = false
+	}
+	if exists && (sameSweep || r.now().Before(u.next)) {
 		return false, nil
 	}
 	if r.attempted >= sharedReconcileUnits {
