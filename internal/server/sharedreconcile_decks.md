@@ -61,3 +61,62 @@ preceded the held product, with **3** peer deprecation units and **9** actual
 assets observed before cancellation/release. There were no failed runs for this
 correction. `git diff --check` also passed. No browser, literal or broad baseline
 was rerun; root retains those integration checks.
+
+## Actual hosted pending/retry and independent deferred visual proof
+
+The restored `TestSharedReconcileDecksHostedPendingResourceRetry` now passes at
+the actual existing runtime boundary. Native deck SVG/HTML background frames
+use `data-frame-src` and remain deferred; they are not mandatory parent `src`
+resources. The fixture therefore GC's one actual native font descriptor **once**
+after Full HOME hosted Ready. The missing normal-store font makes deck Ready
+honestly pending with no receipt. Original-owner `EnsurePersist` restores it;
+an explicit retry with the same verified cached parent then publishes exact
+native body/descriptor/envelope, with no deferred SVG in parent resources.
+
+The real SVG child is subsequently acquired/described/prepared/persisted through
+the unchanged normal catalog. Its independent Ready includes all three actual
+SVG scheme resources at their actual MIME/digests, with native raw active bytes
+kept inert. Deck deprecations and internal diagram source/check DTOs remain
+required. No additional owners are registered by the fixture and no eager asset
+policy, native renderer, or scheduler is added. The proof explicitly invokes the
+existing runtime callback; automatic settlement/revisit timing remains root-owned.
+
+Exact accepted root imports required for this boundary:
+
+* `afd88536f226cd4aadac4811209ea972ab2c1407` => local
+  `9feef7067d8ac53fa22d1a0e9d71acdbf589e8a0`: native technical pin admission
+  preserves deprecation records while excluding promoted nontechnical readers.
+* `a2da1079b89b3eb832fabf0f80728b5481e57029` => local runtime-import child:
+  verified URL-less source/check prerequisites remain internal to package
+  inventory and require normal-store completion, without public routes.
+  Its documentation conflict was resolved by retaining this worker's current
+  document plus only that commit's eight-line source/check paragraph; unrelated
+  unimported HTMX/retry paragraphs were not brought in.
+
+One managed narrow Go1.26.6 check (same 512 MiB, `-p=1 -parallel=2 -count=1`)
+selected only the hosted proof and `TestSharedHostedRuntimeInternalAssetPrerequisite`.
+Both passed, package **8.257 s**; hosted proof **7.09 s**. Final evidence:
+`/tmp/sharedreconcile-decks-hosted-internal-fixed-1.log`. Exact trace:
+parent units 3/inventory 2/assets 2; child units 5/inventory 6/assets 6;
+**3** SVG resources, **2** peer deprecations, **1** parent render,
+**0** unrelated product captures. The extra internal source is not a public unit.
+
+Earlier red logs remain intact: `/tmp/sharedreconcile-decks-hosted-1.log`
+(lazy-frame fixture assumption), `-2.log` (real deck deprecation promoted into
+unsupported technical kind), `-accepted-1.log` (generic pending), and
+`-diagnostic-1.log` (all SVG schemes cached, URL-less source stuck in
+`deliveryUnits`, plus repeated fixture GC on later HOME variants). The final
+fixture restricts font GC to the initial Full HOME. Assertions remain strict.
+Detailed saved probes/diagnosis are in `/tmp/sharedreconcile-decks-hosted-boundary.md`.
+These are recording-origin component checks; no literal/MinIO/canonical
+acceptance is claimed and no broad baseline was rerun.
+
+
+Finalization only removes verbose per-candidate diagnostics from the committed
+proof's output. Assertions, preparation/publication paths and stage-qualified
+errors remain unchanged. The full passed diagnostic source is preserved at
+`/tmp/sharedreconcile-decks-hosted-passed-diagnostic_test.go`; prior diagnostic
+sources/logs remain in `/tmp`. The single 8.257 s passed check above was not
+repeated for this logging-only cleanup. Root owns automatic sibling/default
+settlement timing across complete sweeps; this test proves explicit cached
+callback retries only.
