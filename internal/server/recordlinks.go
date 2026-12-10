@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/prototypes"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"
@@ -75,6 +76,37 @@ func (a *app) recordPage(ctx context.Context, document *saga.Saga, urn string) s
 	kind, id := parts[0], parts[1]
 	nested := len(parts) > 2
 	switch kind {
+	case "test-bank":
+		tests, err := quality.Load(a.root)
+		if err != nil {
+			return ""
+		}
+		for _, bank := range tests.Banks {
+			if bank.ID == id {
+				if !nested {
+					return "/quality/banks/" + id
+				}
+				if len(parts) == 4 && parts[2] == "automated-test" && bank.FindTest(parts[3]) != nil {
+					return "/quality/banks/" + id + "#test-" + parts[3]
+				}
+			}
+		}
+		return ""
+	case "quality-execution":
+		if nested {
+			return ""
+		}
+		tests, err := quality.Load(a.root)
+		if err != nil {
+			return ""
+		}
+		for _, e := range tests.Executions {
+			if e.Bank == nil && e.Feature == id {
+				return executionHref(id)
+			}
+		}
+		return ""
+
 	case "story", "persona", "term":
 		records, err := a.sagaFiles(ctx).records(document.Manifest.ID)
 		if err != nil {

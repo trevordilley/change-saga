@@ -1,0 +1,36 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "authored-instructions",
+        "statement": "Project-wide Quality banks author the output template itself, mapping platform/runtime-specific automated implementations and explicit runner selectors to canonical case/step/source pins. quality exec interpolates selected test data into that template without a format override or CLI-added wrapper; native pages expose the template, setup, cwd and manual requirements as authored documentation."
+      },
+      {
+        "id": "deterministic-selection",
+        "statement": "An explicit Git range, story/criterion, optional review or all-case scope selects related cases and implementations through recorded dependencies, with optional bank/platform filters. list --json exposes reasons, evidence, rendered outputs and gaps; exec emits only the bank templates interpolated with the selection, without executing them or requiring AI for each comparison."
+      },
+      {
+        "id": "quality-currency",
+        "statement": "Changes to definitions, criterion pins, exact test/product source evidence, bank case/step mappings and relevant execution dependencies remain explicit staleness; stale evidence cannot establish CURRENT implemented E2E coverage, unrelated unchanged dependencies stay current, and reads never refresh pins."
+      },
+      {
+        "id": "e2e-omissions",
+        "statement": "Coverage includes accepted current criteria and stories with zero tests, distinguishes definition presence, CURRENT explicitly classified implemented E2E coverage and execution availability, reports each platform separately and missing IDs/reasons with full/partial/uncovered story counts, without run results or inferred platform-support policy."
+      }
+    ],
+    "citations": [],
+    "overview": "Canonical cases describe behavior once and may verify criteria across stories/features. Project Quality under Overview maintains this catalog; Automated testing banks map platform-specific implementations, suites or labels to those cases with exact source and definition pins. Runner instructions are authored once; selection follows recorded dependencies mechanically. Platform-specific E2E reports expose omissions without implying tests passed.",
+    "personas": [
+      "urn:change-saga:change-saga:persona:developer"
+    ],
+    "statement": "As a Developer, I can maintain reusable execution instructions and obtain recorded verification for a change so I can automate choosing what to run without reconstructing commands or relying on historical run results.",
+    "story": "urn:change-saga:change-saga:story:quality-execution-documentation",
+    "title": "Select runnable verification from a change"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:quality-execution-documentation"
+  }
+}

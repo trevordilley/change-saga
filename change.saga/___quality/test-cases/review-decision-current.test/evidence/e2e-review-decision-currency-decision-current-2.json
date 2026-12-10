@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-review-decision-currency-decision-current-2",
+  "test_case": "urn:change-saga:change-saga:test-case:review-decision-current",
+  "test_revision": "sha256:ec14b41b8df825afa740886c418520512e1bf4d89e25bd99472a48e3760113b9",
+  "role": "test_implementation",
+  "steps": [
+    "isolation"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/pull-request-review.spec.ts",
+      "start": 154,
+      "end": 170,
+      "digest": "sha256:77b9df0bd49900e9c753879d80076325d20b4b2b629869c6a287916dfa6b3b85"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:32.784143Z"
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/diagram"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"os"
 	"os/exec"
@@ -258,6 +259,54 @@ func TestCurrentTechnicalAndWhiteboardHistoryUsesGit(t *testing.T) {
 		history, err := NodeHistory(context.Background(), root, urn)
 		if err != nil || len(history.Events) != 2 || history.Introduced == nil || history.Introduced.Head != first {
 			t.Fatalf("Git history for %s: %+v %v", urn, history, err)
+		}
+	}
+}
+
+func TestQualityExecutionHistoryUsesGit(t *testing.T) {
+	repo := t.TempDir()
+	moveGit(t, repo, "init", "-q", "-b", "main")
+	root := filepath.Join(repo, "app.saga")
+	moveWrite(t, repo, "app.saga/saga.json", `{"version":5,"id":"test","title":"Test","source":{"repository":"https://example.test/app.git"}}`)
+	moveWrite(t, repo, "app.saga/___features/core.feature/feature.json", `{"$schema":"https://changesaga.dev/schema/v5/feature.schema.json","version":5,"id":"core","title":"Core","created_at":"2026-09-17T20:00:00Z"}`)
+	value := quality.Execution{Schema: quality.ExecutionSchemaURL, Version: 5, Title: "Execution", Blocks: []quality.ExecutionBlock{{ID: "setup", Kind: "instructions", Prose: "Install the runtime"}}}
+	if _, err := quality.SetExecution(root, "core", value, false); err != nil {
+		t.Fatal(err)
+	}
+	first := moveCommit(t, repo, "Introduce execution documentation")
+	value.Blocks[0].Prose = "Install the updated runtime"
+	if _, err := quality.SetExecution(root, "core", value, false); err != nil {
+		t.Fatal(err)
+	}
+	moveCommit(t, repo, "Edit current execution documentation")
+	history, err := NodeHistory(context.Background(), root, quality.ExecutionTarget("test", "core"))
+	if err != nil || len(history.Events) != 2 || history.Introduced == nil || history.Introduced.Head != first {
+		t.Fatalf("execution Git history: %+v %v", history, err)
+	}
+	if len(history.Files) != 1 || history.Files[0] != quality.ExecutionPath("core") {
+		t.Fatal("unexpected history storage", history.Files)
+	}
+}
+
+func TestQualityBankAndAutomatedEntryHistoryUseGit(t *testing.T) {
+	repo := t.TempDir()
+	moveGit(t, repo, "init", "-q", "-b", "main")
+	root := filepath.Join(repo, "app.saga")
+	moveWrite(t, repo, "app.saga/saga.json", `{"version":5,"id":"test","title":"Test","source":{"repository":"https://example.test/app.git"}}`)
+	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "web", Title: "Web automation", Platform: "web", Tests: []quality.AutomatedTest{{ID: "suite", Title: "Checkout suite", Level: "e2e", Cases: []quality.ExecutionMapping{{TestCase: "urn:change-saga:test:test-case:checkout", TestRevision: "sha256:" + strings.Repeat("a", 64)}}, Code: []coderef.Reference{{Commit: strings.Repeat("b", 40), Path: "tests/checkout.js", Digest: "sha256:" + strings.Repeat("c", 64)}}}}, Blocks: []quality.ExecutionBlock{{ID: "suite", Kind: "invocation", Shell: "./test.sh --label checkout", AutomatedTests: []string{"suite"}}}}
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	first := moveCommit(t, repo, "Introduce shared automation bank")
+	bank.Tests[0].Level = "integration"
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	moveCommit(t, repo, "Reclassify this platform implementation")
+	for _, urn := range []string{quality.BankTarget("test", "web"), quality.AutomatedTestTarget("test", "web", "suite")} {
+		history, err := NodeHistory(context.Background(), root, urn)
+		if err != nil || len(history.Events) != 2 || history.Introduced == nil || history.Introduced.Head != first {
+			t.Fatalf("bank/entry Git history %s: %+v %v", urn, history, err)
 		}
 	}
 }

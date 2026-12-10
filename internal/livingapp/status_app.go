@@ -225,7 +225,7 @@ func (a *assembler) appProjection(status *Status) ([]readiness.Persona, []readin
 			}
 		}
 		for _, testCase := range a.in.Quality.TestCases {
-			if testCase.Feature == feature.ID {
+			if caseReferencesFeature(sagaID, testCase, feature.ID, a.in.Stories, a.in.Links) {
 				row.TestCases = append(row.TestCases, testCaseURN(sagaID, testCase.Identity.ID))
 			}
 		}

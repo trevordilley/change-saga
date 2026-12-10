@@ -690,7 +690,7 @@ separate repository from the code.
 | `review list` | Each review slide's decisions, whether they are out of date, and each deck's coverage. |
 | `review follow` | Set the ref an open review follows. |
 | `review refresh-coverage` | Re-pin a review deck's moved references and report new uncovered lines. |
-| `review test-plan` | Select the automated tests reached by the review's changed code and stories. |
+| `review test-plan` | Legacy review adapter; use `quality list` / `exec` for authored bank selection and output. |
 | `review approve` / `request-changes` / `withdraw` | Record or withdraw a decision on one review slide at the current head. |
 | `review comment` | Comment on a slide, Item or diff lines, or reply to a comment. |
 
@@ -832,6 +832,11 @@ remain separate from documentation inspection pins.
 | Command | What it does |
 | --- | --- |
 | `quality test-case add` / `revise` / `set-state` / `remove` | Test cases with ordered steps, linked to the criteria they verify. |
+| `quality bank set` | Author a platform test bank, exact implementation mappings, runner selectors and its output template. |
+| `quality execution set` | Compatibility authoring for legacy prose and shell instructions. |
+| `story list --ref` | Find recorded stories and test cases for a source commit/file/line, with exact provenance and explicit gaps. |
+| `quality list` / `exec` | Select from a Git diff, story or `--ref COMMIT:PATH#L42`; list explains mappings/gaps, while exec interpolates bank-owned templates without executing. |
+| `quality coverage` | Count definition coverage, current implemented E2E coverage, and execution availability separately. |
 | `quality policy set` | Set the test kinds a criterion requires (default positive, negative and edge). |
 | `quality evidence add` | Attach test code, the code under test, or run artifacts to a test case. |
 | `quality run record` | Deprecated: record run history, with no coverage effect. |
@@ -888,3 +893,5 @@ runtime and no hosted service.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+See [Quality execution](docs/quality-execution.md) for diff-based script emission and E2E omission counts.

@@ -771,7 +771,7 @@ func knownReservedDirectory(name string, hierarchy hierarchyRoot) bool {
 		switch name {
 		case CodeDirName, ReviewsDir, PlansDir, "___claims", "___verifications", MergesDir,
 			applayout.OverviewDir, applayout.PersonasDir, applayout.DesignSystemDir,
-			applayout.LabelsDir, applayout.MilestonesDir, applayout.FeatureThemesDir, applayout.OnboardingDir, applayout.FeatureFlagsDir, applayout.FeaturesDir, "___inventory", "___deprecations", applayout.WhiteboardsDir:
+			applayout.LabelsDir, applayout.MilestonesDir, applayout.FeatureThemesDir, applayout.OnboardingDir, applayout.FeatureFlagsDir, applayout.FeaturesDir, "___inventory", "___deprecations", applayout.WhiteboardsDir, applayout.QualityDir:
 			return true
 		}
 		return false

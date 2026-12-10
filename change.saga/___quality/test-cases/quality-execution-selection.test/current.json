@@ -1,0 +1,49 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "automation": "automated",
+    "coverage_kinds": [
+      "positive",
+      "negative",
+      "edge"
+    ],
+    "expected_result": "Recorded definitions, mappings, instructions and omissions are reported independently of execution results.",
+    "preconditions": [
+      "Use isolated synthetic fixtures; source availability is set by each scenario. No historical execution record is needed."
+    ],
+    "steps": [
+      {
+        "id": "select",
+        "action": "Select from an explicit C# product diff, then from a .NET test-only diff, across authored .NET, Node, Java, PowerShell and JSON-wrapper banks. Compare story/criterion/review/all scopes and bank/platform filters. Commit an execution recipe edit and inspect current owners; edit historical run/evidence metadata separately.",
+        "expected_result": "Product/intent changes explicitly select whole stories across linked banks. Test/config changes select recorded entries; excluded known banks do not become unmapped gaps. Recipe edits select that bank conservatively; unknown/removed Quality owners stay explicit. Historical run/evidence metadata does not trigger selection. Unselected sibling criteria or implemented steps are not mislabeled missing/manual.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
+        ]
+      },
+      {
+        "id": "emit",
+        "action": "Author templates with explicit selectors and project cwd/setup for .NET, Playwright and Gradle, a PowerShell template and a JSON selector manifest including Windows paths. Inspect selected mappings, exact output and an inert marker; include a template with a condition depending on the real source head.",
+        "expected_result": "Every byte belongs to the bank template, including output language, quoting, order and cwd/setup. JSON data uses snake_case keys and shquote/psquote escape the selected argument language. --format/--json cannot override exec and no runner or marker executes. Broken/missing relevant bank templates fail atomically with exit 1 and empty stdout, while list retains diagnostic gaps.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:authored-instructions",
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
+        ]
+      },
+      {
+        "id": "staleness",
+        "action": "Change mapped definition/source pins or a prerequisite, and compare with a change to an unrelated invocation dependency; inspect missing commands and manual/hybrid portions.",
+        "expected_result": "Relevant stale definitions, mappings and exact source remain explicit candidates/gaps; unchanged dependencies stay current. Partial selection retains available authored instructions without claiming passing results. Broken templates have a hard emission error; stale template dependencies stay explicit and unrelated documented block dependencies do not silently stale the template.",
+        "criteria": [
+          "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:quality-currency"
+        ]
+      }
+    ],
+    "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+    "title": "Select and emit authored suite instructions"
+  },
+  "state": {
+    "state": "proposed",
+    "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection"
+  }
+}

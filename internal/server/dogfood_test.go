@@ -323,7 +323,7 @@ func TestEveryFeatureHasAPageHoldingItsDesign(t *testing.T) {
 			hasStories = hasStories || story.Feature == feature.ID
 		}
 		for _, testCase := range graph.quality.TestCases {
-			hasTests = hasTests || testCase.Feature == feature.ID
+			hasTests = hasTests || dogfoodCaseReferencesFeature(graph, testCase, feature.ID)
 		}
 		return map[string]bool{
 			"data-feature-stories":        hasStories,
@@ -416,9 +416,8 @@ func TestEveryFeatureHasAPageHoldingItsDesign(t *testing.T) {
 	}
 }
 
-// Finding 27: every test case is a sidebar row under its feature's Quality and
-// has a page with its definition, the criteria it verifies, its evidence
-// code, and its runs.
+// Every canonical case belongs to the project catalog, has a reader page and
+// appears on each feature it verifies. The sidebar contains the open case only.
 func TestEveryTestCaseHasARowAndAPage(t *testing.T) {
 	t.Parallel()
 	graph, _ := dogfoodGraph(t)
@@ -444,22 +443,26 @@ func TestEveryTestCaseHasARowAndAPage(t *testing.T) {
 		if testCase.CurrentRevision == nil || testCase.CurrentRevision.Title == "" {
 			t.Fatalf("%s has no definition to show", href)
 		}
-		// Quality lists the test cases of the feature the sidebar shows, and the
-		// feature's own page lists them too.
-		if !listed(testCaseNav(tests, testCase.Feature), href) {
-			t.Fatalf("the sidebar does not list %s", href)
+		if !listed(testCaseNav(tests, ""), href) {
+			t.Fatalf("the project catalog does not list %s", href)
 		}
-		view, err := graph.featurePage(testCase.Feature)
-		if err != nil {
-			t.Fatalf("%s: %v", href, err)
+		for _, feature := range graph.requirements.Features {
+			if !dogfoodCaseReferencesFeature(graph, *testCase, feature.ID) {
+				continue
+			}
+			view, err := graph.featurePage(feature.ID)
+			if err != nil {
+				t.Fatalf("%s: %v", href, err)
+			}
+			present := false
+			for _, link := range view.Tests {
+				present = present || link.Href == href
+			}
+			if !present {
+				t.Fatalf("feature %s does not reference shared case %s", feature.ID, href)
+			}
 		}
-		onFeature := false
-		for _, link := range view.Tests {
-			onFeature = onFeature || link.Href == href
-		}
-		if !onFeature {
-			t.Fatalf("the feature page does not list %s", href)
-		}
+
 		for _, relation := range links(testCase) {
 			if relation.State != requirements.RelationActive {
 				continue
@@ -508,8 +511,13 @@ func TestEveryTestCaseHasARowAndAPage(t *testing.T) {
 			t.Fatalf("%s lacks run %s", href, run.ID)
 		}
 	}
-	if featurePage := dogfoodOK(t, featureHref(testCase.Feature)); !strings.Contains(featurePage, `href="`+href+`"`) {
-		t.Fatalf("the feature page does not list %s", href)
+	for _, feature := range graph.requirements.Features {
+		if dogfoodCaseReferencesFeature(graph, *testCase, feature.ID) {
+			if featurePage := dogfoodOK(t, featureHref(feature.ID)); !strings.Contains(featurePage, `href="`+href+`"`) {
+				t.Fatalf("feature %s does not reference %s", feature.ID, href)
+			}
+			break
+		}
 	}
 }
 
@@ -783,4 +791,22 @@ func TestDocumentationControlDetectionAllowsReviewActionProse(t *testing.T) {
 			t.Errorf("missed review control: %s", markup)
 		}
 	}
+}
+
+// Expected membership is derived directly from authored verifies relations,
+// independently of storage paths or the reader's feature-membership helper.
+func dogfoodCaseReferencesFeature(graph *appGraph, test quality.TestCase, feature string) bool {
+	urn := "urn:change-saga:" + graph.quality.SagaID + ":test-case:" + test.Identity.ID
+	for _, relation := range graph.requirements.Relations {
+		if relation.State != requirements.RelationActive || relation.Type != requirements.RelationVerifies || relation.From != urn {
+			continue
+		}
+		for _, story := range graph.requirements.Stories {
+			su := "urn:change-saga:" + graph.quality.SagaID + ":story:" + story.Identity.ID
+			if story.Feature == feature && (relation.To == su || strings.HasPrefix(relation.To, su+":criterion:")) {
+				return true
+			}
+		}
+	}
+	return false
 }

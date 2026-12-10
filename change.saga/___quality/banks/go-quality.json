@@ -1,0 +1,345 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/test-bank.schema.json",
+  "version": 5,
+  "id": "go-quality",
+  "title": "Quality CLI and reader verification",
+  "platform": "cli",
+  "runtime": "Go 1.26.6",
+  "description": "The bank owns its complete emitted shell template. Explicit suite selectors choose integration/unit tooling checks; neither entry is classified as E2E. Templates can emit any authored text, independently of historical runs or CLI formatting.",
+  "template": "#!/bin/sh\n# {{.Bank.Title}}\n{{range .Gaps}}# {{.Code}}: {{.Target}} — {{.Message}}\n{{end}}{{range .Blocks}}{{if .Prose}}{{range lines .Prose}}# {{.}}\n{{end}}{{end}}{{end}}saga_source_root=$PWD\n(\nset -e\ncd \"$saga_source_root\"\nexport GOTOOLCHAIN=go1.26.6\ngo test ./internal/quality ./internal/livingapp ./internal/cli ./internal/server ./internal/saga ./internal/changeview -run {{shquote (join .Selectors \"|\")}} -count=1\n)\nsaga_execution_status=$?\nif [ \"$saga_execution_status\" -ne 0 ]; then exit \"$saga_execution_status\"; fi\n",
+  "template_code": [
+    {
+      "commit": "7bf860aeb6abefce75b0a8d67bde78a4fb271bca",
+      "path": "go.mod",
+      "digest": "sha256:bd6a86774690544b70d87a8945ed7372228c439ef0a74c39b9a879bbc0de2b0a"
+    }
+  ],
+  "tests": [
+    {
+      "id": "quality-execution-selection",
+      "title": "Select and emit authored suite instructions",
+      "selector": "TestBank|TestGlobalCase|TestProjectQuality|TestExecution|TestQuality|TestNativeExecution|TestReviewTestPlan",
+      "level": "integration",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+          "test_revision": "sha256:43d460590bc3ca8656c878c5af608f4be3ddac0eafe4261d79669363201c2f8e"
+        }
+      ],
+      "code": [
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/cli/quality_execution_test.go",
+          "start": 18,
+          "end": 97,
+          "digest": "sha256:51674da9d16952943dd8bd1bc80b95eff2cf74c45fb84816989d6d32a5fce463"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 322,
+          "end": 367,
+          "digest": "sha256:8d2995138ea8ec2d41589849ab1df91c400e3b65526d5ebee07afb0ad656ebd4"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 390,
+          "end": 407,
+          "digest": "sha256:e6d407386fd452b9b4e93de05ab29861e0e809594fc45b7a120de71d9d5a7962"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 368,
+          "end": 388,
+          "digest": "sha256:e1a71f8f8d5192d5809bb3a4cde89cc5cc220f3cd9ac34daab199f7e396074f5"
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/server/quality_execution_test.go",
+          "start": 54,
+          "end": 83,
+          "digest": "sha256:a665a9611eeed2b73277e1f8235bb7f11622dd12f20dfa0f9809e354b8abab65"
+        },
+        {
+          "commit": "251371940ecf91026109f158b2b9f7007a62eb0e",
+          "path": "internal/server/quality_execution_test.go",
+          "start": 85,
+          "end": 97,
+          "digest": "sha256:a82522854c52c527a6d0cb2b92577dc61cb145cc2c57fa67765384aafa66c1d4"
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 24,
+          "end": 57,
+          "digest": "sha256:c357eff1b01ffdd631e0869ca5b0afbcd9db42737eae049f6f1b21bca8d5b62f"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 61,
+          "end": 96,
+          "digest": "sha256:f334ff71ca1cd2139e1e7df37f30a2547931d77ab3d0850c2528a5472b4e487b",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 126,
+          "end": 135,
+          "digest": "sha256:d3a841c4a1af09171959ff223ecb2b674006cf5222ce80be80cdec2ce074a3fb"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/cli/quality_execution_test.go",
+          "start": 21,
+          "end": 180,
+          "digest": "sha256:2e508718cd9545c4631261f4d791d6321953333719f99b7341c7d8ffa7589c0f"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/quality/bank_test.go",
+          "start": 126,
+          "end": 160,
+          "digest": "sha256:85184d6b5c3bd5e91540f4d32b48cd431ce50fd9396a15570724252ce709e2ab"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 141,
+          "end": 151,
+          "digest": "sha256:29ad1a247210a7399672d489179693ced65bcb0e2cd733d3b7fa06a8ed0f79bb"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 153,
+          "end": 179,
+          "digest": "sha256:9e0cc487abc20bb80bf1d2c312b2f2694953940149bbd801817f53b11aae35ef"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes_test.go",
+          "start": 13,
+          "end": 53,
+          "digest": "sha256:ec0bf525129e17ac5c55488aab2f16d6fde124f676c1dbf3ce0112b4ace6ab42"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/review_test_plan.go",
+          "start": 87,
+          "end": 186,
+          "digest": "sha256:bc3e90af5c5384ce6fa61945d962bcc2bab439908d574e2e9f06660b8d45d6d2",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/review_test_plan.go",
+          "start": 646,
+          "end": 687,
+          "digest": "sha256:17b0fc137654071f9cc0028f106d84d586d8630c7eb2e3b8db5f3311b311e981"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_execution.go",
+          "start": 37,
+          "end": 205,
+          "digest": "sha256:b727ee2a8794b6983b8b784eca8fc1665e206488b100b079d4124ff4116e3fdc",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/quality/bank.go",
+          "start": 86,
+          "end": 166,
+          "digest": "sha256:7ec46ac3c34b655ce4bf49cac0c804446c0d884a25eada93cb26c745a430ac05"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/quality/execution.go",
+          "start": 252,
+          "end": 293,
+          "digest": "sha256:7a9df1574e505c3b10fe63bf77ae353df7ebeb5838bf007e4cc17b556336f24e"
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/server/quality_execution.go",
+          "start": 41,
+          "end": 99,
+          "digest": "sha256:e2ab7c22127748a4de27499b9ba5c076e87ae183865b2966311b9460731f560a"
+        },
+        {
+          "commit": "d317fe121ecd50a5136e722a60cf5a6c94dbea10",
+          "path": "internal/server/apppages.go",
+          "start": 647,
+          "end": 759,
+          "digest": "sha256:1225458169701cd40368e48902339951c3d3b161d1815b8e8f7e1c2190a91790"
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/server/quality_execution.go",
+          "start": 101,
+          "end": 114,
+          "digest": "sha256:bf70af59328b1aa682039551226e127713a55b0b6a187a9461e21e41b620b166"
+        },
+        {
+          "commit": "251371940ecf91026109f158b2b9f7007a62eb0e",
+          "path": "internal/server/quality_directory.go",
+          "start": 10,
+          "end": 34,
+          "digest": "sha256:eee82d70fad104db379240231dc1409fedd9cc5ed406a109bc5968ae801ae4ef"
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/livingapp/quality_templates.go",
+          "start": 41,
+          "end": 79,
+          "digest": "sha256:0e0aa39ee64e835856f306f167f35cb499c0834317041a248c939deb67bd1cc9"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates.go",
+          "start": 80,
+          "end": 94,
+          "digest": "sha256:ffd7cdfe7210cd4c4d809f3e6c972ee3363bd77f73b38a9218c2f8fe82ca121d",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/quality/template.go",
+          "start": 70,
+          "end": 80,
+          "digest": "sha256:cb102b96da438edc9be42988c42bc5a2d75e7ee651d37daa4538cc363a8ab55a"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/quality/template.go",
+          "start": 92,
+          "end": 127,
+          "digest": "sha256:4eca49053d62d26db981cdc89af711288b1434bbfb51fbe18763804ae2a3e581",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/review_test_plan.go",
+          "start": 191,
+          "end": 749,
+          "digest": "sha256:5cac8728c80ca86efa7a1b806ae2d5b6487d9b9b123e2afdec4b881b7472c9d7"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes.go",
+          "start": 18,
+          "end": 60,
+          "digest": "sha256:43f8e8f48f119b84df2985e3a7162a550b0176306cf23ab2131571ce7a251c02"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes.go",
+          "start": 64,
+          "end": 94,
+          "digest": "sha256:24958e9b008734aa28ce8d1d8809ecb7dae5ea25febbfdd4699431415c1a68cc"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/quality/template.go",
+          "start": 59,
+          "end": 70,
+          "digest": "sha256:8488c04818eaa28c14c878ab90879a64324ec0b70d721f672e49e80f85efb377"
+        }
+      ]
+    },
+    {
+      "id": "quality-e2e-omission-counts",
+      "title": "Distinguish E2E omissions from definition and instruction coverage",
+      "selector": "TestE2E",
+      "level": "unit",
+      "cases": [
+        {
+          "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+          "test_revision": "sha256:13f08328025dbd02783361b87a327f619ae018df6113bfb315a993ed129423bb"
+        }
+      ],
+      "code": [
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 122,
+          "end": 147,
+          "digest": "sha256:ef3a3dd891b176da16ca5833f814be4286181af5efe2b0b6c76a80dcae1304aa"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 149,
+          "end": 188,
+          "digest": "sha256:03caeebe99cd1161afbcfe5709bd31cb0ba7e6a97808137f1f57dadd1bbe7c51"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_execution_test.go",
+          "start": 256,
+          "end": 271,
+          "digest": "sha256:05cd849878f9fc4016ec2c8a2a083ecaff4a1c49d123b4fe323e9a2df723551c"
+        }
+      ],
+      "implementation_under_test": [
+        {
+          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "path": "internal/livingapp/quality_coverage.go",
+          "start": 216,
+          "end": 379,
+          "digest": "sha256:a60167dec93fcf08eda3b23e77c91d62dd74f56816ad0356164c99583aee8759"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/livingapp/quality_banks.go",
+          "start": 81,
+          "end": 95,
+          "digest": "sha256:9fd44978e976a4ab75de9deab35b5a91202faf72b5f9ddf432f85cc90b60d88b"
+        },
+        {
+          "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+          "path": "internal/quality/bank.go",
+          "start": 268,
+          "end": 276,
+          "digest": "sha256:91ee526ce06d1fd9cea1549972b3b0e150744132216b9c7f0060c9ac8052a861"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "requirements",
+      "kind": "instructions",
+      "prose": "Run from the source checkout. These canonical cases describe integration and unit verification of the Quality tooling. Their automated implementations are not classified as E2E. Git and access to the pinned Go toolchain are required. No credentials or historical run results are needed."
+    },
+    {
+      "id": "toolchain",
+      "kind": "setup",
+      "prose": "Keep the Go toolchain setting inside this document’s shell session; do not change the installed binary or global Go configuration."
+    },
+    {
+      "id": "quality-suite",
+      "kind": "invocation",
+      "prose": "The output template joins the selected automated entries’ authored suite selectors into one Go invocation. The bank defines setup, working directory and output syntax; quality exec only interpolates data and never runs it.",
+      "cwd": ".",
+      "automated_tests": [
+        "quality-execution-selection",
+        "quality-e2e-omission-counts"
+      ],
+      "needs": [
+        "toolchain"
+      ]
+    },
+    {
+      "id": "reader-inspection",
+      "kind": "instructions",
+      "prose": "Inspect Overview → Quality, the canonical Test cases catalog, Automated testing banks and the shared case links in light and dark mode. Read docs/quality-execution.md for authoring and emission semantics. Mechanical assertions do not establish visual readability."
+    }
+  ]
+}

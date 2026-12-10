@@ -280,7 +280,7 @@ func TestAppNavigationListsAppPlacesThenEveryFeatureAsARow(t *testing.T) {
 	// What describes the whole app hangs off the overview, in order, beneath
 	// the overview's own prose.
 	if got, want := topTitles(findNav(t, nodes, "Overview").Children),
-		"Name|Personas|Onboarding|Feature flags"; got != want {
+		"Name|Quality|Personas|Onboarding|Feature flags"; got != want {
 		t.Fatalf("overview parts = %s, want %s", got, want)
 	}
 	// Every feature is a row, in the order they were introduced.
@@ -319,7 +319,7 @@ func TestAppNavigationListsAppPlacesThenEveryFeatureAsARow(t *testing.T) {
 	}
 	// The old unprefixed places are gone: every one belongs to a feature.
 	ids := navIDs(nodes)
-	for _, old := range []string{"nav-product", "nav-design", "nav-quality", "nav-implementation", "nav-requirements"} {
+	for _, old := range []string{"nav-product", "nav-design", "nav-implementation", "nav-requirements"} {
 		if ids[old] {
 			t.Fatalf("the sidebar still carries the single-change place %q", old)
 		}
@@ -407,7 +407,7 @@ func TestEmptyAppKeepsRoadmapAvailable(t *testing.T) {
 		t.Fatalf("empty app-level list = %s, want %s", got, want)
 	}
 	overview := findNav(t, nodes, "Overview")
-	if overview.Gap || topTitles(overview.Children) != "Name" {
+	if overview.Gap || topTitles(overview.Children) != "Name|Quality" {
 		t.Fatalf("overview = %#v %s", overview, topTitles(overview.Children))
 	}
 	if overview.Children[0].Icon == "" || overview.Icon == "" {

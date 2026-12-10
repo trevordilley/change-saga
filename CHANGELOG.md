@@ -27,6 +27,25 @@ tool, and what they have to do about it.
   pins. Reader, authoring and export integration remain gated by the Levels of
   abstraction Plan; the metadata contract alone is not feature delivery.
 
+- **Quality:** Maintain project-wide cases under Overview → Quality and platform/runtime
+  automated test banks under Automated testing. Entries classify implementations
+  as unit/integration/E2E and link several platform implementations to the same case;
+  author the bank’s output template (runner commands, scripts, JSON or lists).
+  `quality exec` interpolates selected test metadata without a format override or
+  CLI-added wrapper; `quality list --json` supplies diagnostics. Missing templates
+  are explicit gaps, and older banks remain readable. Author reusable documentation,
+  map suite or custom shell commands to canonical cases, and use `quality list`
+  or `quality exec` to select from exact Git ranges, stories, criteria, reviews
+  or all cases. `--ref COMMIT:PATH#L42` also selects from an exact source location;
+  `story list --ref` exposes the same recorded stories and cases. Emission never runs tests. `quality coverage` separately counts
+  definitions, current implemented explicitly classified E2E cases, and execution
+  instruction availability, including uncovered and partially covered stories.
+  Quality source and execution staleness stays explicit. Old Sagas need no
+  migration; upgrade strict readers before authoring execution documents or
+  project Quality/test-bank files. Legacy case-level classification stays readable
+  but does not establish current bank E2E coverage. Use --bank/--platform for
+  runner scope and per-platform coverage counts; iOS never implies Android.
+
 - **Format:** Native `prototype` nodes in the shared diagram grammar pin registered
   prototypes by exact content digest. Technical Design whiteboards show lightweight
   portable previews, automatically run visible supported HTML in the canvas, and open the full

@@ -60,6 +60,8 @@ type appNavSources struct {
 	decks []*navNodeView
 	// overviewActive says which overview row the page shows; see overviewNav.
 	overviewActive string
+	// pageTest is the open canonical case; its directory holds the full catalog.
+	pageTest string
 	// pageFeature is the feature the page being read belongs to, and so the one
 	// feature that opens over its places. Empty on a page that belongs to
 	// no feature, where every feature stays a row.
@@ -81,6 +83,8 @@ type appNavSources struct {
 func makeAppNavTree(sources appNavSources) []*navNodeView {
 	document := sources.document
 	overview := overviewNav(document, sources.requirements, sources.overviewActive)
+
+	overview.Children = append(overview.Children, projectQualityNav(sources.quality, sources.pageTest))
 
 	deckRows := map[string]*navNodeView{}
 	for _, row := range sources.decks {
@@ -416,14 +420,14 @@ func makeFeatureNav(sources appNavSources, feature *saga.Feature, deckRows map[s
 		}
 	}
 	places := makeProductNavTree(productNavSources{
-		prefix:         prefix,
-		feature:        feature.ID,
-		requirements:   makeFeatureRequirementsNav(sources.page, feature.ID, prefix),
-		prototypes:     prototypeRows,
-		prototypeNote:  sources.prototypeNote,
-		uxDecks:        uxDecks,
-		technical:      technical,
-		testCases:      testCaseNav(sources.quality, feature.ID),
+		prefix:        prefix,
+		feature:       feature.ID,
+		requirements:  makeFeatureRequirementsNav(sources.page, feature.ID, prefix),
+		prototypes:    prototypeRows,
+		prototypeNote: sources.prototypeNote,
+		uxDecks:       uxDecks,
+		technical:     technical,
+
 		implementation: implementation,
 	})
 	// The feature row opens the feature's page; its places disclose beneath it.
@@ -560,6 +564,8 @@ func pageFeature(route appRoute, page *requirementsPageView, tests quality.Docum
 		if page != nil && page.Story != nil {
 			return page.Story.Feature
 		}
+	case "execution":
+		return route.id
 	case "test":
 		for _, testCase := range tests.TestCases {
 			if testCase.Identity.ID == route.id {

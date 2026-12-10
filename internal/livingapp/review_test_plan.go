@@ -10,6 +10,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/inventoryview"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/quality"
@@ -23,16 +24,19 @@ import (
 // Complete means the recorded mapping has no reported gaps, not that these
 // tests prove the change correct or cover undeclared dependencies.
 type ReviewTestPlan struct {
-	Schema   string            `json:"schema"`
-	Snapshot string            `json:"snapshot"`
-	Review   string            `json:"review"`
-	Range    reviewstate.Range `json:"range"`
-	Strategy string            `json:"strategy"`
-	Complete bool              `json:"complete"`
-	Stories  []TestPlanStory   `json:"stories"`
-	Tests    []PlannedTest     `json:"tests"`
-	Commands []string          `json:"commands"`
-	Gaps     []TestPlanGap     `json:"gaps"`
+	Source    *CodeLookup          `json:"source_lookup,omitempty"`
+	Filter    AutomationFilter     `json:"automation_filter"`
+	Schema    string               `json:"schema"`
+	Snapshot  string               `json:"snapshot"`
+	Review    string               `json:"review"`
+	Range     reviewstate.Range    `json:"range"`
+	Strategy  string               `json:"strategy"`
+	Complete  bool                 `json:"complete"`
+	Stories   []TestPlanStory      `json:"stories"`
+	Tests     []PlannedTest        `json:"tests"`
+	Commands  []string             `json:"commands"`
+	Execution []ExecutionSelection `json:"execution"`
+	Gaps      []TestPlanGap        `json:"gaps"`
 }
 
 type TestPlanStory struct {
@@ -42,65 +46,152 @@ type TestPlanStory struct {
 }
 
 type PlannedTest struct {
-	TestCase   string             `json:"test_case"`
-	Revision   string             `json:"revision"`
-	Title      string             `json:"title"`
-	Automation quality.Automation `json:"automation"`
-	Stories    []string           `json:"stories"`
-	Criteria   []string           `json:"criteria"`
-	Code       []coderef.Location `json:"code"`
-	Commands   []TestPlanCommand  `json:"commands"`
-	Reasons    []string           `json:"reasons"`
+	TestCase        string                    `json:"test_case"`
+	Revision        string                    `json:"revision"`
+	Title           string                    `json:"title"`
+	Automation      quality.Automation        `json:"automation"`
+	Level           string                    `json:"level,omitempty"`
+	Stories         []string                  `json:"stories"`
+	Criteria        []string                  `json:"criteria"`
+	Implementations []AutomatedImplementation `json:"automated_implementations"`
+	Evidence        []PlannedEvidence         `json:"evidence"`
+	Code            []coderef.Location        `json:"code"`
+	Commands        []TestPlanCommand         `json:"commands"`
+	Reasons         []string                  `json:"reasons"`
 }
 
-// Commands are recorded invocations from this test revision, not inferred
-// from filenames. Run identifies the provenance; selection does not execute it.
+// Commands are authored invocations, never inferred from filenames. Source
+// identifies the execution block; Run is legacy review-adapter provenance only.
 type TestPlanCommand struct {
 	Command string `json:"command"`
-	Run     string `json:"run"`
+	Run     string `json:"run,omitempty"`
+	Source  string `json:"source,omitempty"`
+	Cwd     string `json:"cwd,omitempty"`
 }
 
-type TestPlanGap struct {
-	Code    string `json:"code"`
-	Target  string `json:"target"`
-	Message string `json:"message"`
+type TestPlanGap = quality.TemplateGap
+
+// TestSelectionOptions selects one scope. Against/Head is an exact Git comparison,
+// including release ranges; a named Review is only a range adapter. Ref names a
+// source location at its own commit against current Saga definitions.
+type TestSelectionOptions struct {
+	Against, Head, Story, Criterion, Review, Ref string
+	Bank, Platform                               string
+	All                                          bool
+	qualityChanges                               []string
+	location                                     *coderef.Location
+	LegacyFallback                               bool // only the deprecated review adapter may consult run metadata
 }
 
 func PlanReviewTests(ctx context.Context, root, checkout, reviewID string) (ReviewTestPlan, error) {
+	return PlanQualityTests(ctx, root, checkout, TestSelectionOptions{Review: reviewID, LegacyFallback: true})
+}
+
+func PlanQualityTests(ctx context.Context, root, checkout string, options TestSelectionOptions) (ReviewTestPlan, error) {
+	scopes := 0
+	for _, v := range []bool{options.Against != "", options.Story != "", options.Criterion != "", options.Review != "", options.Ref != "", options.All} {
+		if v {
+			scopes++
+		}
+	}
+	if scopes != 1 || options.Head != "" && options.Against == "" {
+		return ReviewTestPlan{}, fmt.Errorf("select exactly one of --against, --story, --criterion, --review, --ref, --all; --head requires --against")
+	}
 	opened, err := Open(ctx, OpenOptions{SagaRoot: root})
 	if err != nil {
 		return ReviewTestPlan{}, err
 	}
 	s := opened.(*session)
-	review := s.saga.FindReview(reviewID)
-	if review == nil {
-		return ReviewTestPlan{}, fmt.Errorf("review %q was not found", reviewID)
+	_, err = s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
+	if err != nil {
+		return ReviewTestPlan{}, err
 	}
 	if checkout == "" {
 		checkout = s.saga.Root
 	}
-	rng, err := reviewstate.ResolveRange(ctx, checkout, review)
-	if err != nil {
-		return ReviewTestPlan{}, err
+	source, sourceErr := coderesolve.New(ctx, checkout)
+	comparing := options.Review != "" || options.Against != ""
+	var resolver coverage.Resolver = unavailableQualitySource{}
+	if sourceErr != nil && (comparing || options.Ref != "") {
+		return ReviewTestPlan{}, sourceErr
 	}
-	changes, err := gitdiff.ReadWithOptions(ctx, checkout, s.saga.Manifest.Source.Repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
-	if err != nil {
-		return ReviewTestPlan{}, err
+	if source != nil {
+		defer source.Close()
+		resolver = source
 	}
-	resolver, err := coderesolve.New(ctx, checkout)
-	if err != nil {
-		return ReviewTestPlan{}, err
+	if options.Ref != "" {
+		location, err := resolveTestLocation(ctx, checkout, source, options.Ref)
+		if err != nil {
+			return ReviewTestPlan{}, fmt.Errorf("--ref: %w", err)
+		}
+		options.location = &location
 	}
-	defer resolver.Close()
-	inv, err := requirements.LoadInventory(s.saga.Root, s.saga.Manifest.ID)
-	if err != nil {
-		return ReviewTestPlan{}, err
+	review := &saga.Review{}
+	rng := reviewstate.Range{}
+	if options.Review != "" {
+		review = s.saga.FindReview(options.Review)
+		if review == nil {
+			return ReviewTestPlan{}, fmt.Errorf("review %q was not found", options.Review)
+		}
+		rng, err = reviewstate.ResolveRange(ctx, checkout, review)
+		if err != nil {
+			return ReviewTestPlan{}, err
+		}
+	} else {
+		head := options.Head
+		if options.location != nil {
+			head = options.location.Commit
+		}
+		if head == "" {
+			head = "HEAD"
+		}
+		var ok bool
+		rng.HeadOID, ok = gitexec.ResolveCommit(ctx, checkout, head)
+		if !ok {
+			if comparing {
+				return ReviewTestPlan{}, fmt.Errorf("head %q does not resolve", head)
+			}
+			sourceErr = fmt.Errorf("source HEAD is unavailable; pass --repo to assess exact source currency")
+			resolver = unavailableQualitySource{}
+		}
+		rng.BaseOID = rng.HeadOID
+		if options.Against != "" {
+			rng.BaseOID, ok = gitexec.ResolveCommit(ctx, checkout, options.Against)
+			if !ok {
+				return ReviewTestPlan{}, fmt.Errorf("against %q does not resolve", options.Against)
+			}
+		}
 	}
-	// A deletion may be represented only by a selection valid at the base.
-	inherited, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.HeadOID, resolver)
-	baseSelections, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, resolver)
-	inherited = append(inherited, baseSelections...)
-	result := s.reviewTestPlan(ctx, review, rng, changes, resolver, inherited)
+	changes := gitdiff.ChangeSet{BaseOID: rng.BaseOID, HeadOID: rng.HeadOID}
+	var inherited []coverage.InheritedReference
+	if options.Review != "" || options.Against != "" {
+		changes, err = gitdiff.ReadWithOptions(ctx, checkout, s.saga.Manifest.Source.Repository, rng.BaseOID, rng.HeadOID, gitdiff.ReadOptions{AllowRepositoryMismatch: true})
+		if err != nil {
+			return ReviewTestPlan{}, err
+		}
+	}
+	if comparing || options.location != nil {
+		inv, err := requirements.LoadInventory(s.saga.Root, s.saga.Manifest.ID)
+		if err != nil {
+			return ReviewTestPlan{}, err
+		}
+		inherited, _ = inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.HeadOID, source)
+		if rng.BaseOID != rng.HeadOID {
+			base, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, source)
+			inherited = append(inherited, base...)
+		}
+	}
+	if comparing {
+		options.qualityChanges, err = qualityRecordChanges(ctx, checkout, s.saga.Root, rng.BaseOID, rng.HeadOID)
+		if err != nil {
+			return ReviewTestPlan{}, err
+		}
+	}
+	result := s.selectQualityTests(ctx, review, rng, changes, resolver, inherited, options)
+	if sourceErr != nil {
+		result.Gaps = append(result.Gaps, TestPlanGap{Code: "source_unavailable", Target: s.saga.Manifest.Source.Repository, Message: sourceErr.Error()})
+		result.Complete = false
+	}
 	after, err := snapshotTree(s.saga.Root)
 	if err != nil {
 		return ReviewTestPlan{}, err
@@ -112,11 +203,20 @@ func PlanReviewTests(ctx context.Context, root, checkout, reviewID string) (Revi
 }
 
 func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng reviewstate.Range, changes gitdiff.ChangeSet, resolver coverage.Resolver, inherited []coverage.InheritedReference) ReviewTestPlan {
-	result := ReviewTestPlan{Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
-		Strategy: "all automated and hybrid tests linked to affected stories, plus tests whose own code changed; recorded dependencies only",
+	return s.selectQualityTests(ctx, review, rng, changes, resolver, inherited, TestSelectionOptions{LegacyFallback: true})
+}
+func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, rng reviewstate.Range, changes gitdiff.ChangeSet, resolver coverage.Resolver, inherited []coverage.InheritedReference, options TestSelectionOptions) ReviewTestPlan {
+	result := ReviewTestPlan{Filter: AutomationFilter{Bank: options.Bank, Platform: options.Platform}, Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
+		Strategy: "whole-story selection for intent/product changes through recorded dependencies; bank-entry selection for test/recipe changes; no inferred dependencies",
 		Stories:  []TestPlanStory{}, Tests: []PlannedTest{}, Commands: []string{}, Gaps: []TestPlanGap{}}
+	if options.location != nil {
+		result.Source = &CodeLookup{Location: *options.location, Matches: []CodeMatch{}}
+		result.Strategy = "recorded source intersection at the requested commit; whole-story selection for product/intent owners, bank-entry selection for test/config owners; current Saga definitions; no inferred dependencies"
+	}
 	gaps := map[TestPlanGap]bool{}
-	gap := func(code, target, message string) { gaps[TestPlanGap{code, target, message}] = true }
+	gap := func(code, target, message string) {
+		gaps[TestPlanGap{Code: code, Target: target, Message: message}] = true
+	}
 	links := LinksFromCurrency(s.requirements, s.currency)
 	decks := append([]*saga.Deck{}, s.saga.Decks...)
 	if review.Deck != nil {
@@ -197,6 +297,8 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 	}
 	// Resolve evidence on both sides of the comparison. Only this review is walked;
 	// unrelated review decks cannot introduce stories into its plan.
+	entryCases := map[string][]string{}
+	entrySources := map[string][]string{}
 	ownership := testPlanOwnership(ctx, func(visit func(string, []saga.CodeFile)) {
 		coverage.WalkDocumentCode(s.saga, visit)
 		if review.Deck != nil {
@@ -209,24 +311,101 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 		for _, ref := range inherited {
 			visit(ref.Item, []saga.CodeFile{{References: []coderef.Reference{ref.Reference}}})
 		}
+		for _, bank := range s.quality.Banks {
+			for index, entry := range bank.Tests {
+				target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
+				for _, mapping := range entry.Cases {
+					entryCases[target] = append(entryCases[target], mapping.TestCase)
+					for _, ref := range entry.Code {
+						key := mapping.TestCase + "\x00" + ref.Path
+						entrySources[key] = append(entrySources[key], target)
+					}
+					// Product changes fan out through intent; test/config changes remain
+					// local to the authored implementation, even across platform filters.
+					visit(mapping.TestCase, []saga.CodeFile{{Path: fmt.Sprintf("%s#/tests/%d/implementation_under_test", quality.BankPath(bank.ID), index), References: entry.ImplementationUnderTest}})
+				}
+				visit(target, []saga.CodeFile{{Path: fmt.Sprintf("%s#/tests/%d/code", quality.BankPath(bank.ID), index), References: entry.Code}, {Path: quality.BankPath(bank.ID) + "#/template_code", References: bank.TemplateCode}})
+			}
+		}
+		for _, e := range s.quality.Executions {
+			mapped := []string{}
+			for _, b := range e.Blocks {
+				for _, m := range b.Tests {
+					mapped = append(mapped, m.TestCase)
+				}
+			}
+			for _, b := range e.Blocks {
+				owners := mapped
+				if b.Kind == "invocation" {
+					owners = nil
+					for _, m := range b.Tests {
+						owners = append(owners, m.TestCase)
+					}
+				}
+				if e.Bank != nil {
+					owners = nil
+					for _, entry := range e.Bank.Tests {
+						if b.Kind != "invocation" || contains(b.AutomatedTests, entry.ID) {
+							owners = append(owners, quality.AutomatedTestTarget(s.quality.SagaID, e.Bank.ID, entry.ID))
+						}
+					}
+				}
+				for _, u := range uniqueSorted(owners) {
+					visit(u, []saga.CodeFile{{Path: e.Path() + "#" + b.ID, References: b.Code}})
+				}
+			}
+		}
 		for urn, test := range tests {
 			for _, evidence := range test.Evidence {
 				eid, _ := qualityid.Evidence(s.requirements.SagaID, test.Identity.ID, evidence.ID)
 				if contains(test.EvidenceHeads, eid) && evidence.Role != quality.EvidenceExecutionArtifact {
-					visit(urn, []saga.CodeFile{{Path: eid, References: evidence.Code}})
+					for _, ref := range evidence.Code {
+						targets := []string{urn}
+						if evidence.Role == quality.EvidenceTestImplementation && len(entrySources[urn+"\x00"+ref.Path]) > 0 {
+							targets = entrySources[urn+"\x00"+ref.Path]
+						}
+						for _, target := range targets {
+							visit(target, []saga.CodeFile{{Path: eid, References: []coderef.Reference{ref}}})
+						}
+					}
 				}
 			}
 		}
-	}, changes, resolver)
+	}, changes, resolver, result.Source)
+	if result.Source != nil {
+		for _, match := range result.Source.Matches {
+			if !match.SourceCurrent {
+				gap("stale_source_mapping", match.Target, strings.Join(match.Reasons, "; "))
+			}
+		}
+	}
 	owners := map[string]bool{}
 	for _, assignments := range ownership {
 		for _, owner := range assignments {
 			owners[owner.Target] = true
 		}
 	}
+	for _, path := range options.qualityChanges {
+		targets := s.qualityRecordOwners(path)
+		if len(targets) == 0 {
+			gap("quality_record_changed", path, "A Quality/intent record changed or was removed without a current selectable owner; inspect it and choose an explicit story or --all scope.")
+		}
+		for _, target := range targets {
+			owners[target] = true
+		}
+	}
 	ownerMapped := map[string]bool{}
 	directTests := map[string]bool{}
 	for _, owner := range sortedKeys(owners) {
+		if len(entryCases[owner]) > 0 {
+			// This source is known even when its bank is outside the requested
+			// emission scope. Filtering must not turn it into an unmapped change.
+			ownerMapped[owner] = true
+			continue
+		}
+		if storyOf(owner) != "" {
+			ownerMapped[owner] = addStory(owner, []string{owner})
+		}
 		for _, reach := range graph.Requirements[owner] {
 			if addStory(reach.Requirement, reach.Path) {
 				ownerMapped[owner] = true
@@ -277,13 +456,108 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 			gap("unmapped_change", atom.Path, "Some changed code has no recorded path to a user story; the plan may omit tests.")
 		}
 	}
+	if result.Source != nil && !sourceOwnersCover(*result.Source, ownerMapped) {
+		gap("unmapped_source", result.Source.Location.String(), "Some requested source has no current recorded path to a story; candidates are conservative and may omit tests.")
+	}
+	if options.Story != "" || options.Criterion != "" {
+		target := options.Story
+		if options.Criterion != "" {
+			target = options.Criterion
+		}
+		if !strings.HasPrefix(target, "urn:") {
+			target, _ = livingid.Story(s.requirements.SagaID, target)
+		}
+		if !addStory(target, []string{target}) {
+			gap("missing_scope", target, "The requested story or criterion was not found.")
+		}
+		if options.Criterion != "" {
+			found := false
+			for _, story := range stories {
+				if story.CurrentRevision != nil {
+					for _, c := range story.CurrentRevision.AcceptanceCriteria {
+						u, _ := livingid.Criterion(s.requirements.SagaID, story.Identity.ID, c.ID)
+						found = found || u == target
+					}
+				}
+			}
+			if !found {
+				gap("missing_criterion", target, "The criterion is not in the current story definition.")
+			}
+		}
+	}
+	if options.All {
+		for urn := range stories {
+			addStory(urn, []string{urn})
+		}
+		for urn := range tests {
+			directTests[urn] = true
+		}
+	}
+	// Only intent/product changes select whole stories. Implementation-only
+	// changes select the matching entries, while retaining their story links.
+	broadStories := map[string]bool{}
+	for urn := range affected {
+		broadStories[urn] = true
+	}
+	broadTests := map[string]bool{}
+	for urn := range directTests {
+		broadTests[urn] = true
+	}
+	emitted, _ := s.filteredAutomation(AutomationFilter{Bank: options.Bank, Platform: options.Platform})
+	selectedBanks := []quality.TestBank{}
+	for _, bank := range emitted.quality.Banks {
+		selectedEntries := []quality.AutomatedTest{}
+		for _, entry := range bank.Tests {
+			target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
+			local := owners[target]
+			include := local || options.All
+			for _, m := range entry.Cases {
+				include = include || broadTests[m.TestCase]
+				for _, link := range verifies[m.TestCase] {
+					include = include || broadStories[storyOf(link.To)]
+				}
+			}
+			if !include {
+				continue
+			}
+			selectedEntries = append(selectedEntries, entry)
+			if local {
+				for _, m := range entry.Cases {
+					directTests[m.TestCase] = true
+					if tests[m.TestCase] == nil {
+						gap("invalid_execution_link", target, "Missing canonical test case: "+m.TestCase)
+					}
+					for _, link := range verifies[m.TestCase] {
+						addStory(link.To, []string{target, m.TestCase, link.To})
+					}
+				}
+			}
+		}
+		if len(selectedEntries) > 0 {
+			bank.Tests = selectedEntries
+			selectedBanks = append(selectedBanks, bank)
+		}
+	}
+	// Preserve legacy non-bank documents, and replace only the bank projection.
+	projected := emitted.quality
+	projected.Banks = selectedBanks
+	projected.Executions = nil
+	for _, e := range emitted.quality.Executions {
+		if e.Bank == nil {
+			projected.Executions = append(projected.Executions, e)
+		}
+	}
+	for _, bank := range selectedBanks {
+		projected.Executions = append(projected.Executions, quality.BankExecution(bank))
+	}
+	s = &session{snapshot: emitted.snapshot, saga: emitted.saga, requirements: emitted.requirements, quality: projected, currency: emitted.currency, exceptions: emitted.exceptions, adopted: emitted.adopted}
 	selectedByStory := map[string]bool{}
 	selectedByCriterion := map[string]bool{}
 	for _, urn := range sortedKeys(tests) {
 		test := tests[urn]
 		storySet, criteria := []string{}, []string{}
 		for _, link := range verifies[urn] {
-			if story := storyOf(link.To); affected[story] != nil {
+			if story := storyOf(link.To); affected[story] != nil && (broadStories[story] || directTests[urn]) {
 				storySet = append(storySet, story)
 				criteria = append(criteria, link.To)
 			}
@@ -299,23 +573,35 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 		if test.CurrentLifecycle.State == quality.StateRetired || test.CurrentLifecycle.State == quality.StateDeprecated {
 			continue
 		}
-		if test.CurrentRevision.Automation == quality.AutomationManual {
+		bankMapped := s.hasBankCase(urn)
+		if test.CurrentRevision.Automation == quality.AutomationManual && options.LegacyFallback && !bankMapped {
 			gap("manual_test", urn, "An affected story has a manual test; it is not in the automated list.")
 			continue
 		}
 		revision, _ := qualityid.Revision(s.requirements.SagaID, test.Identity.ID, test.CurrentRevision.ID)
-		row := PlannedTest{TestCase: urn, Revision: revision, Title: test.CurrentRevision.Title, Automation: test.CurrentRevision.Automation,
+		row := PlannedTest{TestCase: urn, Revision: revision, Title: test.CurrentRevision.Title, Automation: test.CurrentRevision.Automation, Level: test.CurrentRevision.Level,
 			Stories: storySet, Criteria: criteria, Code: []coderef.Location{}, Commands: []TestPlanCommand{}, Reasons: []string{}}
 		if len(storySet) > 0 {
 			row.Reasons = append(row.Reasons, "verifies an affected story")
 		}
 		if directTests[urn] {
-			row.Reasons = append(row.Reasons, "test evidence intersects the review's changed code")
+			if options.All {
+				row.Reasons = append(row.Reasons, "included by --all")
+			} else {
+				if result.Source != nil {
+					row.Reasons = append(row.Reasons, "recorded test/product source or execution dependency intersects the requested location")
+				} else {
+					row.Reasons = append(row.Reasons, "test source or an execution dependency intersects changed code, or execution metadata changed")
+				}
+			}
 		}
 		if len(verifies[urn]) == 0 {
-			gap("unlinked_test", urn, "The changed automated test has no user-story link.")
+			gap("unlinked_test", urn, "The selected test has no active user-story link.")
 		}
-		if row.Automation == quality.AutomationHybrid {
+		if row.Automation == quality.AutomationManual && !bankMapped {
+			gap("manual_test", urn, "This selected case requires manual verification.")
+		}
+		if row.Automation == quality.AutomationHybrid && !bankMapped {
 			gap("hybrid_test", urn, "This case also has manual steps; the recorded command may cover only its automated portion.")
 		}
 		for _, link := range verifies[urn] {
@@ -325,8 +611,33 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 				selectedByCriterion[link.To] = true
 			}
 		}
+		row.Evidence = []PlannedEvidence{}
+		for _, e := range test.Evidence {
+			eid, _ := qualityid.Evidence(s.requirements.SagaID, test.Identity.ID, e.ID)
+			if !contains(test.EvidenceHeads, eid) || e.Role == quality.EvidenceExecutionArtifact {
+				continue
+			}
+			source := PlannedEvidence{Evidence: eid, Role: e.Role, TestRevision: e.TestRevision, Code: append([]coderef.Reference{}, e.Code...), Current: true, Reasons: []string{}}
+			if e.TestRevision != revision {
+				source.Reasons = append(source.Reasons, "pins an earlier test definition")
+			}
+			for _, ref := range e.Code {
+				at := resolver.Resolve(ctx, ref, rng.HeadOID)
+				if !at.Current() || at.Provisional {
+					source.Reasons = append(source.Reasons, "stale source: "+ref.Location().String())
+				}
+			}
+			source.Current = len(source.Reasons) == 0
+			if !source.Current && !bankMapped {
+				gap("stale_source_evidence", eid, strings.Join(source.Reasons, "; "))
+			}
+			row.Evidence = append(row.Evidence, source)
+		}
 		codeSeen := map[string]bool{}
 		for _, evidence := range test.Evidence {
+			if bankMapped {
+				continue
+			}
 			eid, _ := qualityid.Evidence(s.requirements.SagaID, test.Identity.ID, evidence.ID)
 			if !contains(test.EvidenceHeads, eid) || evidence.Role != quality.EvidenceTestImplementation {
 				continue
@@ -337,7 +648,7 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 			}
 			for _, ref := range evidence.Code {
 				resolved := resolver.Resolve(ctx, ref, rng.HeadOID)
-				if !resolved.Current() {
+				if !resolved.Current() || resolved.Provisional {
 					gap("stale_test_code", urn, "Test implementation code cannot be resolved at the review head: "+ref.Location().String())
 					continue
 				}
@@ -348,26 +659,83 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 				}
 			}
 		}
+		if (!options.LegacyFallback || len(s.quality.Executions) > 0) && !bankMapped {
+			for _, criterion := range criteria {
+				_, why := currentImplementation(ctx, s.quality, test, criterion, resolver, rng.HeadOID)
+				for _, reason := range why {
+					gap("test_evidence_issue", urn, reason)
+				}
+			}
+			for _, criterion := range criteria {
+				for _, issue := range definitionIssues(test, criterion) {
+					gap("test_definition_issue", urn, issue)
+				}
+			}
+		}
+		if bankMapped {
+			for _, criterion := range criteria {
+				for _, issue := range definitionIssues(test, criterion) {
+					gap("test_definition_issue", urn, issue)
+				}
+			}
+			covered := map[string]bool{}
+			whole := false
+			for _, bank := range emitted.quality.Banks {
+				for _, entry := range bank.Tests {
+					for _, m := range entry.Cases {
+						if m.TestCase == urn && m.TestRevision == revision && entry.Active() {
+							if len(m.Steps) == 0 {
+								whole = true
+							}
+							for _, step := range m.Steps {
+								covered[step] = true
+							}
+						}
+					}
+				}
+			}
+			if !whole {
+				for _, step := range test.CurrentRevision.Steps {
+					if !covered[step.ID] {
+						gap("manual_portion", urn, "No automated implementation in the selected bank/platform scope maps case step "+step.ID+"; manual or additional verification is needed.")
+					}
+				}
+			}
+		}
+
+		row.Implementations = s.bankImplementations(ctx, urn, "", resolver, rng.HeadOID)
+		for _, implementation := range row.Implementations {
+			for _, why := range implementation.Reasons {
+				gap("automated_implementation_issue", implementation.AutomatedTest, why)
+			}
+			if implementation.Current {
+				for _, ref := range implementation.Code {
+					row.Code = append(row.Code, resolver.Resolve(ctx, ref, rng.HeadOID).Location)
+				}
+			}
+		}
 		if len(row.Code) == 0 {
 			gap("missing_test_code", urn, "No current test_implementation code reference is available.")
 		}
-		// Prefer the newest recorded invocation for this exact test revision.
-		var latest *quality.Run
-		for i := range test.Runs {
-			run := &test.Runs[i]
-			if run.TestRevision != revision || strings.TrimSpace(run.Command) == "" {
-				continue
+		if options.LegacyFallback && len(s.quality.Executions) == 0 {
+			// Legacy review compatibility only; quality list/exec never read runs.
+			var latest *quality.Run
+			for i := range test.Runs {
+				run := &test.Runs[i]
+				if run.TestRevision != revision || strings.TrimSpace(run.Command) == "" {
+					continue
+				}
+				if latest == nil || run.ExecutedAt.After(latest.ExecutedAt) || run.ExecutedAt.Equal(latest.ExecutedAt) && run.ID < latest.ID {
+					latest = run
+				}
 			}
-			if latest == nil || run.ExecutedAt.After(latest.ExecutedAt) || run.ExecutedAt.Equal(latest.ExecutedAt) && run.ID < latest.ID {
-				latest = run
+			if latest != nil {
+				runURN, _ := qualityid.Run(s.requirements.SagaID, test.Identity.ID, latest.ID)
+				row.Commands = append(row.Commands, TestPlanCommand{Command: latest.Command, Run: runURN})
+				result.Commands = append(result.Commands, latest.Command)
+			} else {
+				gap("missing_command", urn, "No run command is recorded for this test revision; use its code locations to choose an invocation.")
 			}
-		}
-		if latest != nil {
-			runURN, _ := qualityid.Run(s.requirements.SagaID, test.Identity.ID, latest.ID)
-			row.Commands = append(row.Commands, TestPlanCommand{latest.Command, runURN})
-			result.Commands = append(result.Commands, latest.Command)
-		} else {
-			gap("missing_command", urn, "No run command is recorded for this test revision; use its code locations to choose an invocation.")
 		}
 		sort.Slice(row.Code, func(i, j int) bool { return row.Code[i].String() < row.Code[j].String() })
 		for _, story := range storySet {
@@ -382,7 +750,7 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 		if !selectedByStory[urn] {
 			gap("no_automated_tests", urn, "No automated test is linked to this affected story.")
 		}
-		if story := stories[urn]; story.CurrentRevision != nil {
+		if story := stories[urn]; story.CurrentRevision != nil && broadStories[urn] {
 			for _, criterion := range story.CurrentRevision.AcceptanceCriteria {
 				id, _ := livingid.Criterion(s.requirements.SagaID, story.Identity.ID, criterion.ID)
 				if !selectedByCriterion[id] {
@@ -393,6 +761,9 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 	}
 	for value := range gaps {
 		result.Gaps = append(result.Gaps, value)
+	}
+	if !options.LegacyFallback || len(s.quality.Executions) > 0 {
+		s.mapExecutions(ctx, &result, resolver, rng.HeadOID, options.All)
 	}
 	sort.Slice(result.Gaps, func(i, j int) bool {
 		a, b := result.Gaps[i], result.Gaps[j]
@@ -405,7 +776,10 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 		return a.Message < b.Message
 	})
 	result.Complete = len(result.Gaps) == 0
-	result.Commands = uniqueSorted(result.Commands)
+	finalizeBankTemplates(&result)
+	if options.LegacyFallback && len(s.quality.Executions) == 0 {
+		result.Commands = uniqueSorted(result.Commands)
+	}
 	return result
 }
 
@@ -413,12 +787,24 @@ func (s *session) reviewTestPlan(ctx context.Context, review *saga.Review, rng r
 // whole-file dependency includes changed lines, and a file event affects every
 // dependency inside that file. Narrow ranges still leave unrelated changed
 // lines unmapped. A rename can intersect evidence on either side.
-func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFile)), changes gitdiff.ChangeSet, resolver coverage.Resolver) map[string][]coverage.Assignment {
+func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFile)), changes gitdiff.ChangeSet, resolver coverage.Resolver, lookup *CodeLookup) map[string][]coverage.Assignment {
+	if lookup != nil {
+		return lookupCodeOwners(ctx, walk, resolver, lookup)
+	}
+	if len(changes.Atoms) == 0 {
+		return map[string][]coverage.Assignment{}
+	}
 	byFile := map[string][]gitdiff.Atom{}
+	byPath := map[string][]gitdiff.Atom{}
 	for _, atom := range changes.Atoms {
 		location := changes.Location(atom)
 		key := location.Commit + "\x00" + location.Path
 		byFile[key] = append(byFile[key], atom)
+		for _, path := range uniqueSorted([]string{location.Path, atom.Path, atom.OldPath, atom.NewPath}) {
+			if path != "" {
+				byPath[path] = append(byPath[path], atom)
+			}
+		}
 		if atom.Event == "rename" && atom.OldPath != "" {
 			key = changes.BaseOID + "\x00" + atom.OldPath
 			byFile[key] = append(byFile[key], atom)
@@ -431,7 +817,11 @@ func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFi
 				locations, _ := coverage.Sides(ctx, ref, changes, resolver)
 				for _, resolved := range locations {
 					location := resolved.Location
-					for _, atom := range byFile[location.Commit+"\x00"+location.Path] {
+					atoms := byFile[location.Commit+"\x00"+location.Path]
+					if location.WholeFile() {
+						atoms = byPath[location.Path]
+					}
+					for _, atom := range atoms {
 						if atom.Kind == "event" || location.WholeFile() || atom.Line >= location.Start && atom.Line <= location.End {
 							ownership[atom.Key] = append(ownership[atom.Key], coverage.Assignment{Target: target, EvidenceFile: file.Path, Reference: i + 1})
 						}
@@ -441,4 +831,22 @@ func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFi
 		}
 	})
 	return ownership
+}
+
+// PlannedEvidence retains exact source provenance even when it is stale.
+type PlannedEvidence struct {
+	Evidence     string               `json:"evidence"`
+	Role         quality.EvidenceRole `json:"role"`
+	TestRevision string               `json:"test_revision"`
+	Code         []coderef.Reference  `json:"code"`
+	Current      bool                 `json:"current"`
+	Reasons      []string             `json:"reasons"`
+}
+
+// Definitions remain inspectable without a source checkout; missing source can
+// never establish current evidence. Comparisons still require actual Git commits.
+type unavailableQualitySource struct{}
+
+func (unavailableQualitySource) Resolve(_ context.Context, ref coderef.Reference, _ string) coderesolve.Resolution {
+	return coderesolve.Resolution{State: coderesolve.Stale, Location: ref.Location(), Reason: "source repository unavailable", Provisional: true}
 }

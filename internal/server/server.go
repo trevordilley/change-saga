@@ -142,6 +142,8 @@ type pageData struct {
 	// is set.
 	Persona         *personaPageView
 	Feature         *featurePageView
+	Quality         *directoryView
+	Execution       *executionPageView
 	TestCase        *testCasePageView
 	Prototype       *prototypePageView
 	Features        *directoryView
@@ -543,6 +545,11 @@ func newMux(application *app) *http.ServeMux {
 	page("GET /features", application.page)
 	page("GET /roadmap", application.page)
 	page("GET /tests/{test}", application.page)
+	page("GET /quality/execution/{feature}", application.page)
+	page("GET /quality", application.page)
+	page("GET /quality/test-cases", application.page)
+	page("GET /quality/automated-testing", application.page)
+	page("GET /quality/banks/{bank}", application.page)
 	page("GET /prototypes/{prototype}", application.page)
 	page("GET /", application.page)
 	page("GET /plans", application.planIndex)
@@ -1048,7 +1055,7 @@ func newPageTemplateFor(rng gitdiff.Range) (*template.Template, error) {
 }
 
 // pageTemplateSource is every template the reviewer renders with.
-var pageTemplateSource = essayTemplates + deprecationTemplates + deprecationDiscoveryTemplates + pageTemplate + elementNoteTemplates + directoryTemplates + documentationTemplates + technicalTemplates + whiteboardTemplates + diagramAnnotationTemplates + technicalERDTemplates + technicalSelectionTemplates
+var pageTemplateSource = executionTemplates + essayTemplates + deprecationTemplates + deprecationDiscoveryTemplates + pageTemplate + elementNoteTemplates + directoryTemplates + documentationTemplates + technicalTemplates + whiteboardTemplates + diagramAnnotationTemplates + technicalERDTemplates + technicalSelectionTemplates
 
 // templateFuncs is shared by the server and its rendering tests so a new
 // presentation helper cannot be wired into one and forgotten in the other.
@@ -1287,6 +1294,12 @@ func routeOf(r *http.Request) (appRoute, bool) {
 		return appRoute{kind: "roadmap"}, true
 	case path == "/features":
 		return appRoute{kind: "features"}, true
+	case path == "/quality" || path == "/quality/test-cases" || path == "/quality/automated-testing":
+		return appRoute{kind: "quality", id: path}, true
+	case strings.HasPrefix(path, "/quality/banks/") && r.PathValue("bank") != "":
+		return appRoute{kind: "bank", id: r.PathValue("bank")}, true
+	case strings.HasPrefix(path, "/quality/execution/") && r.PathValue("feature") != "":
+		return appRoute{kind: "execution", id: r.PathValue("feature")}, true
 	case strings.HasPrefix(path, "/features/") && r.PathValue("feature") != "":
 		return appRoute{kind: "feature", id: r.PathValue("feature")}, true
 	case strings.HasPrefix(path, "/tests/") && r.PathValue("test") != "":
@@ -1487,6 +1500,12 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		if data.Feature, err = graph.featurePage(route.id); err != nil {
 			return nil, err
 		}
+	case "quality":
+		data.Quality = qualityDirectory(graph, route.id, directoryQuery(r), r.URL.Query().Get("feature"))
+	case "execution", "bank":
+		if data.Execution, err = a.executionPage(r.Context(), graph, route.id, route.kind == "bank"); err != nil {
+			return nil, err
+		}
 	case "test":
 		if data.TestCase, err = a.testCasePage(r.Context(), graph, route.id); err != nil {
 			return nil, err
@@ -1563,6 +1582,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 
 	if route.kind == "overview" {
 		data.OverviewParts = overviewDirectory(document, requirementsDocument, onboarding)
+		data.OverviewParts = append(data.OverviewParts, overviewPartView{Title: "Quality", Href: "/quality", Count: fmt.Sprintf("%d cases · %d banks", len(graph.quality.TestCases), len(graph.quality.Banks)), Note: "Canonical verification shared across stories, with platform-specific automation and authored runner instructions."})
 		if inventoryErr == nil {
 			part := technicalOverviewPart(inventory)
 			data.OverviewParts = append(data.OverviewParts, part)
@@ -1576,7 +1596,12 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		quality:    tests,
 		prototypes: prototypeDocument, prototypeNote: prototypeNote,
 		decks: makeDeckNavTree(slideRoot), overviewActive: overviewActive,
-		pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
+		pageTest: func() string {
+			if route.kind == "test" {
+				return route.id
+			}
+			return ""
+		}(), pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
 		technical: technicalRows,
 	})
 	// The sidebar is the same on every page, so it outlives the page it was
@@ -1632,6 +1657,10 @@ func pageTitle(data *pageData) string {
 		return data.Persona.Name
 	case data.Feature != nil:
 		return data.Feature.Title
+	case data.Quality != nil:
+		return data.Quality.Title
+	case data.Execution != nil:
+		return data.Execution.Title
 	case data.TestCase != nil:
 		return data.TestCase.Title
 	case data.Prototype != nil:

@@ -38,6 +38,7 @@ type Definition struct {
 	Title          string
 	CoverageKinds  []CoverageKind
 	Automation     Automation
+	Level          string
 	Preconditions  []string
 	Steps          []Step
 	ExpectedResult string
@@ -630,7 +631,7 @@ func newRevision(id, testCase string, parents []string, definition Definition, c
 	return Revision{
 		Schema: RevisionSchemaURL, Version: Version, ID: id, TestCase: testCase, Parents: parents,
 		Title: strings.TrimSpace(definition.Title), CoverageKinds: sortedKinds(definition.CoverageKinds),
-		Automation: definition.Automation, Preconditions: preconditions, Steps: steps,
+		Level: definition.Level, Automation: definition.Automation, Preconditions: preconditions, Steps: steps,
 		ExpectedResult: strings.TrimSpace(definition.ExpectedResult), CreatedAt: createdAt, RequestID: requestID,
 	}
 }
@@ -644,7 +645,7 @@ func DefinitionOf(revision Revision) Definition {
 	}
 	return Definition{
 		Title: revision.Title, CoverageKinds: append([]CoverageKind{}, revision.CoverageKinds...),
-		Automation: revision.Automation, Preconditions: copyStrings(revision.Preconditions),
+		Level: revision.Level, Automation: revision.Automation, Preconditions: copyStrings(revision.Preconditions),
 		Steps: steps, ExpectedResult: revision.ExpectedResult,
 	}
 }
@@ -856,7 +857,7 @@ func (r *dirRollback) undo() {
 }
 
 func testCasePath(feature, id string) string {
-	return applayout.FeatureRel(feature) + "/" + RootDir + "/test-cases/" + id + ".test"
+	return qualityPrefix(feature) + "/test-cases/" + id + ".test"
 }
 func revisionPath(feature, testCaseID, id string) string {
 	return testCasePath(feature, testCaseID) + "/revisions/" + id + ".json"
@@ -871,13 +872,13 @@ func runPath(feature, testCaseID, id string) string {
 	return testCasePath(feature, testCaseID) + "/runs/" + id + ".json"
 }
 func policyPath(feature, id string) string {
-	return applayout.FeatureRel(feature) + "/" + RootDir + "/policies/" + id + ".json"
+	return qualityPrefix(feature) + "/policies/" + id + ".json"
 }
 
 // feature resolves the feature an authoring operation writes new content into.
 func (document *Document) feature(id string) (applayout.Feature, error) {
 	if strings.TrimSpace(id) == "" {
-		return applayout.Feature{}, fmt.Errorf("a feature is required; new feature content is never written to an implied feature")
+		return applayout.Feature{Dir: document.Root, Rel: ""}, nil
 	}
 	feature, ok := applayout.Find(document.Features, id)
 	if !ok {
@@ -939,3 +940,10 @@ func rank[T comparable](order map[T]int, value T) int {
 
 // TestCasePath is the app-relative directory of one test case.
 func TestCasePath(feature, id string) string { return testCasePath(feature, id) }
+
+func qualityPrefix(feature string) string {
+	if feature == "" {
+		return RootDir
+	}
+	return applayout.FeatureRel(feature) + "/" + RootDir
+}

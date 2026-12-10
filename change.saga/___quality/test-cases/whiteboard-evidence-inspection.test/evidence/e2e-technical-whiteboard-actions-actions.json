@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-whiteboard-actions-actions",
+  "test_case": "urn:change-saga:change-saga:test-case:whiteboard-evidence-inspection",
+  "test_revision": "sha256:68e4b45e52f4bf0029609b8d8268df83d0b0450f3bfcf6e48b1790fd3438e3a2",
+  "role": "test_implementation",
+  "steps": [
+    "actions"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/whiteboard-evidence.spec.ts",
+      "start": 41,
+      "end": 75,
+      "digest": "sha256:ea4efa9d3b5dcd361cdfde8f53e152e813d3958396acb1998d0e92d28c68e1e9"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

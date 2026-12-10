@@ -2423,6 +2423,15 @@
         "expected_result": {
           "type": "string",
           "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "unit",
+            "integration",
+            "e2e"
+          ],
+          "deprecated": true,
+          "description": "Legacy case classification; current implemented E2E requires explicit classified automated entries in project test banks."
         }
       },
       "$defs": {

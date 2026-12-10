@@ -24,6 +24,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/prototypes"
+	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/qualityid"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -334,7 +335,7 @@ func (b *inventoryBuilder) app(inputs livingapp.StatusInputs) {
 	for _, testCase := range inputs.Quality.TestCases {
 		urn, _ := qualityid.TestCase(b.sagaID, testCase.Identity.ID)
 		node := &Node{URN: urn, Kind: KindTestCase, Title: testCase.Identity.ID, Feature: testCase.Feature,
-			Files: b.tree(applayout.FeatureRel(testCase.Feature) + "/" + applayout.QualityDir + "/test-cases/" + testCase.Identity.ID + ".test")}
+			Files: b.tree(quality.TestCasePath(testCase.Feature, testCase.Identity.ID))}
 		if revision := testCase.CurrentRevision; revision != nil {
 			node.Title = revision.Title
 			var text strings.Builder
@@ -353,6 +354,35 @@ func (b *inventoryBuilder) app(inputs livingapp.StatusInputs) {
 		}
 		b.add(node)
 	}
+	for _, execution := range inputs.Quality.Executions {
+		node := &Node{URN: execution.Target(b.sagaID), Kind: "quality_execution", Title: execution.Title, Feature: execution.Feature, Files: []string{execution.Path()}, Text: execution.Title}
+		if execution.Bank != nil {
+			node.Text += "\n\nOutput template\n" + execution.Bank.Template
+			node.Code = append(node.Code, execution.Bank.TemplateCode...)
+			node.Kind = "test_bank"
+			for _, entry := range execution.Bank.Tests {
+				target := quality.AutomatedTestTarget(b.sagaID, execution.ID, entry.ID)
+				automated := &Node{URN: target, Kind: "automated_test", Title: entry.Title, Files: []string{execution.Path()}, Text: execution.Platform + "\n" + entry.Level + "\n" + entry.Title + "\nSelector: " + entry.Selector, State: string(entry.State), Code: append(append([]coderef.Reference{}, entry.Code...), entry.ImplementationUnderTest...)}
+				for _, m := range entry.Cases {
+					automated.Links = append(automated.Links, m.TestCase)
+					automated.Text += "\n" + m.TestCase + "\n" + m.TestRevision + "\n" + strings.Join(m.Steps, ",")
+				}
+				node.Links = append(node.Links, target)
+				node.Code = append(node.Code, automated.Code...)
+				b.add(automated)
+			}
+		}
+
+		for _, block := range execution.Blocks {
+			node.Text += "\n\n" + block.ID + "\n" + block.Prose + "\n" + block.Shell
+			node.Code = append(node.Code, block.Code...)
+			for _, mapping := range block.Tests {
+				node.Links = append(node.Links, mapping.TestCase)
+			}
+		}
+		b.add(node)
+	}
+
 }
 
 // report indexes the report tree: the app overview and design system, and

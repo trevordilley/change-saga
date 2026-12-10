@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changesaga.dev/schema/v5/quality-execution.schema.json",
+  "title": "Quality execution documentation",
+  "description": "Current Git-owned ordered instructions. Never executes commands or records results. Cwd is per block; other shell state persists within a document. Suite/label selectors are authored shell, not inferred coverage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "version",
+    "title",
+    "blocks"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://changesaga.dev/schema/v5/quality-execution.schema.json"
+    },
+    "version": {
+      "const": 5
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blocks": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "kind": {
+          "enum": [
+            "instructions",
+            "setup",
+            "invocation",
+            "cleanup"
+          ]
+        },
+        "prose": {
+          "type": "string"
+        },
+        "shell": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "Relative to source root; applied in a subshell only for this block. Empty inherits shell cwd."
+        },
+        "code": {
+          "type": "array",
+          "maxItems": 50000,
+          "items": {
+            "$ref": "#/$defs/code_reference"
+          }
+        },
+        "tests": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "test_case",
+              "test_revision"
+            ],
+            "properties": {
+              "test_case": {
+                "type": "string",
+                "pattern": "^urn:change-saga:[^:]+:test-case:[^:]+$"
+              },
+              "test_revision": {
+                "type": "string",
+                "description": "Exact test content digest, never refreshed by reads.",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "steps": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "Optional exact stable case step IDs implemented by this entry; absent means the entire case."
+              }
+            }
+          }
+        },
+        "needs": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Stable IDs of earlier blocks to include. Emission retains array order; there is no scheduler."
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "prose"
+          ],
+          "properties": {
+            "prose": {
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "shell"
+          ],
+          "properties": {
+            "shell": {
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "invocation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "tests"
+            ],
+            "properties": {
+              "tests": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "tests": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "instructions"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "shell"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "code_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+          "description": "Full Git object name the reference is pinned at."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Normalized repository-relative slash path at that commit."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First referenced line, 1-based. Absent for a whole file."
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last referenced line, inclusive. Absent for a whole file."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "SHA-256 of the referenced bytes: the lines start..end including their newlines, or the whole file."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "dependentRequired": {
+        "start": [
+          "end"
+        ],
+        "end": [
+          "start"
+        ]
+      }
+    }
+  }
+}

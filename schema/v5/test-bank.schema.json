@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changesaga.dev/schema/v5/test-bank.schema.json",
+  "title": "Project automated test bank",
+  "description": "A platform/runtime context with explicit classified implementations, exact case/source mappings and inert ordered runner documentation. No results or execution engine. IDs remain stable; Git owns history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "version",
+    "id",
+    "title",
+    "platform",
+    "tests"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://changesaga.dev/schema/v5/test-bank.schema.json"
+    },
+    "version": {
+      "const": 5
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "runtime": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "tests": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "level",
+          "cases",
+          "code"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "level": {
+            "enum": [
+              "unit",
+              "integration",
+              "e2e"
+            ]
+          },
+          "state": {
+            "enum": [
+              "proposed",
+              "active",
+              "deprecated",
+              "retired"
+            ]
+          },
+          "cases": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "test_case",
+                "test_revision"
+              ],
+              "properties": {
+                "test_case": {
+                  "type": "string",
+                  "pattern": "^urn:change-saga:[^:]+:test-case:[^:]+$"
+                },
+                "test_revision": {
+                  "type": "string",
+                  "description": "Exact test content digest, never refreshed by reads.",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "steps": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                  },
+                  "description": "Optional exact stable case step IDs implemented by this entry; absent means the entire case."
+                }
+              }
+            }
+          },
+          "code": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50000,
+            "items": {
+              "$ref": "#/$defs/code_reference"
+            }
+          },
+          "implementation_under_test": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 50000,
+            "items": {
+              "$ref": "#/$defs/code_reference"
+            }
+          },
+          "selector": {
+            "type": "string",
+            "description": "Optional authored runner selector, suite, label or path. Never inferred from IDs or evidence paths."
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "template": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1048576,
+      "pattern": "\\S",
+      "description": "Authored Go text/template output. quality exec interpolates selected Tests/Selectors/Cases/Blocks, Bank, Against, Head, Complete and Gaps. Functions: join, json, shquote, psquote, lines. JSON helper keys use snake_case; Go bindings retain field names. Dynamic render errors fail exec with empty stdout. No execution or CLI output-format wrapper."
+    },
+    "template_code": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "$ref": "#/$defs/code_reference"
+      },
+      "description": "Exact source dependencies of this output template only."
+    }
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "kind": {
+          "enum": [
+            "instructions",
+            "setup",
+            "invocation",
+            "cleanup"
+          ]
+        },
+        "prose": {
+          "type": "string"
+        },
+        "shell": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "Relative to source root; applied in a subshell only for this block. Empty inherits shell cwd."
+        },
+        "code": {
+          "type": "array",
+          "maxItems": 50000,
+          "items": {
+            "$ref": "#/$defs/code_reference"
+          }
+        },
+        "needs": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Stable IDs of earlier blocks to include. Emission retains array order; there is no scheduler."
+        },
+        "automated_tests": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "prose"
+          ],
+          "properties": {
+            "prose": {
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "shell"
+          ],
+          "properties": {
+            "shell": {
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "invocation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "automated_tests"
+            ],
+            "properties": {
+              "automated_tests": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "automated_tests": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "instructions"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "shell"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "code_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+          "description": "Full Git object name the reference is pinned at."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Normalized repository-relative slash path at that commit."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First referenced line, 1-based. Absent for a whole file."
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last referenced line, inclusive. Absent for a whole file."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "SHA-256 of the referenced bytes: the lines start..end including their newlines, or the whole file."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "dependentRequired": {
+        "start": [
+          "end"
+        ],
+        "end": [
+          "start"
+        ]
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "template"
+      ]
+    },
+    {
+      "required": [
+        "blocks"
+      ]
+    }
+  ]
+}

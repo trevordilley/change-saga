@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "implementation-under-test-3",
+  "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+  "test_revision": "sha256:c75bf0c43dfa60ddd582b321baf960991a868e0f3a77ef503269d633a45223ee",
+  "role": "implementation_under_test",
+  "steps": [
+    "reject"
+  ],
+  "code": [
+    {
+      "commit": "7bf860aeb6abefce75b0a8d67bde78a4fb271bca",
+      "path": "internal/livingapp/quality_coverage.go",
+      "start": 113,
+      "end": 133,
+      "digest": "sha256:8726bb6a79dd9d87699b276d71851b336184fbede4b5873f67b31c461fb7a069"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-09T23:13:39Z"
+}

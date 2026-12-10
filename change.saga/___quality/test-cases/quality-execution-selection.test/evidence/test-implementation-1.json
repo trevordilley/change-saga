@@ -1,0 +1,25 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "test-implementation-1",
+  "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+  "test_revision": "sha256:a465946353eaca81f51a16fca4219ee2bae0fb937936103f758a5a3600ecc390",
+  "role": "test_implementation",
+  "steps": [
+    "select",
+    "emit"
+  ],
+  "code": [
+    {
+      "commit": "7bf860aeb6abefce75b0a8d67bde78a4fb271bca",
+      "path": "internal/cli/quality_execution_test.go",
+      "start": 18,
+      "end": 93,
+      "digest": "sha256:34e62c9364b607f0e9437b8156c89d5f7cd82870604cc8fb17865a7b28559183"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-09T23:13:14Z"
+}

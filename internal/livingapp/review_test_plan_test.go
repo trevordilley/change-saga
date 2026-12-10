@@ -217,3 +217,16 @@ func TestReviewTestPlanFollowsInheritedInventoryEvidenceAndDeckStoryLinks(t *tes
 		t.Fatalf("inventory selection did not reach the deck's story: %+v", p)
 	}
 }
+
+func TestReviewTestPlanWholeFileDependencyReachesBothComparisonSides(t *testing.T) {
+	s, r, c := testPlanFixture()
+	ref := &r.Deck.Slides[0].Items[0].Code[0].References[0]
+	ref.Start, ref.End = 0, 0
+	// A dependency is a file dependency, not explanatory diff coverage. Verified
+	// file identity on one side reaches replacement lines on the other side.
+	c.Atoms = append(c.Atoms, gitdiff.Atom{Key: "replacement", Kind: "line", Path: "refund.go", Side: "new", Line: 99})
+	plan := runTestPlan(s, r, c)
+	if !plan.Complete || len(plan.Tests) != 2 {
+		t.Fatalf("whole-file dependency missed a side: %+v", plan)
+	}
+}

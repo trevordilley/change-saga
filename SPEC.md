@@ -91,9 +91,10 @@ one Saga is neither invalid nor reported as a problem.
       coverage-exceptions/     # immutable per-criterion, per-axis decisions
     ___design/                 # technical design chapters
     ___slides/                 # the feature's implementation deck
-    ___quality/
-      policies/
-      test-cases/<id>.test/
+  ___quality/                  # project-wide Quality under Overview
+    policies/
+    test-cases/<id>.test/
+    banks/<id>.json            # platform/runtime automation and runner instructions
   ___claims/
   ___verifications/
   ___merges/                   # landed commits and their branch messages
@@ -824,6 +825,123 @@ citation. An exception declares an axis inapplicable to a criterion, and there i
 criterion/axis. There is no exception from exact changed-source accounting: documentation-only work still
 ends at its documentation diff.
 
+#### Quality execution documentation, selection and E2E omissions
+
+Project Quality is under Overview, with a canonical Test cases catalog and
+Automated testing banks. Canonical cases live in `___quality/test-cases/` and can
+verify criteria across stories/features. Feature and Roadmap pages show related
+verification through authored verifies relations, not physical storage ownership.
+
+Each optional `___quality/banks/<id>.json` conforms to `v5/test-bank.schema.json`.
+Its stable target is `urn:change-saga:<saga>:test-bank:<id>`; automated entries use
+`:automated-test:<id>`. A bank declares `platform` and optional `runtime`;
+entries declare explicit `unit|integration|e2e`, lifecycle, `cases` with exact
+canonical definition pins and optional stable step IDs, exact test `code` evidence,
+and optional `implementation_under_test` evidence. A case may have several
+implementations across banks. Suite/label entries avoid per-function inventories.
+Ordered prose/setup/invocation/cleanup blocks keep stable IDs; invocations reference
+`automated_tests` entry IDs. Per-block source-relative subshell cwd, earlier-block
+needs and exact block source dependencies preserve existing execution semantics.
+A bank's optional `template` is authored Go text/template. `quality exec` supplies
+Bank metadata, selected Tests and deduplicated authored Selectors, canonical Cases,
+needed ordered Blocks, Against/Head commits and Complete/Gaps. It emits exactly
+interpolated text; banks define shell/runner/JSON/list output themselves. Helpers
+are join, json, shquote, psquote and lines; there is no filesystem/network/process API.
+Optional template_code holds exact dependencies of that template. Selectors are
+optional per-entry runner IDs/labels/paths, never inferred. Blocks may be omitted
+when a template uses test metadata directly. Each selected bank renders once;
+multiple outputs concatenate in bank order without inserted separators. list --json
+retains separate outputs and diagnostics. Missing templates remain explicit gaps;
+old banks still load and no output format is fabricated. spec.quality_execution_template
+publishes the binding contract. JSON helper output uses snake_case keys; template
+field bindings keep Go field names. `.Complete`/`.Gaps` describe the whole selection.
+Authoring validates current/partial samples; dynamic render errors remain possible.
+No commands execute and no pin refresh occurs on read.
+
+Native routes are `/quality`, `/quality/test-cases`, `/quality/automated-testing`
+and `/quality/banks/<id>`. `quality bank set --from FILE|- [--dry-run] [--json]`
+authors a bank; `query quality-banks [--bank ID|URN] [--platform ID] [--test ID|URN]`
+pages mappings with explicitly unassessed source currency. New case/policy writers
+default to project Quality. Legacy feature-local records and execution guides
+remain readable/writable with explicit --feature; unchanged relocation preserves
+identities and pins. Duplicate case IDs across placements are invalid. No platform
+or E2E classification is inferred from legacy case fields, paths, or automation.
+
+`quality execution set --feature ID --from FILE|- [--dry-run] [--json]` remains the
+legacy guide writer; `quality bank set` authors bank templates.
+`query quality-execution` pages documents with definition-pin issues and explicitly
+unassessed source currency. `quality list` and `quality exec` take exactly one of
+`--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`,
+`--ref COMMIT:PATH[#LSTART[-LEND]]`, or `--all`. Explicit comparisons are exact Git ranges, including releases; named
+reviews adapt their existing range resolution. Selection reuses review test-plan's
+recorded dependency traversal. Intent/product changes conservatively select whole
+stories; bank test/config changes select recorded entries. Ownership walks all banks
+before output filtering, preserving known excluded-bank changes. Committed bank,
+case, story and relation edits in the compared source repository also select their
+current definition/lifecycle owners; bank edits conservatively select that bank.
+Run/evidence metadata edits are not selection triggers; exact implementation source
+evidence still participates in the dependency walk. Unknown/removed
+Quality/intent records produce gaps. JSON
+returns cases, reasons, story/criterion links, source evidence, ordered invocation
+mappings and gaps. `exec` interpolates each bank’s authored `template` and emits its exact output,
+with no --format/--json override or CLI-added wrapper. Blocks remain ordered input
+data, including needed prerequisites and shared setup; the template controls shell,
+working-directory and cleanup syntax when those apply. One mapped block appears once for several
+selected cases; distinct authored contexts remain distinct. Templates receive
+explicit completeness/gap data and CLI exit 3 reports partial output; the CLI
+does not alter authored text. Broken or missing relevant bank templates make exec
+return a hard error (exit 1) with empty stdout; list retains the detailed gaps.
+No tests are executed.
+
+`story list --ref COMMIT:PATH[#LSTART[-LEND]] [--repo PATH] [--bank ID|URN]
+[--platform ID] [--json] SAGA` provides the same source lookup from the story
+family. It returns the selected stories and canonical cases with their existing
+criterion links, reasons, invocation mappings and gaps (`change-saga.story-code/v1`).
+Quality list retains `change-saga.test-plan/v1`; both include optional `source_lookup`
+with resolved `location` and `matches`. Each match retains `target`, optional
+`evidence_file`, exact pinned `reference`, optional viewed `location`,
+`source_current`, and `reasons`. Source currency alone is not current definition,
+relationship, test implementation or execution coverage.
+
+Location lookup evaluates the current Saga snapshot against the explicitly named
+source commit, without opening a historical Saga implicitly. Branches/tags/short
+SHAs resolve to full commits. Invalid commits, missing files and invalid ranges
+are errors. Exact source references remap across unchanged moves and renames using
+the existing resolver. Product/intent owners conservatively select whole stories;
+test/config owners select their recorded bank entries, preserving many-to-many
+case/story links and all-bank ownership before output filtering. Stale source
+proposals (or unresolved same-file candidates) are retained with explicit gaps,
+never counted as current or written back. Unsupported remapping does not invent
+a source association. `unmapped_source` reports requested lines lacking a current
+recorded story path; whole-file lookup discovers intersecting owners rather than
+asserting coverage of every file line. No runner names, filenames or code proximity
+are used to infer test coverage. These reads never execute authored instructions.
+
+Quality staleness includes definitions/criterion pins, exact test implementation
+and implementation-under-test source pins, and relevant execution mappings and
+block dependencies. Existing source currency/remapping applies. Unrelated source
+changes do not stale an unchanged selected dependency. Stale candidates stay
+visible but cannot establish CURRENT coverage. Reassessment never happens on read.
+
+`quality coverage [--bank ID|URN] [--platform ID] [--feature ID|URN] [--repo PATH] [--head REV] [--json]` counts all
+current criteria of accepted stories in non-archived features (built and planned,
+including zero-test stories). It separately reports definition presence, CURRENT
+implemented E2E coverage and execution instruction availability. E2E needs a
+current verifies relation and canonical definition, active/proposed bank entry
+explicitly classified `e2e`, relevant current case/step pins and exact test source.
+Relevant stale product-code evidence blocks current E2E coverage. Top-level counts
+mean any qualifying implementation in selected banks. Each platform is separately
+reported over the same explicit denominator; one platform cannot establish another's
+coverage. Filters narrow implementation scope without inventing platform policy.
+Definition counts remain
+separate from required-kind policy coverage (`check --covers quality`). Only all
+qualifying criteria make a fully covered story; partial/uncovered stories and
+missing criteria include IDs and reasons. Retired/deprecated cases, superseded or
+stale relationships never establish current coverage. No run result is consulted.
+
+See [execution authoring and emission](docs/quality-execution.md) for complete
+block/session semantics and examples across Node, .NET, Java and custom scripts.
+
 ### V5 relation matrix
 
 Every v5 relation carries `scope`. `self` applies only to the named source;
@@ -953,7 +1071,9 @@ rules, but its slides are not asked for code and the feature audit neither
 requires code evidence from its Items nor accepts their `explains` links as the
 implementation's explanation. Its `addresses` relations cover a criterion's
 `ux` axis. The reviewer shows each feature's sections in a fixed order, omitting
-any that are empty: Stories, Prototypes, UX, UI, Technical, then Quality.
+any that are empty: Stories, Prototypes, UX, UI, then Technical. Project-wide
+Quality sits under Overview; feature pages reference related verification through
+authored verifies relations.
 
 A prototype is a reading surface of its own. `/prototypes/<id>` frames the
 current app in a sandbox and lists its requirement annotations. Its files are
@@ -1835,10 +1955,13 @@ The `change-saga.test-plan/v1` JSON report includes `snapshot`, `review`,
 `range`, `strategy`, `stories` (with evidence-owner paths), `tests`, deduplicated
 `commands`, `gaps`, and `complete`. Each selected test includes its revision,
 automation mode, selection reasons, linked stories/criteria, test-implementation
-code resolved at the review head, and the newest recorded command for that exact
-test revision with its run provenance. Commands are returned as recorded, never
-inferred from file extensions or executed. A previous result does not exempt a
-test from rerunning. A single command may run a broader suite than its case.
+code resolved at the review head, exact source provenance and authored execution
+mappings. When execution documentation exists, ordered `execution` blocks supply
+invocations and context. For old Sagas with no execution documents, this review
+adapter retains the newest inert legacy command for that exact test revision with
+run provenance. New `quality list`/`exec` never consult legacy commands. Commands
+are never inferred from file extensions or executed. A single authored command
+may run a broader suite than its case.
 
 Unmapped changes, missing tests for stories or criteria, manual steps, missing
 test code or commands, stale links/evidence, and unresolved heads are explicit
@@ -2267,7 +2390,7 @@ is planning guidance and never gates peer-review readiness.
 `___onboarding`, `___features`, `___reviews`, `___plans`, `___claims`,
 `___verifications`, `___merges` and `___whiteboards` are reserved at the saga root.
 `___requirements`, `___design`,
-`___slides`, and `___quality` are reserved at a feature root;
+`___slides` are reserved at a feature root; project `___quality` is also allowed at the app root (feature-local Quality remains compatible);
 `___slides` contains only real `<deck-id>.deck` directories.
 Reserved metadata directories must be
 real directories, not symlinks. So must every entity package: a `.chapter`,

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-reader-coverage-result-codes",
+  "test_case": "urn:change-saga:change-saga:test-case:contracts-coverage-result-codes",
+  "test_revision": "sha256:532f7c4fce3f06e32537904fef3ceb7f6c0ca0f13eb9344e047a9db5c8154da9",
+  "role": "test_implementation",
+  "steps": [
+    "complete",
+    "gap"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/cli.spec.ts",
+      "start": 85,
+      "end": 151,
+      "digest": "sha256:71631ecbab4e95709582d0a3547e9fd17bb099b231b7623c87d5fcd80497005e"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:29:49Z",
+  "request_id": "map-e2e-reader-coverage-result-codes"
+}

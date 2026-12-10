@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-review-implementation-decks-story-details-current-1",
+  "test_case": "urn:change-saga:change-saga:test-case:review-story-details-current",
+  "test_revision": "sha256:2bee3e381725bd785c6048989ba80a3b5f693e4515ad7c8c45f98580edd0c9be",
+  "role": "test_implementation",
+  "steps": [
+    "drawer"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/implementation-deck.spec.ts",
+      "start": 127,
+      "end": 135,
+      "digest": "sha256:f0e2fc1524ed237df553a2fc3b1079949a6f9773a992be714fc18c2fe2f749c7"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:32.784143Z"
+}

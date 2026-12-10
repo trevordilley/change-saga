@@ -1,0 +1,14 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/relation-current.schema.json",
+  "version": 5,
+  "id": "quality-execution-selection-authored-instructions",
+  "type": "verifies",
+  "from": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+  "to": "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:authored-instructions",
+  "scope": "self",
+  "rationale": "Explicitly reassessed after independent Claude review: current verification now distinguishes product/story and bank-entry selection, committed recipe changes, no run-history triggers, framework-owned templates and atomic hard errors for broken output. Criterion and step identities are preserved; historical evidence remains pinned.",
+  "from_revision": "sha256:43d460590bc3ca8656c878c5af608f4be3ddac0eafe4261d79669363201c2f8e",
+  "to_revision": "sha256:eb40d05b8719d921ad2571acfa84821a2b0cd79ec0900ff940d4c535e1ac4b74",
+  "state": "active",
+  "created_at": "2026-12-09T23:13:00.909723Z"
+}

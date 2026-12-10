@@ -306,12 +306,6 @@ func TestCreateCommandsRequireAnFeatureAmongSeveral(t *testing.T) {
 		{"prototype add-external", func(out *bytes.Buffer) error {
 			return Prototype(ctx, []string{"add-external", root, "--id", "p", "--title", "P", "--url", "https://example.test/p"}, out)
 		}},
-		{"quality test-case add", func(out *bytes.Buffer) error {
-			return Quality(ctx, []string{"test-case", "add", root, "--id", "t", "--title", "T", "--kind", "positive", "--automation", "manual", "--step", `{"id":"s1","action":"A","expected_result":"E"}`, "--expected-result", "E"}, out)
-		}},
-		{"quality policy set", func(out *bytes.Buffer) error {
-			return Quality(ctx, []string{"policy", "set", root, "--criterion", story + ":criterion:fast", "--story-content-digest", story + ":revision:r1", "--require", "positive", "--rationale", "R"}, out)
-		}},
 		{"add-deck", func(out *bytes.Buffer) error {
 			return AddDeck(ctx, []string{"--objective", "Explain.", root, "implementation"}, out)
 		}},

@@ -26,6 +26,7 @@ var v5RecordSchemas = []string{
 	"test-case-revision.schema.json",
 	"test-case-event.schema.json",
 	"quality-evidence.schema.json",
+	"quality-execution.schema.json",
 	"test-run.schema.json",
 	"quality-policy.schema.json",
 	"review.schema.json",
@@ -377,7 +378,7 @@ func TestSagaLoadRefusesEveryOtherContainer(t *testing.T) {
 func TestV5SchemaListIsStable(t *testing.T) {
 	got := append([]string(nil), v5RecordSchemas...)
 	sort.Strings(got)
-	want := []string{"coverage-exception.schema.json", "diagram.schema.json", "plan.schema.json", "quality-evidence.schema.json", "quality-policy.schema.json", "relation.schema.json", "review-approval.schema.json", "review-comment.schema.json", "review.schema.json", "saga.schema.json", "task.schema.json", "test-case-event.schema.json", "test-case-revision.schema.json", "test-case.schema.json", "test-run.schema.json"}
+	want := []string{"coverage-exception.schema.json", "diagram.schema.json", "plan.schema.json", "quality-evidence.schema.json", "quality-execution.schema.json", "quality-policy.schema.json", "relation.schema.json", "review-approval.schema.json", "review-comment.schema.json", "review.schema.json", "saga.schema.json", "task.schema.json", "test-case-event.schema.json", "test-case-revision.schema.json", "test-case.schema.json", "test-run.schema.json"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("record schema set = %v, want %v", got, want)
 	}
@@ -419,5 +420,34 @@ func TestV5ReviewCommentSchemaAnchorsCodeLines(t *testing.T) {
 				t.Fatalf("valid = %v, want %v: %v", err == nil, test.valid, err)
 			}
 		})
+	}
+}
+
+func TestQualityExecutionSchemaAndExplicitLevels(t *testing.T) {
+	compiler := jsonschema.NewCompiler()
+	execution, err := compiler.Compile(filepath.Join(v5SchemaDir, "quality-execution.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value any
+	if err = json.Unmarshal([]byte(`{"$schema":"https://changesaga.dev/schema/v5/quality-execution.schema.json","version":5,"title":"Suite","blocks":[{"id":"requirements","kind":"instructions","prose":"Install runtime"},{"id":"suite","kind":"invocation","shell":"./run.sh","tests":[{"test_case":"urn:change-saga:app:test-case:smoke","test_revision":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}]}`), &value); err != nil {
+		t.Fatal(err)
+	}
+	if err = execution.Validate(value); err != nil {
+		t.Fatal(err)
+	}
+	value.(map[string]any)["result"] = "passed"
+	if err = execution.Validate(value); err == nil {
+		t.Fatal("execution schema allowed results")
+	}
+	current, err := compiler.Compile(filepath.Join(v5SchemaDir, "current-record.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var record any
+	raw := `{"$schema":"https://changesaga.dev/schema/v5/current-record.schema.json","version":1,"content":{"test_case":"urn:change-saga:app:test-case:smoke","title":"Smoke","automation":"automated","level":"e2e","coverage_kinds":["positive"],"preconditions":[],"steps":[],"expected_result":"Expected"},"state":{"test_case":"urn:change-saga:app:test-case:smoke","state":"proposed"}}`
+	_ = json.Unmarshal([]byte(raw), &record)
+	if err = current.Validate(record); err != nil {
+		t.Fatal(err)
 	}
 }

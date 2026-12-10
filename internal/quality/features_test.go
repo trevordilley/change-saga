@@ -95,9 +95,11 @@ func TestAddTestCaseWritesIntoTheNamedFeature(t *testing.T) {
 
 func TestCreatesRequireAKnownFeature(t *testing.T) {
 	root := newQualitySaga(t, false)
-	if _, err := AddTestCase(root, AddTestCaseInput{ID: "deadline", RevisionID: "r1", Definition: deadlineDefinition()}); err == nil || !strings.Contains(err.Error(), "a feature is required") {
-		t.Fatalf("missing feature error = %v", err)
+	result, err := AddTestCase(root, AddTestCaseInput{ID: "global", RevisionID: "r1", Definition: deadlineDefinition()})
+	if err != nil || result.Path != "___quality/test-cases/global.test" {
+		t.Fatalf("global default: %+v %v", result, err)
 	}
+
 	if _, err := AddTestCase(root, AddTestCaseInput{Feature: "nope", ID: "deadline", RevisionID: "r1", Definition: deadlineDefinition()}); err == nil || !strings.Contains(err.Error(), `feature "nope" does not exist`) {
 		t.Fatalf("unknown feature error = %v", err)
 	}
@@ -106,17 +108,17 @@ func TestCreatesRequireAKnownFeature(t *testing.T) {
 		StoryRevision: "sha256:" + strings.Repeat("c", 64),
 		RequiredKinds: []CoverageKind{CoveragePositive}, AllowedAutomation: []Automation{AutomationManual}, Rationale: "r",
 	}
-	if _, err := SetPolicy(root, policy); err == nil || !strings.Contains(err.Error(), "a feature is required") {
+	if _, err := SetPolicy(root, policy); err != nil {
 		t.Fatalf("missing policy feature error = %v", err)
 	}
 }
 
-func TestLegacyRootQualityIsRejected(t *testing.T) {
+func TestProjectQualityCanBeEmpty(t *testing.T) {
 	root := newQualitySaga(t, false)
 	if err := os.Mkdir(filepath.Join(root, RootDir), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Load(root); err == nil || !strings.Contains(err.Error(), "belongs in a feature") {
+	if _, err := Load(root); err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
 }

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-usage-roundtrip-navigate",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-usage-navigation",
+  "test_revision": "sha256:50e0e382d63e06f2ffd429e625e19f702ba91e824d155209c1521781f39b2148",
+  "role": "test_implementation",
+  "steps": [
+    "navigate"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/technical-inventory-ui.spec.ts",
+      "start": 72,
+      "end": 89,
+      "digest": "sha256:3101048c596906a4a051dd745e933021d9af5472789a3208e8bba8824eeba45a"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

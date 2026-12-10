@@ -21,6 +21,7 @@ const (
 	LifecycleEventSchemaURL = "https://changesaga.dev/schema/v5/test-case-event.schema.json"
 	EvidenceSchemaURL       = "https://changesaga.dev/schema/v5/quality-evidence.schema.json"
 	RunSchemaURL            = "https://changesaga.dev/schema/v5/test-run.schema.json"
+	ExecutionSchemaURL      = "https://changesaga.dev/schema/v5/quality-execution.schema.json"
 	PolicySchemaURL         = "https://changesaga.dev/schema/v5/quality-policy.schema.json"
 
 	MaxTestCases           = 10_000
@@ -91,6 +92,7 @@ type Revision struct {
 	Title          string         `json:"title"`
 	CoverageKinds  []CoverageKind `json:"coverage_kinds"`
 	Automation     Automation     `json:"automation"`
+	Level          string         `json:"level,omitempty"`
 	Preconditions  []string       `json:"preconditions"`
 	Steps          []Step         `json:"steps"`
 	ExpectedResult string         `json:"expected_result"`
@@ -239,5 +241,7 @@ type Document struct {
 	Features   []applayout.Feature
 	TestCases  []TestCase
 	Policies   []Policy
+	Banks      []TestBank
+	Executions []Execution
 	PolicySets []PolicySet
 }

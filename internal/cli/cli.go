@@ -162,8 +162,9 @@ var commandUsage = map[string]string{
 	"prototype add-external":        "change-saga prototype add-external --feature ID --id ID --revision ID --title TEXT --url URL [--embed-url URL --provider ID --embed-origin ORIGIN] [flags] <saga>",
 	"prototype revise":              "change-saga prototype revise --prototype URN --revision ID --parent URN... --title TEXT (--source PATH | --url URL) [flags] <saga>",
 	"prototype annotate":            "change-saga prototype annotate --prototype URN --id ID --target URN --rationale TEXT --story-content-digest URN (--prototype-definition-digest URN | --prototype-content-digest DIGEST) [selector] [flags] <saga>",
-	"story":                         "change-saga story <add|revise|set-state|move|withdraw|consolidate|remove> [flags] <saga>",
+	"story":                         "change-saga story <list|add|revise|set-state|move|withdraw|consolidate|remove> [flags] <saga>",
 	"story remove":                  "change-saga story remove --story URN [--dry-run] [--json] <saga>",
+	"story list":                    "change-saga story list --ref LOCATION [--bank ID|URN] [--platform ID] [--repo PATH] [--json] <saga>",
 	"story add":                     "change-saga story add --feature ID --id ID --revision ID --event ID --title TEXT --statement TEXT [--priority TEXT] [flags] <saga>",
 	"story revise":                  "change-saga story revise --story URN --revision ID --parent URN... [--title TEXT] [--statement TEXT] [--priority TEXT] [flags] <saga>",
 	"story set-state":               "change-saga story set-state --story URN --event ID --parent URN... --state STATE [flags] <saga>",
@@ -188,14 +189,21 @@ var commandUsage = map[string]string{
 	"design-set-fragment-content":   "change-saga design set-fragment-content --target TARGET --source FILE|- [--feature ID] [--json|--quiet] <saga>",
 	"task":                          "change-saga task <add|depend|set|done|remove|list> [flags] <saga>",
 	"plan":                          "change-saga plan <create|list|guide|set|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
-	"quality":                       "change-saga quality <test-case|policy|evidence|run> <operation> [flags] <saga>",
+	"quality":                       "change-saga quality <list|exec|coverage|bank|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
+	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--repo PATH] [--bank ID|URN] [--platform ID] [--json] <saga>",
+	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--bank ID|URN] [--platform ID] [--repo PATH] <saga>",
+	"quality coverage":              "change-saga quality coverage [--bank ID|URN] [--platform ID] [--feature ID|URN] [--head REV] [--repo PATH] [--json] <saga>",
+	"quality bank":                  "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>",
+	"quality bank set":              "change-saga quality bank set --from FILE|- [--dry-run] [--json] <saga>",
+	"quality execution":             "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
+	"quality execution set":         "change-saga quality execution set --feature ID --from FILE|- [--dry-run] [--json] <saga>",
 	"quality test-case":             "change-saga quality test-case <add|revise|set-state|remove> [flags] <saga>",
 	"quality test-case remove":      "change-saga quality test-case remove --test-case URN [--dry-run] [--json] <saga>",
-	"quality test-case add":         "change-saga quality test-case add --feature ID --id ID [--revision r1] [--event proposed] --title TEXT --kind KIND... --automation MODE --step JSON... --expected-result TEXT [--precondition TEXT...] [--from FILE|-] [flags] <saga>",
+	"quality test-case add":         "change-saga quality test-case add [--feature ID] --id ID [--revision r1] [--event proposed] --title TEXT --kind KIND... [--automation MODE] --step JSON... --expected-result TEXT [--precondition TEXT...] [--from FILE|-] [flags] <saga>",
 	"quality test-case revise":      "change-saga quality test-case revise --test URN --parent REVISION... --revision ID [definition flags] [--from FILE|-] [flags] <saga>",
 	"quality test-case set-state":   "change-saga quality test-case set-state --test URN --parent EVENT... --state STATE [--event ID] [--reason TEXT] [flags] <saga>",
 	"quality policy":                "change-saga quality policy set [flags] <saga>",
-	"quality policy set":            "change-saga quality policy set --feature ID --criterion URN --story-content-digest URN --require KIND... --rationale TEXT [--allow MODE...] [--supersedes POLICY...] [--id ID] [flags] <saga>",
+	"quality policy set":            "change-saga quality policy set [--feature ID] --criterion URN --story-content-digest URN --require KIND... --rationale TEXT [--allow MODE...] [--supersedes POLICY...] [--id ID] [flags] <saga>",
 	"quality evidence":              "change-saga quality evidence add [flags] <saga>",
 	"quality evidence add":          "change-saga quality evidence add --test URN --role ROLE (--code LOCATION... | --verification URN... | --citation URN...) [--test-content-digest URN] [--step ID...] [--supersedes EVIDENCE...] [--id ID] [--batch FILE|-] [flags] <saga>",
 	"quality run":                   "change-saga quality run record [flags] <saga>",
@@ -454,8 +462,13 @@ var commandDescription = map[string]string{
 	"prototype revise":            "Replace current prototype documentation and explicit source pins. Copied HTML remains content-addressed.",
 	"prototype remove":            "Delete a prototype and its annotations. Records that existed only to link to it are deleted with it; Git keeps the history.\nAnything with content of its own that referenced it is listed with how to adjust it, and\nstatus and check --covers health report it until you do.",
 	"prototype annotate":          "Pin one part of a prototype to the story or criterion it means, with a rationale and an\nelement, text, region, or provider selector. A prototype may stay unlinked while exploration\ncontinues; it simply cannot contribute to readiness until a current annotation connects it.",
-	"quality":                     "Define verification with ordered cases and optional implementation evidence. Planned cases need no code or execution result. Recorded test executions are separate factual evidence.",
+	"quality":                     "Define verification, author suite execution documentation, select from Git diffs or stories, and emit scripts without executing tests. Coverage reports distinguish definitions, current implemented E2E cases and execution availability; no run result is needed.",
 	"quality test-case":           "Define test cases with ordered steps, lifecycle them, and revise them as the behavior they\nverify evolves.",
+	"quality list":                "Select human-readable cases through recorded dependencies. --ref COMMIT:PATH[#LSTART[-LEND]] looks up recorded owners at an exact source commit, including Quality bank test/product evidence. Comparison ranges are exact; criterion selection conservatively includes the whole story. Includes manual cases, source evidence, authored invocation mappings, and explicit gaps. Exit 3 means partial. Never executes commands or reads run results.",
+	"quality exec":                "Interpolate selected test data into each bank’s authored template and emit its exact output. The bank defines the output; there is no format override or CLI-added wrapper. Use quality list --json for diagnostics and mappings. Exit 3 means partial; never executes commands or reads run results.",
+	"quality coverage":            "Count definition coverage, CURRENT implemented E2E coverage, and current execution instruction availability separately over all criteria of accepted stories in non-archived features, including zero-test stories. An explicit level=e2e bank entry with current exact test source is required; --bank/--platform filter implementation scope and each platform is counted separately; automated unit/integration tests never implicitly count as E2E. No execution results are consulted.",
+	"quality bank set":            "Author a project-wide automated test bank. Platform and runtime describe this runner context. Automated entries declare unit/integration/e2e, exact source evidence and canonical case/step pins. The bank’s template controls output entirely; selected Tests/Selectors/Cases/Blocks and comparison/gap data are interpolated without a format override. Optional ordered blocks supply documentation data. Never executes instructions or records results. Git owns history.",
+	"quality execution set":       "Replace a feature's optional current execution.json documentation. Ordered blocks contain Markdown prose and inert POSIX shell, per-block cwd, exact test-case content pins, and optional exact source dependencies. A suite or label selector can map several canonical cases; no per-function catalog is required. Preserve stable block IDs; Git owns history. Reads never refresh stale pins.",
 	"quality test-case add":       "Add a test case: immutable identity, a complete first revision with ordered steps and declared\npositive/negative/edge kinds, and a proposed lifecycle root. Link it to criteria with verifies\nrelations; an unlinked test is an orphan and cannot satisfy coverage.",
 	"quality test-case revise":    "Append a complete immutable revision. Name every current head; with one parent, omitted\nfields are inherited, while reconciling several heads requires the complete definition. Step IDs\nremoved earlier cannot be reused. Evidence and verifies relations retain their historical pins.",
 	"quality test-case remove":    "Delete a test case, its evidence, and the relations that named it. Records that existed only to link to it are deleted with it; Git keeps the history.\nAnything with content of its own that referenced it is listed with how to adjust it, and\nstatus and check --covers health report it until you do.",
@@ -469,6 +482,7 @@ var commandDescription = map[string]string{
 	"story":                       "Create and edit current user stories, acceptance criteria, state, and reason. Stories may lead, follow, or evolve alongside prototypes; cite their source. An accepted story needs at least one independent pass/fail criterion. Add the narrowest obligation supported by confirmed intent. Git records earlier values.",
 	"feature deliver":             "Deliver a Roadmap feature into the existing feature it augments: move its stories, prototypes, test cases, citations, relations, and decks there with their URNs unchanged,\nthen delete the Roadmap feature. The recipient's overview is marked for revision until feature set-overview rewrites it.",
 	"feature set-overview":        "Write detailed authored Markdown in the feature report without changing feature.json.\nUse headings for description, purpose, rationale, and boundaries; Git retains prior prose.",
+	"story list":                  "Look up stories and canonical test cases through recorded source ownership, including Quality bank implementation-under-test links. --ref is COMMIT:PATH[#LSTART[-LEND]]. Current Saga definitions are evaluated at that source commit; moved lines remap, stale candidates and gaps remain explicit. JSON includes source_lookup provenance, stories, tests, invocations and gaps; exit 3 means partial. Never executes tests.",
 	"story add":                   "Use Title for the short value and Statement for the full authored need: As a <persona> I can <value>.\nUse --overview or --overview-source for detailed Markdown purpose, rationale and boundaries.\nAdd a sourced user story and its first complete acceptance-criteria revision.\nIt may begin from a prototype, precede one, or evolve alongside one. A proposed story\nmay remain without criteria while its behavior is unknown; do not invent them.",
 	"story revise":                "Append a complete story revision as requirements or prototypes evolve. Naming one\nparent inherits every field you leave out, so revising a title keeps the criteria,\ncitations, personas, and overview; explicit --overview empty clears prose. Use\n--overview-source FILE|- for multiline Markdown; --from remains a complete snapshot.\nRemove a criterion with `criterion remove`. Name every\ncurrent parent head when reconciling concurrent edits; prior revisions remain history.",
 	"story set-state":             "Append a lifecycle decision without rewriting the story. Acceptance records intent,\nnot implementation completion or peer-review approval. Before setting accepted, ensure\nevery current revision head has at least one pass/fail criterion; add only the narrowest\ncriterion implied by confirmed intent.",
@@ -2275,6 +2289,27 @@ A Change Saga is one directory whose saga.json declares version 5. It carries
 the whole of a big change: prototypes and user stories under ___requirements,
 UX/UI and technical design under ___design, 
 test cases under ___quality, and the implementation deck under ___slides.
+
+Project Quality lives under Overview: canonical human-readable test cases in
+___quality/test-cases and platform-specific automated banks in ___quality/banks.
+Cases verify criteria across stories/features. Each bank declares a platform and
+optional runtime; automated entries declare unit/integration/e2e, exact canonical
+case/step and source pins. Ordered prose/shell blocks reference automated entries.
+quality bank set authors banks; query quality-banks discovers them. Legacy
+feature-local cases and execution guides remain readable with stable identities.
+quality list selects from an exact comparison, source location (--ref
+COMMIT:PATH[#LSTART[-LEND]]), story, criterion, optional review adapter or all cases; --bank/--platform choose runner contexts. quality exec
+interpolates the bank’s authored template, never executes. Suites and labels avoid a
+per-function test inventory. story list --ref exposes the same bank-aware source
+to story/case lookup with original pins, remapped locations and source currency.
+Current Saga definitions are evaluated at the named source commit.
+Missing/manual/stale mappings remain explicit.
+quality coverage distinguishes definition presence, CURRENT implemented E2E and
+instruction availability over accepted criteria, including zero-test stories.
+Per-platform counts prevent one platform establishing coverage for another.
+Quality staleness includes definition/criterion pins, exact test/product source,
+bank case/step mappings and relevant command dependencies. Reads never refresh
+pins; Git owns history and coverage never means tests passed.
 
 The implementation deck is a set of independently mergeable bundles under
 ___slides/<id>.deck/. Compact prefixes group decks (10-d), slides (20-s), Items
