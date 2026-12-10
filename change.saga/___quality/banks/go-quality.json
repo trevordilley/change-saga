@@ -23,7 +23,7 @@
       "cases": [
         {
           "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
-          "test_revision": "sha256:71f8ee144621780e0da13e2b4a837049c6ead3da7a43a26bd7ecc57665788af2"
+          "test_revision": "sha256:43d460590bc3ca8656c878c5af608f4be3ddac0eafe4261d79669363201c2f8e"
         }
       ],
       "code": [
@@ -77,11 +77,12 @@
           "digest": "sha256:c357eff1b01ffdd631e0869ca5b0afbcd9db42737eae049f6f1b21bca8d5b62f"
         },
         {
-          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
           "path": "internal/livingapp/quality_templates_test.go",
-          "start": 58,
-          "end": 92,
-          "digest": "sha256:76579a9e2464d007d50e1fbb1b58219f66ec10a803da4dfc7c98bc5c78db1ccc"
+          "start": 61,
+          "end": 96,
+          "digest": "sha256:f334ff71ca1cd2139e1e7df37f30a2547931d77ab3d0850c2528a5472b4e487b",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
         },
         {
           "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
@@ -89,15 +90,51 @@
           "start": 126,
           "end": 135,
           "digest": "sha256:d3a841c4a1af09171959ff223ecb2b674006cf5222ce80be80cdec2ce074a3fb"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/cli/quality_execution_test.go",
+          "start": 21,
+          "end": 180,
+          "digest": "sha256:2e508718cd9545c4631261f4d791d6321953333719f99b7341c7d8ffa7589c0f"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/quality/bank_test.go",
+          "start": 126,
+          "end": 160,
+          "digest": "sha256:85184d6b5c3bd5e91540f4d32b48cd431ce50fd9396a15570724252ce709e2ab"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 141,
+          "end": 151,
+          "digest": "sha256:29ad1a247210a7399672d489179693ced65bcb0e2cd733d3b7fa06a8ed0f79bb"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_templates_test.go",
+          "start": 153,
+          "end": 179,
+          "digest": "sha256:9e0cc487abc20bb80bf1d2c312b2f2694953940149bbd801817f53b11aae35ef"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes_test.go",
+          "start": 13,
+          "end": 53,
+          "digest": "sha256:ec0bf525129e17ac5c55488aab2f16d6fde124f676c1dbf3ce0112b4ace6ab42"
         }
       ],
       "implementation_under_test": [
         {
-          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
           "path": "internal/livingapp/review_test_plan.go",
-          "start": 86,
-          "end": 179,
-          "digest": "sha256:cd6874e8edffc71f1e3787bf710782d815d8d902d53c4aea23c68dafc200476e"
+          "start": 87,
+          "end": 186,
+          "digest": "sha256:bc3e90af5c5384ce6fa61945d962bcc2bab439908d574e2e9f06660b8d45d6d2",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
         },
         {
           "commit": "34729a611bc71ced3a40942625919dd31a37d580",
@@ -107,11 +144,12 @@
           "digest": "sha256:17b0fc137654071f9cc0028f106d84d586d8630c7eb2e3b8db5f3311b311e981"
         },
         {
-          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
           "path": "internal/livingapp/quality_execution.go",
           "start": 37,
           "end": 205,
-          "digest": "sha256:326320c2d014d8a0ebd01a1405f152448ca6581e9c3bb0b0559a88d5bc156640"
+          "digest": "sha256:b727ee2a8794b6983b8b784eca8fc1665e206488b100b079d4124ff4116e3fdc",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
         },
         {
           "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
@@ -163,11 +201,12 @@
           "digest": "sha256:0e0aa39ee64e835856f306f167f35cb499c0834317041a248c939deb67bd1cc9"
         },
         {
-          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
           "path": "internal/livingapp/quality_templates.go",
           "start": 80,
-          "end": 89,
-          "digest": "sha256:6855f237d9e3b8f34f77e06e0a069003a71b1c4468d9e631daccc67c3e70d720"
+          "end": 94,
+          "digest": "sha256:ffd7cdfe7210cd4c4d809f3e6c972ee3363bd77f73b38a9218c2f8fe82ca121d",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
         },
         {
           "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
@@ -177,11 +216,40 @@
           "digest": "sha256:cb102b96da438edc9be42988c42bc5a2d75e7ee651d37daa4538cc363a8ab55a"
         },
         {
-          "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
           "path": "internal/quality/template.go",
-          "start": 81,
-          "end": 103,
-          "digest": "sha256:6a7cbb5f9b50dd3831557640396cc83509d9b5b60fb5757dcbdd48df6176f7c8"
+          "start": 92,
+          "end": 127,
+          "digest": "sha256:4eca49053d62d26db981cdc89af711288b1434bbfb51fbe18763804ae2a3e581",
+          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/review_test_plan.go",
+          "start": 191,
+          "end": 749,
+          "digest": "sha256:5cac8728c80ca86efa7a1b806ae2d5b6487d9b9b123e2afdec4b881b7472c9d7"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes.go",
+          "start": 18,
+          "end": 60,
+          "digest": "sha256:43f8e8f48f119b84df2985e3a7162a550b0176306cf23ab2131571ce7a251c02"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/livingapp/quality_record_changes.go",
+          "start": 64,
+          "end": 94,
+          "digest": "sha256:24958e9b008734aa28ce8d1d8809ecb7dae5ea25febbfdd4699431415c1a68cc"
+        },
+        {
+          "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+          "path": "internal/quality/template.go",
+          "start": 59,
+          "end": 70,
+          "digest": "sha256:8488c04818eaa28c14c878ab90879a64324ec0b70d721f672e49e80f85efb377"
         }
       ]
     },

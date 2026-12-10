@@ -15,16 +15,16 @@
     "steps": [
       {
         "id": "select",
-        "action": "Create a synthetic Git comparison with recorded test-to-criterion evidence; select by comparison, story, criterion, review adapter and all-case scope. Filter by bank and platform while the same canonical case maps across several platform implementations and stories.",
-        "expected_result": "The selected cases and source provenance are retained, whole-story selection is explicit and unknown changes remain gaps.",
+        "action": "Select from an explicit C# product diff, then from a .NET test-only diff, across authored .NET, Node, Java, PowerShell and JSON-wrapper banks. Compare story/criterion/review/all scopes and bank/platform filters. Commit an execution recipe edit and inspect current owners; edit historical run/evidence metadata separately.",
+        "expected_result": "Product/intent changes explicitly select whole stories across linked banks. Test/config changes select recorded entries; excluded known banks do not become unmapped gaps. Recipe edits select that bank conservatively; unknown/removed Quality owners stay explicit. Historical run/evidence metadata does not trigger selection. Unselected sibling criteria or implemented steps are not mislabeled missing/manual.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
         ]
       },
       {
         "id": "emit",
-        "action": "Author bank output templates that interpolate selected Tests/Selectors/Cases/Blocks, metadata, comparison and gaps. Exercise a .NET filter command, a JSON selector array and an authored shell recipe with setup/cwd and an inert marker; select the same case across banks.",
-        "expected_result": "Every emitted byte is defined by the bank template. Selectors and suite invocations deduplicate within the authored context, entry/block order and source evidence remain visible, --format/--json cannot override exec output and the marker never executes.",
+        "action": "Author templates with explicit selectors and project cwd/setup for .NET, Playwright and Gradle, a PowerShell template and a JSON selector manifest including Windows paths. Inspect selected mappings, exact output and an inert marker; include a template with a condition depending on the real source head.",
+        "expected_result": "Every byte belongs to the bank template, including output language, quoting, order and cwd/setup. JSON data uses snake_case keys and shquote/psquote escape the selected argument language. --format/--json cannot override exec and no runner or marker executes. Broken/missing relevant bank templates fail atomically with exit 1 and empty stdout, while list retains diagnostic gaps.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:authored-instructions",
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:deterministic-selection"
@@ -33,7 +33,7 @@
       {
         "id": "staleness",
         "action": "Change mapped definition/source pins or a prerequisite, and compare with a change to an unrelated invocation dependency; inspect missing commands and manual/hybrid portions.",
-        "expected_result": "Relevant stale mappings and source evidence remain explicit, unaffected dependencies stay current, and partial scripts retain available instructions and explicit gap comments. Missing templates, stale template dependencies and invalid bindings are explicit gaps; unrelated documented block dependencies do not silently stale the output template.",
+        "expected_result": "Relevant stale definitions, mappings and exact source remain explicit candidates/gaps; unchanged dependencies stay current. Partial selection retains available authored instructions without claiming passing results. Broken templates have a hard emission error; stale template dependencies stay explicit and unrelated documented block dependencies do not silently stale the template.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:quality-currency"
         ]
