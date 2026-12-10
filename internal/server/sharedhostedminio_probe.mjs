@@ -7,26 +7,39 @@ import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 const output=process.argv[2], origin='http://127.0.0.1:18080';
 const require=createRequire(process.env.STATIC_DOCUMENT_PLAYWRIGHT_PACKAGE),{chromium}=require('playwright');
-const fixture=JSON.parse(await readFile(join(output,'initial.json'),'utf8'));
-let browser,browserServer;
+const existingMode=process.argv[3]==='existing-native';
+if(existingMode&&process.env.CHANGE_SAGA_HOSTED_MINIO_ACCEPTANCE!=='1')throw new Error('Explicit existing native browser opt-in required');
+const fixture=JSON.parse(await readFile(join(existingMode?process.env.CHANGE_SAGA_HOSTED_MINIO_EXISTING:output,'initial.json'),'utf8'));
+let browser,browserServer,page;
 const evidence={scope:'Actual selected native fixture -> accepted SDK -> existing MinIO -> ordinary nginx -> Chrome. No backend/export/canonical acceptance.',requests:[],errors:[],samples:[],contexts:[fixture.Context],sourceCommits:[fixture.Commit]};
 const pendingResponses=[];
 function phase(value){evidence.phase=value;writeFileSync(join(output,'phase.json'),JSON.stringify({phase:value,at:new Date().toISOString()}));}
 async function bounded(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(new Error(label)),ms))]);}finally{clearTimeout(timer);}}
 async function waitFile(name){return bounded((async()=>{for(;;){try{return JSON.parse(await readFile(join(output,name),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}await new Promise(r=>setTimeout(r,100));}})(),120000,'Missing native milestone '+name);}
-const watchdog=setTimeout(()=>{evidence.passed=false;evidence.failure='Exceeded180s in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));writeFileSync(join(output,'release-first'),'watchdog');writeFileSync(join(output,'release-technical'),'watchdog');void browserServer?.kill().catch(()=>{});setTimeout(()=>process.exit(1),1000);},180000);
+const watchdog=setTimeout(()=>{evidence.passed=false;evidence.failure='Exceeded180s in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));writeFileSync(join(output,'release-first'),'watchdog');writeFileSync(join(output,'release-technical'),'watchdog');void browserServer?.kill().catch(()=>{});setTimeout(()=>process.exit(1),1000);},existingMode?90000:180000);
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{evidence.passed=false;evidence.failure='Owned probe cancelled in '+evidence.phase;writeFileSync(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));void bounded(browser?.close()||Promise.resolve(),5000,'signal close timeout').catch(()=>{}).then(()=>browserServer?.kill()).catch(()=>{}).finally(()=>process.exit(1));});
 try{
  phase('existing-origin-browser');
  browserServer=await chromium.launchServer({headless:true,executablePath:process.env.STATIC_DOCUMENT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',timeout:15000});
  browser=await chromium.connect(browserServer.wsEndpoint(),{timeout:15000});
- const context=await browser.newContext();await context.addInitScript(()=>{window.originalFetch=fetch;window.originalXHR=XMLHttpRequest;});
+ const context=await browser.newContext();await context.addInitScript(()=>{window.originalFetch=fetch;window.originalXHR=XMLHttpRequest;window.nativeLoadEvents=[];for(const type of ['htmx:load','htmx:afterSwap','htmx:afterSettle'])document.addEventListener(type,event=>nativeLoadEvents.push({type,target:event.target?.id||event.target?.tagName,pageRoot:event.target?.matches?.('[data-page-root]')}));});
  context.on('request',q=>evidence.requests.push({url:q.url(),method:q.method(),resource:q.resourceType()}));
  context.on('response',response=>{pendingResponses.push((async()=>{const record=evidence.requests.findLast(r=>r.url===response.url()&&r.status===undefined);if(record){record.status=response.status();record.media=response.headers()['content-type'];}})());});
- const page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>evidence.errors.push(e.stack));evidence.browser=browser.version();
+ page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>evidence.errors.push(e.stack));evidence.browser=browser.version();
  async function settled(p,c){await p.waitForFunction(()=>!!document.querySelector('[data-saga-static-notice]')||!!document.querySelector('[data-saga-static-error]'));assert.equal(await p.locator('[data-saga-static-error]').count(),0,await p.locator('body').innerText());assert.equal(await p.evaluate(()=>__changeSagaStaticRequests.hosted.context),c.Context);assert(await p.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));}
  async function htmxReady(){await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);}
  async function clickPath(path){const link=page.locator(`a[href="${origin+fixture.Base+path.replace(/^\//,'')}"]`).first();assert(await link.count(),'native link absent: '+path);await link.click();}
+ if(existingMode){
+ phase('existing-real-native-HOME');await page.goto(origin+fixture.Base);await settled(page,fixture);await htmxReady();const immutableConfig=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
+ phase('existing-ready-native-HX-core');await clickPath(fixture.HeldPath);await page.waitForURL(u=>u.pathname===fixture.Base+fixture.HeldPath.slice(1));
+ await page.waitForFunction(()=>document.querySelector('#page')?.textContent?.includes('Core'));assert.equal(await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests)),immutableConfig);assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.context),fixture.Context);
+ const title=await page.title();assert.match(title,/Core/);evidence.samples.push({case:'actual native HX from immutable HOME to previously completed Core, native title',title,url:page.url()});
+ phase('honest-native-lazy-prerequisite-failure');await page.waitForFunction(()=>[...document.querySelectorAll('[data-fragment-placeholder]')].some(n=>/This explanation could not be loaded/.test(n.textContent)));
+ const failures=await page.locator('[data-fragment-placeholder]').allTextContents();assert(failures.length===2&&failures.every(t=>/This explanation could not be loaded. Reload the page to try again./.test(t)));assert(await page.evaluate(()=>nativeLoadEvents.some(e=>e.type==='htmx:load'&&e.pageRoot)&&nativeLoadEvents.some(e=>e.type==='htmx:afterSwap'&&e.target==='page-tabs')&&document.body.dataset.shellReady==='true'));
+ evidence.samples.push({case:'native lazy read displays actual absent readiness as original visible reload error',failures});
+ assert(await page.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));await Promise.all(pendingResponses);assert(evidence.requests.every(r=>r.method==='GET'));assert(evidence.requests.every(r=>r.url.startsWith(origin+'/hosted/')||r.url===origin+'/favicon.ico'));assert(!evidence.requests.some(r=>r.url.includes('tasks-state')));assert(!await page.locator('#page').innerText().then(t=>t.includes('A captured story.')),'missing native lazy read cannot appear successful');assert.deepEqual(evidence.errors,[]);
+ await page.screenshot({path:join(output,'native-HX-lazy-prerequisite-failure.png'),fullPage:true});evidence.passed=true;evidence.finalAcceptance=false;evidence.expectedFailure='missing actual native lazy ready prerequisite';console.log(JSON.stringify({passed:true,scope:'independent native HX plus visible prerequisite failure only',samples:evidence.samples.length,requests:evidence.requests.length}));
+ }else{
  phase('native-HOME-before-product');await page.goto(origin+fixture.Base);await settled(page,fixture);await htmxReady();
  const config=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
  assert.match(await page.locator('#page').innerText(),/Capture/);
@@ -62,8 +75,11 @@ try{
  assert(await page.evaluate(()=>fetch===originalFetch&&XMLHttpRequest===originalXHR));await Promise.all(pendingResponses);
  assert(evidence.requests.every(r=>r.method==='GET'),'non-GET browser request');assert(evidence.requests.every(r=>r.url.startsWith(origin+'/hosted/')||r.url===origin+'/favicon.ico'),'backend or non-hosted browser URL');assert(!evidence.requests.some(r=>r.url.includes('tasks-state')));assert.deepEqual(evidence.errors,[]);
  await page.screenshot({path:join(output,'retained-native-context.png'),fullPage:true});evidence.passed=true;console.log(JSON.stringify({passed:true,samples:evidence.samples.length,requests:evidence.requests.length,pendingDirectStatus:evidence.pendingDirectStatus,contexts:evidence.contexts}));
+ }
 }catch(error){evidence.passed=false;evidence.failure=error.stack;console.error(error.stack);process.exitCode=1;}
 finally{
  // The watchdog remains armed through bounded close and owned kill fallback.
+ if(page){try{evidence.domSummary=await page.evaluate(()=>({title:document.title,pageRoot:!!document.querySelector('#page > [data-page-root]'),shellReady:document.body.dataset.shellReady||'',placeholders:[...document.querySelectorAll('[data-fragment-placeholder]')].map(n=>n.textContent),fragments:[...document.querySelectorAll('[data-fragment-href]')].map(n=>({href:n.dataset.fragmentHref,loading:n.dataset.fragmentLoading||'',top:n.getBoundingClientRect().top})),nativeLoadEvents:globalThis.nativeLoadEvents||[],scripts:[...document.scripts].map(n=>({src:n.src,async:n.async,defer:n.defer}))}));await writeFile(join(output,'browser-dom.html'),await page.content());await bounded(page.screenshot({path:join(output,'final-browser-state.png'),fullPage:true}),3000,'final state screenshot timeout');}catch(error){evidence.domCaptureFailure=error.message;}}
+
  await writeFile(join(output,'release-first'),'release even on browser failure');await writeFile(join(output,'release-technical'),'release even on browser failure');await writeFile(join(output,'browser-evidence.json'),JSON.stringify(evidence,null,2));await bounded(browser?.close()||Promise.resolve(),5000,'browser close timeout').catch(()=>{});await browserServer?.kill().catch(()=>{});clearTimeout(watchdog);
 }

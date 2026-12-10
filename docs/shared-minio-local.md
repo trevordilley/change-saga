@@ -239,3 +239,39 @@ hosted contexts, original-link recovery/reload, actual SDK raw-object PUT reuse
 counts and the later browser assertions are implemented probe targets but were
 not reached and are not passing evidence. `/current/` remains an independently
 unpublished export, and no complete manifest or full-site success is claimed.
+
+A supplemental read-only browser check reused **the same** already published
+native fixture, without another preparation call or any S3 writes. It runs the
+probe's explicit `existing-native` mode with
+`CHANGE_SAGA_HOSTED_MINIO_EXISTING=/tmp/sharedhosted-minio-e2b9264-second` and a
+fresh output directory, through the same active local wrapper and installed
+Playwright package. Every browser job had a two-minute managed bound, ran only
+this worker's browser and exited before the next was submitted.
+
+The first two attempts (`15eb5fb1-235d-4941-9d27-be0f36337291` and
+`44c5e6fd-2b17-47b6-a969-a157ba4f3965`) exited **1** because the probe watched
+adapter error markup instead of the original native lazy-fragment placeholder.
+The diagnostic retained DOM and event traces showed that native callbacks did
+run: the page-root `htmx:load`, OOB `afterSwap` events, shell readiness and
+sequential native scripts were present. Both fragment placeholders already
+showed the native failure/reload message. This was a probe assertion error,
+not evidence of a production callback defect; no synthetic error UI was added.
+
+The corrected confirmation job `868df876-4439-4dcc-8305-151df9b6095a`, PID
+`37336`, ran `05:37:04Z`–`05:37:05Z` and **exited 0**. It recorded **39 GETs**,
+**zero page errors**, actual HOME-to-Core native HX and title change, native
+page-root/OOB callbacks, unchanged bootstrap/context and both original visible
+“This explanation could not be loaded. Reload the page to try again.” messages.
+The native prose was correctly absent. The screenshot was visually checked.
+This passes the independent native HX and visible failed-prerequisite probe;
+it does **not** turn the original full progressive attempt green, prove a
+successful lazy read, repair missing readiness or establish final acceptance.
+
+Evidence is retained in
+`/tmp/sharedhosted-minio-e2b9264-existing-browser-confirm/`: JSON request/event
+counts, DOM, two screenshots, and the adjacent `.log`. Earlier failed diagnostic
+runs retain their own logs, DOM and evidence directories. The probe's existing
+fixture mode has its own 90-second watchdog, armed through bounded close and
+owned kill fallback. Runtime/prerequisite and pending-entry fixes, two-context
+reuse and successful original-link/reload acceptance still await root's exact
+accepted baseline.

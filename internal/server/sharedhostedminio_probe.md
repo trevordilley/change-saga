@@ -83,3 +83,19 @@ two normal-cache native readers. Supply a separate fresh output directory. It
 passed with exact descriptor/object GET paths and zero renders; no hosted lazy
 readiness is inferred. Both tests skip normally without the explicit common
 opt-in.
+
+The explicit `existing-native` browser mode reads the same worker's retained
+`initial.json` from `CHANGE_SAGA_HOSTED_MINIO_EXISTING` and visits its real stored
+origin. It does no publication. With the common explicit opt-in, run it as:
+
+```sh
+node internal/server/sharedhostedminio_probe.mjs /fresh/absolute/output existing-native
+```
+
+Use a two-minute managed job and the same active wrapper/Playwright package.
+This mode confirms actual native HOME-to-Core HX/title/OOB callbacks and the
+original native fragment failure/reload placeholders. It preserves that failure
+as evidence and asserts missing prose never appears successful. The corrected
+check passed with 39 GETs and zero page errors; the earlier adapter-error-selector
+mistake and diagnostic evidence are documented in `docs/shared-minio-local.md`.
+A pass in this mode is explicitly **not final acceptance**.
