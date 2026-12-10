@@ -18,7 +18,7 @@ func (n *selectedNativeCatalog) DeclaredSurfaces(ctx context.Context) ([]Catalog
 	}
 	var needs []CatalogSurface
 	seen := map[string]bool{}
-	add := func(request SurfaceRequest) error {
+	addOne := func(request SurfaceRequest) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -36,6 +36,17 @@ func (n *selectedNativeCatalog) DeclaredSurfaces(ctx context.Context) ([]Catalog
 		seen[key] = true
 		needs = append(needs, CatalogSurface{Request: request, Use: ReadSurfaceUtility})
 		return nil
+	}
+	add := func(request SurfaceRequest) error {
+		if sharedNativePrimaryPage(request) {
+			for _, shell := range PageShellRepresentations(request, PageStaticReadOnly) {
+				if err := addOne(shell); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		return addOne(request)
 	}
 	visit := func(surface CatalogSurface) error {
 		if surface.Use != ReadSurfaceUtility {
@@ -57,9 +68,6 @@ func (n *selectedNativeCatalog) DeclaredSurfaces(ctx context.Context) ([]Catalog
 	sources := DirectoryPageSources{Document: doc, Records: owner.records, Quality: owner.tests, Inventory: owner.inventory, WhiteboardMetadata: owner.metadata, Whiteboards: boards}
 	identities := &DirectoryDataset{details: directoryDetailSelections(sources), themes: len(doc.FeatureThemes) > 0, sagaID: doc.Manifest.ID}
 	if err := identities.EnumerateReadSurfaces(ctx, n.capture.selected.View, visit); err != nil {
-		return nil, err
-	}
-	if err := add(PageShellRequest(DirectoryPageRequest("/", ""), RepresentationFull, PageStaticReadOnly)); err != nil {
 		return nil, err
 	}
 	products := ProductPageSources{Document: doc, Records: owner.records, Quality: owner.tests, Prototypes: owner.prototypes, Details: identities}

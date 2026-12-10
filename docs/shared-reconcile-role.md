@@ -426,3 +426,86 @@ Formatting and `git diff --check` pass. These are actual native origin and
 prerequisite-ordering tests, not a claim that this worker exercised a hosted
 browser, a deployed CDN or the complete literal Saga export. Root owns those
 integration results and all canonical Task/human state.
+
+## Follow-up: primary variants, selected inspectors and private essay entries
+
+Runtime primary page admission now expands each existing directory, product,
+technical, Plan and review identity through `PageShellRepresentations` with
+`PageStaticReadOnly`. Full, HX kept shell, HX replacement shell and Core all use
+that family's existing `c.pages` `PageShellProducer`. Acquisition unwraps the
+normal `PageShellArgs.Page`. The raw family Core request remains a private input,
+without a second public Core alias. Structural declarations use these same shell
+variants without Describe or rendering; continuation and deeper peer selectors
+still arrive incrementally. The early actual HOME Full and nine reserved native
+shell/theme/font resources retain their independent ordering before held owners.
+
+The inspector catalog's original finite authored identity walk is factored from
+its eager body capture. Strict eager export still captures its complete request
+and dependency closure. Runtime shares one callback-scoped
+`selectedInspectorSources` owner and uses the existing
+`TechnicalInspectorSurfaceProducer{live: sources}` for only the selected request,
+including pinned code aliases. Identity enumeration and page read selection do
+not acquire every code body. The same raw inventory supplies asset expectations;
+normal competing asset/pin checks still precede native origin publication. A
+failed selected code capture cannot poison the shared raw source owner or force
+capture of another inspector. No selected tree, resolver or live producer escapes
+the callback; owned specs remain renderable after source cleanup.
+
+Private Task essays now have explicit runtime publication obligations. A bounded
+visitor reads the existing Plan owner's Task-board/drawer inputs (summary clones
+intentionally omit essays), calls `describePlanTaskEssays`, and yields each native
+producer/spec to the same normal preparer/store and immutable publisher. Each
+private canonical identity receives the existing independent retry bookkeeping.
+A failed child origin entry does not prevent another child or a parent from
+publishing. A later parent hit still visits the child obligation without asking
+the warm parent to discover or render its children. Private units never invoke
+public `selectSurface`/`unitReady`, acquire a route alias, or enter static export's
+resource edges. No descriptor schema, key, renderer, output dependency or body
+queue is added. The other existing composed inputs are inventory visual units,
+which retain their normal independently enumerated asset obligations.
+
+The focused completion regression covers exact Plan/product native shell input,
+renderer, body and response metadata parity, including ordinary Full/both-HX
+composition; eager/demand record, annotation, whiteboard and pinned-code parity
+with detached rendering; and isolation from an unrelated unavailable exact code
+commit. The private-unit regression uses the actual fake SDK to deny one context
+entry after its object/descriptor, confirms a sibling's cold entry, repairs the
+same child/context after parent hits with zero parent render misses, and verifies
+an ordinary direct descriptor/object HTTPS essay hit. These are native-origin
+proofs. Root owns the real MinIO/browser/runtime/hosted wiring and canonical
+acceptance; this completion does not claim a hosted website or literal export.
+
+Completion checks used the existing pinned Go 1.26.6 binary, `GOTOOLCHAIN=local`,
+`GOMEMLIMIT=512MiB`, `-p 1 -parallel 2 -count 1`, and own-context managed FIFO
+one-shots, with one worker-owned job at a time:
+
+- `/tmp/native-progressive-completion-normal3.log`: passed, server 77.739s;
+  new shell/inspector/private-entry cases, exact-context retries, bounded sweep,
+  asset conflict, GC and native-facts guards. Go timeout five minutes.
+- `/tmp/native-progressive-completion-race-demand.log`: passed, server 90.564s;
+  new shell/selected-inspector/private-entry cases plus existing eager inspector
+  native/source-free parity, missing-pin, saved-digest, cancellation, metadata,
+  inventory and required-object guards. Go timeout three minutes.
+- `/tmp/native-progressive-completion-race-guards.log`: each status, declaration,
+  source, conflict, recovery, fairness, GC, stop/join and selected-facts case
+  passed. The aggregate failed only the newly strengthened held-owner fixture's
+  mandatory evidence validation before that fixture was corrected.
+- `/tmp/native-progressive-completion-race-final.log`: after removing duplicate
+  inspector catalog visitation, primary native parity, selected inspector parity
+  and isolation, zero-Describe declarations/144 native variants, ordinary Plan
+  response metadata and existing warm-parent essay semantics passed. This
+  intermediate aggregate still rejected the new held fixture's omitted evidence
+  note; that fixture-only failure is superseded by the next run.
+- `/tmp/native-progressive-completion-race-held.log`: passed, server 67.804s,
+  Go timeout three minutes. The corrected fixture uses an actual committed code
+  reference and provenance note. Actual HOME Full plus all nine reserved native
+  resources reach the conditional origin before either held owner. After release,
+  Plan and product/technical pages provide all four native shell variants.
+
+The executable commands are retained in `/tmp/native-progressive-completion-normal3.sh`,
+`/tmp/native-progressive-completion-race.sh`,
+`/tmp/native-progressive-completion-race-final.sh` and
+`/tmp/native-progressive-completion-race-held.sh`. Formatting and
+`git diff --check` pass. No broad server suite, literal Saga export, real MinIO,
+CDN visibility, hosted/browser result or canonical Task/human gate is claimed by
+these component checks.

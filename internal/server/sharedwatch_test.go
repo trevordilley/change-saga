@@ -717,7 +717,7 @@ func TestSharedWatchRejectsChangedNativeFactsBeforePublish(t *testing.T) {
 	var once sync.Once
 	changed := false
 	ctx := context.WithValue(t.Context(), surfaceRenderObserverKey{}, func(e surfaceRenderEvent) {
-		if e.Kind == string(SurfacePlanPage) {
+		if e.Kind == string(SurfacePageShell) && strings.Contains(e.CanonicalRequest, `"Kind":"plan-page"`) {
 			once.Do(func() {
 				base := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "main"))
 				head := strings.TrimSpace(serverGit(t, f.repo, "rev-parse", "HEAD"))

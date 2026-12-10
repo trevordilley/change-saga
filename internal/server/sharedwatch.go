@@ -384,7 +384,11 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				}
 			}
 			preparer := SurfacePreparer{Producer: producer, Store: store, Shared: a.narratives.shared, ValidateContext: validate}
-			prepare := func(surface CatalogSurface) (unitErr error) {
+			prepare := func(surface CatalogSurface, owner SurfaceProducer, described *SurfaceSpec, public bool) (unitErr error) {
+				unitPreparer := preparer
+				if owner != nil {
+					unitPreparer.Producer = owner
+				}
 				id, err := surface.Request.canonical()
 				if err != nil {
 					return err
@@ -400,11 +404,16 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					}
 					defer func() { reconcile.complete(string(id), local, origin, unitErr) }()
 				}
-				spec, err := preparer.DescribeSurface(ctx, selected.View, surface.Request)
-				if err != nil {
-					return err
+				var spec SurfaceSpec
+				if described != nil {
+					spec = *described
+				} else {
+					spec, err = unitPreparer.DescribeSurface(ctx, selected.View, surface.Request)
+					if err != nil {
+						return err
+					}
 				}
-				checkCtx, completedChecks := preparer.withSurfaceInputs(ctx)
+				checkCtx, completedChecks := unitPreparer.withSurfaceInputs(ctx)
 				if err := selectedNativeChecks(checkCtx, spec); err != nil {
 					return err
 				}
@@ -412,12 +421,12 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				if err != nil {
 					return err
 				}
-				result, err := preparer.PrepareSurface(ctx, spec)
+				result, err := unitPreparer.PrepareSurface(ctx, spec)
 				if err != nil {
 					return err
 				}
 				result.preparedInputs = append(checks, result.preparedInputs...)
-				result, err = preparer.EnsurePersist(ctx, key, result)
+				result, err = unitPreparer.EnsurePersist(ctx, key, result)
 				if err != nil {
 					return err
 				}
@@ -432,15 +441,25 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					return err
 				}
 				origin = true
-				if a.sharedWatch != nil && a.sharedWatch.unitReady != nil {
+				if public && a.sharedWatch != nil && a.sharedWatch.unitReady != nil {
 					return a.sharedWatch.unitReady(ctx, selected.View, spec, result)
 				}
 				return nil
 			}
+			if native, ok := catalog.(*selectedNativeCatalog); ok {
+				native.visitPrivateSurface = func(ctx context.Context, spec SurfaceSpec, owner SurfaceProducer) error {
+					err := prepare(CatalogSurface{Request: spec.SurfaceRequest}, owner, &spec, false)
+					if errors.Is(err, errSharedReconcileYield) {
+						return err
+					}
+					recordFailure(err)
+					return ctx.Err()
+				}
+			}
 			return catalog.EnumerateReadSurfaces(ctx, selected.View, func(surface CatalogSurface) error {
 				// Failed bodies stay incomplete; cancellation of the owning selected facts
 				// ends this run. Ordinary unrelated surface/upload failures do not.
-				err := prepare(surface)
+				err := prepare(surface, nil, nil, true)
 				if errors.Is(err, errSharedReconcileYield) {
 					return err
 				}

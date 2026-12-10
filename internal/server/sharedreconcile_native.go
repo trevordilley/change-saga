@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -49,9 +50,11 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 	var planOwner sharedNativeOwner[*PlanDataset]
 	var reviewOwner sharedNativeOwner[*ReviewDataset]
 	var inspectorOwner sharedNativeOwner[*TechnicalInspectorDataset]
+	var inspectorSourceOwner sharedNativeOwner[*inspectorCaptureSources]
 	var assetOwner sharedNativeOwner[*AssetInventory]
 	var wrapperOwner sharedNativeOwner[*FragmentWrapperDataset]
 	var productSources sharedNativeOwner[ProductPageSources]
+	productFailures := map[ProductPageArgs]error{}
 	product := &ProductDataset{pages: map[ProductPageArgs]ProductPageContent{}, sections: map[string]productSectionInputs{}, sagaID: doc.Manifest.ID}
 	var sectionOwner sharedNativeOwner[*ProductDataset]
 	sectionsReady := func(ctx context.Context) (*ProductDataset, error) {
@@ -114,28 +117,29 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 	// History's existing catalog is lazy; no history graph is captured here.
 	n.families[6].Catalog = n.families[6].Producer.(ReadSurfaceCatalog)
 	n.families = append(n.families, facts.Families...)
-	inspectors = func(ctx context.Context) (*TechnicalInspectorDataset, error) {
-		if n.inspectors != nil {
-			return n.inspectors, nil
+	inspectorSources := func(ctx context.Context) (*inspectorCaptureSources, error) {
+		sources, err := inspectorSourceOwner.get(ctx, "inspector sources", func(ctx context.Context) (*inspectorCaptureSources, error) {
+			return selectedInspectorSources(ctx, selected)
+		})
+		if err != nil {
+			return nil, err
 		}
-		d, err := inspectorOwner.get(ctx, "inspectors", func(ctx context.Context) (*TechnicalInspectorDataset, error) {
-			return CaptureSelectedTechnicalInspectors(ctx, selected)
+		n.inspectorProducer = TechnicalInspectorSurfaceProducer{Template: tmpl, live: sources}
+		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: n.inspectorProducer, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+		return sources, nil
+	}
+	inspectors = func(ctx context.Context) (*TechnicalInspectorDataset, error) {
+		d, err := inspectorOwner.get(ctx, "inspector identities", func(ctx context.Context) (*TechnicalInspectorDataset, error) {
+			sources, err := inspectorSources(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return inspectorIdentityDataset(ctx, selected, sources)
 		})
 		if err != nil {
 			return nil, err
 		}
 		n.inspectors = d
-		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: d.Producer(), Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
-		n.inspectorPins = map[string]bool{}
-		for _, row := range d.surfaces {
-			if row.request.Kind == SurfacePinnedCode {
-				key, err := row.request.canonical()
-				if err != nil {
-					return nil, err
-				}
-				n.inspectorPins[string(key)] = true
-			}
-		}
 		return d, nil
 	}
 	assets = func(ctx context.Context) (*AssetInventory, error) {
@@ -280,10 +284,14 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		if !ok {
 			return PageShellCapture{}, fmt.Errorf("invalid product selection")
 		}
+		if err := productFailures[a]; err != nil {
+			return PageShellCapture{}, err
+		}
 		if _, exists := product.pages[a]; !exists {
 			content, err := captureProduct(ctx, selected, r, facts.RelatedReviews)
 			if err != nil {
-				return PageShellCapture{}, fmt.Errorf("capture native product page %s: %w", r.LogicalPath, err)
+				productFailures[a] = fmt.Errorf("capture native product page %s: %w", r.LogicalPath, err)
+				return PageShellCapture{}, productFailures[a]
 			}
 			product.pages[a] = content
 		}
@@ -377,7 +385,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		}
 		a, assetErr := assets(ctx)
 		t, technicalErr := technical(ctx)
-		i, inspectorErr := inspectors(ctx)
+		i, inspectorErr := inspectorSources(ctx)
 		w, wrapperErr := wrappers(ctx)
 		if err := errors.Join(assetErr, technicalErr, inspectorErr, wrapperErr); err != nil {
 			return err
@@ -387,13 +395,14 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		a = &combined
 		for _, owner := range []interface {
 			AssetInventory() (*AssetInventory, error)
-		}{t, i, w} {
+		}{t, w} {
 			extra, err := owner.AssetInventory()
 			if err != nil {
 				return err
 			}
 			a.Assets = append(a.Assets, extra.Assets...)
 		}
+		a.Assets = append(a.Assets, inspectorSourceAssets(i).Assets...)
 		n.assets = a
 		n.assetExpectations = map[string][]CapturedAsset{}
 		for _, asset := range a.Assets {
@@ -433,9 +442,27 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		case SurfaceReviewPage, SurfaceReviewRead:
 			_, err := reviews(ctx)
 			return err
-		case SurfaceTechnicalInspector, SurfacePinnedCode:
-			_, err := inspectors(ctx)
+		case SurfaceTechnicalInspector:
+			_, err := inspectorSources(ctx)
 			return err
+		case SurfacePinnedCode:
+			// Only native inspector code aliases have a second expectation.
+			// Other accepted code routes keep their original pinned owner.
+			if r.LogicalPath != "/api/documentation" && r.LogicalPath != "/api/diagram-annotation" && r.LogicalPath != "/api/whiteboard-element" {
+				return nil
+			}
+			if _, err := inspectorSources(ctx); err != nil {
+				return err
+			}
+			key, err := r.canonical()
+			if err != nil {
+				return err
+			}
+			if n.inspectorPins == nil {
+				n.inspectorPins = map[string]bool{}
+			}
+			n.inspectorPins[string(key)] = true
+			return nil
 		case SurfaceAsset, SurfaceVisual:
 			if sharedNativeInfrastructureRequest(r) {
 				return acquireInfrastructure(ctx)
@@ -515,7 +542,14 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			if err != nil {
 				return err
 			}
-			return enumerate(ctx, d, yield)
+			// Private implementation units have independent publication/retry
+			// obligations even when a completed parent is a normal-store hit.
+			if n.visitPrivateSurface != nil {
+				if err := visitSharedPlanEssayUnits(ctx, d, n.visitPrivateSurface); err != nil {
+					return err
+				}
+			}
+			return enumerate(ctx, PageShellCatalog{Pages: d, Capability: PageStaticReadOnly}, yield)
 		},
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
 			d, err := reviews(ctx)
@@ -526,6 +560,13 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 				return err
 			}
 			return enumerate(ctx, d, yield)
+		},
+		func(ctx context.Context, _ func(SurfaceRequest, SurfaceProducer) error) error {
+			// The shared catalog visits these identities once, after owner
+			// stages. Acquiring metadata here must not capture every body or
+			// cause a second code-description walk at the end of traversal.
+			_, err := inspectors(ctx)
+			return err
 		},
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
 			d, err := wrappers(ctx)
@@ -607,4 +648,44 @@ func sharedNativeInfrastructureProvenance(request SurfaceRequest) AssetProvenanc
 		return AssetNativeFont
 	}
 	return ""
+}
+
+// Runtime-only visitor over the existing Plan owner's raw descriptions. No
+// private unit enters a public catalog, route binding or static-export edge.
+// This runs independently of parent lookup, so an outer hit cannot erase a
+// failed child publication obligation. Only identities and native DTOs survive
+// until the selected callback ends; completed bodies are never queued here.
+func visitSharedPlanEssayUnits(ctx context.Context, d *PlanDataset, yield func(context.Context, SurfaceSpec, SurfaceProducer) error) error {
+	seen := map[string]bool{}
+	count := 0
+	for _, selection := range d.selections {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if selection.Plan == "" || seen[selection.Plan] || selection.Task == "" && selection.Section != "tasks" && selection.Section != "walkthrough" {
+			continue
+		}
+		var raw planPageInputs
+		if err := json.Unmarshal(d.pages[planSelectionKey(selection)], &raw); err != nil {
+			return err
+		}
+		if raw.Plan == nil {
+			continue
+		}
+		seen[selection.Plan] = true
+		units, err := describePlanTaskEssays(ctx, raw.Plan)
+		if err != nil {
+			return err
+		}
+		for _, unit := range units {
+			count++
+			if count > sharedReconcileLimit {
+				return fmt.Errorf("native private unit catalog exceeds finite bound")
+			}
+			if err := yield(ctx, unit.Spec, unit.Producer); err != nil {
+				return err
+			}
+		}
+	}
+	return ctx.Err()
 }

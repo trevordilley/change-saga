@@ -271,7 +271,7 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 					t.Error("invalid/duplicate pre-Describe declaration")
 				}
 				declared[string(key)] = true
-				if need.Request.Kind == SurfaceProductPage {
+				if sharedTestPage(need.Request).Kind == SurfaceProductPage {
 					products++
 				}
 			}
@@ -298,12 +298,12 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 				t.Error("duplicate typed selection in one pass", id)
 			}
 			selected[id] = pass
-			if surface.Request.Kind == SurfaceProductPage && !declared[id] {
+			if sharedTestPage(surface.Request).Kind == SurfaceProductPage && !declared[id] {
 				t.Error("product selection was absent from pre-owner declaration")
 			}
-			if surface.Request.Kind == SurfaceProductPage && targetKey == "" {
+			if sharedTestPage(surface.Request).Kind == SurfaceProductPage && targetKey == "" {
 				target, targetKey = surface.Request, id
-				if _, ok := target.CanonicalArgs.(ProductPageArgs); !ok {
+				if _, ok := sharedTestPage(target).CanonicalArgs.(ProductPageArgs); !ok {
 					t.Error("lost concrete native product args")
 				}
 				logical, err := NativeStaticRequest(target)
@@ -356,7 +356,7 @@ func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *tes
 		},
 	}
 	hooks := &sharedNativeCaptureHooks{product: func(ctx context.Context, snapshot SelectedSnapshot, request SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
-		key, err := request.canonical()
+		key, err := PageShellRequest(request, RepresentationFull, PageStaticReadOnly).canonical()
 		if err != nil {
 			return ProductPageContent{}, err
 		}
@@ -401,7 +401,7 @@ func TestSharedReconcileSelectionCancellationDoesNotAcquireNextOwner(t *testing.
 	selected, captures := 0, 0
 	a.sharedWatch = &sharedWatchHooks{
 		selectSurface: func(_ context.Context, _ CapturedViewContext, surface CatalogSurface) error {
-			if surface.Request.Kind == SurfaceProductPage {
+			if sharedTestPage(surface.Request).Kind == SurfaceProductPage {
 				selected++
 				cancel()
 			}

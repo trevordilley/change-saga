@@ -37,7 +37,69 @@ func CaptureSelectedTechnicalInspectors(ctx context.Context, selected SelectedSn
 	if err != nil {
 		return nil, err
 	}
+	queue, err := selectedInspectorIdentities(ctx, selected, s)
+	if err != nil {
+		return nil, err
+	}
 	d := &TechnicalInspectorDataset{}
+	seen := map[string]bool{}
+	for _, request := range queue {
+		key, err := request.canonical()
+		if err != nil {
+			return nil, err
+		}
+		seen[string(key)] = true
+	}
+	add := func(request SurfaceRequest) error {
+		key, err := request.canonical()
+		if err != nil {
+			return err
+		}
+		if !seen[string(key)] {
+			seen[string(key)] = true
+			queue = append(queue, request)
+		}
+		return nil
+	}
+	// Dependencies can add an exact item/source request to the same finite list.
+	for i := 0; i < len(queue); i++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if len(queue) > 100000 {
+			return nil, fmt.Errorf("inspector request closure exceeds native bound")
+		}
+		request := queue[i]
+		spec, err := s.capture(ctx, request)
+		if err != nil {
+			var selection *selectionError
+			if !errors.As(err, &selection) {
+				return nil, err
+			}
+			copy := *selection
+			d.surfaces = append(d.surfaces, inspectorCapturedSurface{request: request, failure: &copy})
+			continue
+		}
+		d.surfaces = append(d.surfaces, inspectorCapturedSurface{request: request, inputs: spec.OwnedInputs, reads: spec.Dependencies})
+		for _, read := range spec.Dependencies {
+			if read.Kind == SurfaceTechnicalInspector || read.Kind == SurfacePinnedCode {
+				if err := add(read); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+	d.assets = inspectorSourceAssets(s)
+	if err := selected.ValidateSourceInputs(ctx); err != nil {
+		return nil, err
+	}
+	return d, ctx.Err()
+}
+
+// selectedInspectorIdentities is the existing finite authored identity walk.
+// It loads authored metadata/boards, but never describes code or renders a body.
+// Eager capture and progressive demand share this exact selection algorithm.
+func selectedInspectorIdentities(ctx context.Context, selected SelectedSnapshot, s *inspectorCaptureSources) ([]SurfaceRequest, error) {
 	seen := map[string]bool{}
 	var queue []SurfaceRequest
 	add := func(request SurfaceRequest) error {
@@ -272,42 +334,28 @@ func CaptureSelectedTechnicalInspectors(ctx context.Context, selected SelectedSn
 			}
 		}
 	}
-	// Dependencies can add an exact item/source request to the same finite list.
-	for i := 0; i < len(queue); i++ {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		if len(queue) > 100000 {
-			return nil, fmt.Errorf("inspector request closure exceeds native bound")
-		}
-		request := queue[i]
-		spec, err := s.capture(ctx, request)
-		if err != nil {
-			var selection *selectionError
-			if !errors.As(err, &selection) {
-				return nil, err
-			}
-			copy := *selection
-			d.surfaces = append(d.surfaces, inspectorCapturedSurface{request: request, failure: &copy})
-			continue
-		}
-		d.surfaces = append(d.surfaces, inspectorCapturedSurface{request: request, inputs: spec.OwnedInputs, reads: spec.Dependencies})
-		for _, read := range spec.Dependencies {
-			if read.Kind == SurfaceTechnicalInspector || read.Kind == SurfacePinnedCode {
-				if err := add(read); err != nil {
-					return nil, err
-				}
-			}
-		}
-	}
-	for _, visual := range s.inventory.Visuals {
-		v := visual
-		d.assets.Assets = append(d.assets.Assets, CapturedAsset{Request: InventoryVisualRequest(v), Inputs: AssetSurfaceInputs{MediaType: v.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: v.Visual.Digest, Path: v.Visual.Path}, InventoryVisual: &v}})
-	}
-	if err := selected.ValidateSourceInputs(ctx); err != nil {
+	return queue, ctx.Err()
+}
+
+func inspectorIdentityDataset(ctx context.Context, selected SelectedSnapshot, sources *inspectorCaptureSources) (*TechnicalInspectorDataset, error) {
+	requests, err := selectedInspectorIdentities(ctx, selected, sources)
+	if err != nil {
 		return nil, err
 	}
-	return d, ctx.Err()
+	d := &TechnicalInspectorDataset{assets: inspectorSourceAssets(sources)}
+	for _, request := range requests {
+		d.surfaces = append(d.surfaces, inspectorCapturedSurface{request: request})
+	}
+	return d, nil
+}
+
+func inspectorSourceAssets(s *inspectorCaptureSources) AssetInventory {
+	var assets AssetInventory
+	for _, visual := range s.inventory.Visuals {
+		v := visual
+		assets.Assets = append(assets.Assets, CapturedAsset{Request: InventoryVisualRequest(v), Inputs: AssetSurfaceInputs{MediaType: v.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: v.Visual.Digest, Path: v.Visual.Path}, InventoryVisual: &v}})
+	}
+	return assets
 }
 func inspectorRelationshipIDs(revision *requirements.TechnicalRevision) []string {
 	var ids []string

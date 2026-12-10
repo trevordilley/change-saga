@@ -17,19 +17,21 @@ import (
 // callback. The registry holds described inputs, never a complete manifest or a
 // queue of ready bodies. Export alone binds transport routes and closes a site.
 type selectedNativeCatalog struct {
-	capture           *staticCapture
-	declarationOwner  *staticExportShellOwner
-	initialized       bool
-	assetExpectations map[string][]CapturedAsset
-	inspectorPins     map[string]bool
-	families          []StaticNativeFamily
-	pages             []ReadSurfaceCatalog
-	inspectors        *TechnicalInspectorDataset
-	assets            *AssetInventory
-	acquireRequest    func(context.Context, SurfaceRequest) error
-	selectSurface     func(context.Context, CapturedViewContext, CatalogSurface) error
-	stages            []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
-	earlyStages       []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	capture             *staticCapture
+	declarationOwner    *staticExportShellOwner
+	initialized         bool
+	assetExpectations   map[string][]CapturedAsset
+	inspectorPins       map[string]bool
+	families            []StaticNativeFamily
+	pages               []ReadSurfaceCatalog
+	inspectors          *TechnicalInspectorDataset
+	inspectorProducer   SurfaceProducer
+	visitPrivateSurface func(context.Context, SurfaceSpec, SurfaceProducer) error
+	assets              *AssetInventory
+	acquireRequest      func(context.Context, SurfaceRequest) error
+	selectSurface       func(context.Context, CapturedViewContext, CatalogSurface) error
+	stages              []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	earlyStages         []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
 var _ SurfaceProducer = (*selectedNativeCatalog)(nil)
@@ -112,7 +114,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 
 	var inspector SurfaceProducer
 	if n.inspectors != nil {
-		inspector = n.inspectors.Producer()
+		inspector = n.inspectorProducer
+		if inspector == nil {
+			inspector = n.inspectors.Producer()
+		}
 	}
 	if inspector != nil {
 		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
@@ -124,6 +129,14 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 	}
 	var visit func(SurfaceRequest, SurfaceProducer) error
 	visit = func(request SurfaceRequest, producer SurfaceProducer) error {
+		if sharedNativePrimaryPage(request) {
+			for _, shell := range PageShellRepresentations(request, PageStaticReadOnly) {
+				if err := visit(shell, nil); err != nil {
+					return err
+				}
+			}
+			return ctx.Err()
+		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -304,7 +317,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		}
 	}
 	if n.inspectors != nil {
-		inspector = n.inspectors.Producer()
+		inspector = n.inspectorProducer
+		if inspector == nil {
+			inspector = n.inspectors.Producer()
+		}
 		if err := enumerate(n.inspectors, inspector); err != nil {
 			if stopped != nil {
 				return stopped
@@ -365,7 +381,11 @@ func (n *selectedNativeCatalog) registerExpectedInputs(ctx context.Context, requ
 			return err
 		}
 		if n.inspectorPins[key] {
-			if err := register(n.inspectors.Producer()); err != nil {
+			producer := n.inspectorProducer
+			if producer == nil {
+				producer = n.inspectors.Producer()
+			}
+			if err := register(producer); err != nil {
 				return err
 			}
 		}
@@ -474,4 +494,15 @@ func localSharedWatchNamespace(value string) (fragmentcache.Namespace, error) {
 		return fragmentcache.Namespace{}, err
 	}
 	return fragmentcache.Namespace{Kind: fragmentcache.LocalNamespace, ID: strings.TrimPrefix(string(fragmentcache.DigestOutput([]byte(canonical))), "sha256:")}, nil
+}
+
+// Public primary selections always use their normal shell producer, including
+// its Core representation. The original page-family Core is an implementation
+// input and must not compete for the shell's public Core route.
+func sharedNativePrimaryPage(request SurfaceRequest) bool {
+	switch request.Kind {
+	case SurfaceDirectoryPage, SurfaceProductPage, SurfaceTechnicalPage, SurfacePlanPage, SurfaceReviewPage:
+		return true
+	}
+	return false
 }

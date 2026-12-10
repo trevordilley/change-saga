@@ -29,7 +29,7 @@ func TestSharedReconcileDeclarationsPrecedeEveryDemandOwnerAndRender(t *testing.
 			}
 			kinds := map[SurfaceKind]bool{}
 			for _, need := range needs {
-				kinds[need.Request.Kind] = true
+				kinds[sharedTestPage(need.Request).Kind] = true
 				if _, err := need.Request.canonical(); err != nil {
 					return err
 				}
@@ -82,6 +82,9 @@ func TestSharedReconcileDeclaredPrimarySelectorsMatchNativeCatalog(t *testing.T)
 			if err != nil {
 				return err
 			}
+			if len(n.capture.registry.specs) != 0 {
+				t.Fatal("structural declarations described native bodies")
+			}
 			declared := map[string]bool{}
 			for _, need := range needs {
 				key, err := need.Request.canonical()
@@ -91,7 +94,7 @@ func TestSharedReconcileDeclaredPrimarySelectorsMatchNativeCatalog(t *testing.T)
 				declared[string(key)] = true
 			}
 			return catalog.EnumerateReadSurfaces(ctx, s.View, func(surface CatalogSurface) error {
-				switch surface.Request.Kind {
+				switch sharedTestPage(surface.Request).Kind {
 				case SurfaceDirectoryPage, SurfaceProductPage, SurfacePlanPage, SurfaceReviewPage, SurfaceTechnicalPage:
 				default:
 					return nil
@@ -116,4 +119,11 @@ func TestSharedReconcileDeclaredPrimarySelectorsMatchNativeCatalog(t *testing.T)
 		t.Fatal("native structural parity fixture did not exercise pages", matched)
 	}
 	t.Logf("metadata declarations matched %d actual native primary page selectors, including Plan and saved review", matched)
+}
+
+func sharedTestPage(request SurfaceRequest) SurfaceRequest {
+	if args, ok := request.CanonicalArgs.(PageShellArgs); ok {
+		return args.Page
+	}
+	return request
 }
