@@ -34,10 +34,15 @@ fi
 chmod 755 .local .local/tls .local/gateway
 chmod 644 .local/tls/server.crt .local/tls/ca.crt .local/tls/wrong-ca.crt
 chmod 600 .local/tls/server.key .local/tls/ca.key .local/tls/wrong-ca.key
-if [ ! -f .local/gateway/current.conf ]; then
-  printf '%s\n' 'location /current/ { return 503 "No verified export uploaded.\n"; }' > .local/gateway/current.conf
-fi
-chmod 644 .local/gateway/current.conf
+python3 - <<'PYMAP'
+import pathlib
+import storage
+for namespace in ("current", "mechanics"):
+    target = pathlib.Path(".local/gateway") / (namespace + ".map.conf")
+    if not target.exists():
+        target.write_text(storage.file_map(namespace, storage.SITE, "", [], unpublished=namespace == "current"))
+    target.chmod(0o644)
+PYMAP
 if [ -z "${MINIO_IMAGE:-}" ]; then
   if [ ! -s .local/minio-source.tar.gz ]; then
     curl --fail --location --show-error --max-time 90 \

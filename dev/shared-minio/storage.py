@@ -156,7 +156,13 @@ def local_files(export):
         body = (export / name).read_bytes()
         if "sha256:" + digest(body) != checksum:
             raise ValueError("Artifact bytes differ from manifest: " + name)
-        value = media.get(name) or types.get(pathlib.PurePosixPath(name).suffix.lower())
+        if name == ".nojekyll":
+            # Native StaticEntries always publishes this exact empty marker.
+            if body:
+                raise ValueError("Native .nojekyll marker must be empty")
+            value = "text/plain; charset=utf-8"
+        else:
+            value = media.get(name) or types.get(pathlib.PurePosixPath(name).suffix.lower())
         if not value:
             raise ValueError("No explicit MIME for artifact: " + name)
         files.append((name, checksum, value))
@@ -164,66 +170,106 @@ def local_files(export):
     return digest(raw), files
 
 
+def file_map(namespace, bucket, prefix, names, unpublished=False):
+    """Map nginx's once-decoded URI to escaped concrete S3 objects.
+
+    Hex-escape punctuation and UTF-8 bytes, avoiding nginx interpolation and
+    PCRE metacharacters. Plain nginx map string keys are case-insensitive.
+    Concrete file names win over non-slash directory aliases.
+    """
+    routes = {"/" + namespace + "/" + name: name for name in names}
+    for name in sorted(names):
+        if name == "index.html" or name.endswith("/index.html"):
+            directory = "/" + namespace + "/" + name[:-len("index.html")]
+            routes.setdefault(directory, name)
+            routes.setdefault(directory.rstrip("/"), name)
+    default = "__unpublished__" if unpublished else ""
+    lines = ['map $uri $' + namespace + '_object {', '  default "' + default + '";']
+    for path, name in sorted(routes.items()):
+        pattern = "".join(chr(byte) if chr(byte) in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_-"
+                          else "\\\\x%02x" % byte for byte in path.encode("utf-8"))
+        concrete = "/" + bucket + "/" + urllib.parse.quote(prefix + name, safe="/-_.~")
+        lines.append('  "~^' + pattern + '\\\\z" "' + concrete + '";')
+    return "\n".join(lines + ["}", ""])
+
+
+def nginx(*args):
+    subprocess.run(["docker", "compose", "exec", "-T", "gateway", "nginx", *args], cwd=ROOT, check=True)
+
+
+def atomic_write(target, content):
+    stage = target.with_suffix(".next")
+    stage.write_bytes(content)
+    stage.chmod(0o644)
+    stage.replace(target)
+
+
+def activate_map(namespace, conf, verify):
+    """One atomic include switch; all validation failures restore and reload old config."""
+    target = ROOT / ".local/gateway" / (namespace + ".map.conf")
+    old = target.read_bytes()
+    atomic_write(target, conf.encode())
+    try:
+        nginx("-t")
+        nginx("-s", "reload")
+        verify()
+    except Exception:
+        atomic_write(target, old)
+        nginx("-t")
+        nginx("-s", "reload")
+        raise
+
+
+def verify_gateway(namespace, expected):
+    for name, (body, media) in expected.items():
+        url = "http://127.0.0.1:18080/" + namespace + "/" + urllib.parse.quote(name, safe="/")
+        for attempt in range(30):
+            try:
+                with HTTP.open(url, timeout=5) as response:
+                    if response.read() == body and response.headers.get("Content-Type") == media:
+                        break
+            except urllib.error.HTTPError:
+                pass
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("Activated gateway did not serve exact bytes/MIME: " + name)
+
+
 def upload_site(export):
     release, files = local_files(export)
     prefix = "releases/" + release + "/"
+    probes = {}
     for name, checksum, media in files:
         body = (export / name).read_bytes()
         if "sha256:" + digest(body) != checksum:
             raise ValueError("Export changed during upload: " + name)
         put_verified(SITE, prefix + name, body, media)
-    # Publish the local gateway pointer only after every remote GET verifies.
-    # This pointer belongs to the whole-site adapter, never the fragment protocol.
-    conf = '''location = /current { return 308 /current/; }
-location /current/ {
-  limit_except GET { deny all; }
-  rewrite ^/current/$ /BUCKET/PREFIXindex.html break;
-  rewrite ^/current/(.*)/$ /BUCKET/PREFIX$1/index.html break;
-  rewrite ^/current/(.*)$ /BUCKET/PREFIX$1 break;
-  proxy_pass http://minio:9000;
-  proxy_set_header Host minio:9000;
-  proxy_set_header Authorization '';
-  proxy_set_header Cookie '';
-  proxy_set_header Accept-Encoding '';
-  proxy_hide_header Content-Security-Policy;
-  proxy_hide_header X-Frame-Options;
-}
-'''.replace("BUCKET", SITE).replace("PREFIX", prefix)
-    target = ROOT / ".local/gateway/current.conf"
-    old = target.read_bytes()
-    stage = target.with_suffix(".next")
-    stage.write_text(conf)
-    stage.chmod(0o644)
-    stage.replace(target)
-    try:
-        subprocess.run(["docker", "compose", "exec", "-T", "gateway", "nginx", "-t"], cwd=ROOT, check=True)
-        subprocess.run(["docker", "compose", "exec", "-T", "gateway", "nginx", "-s", "reload"], cwd=ROOT, check=True)
-    except subprocess.CalledProcessError:
-        target.write_bytes(old)
-        raise
-    for name in ("index.html", "manifest.json"):
-        expected = (export / name).read_bytes()
-        for attempt in range(30):
-            with HTTP.open("http://127.0.0.1:18080/current/" + name, timeout=5) as response:
-                actual = response.read()
-            if actual == expected:
-                break
-            time.sleep(0.1)
-        else:
-            raise RuntimeError("Activated gateway did not serve exact export bytes: " + name)
+        if name in ("index.html", "manifest.json"):
+            probes[name] = (body, media)
+    # Original manifest is last; no routing change until all remote GETs verify.
+    conf = file_map("current", SITE, prefix, [name for name, _, _ in files])
+    activate_map("current", conf, lambda: verify_gateway("current", probes))
     print(json.dumps({"release": release, "files_verified": len(files),
                       "url": "http://127.0.0.1:18080/current/"}))
 
 
+MECHANICS_FIXTURES = {"index.html": (b"<!doctype html><title>Gateway mechanics only</title>\n<script src='./probe.js'></script>\n", "text/html; charset=utf-8"),
+            "nested/index.html": (b"<!doctype html><title>Nested mechanics only</title>\n", "text/html; charset=utf-8"),
+            "probe.js": (b"document.documentElement.dataset.storageProbe = 'ok';\n", "text/javascript; charset=utf-8"),
+            "space name.txt": (b"exact space filename\n", "text/plain; charset=utf-8")}
+for name in ("café 雪.txt", "literal%.txt", "literal%2e%2e.txt", "%2e%2e/literal.txt", "diagram%25.txt", "question?.txt", "hash#.txt",
+             "Case.txt", "case.txt", 'quote"$;{}.txt'):
+    MECHANICS_FIXTURES[name] = (("exact raw key: " + name + "\n").encode(), "text/plain; charset=utf-8")
+
+
 def mechanics():
-    # Deliberately no manifest and never passed to upload_site or /current/.
-    fixtures = {"index.html": (b"<!doctype html><title>Gateway mechanics only</title>\n<script src='./probe.js'></script>\n", "text/html; charset=utf-8"),
-                "nested/index.html": (b"<!doctype html><title>Nested mechanics only</title>\n", "text/html; charset=utf-8"),
-                "probe.js": (b"document.documentElement.dataset.storageProbe = 'ok';\n", "text/javascript; charset=utf-8"),
-                "space name.txt": (b"exact space filename\n", "text/plain; charset=utf-8")}
+    # Labelled transport fixture only; never native output or /current/.
+    fixtures = MECHANICS_FIXTURES
     for name, (body, media) in fixtures.items():
         put_verified(SITE, "mechanics/" + name, body, media)
         put_verified(OBJECTS, "hosted/mechanics/" + name, body, media)
+    activate_map("mechanics", file_map("mechanics", SITE, "mechanics/", fixtures),
+                 lambda: verify_gateway("mechanics", fixtures))
     for namespace in ("mechanics/", "hosted/mechanics/"):
         for name, stored in (("", "index.html"), ("nested/", "nested/index.html"),
                              ("probe.js", "probe.js"), ("space%20name.txt", "space name.txt")):
