@@ -70,14 +70,15 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 	if existing, readErr := readDetachedState(statePath); readErr == nil {
 		// One reviewer runs per Saga. It is reused only when it was opened the
 		// same way; opening another comparison replaces it.
-		absSource := sourceDir
-		if absSource != "" {
-			absSource, err = filepath.Abs(absSource)
-			if err != nil {
-				return err
-			}
+		selectedSource, err := sourceCheckoutIdentity(ctx, absRoot, sourceDir)
+		if err != nil {
+			return err
 		}
-		sameOpening := existing.Against == rng.Against && existing.Head == rng.HeadRevision() && existing.Source == absSource
+		existingSource, err := sourceCheckoutIdentity(ctx, existing.Saga, existing.Source)
+		if err != nil {
+			return err
+		}
+		sameOpening := existing.Against == rng.Against && existing.Head == rng.HeadRevision() && existingSource == selectedSource
 		if sameOpening && detachedServerActive(ctx, existing) {
 			if openBrowser {
 				_ = reviewserver.OpenBrowser(existing.URL + openPath)
@@ -152,6 +153,26 @@ func startDetachedServer(ctx context.Context, root, sourceDir string, rng gitdif
 		logTail = logTail[len(logTail)-4096:]
 	}
 	return fmt.Errorf("detached server did not become ready within 10s; log %s: %s", logPath, strings.TrimSpace(string(logTail)))
+}
+
+// sourceCheckoutIdentity compares the checkout the native server actually reads.
+// An omitted --repo means the Saga's checkout; aliases/subdirectories of one
+// checkout are equivalent, while separate worktrees retain separate roots.
+func sourceCheckoutIdentity(ctx context.Context, root, source string) (string, error) {
+	if source == "" {
+		source = root
+	}
+	if top, err := gitTopLevel(ctx, source); err == nil {
+		source = top
+	}
+	absolute, err := filepath.Abs(source)
+	if err != nil {
+		return "", err
+	}
+	if physical, err := filepath.EvalSymlinks(absolute); err == nil {
+		absolute = physical
+	}
+	return absolute, nil
 }
 
 func runManagedServer(ctx context.Context, root, sourceDir string, rng gitdiff.Range, addr string, openBrowser bool, statePath, token, openPath string, out io.Writer) error {

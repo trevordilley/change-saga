@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -204,5 +205,62 @@ func TestPlanOpenDoesNotReuseAnotherSourceCheckout(t *testing.T) {
 	err = startDetachedServer(context.Background(), fixture.root, t.TempDir(), gitdiff.Range{}, "127.0.0.1:0", false, "/plans/first/tasks?live=1", &output)
 	if err == nil || !stopping.Load() || strings.Contains(output.String(), "already running") {
 		t.Fatalf("reused another checkout: %q, %v, stopping %v", output.String(), err, stopping.Load())
+	}
+}
+
+func TestPlanOpenReusesEquivalentSourceCheckouts(t *testing.T) {
+	fixture := newPlanFixture(t)
+	t.Setenv("CHANGE_SAGA_RUNTIME_DIR", t.TempDir())
+	top, err := gitTopLevel(context.Background(), fixture.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "checkout-alias")
+	if err := os.Symlink(top, alias); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	statePath, err := detachedStatePath(fixture.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stops atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/runtime-stop" {
+			stops.Add(1)
+			http.Error(w, "unexpected restart", http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte("ready"))
+	}))
+	defer server.Close()
+	for _, existing := range []string{"", top, alias} {
+		for _, selected := range []string{"", top, alias} {
+			state := detachedServerState{Saga: fixture.root, Source: existing, Head: "HEAD", PID: 4242, URL: server.URL, ShutdownToken: "test-token"}
+			if err := writeDetachedState(statePath, state); err != nil {
+				t.Fatal(err)
+			}
+			var output bytes.Buffer
+			err := startDetachedServer(context.Background(), fixture.root, selected, gitdiff.Range{}, "127.0.0.1:0", false, "/plans/first/tasks?live=1", &output)
+			if err != nil || !strings.Contains(output.String(), "already running") {
+				t.Fatalf("equivalent source %q -> %q restarted: %v %s", existing, selected, err, output.String())
+			}
+		}
+	}
+	if stops.Load() != 0 {
+		t.Fatalf("equivalent source requests tried %d server stops", stops.Load())
+	}
+	// A second worktree of the same repository must still be distinct.
+	other := filepath.Join(t.TempDir(), "other-checkout")
+	git(t, top, "worktree", "add", "-b", "live-identity-other", other)
+	first, err := sourceCheckoutIdentity(context.Background(), fixture.root, top)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := sourceCheckoutIdentity(context.Background(), fixture.root, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == second {
+		t.Fatal("different worktrees collapsed to one source identity")
 	}
 }
