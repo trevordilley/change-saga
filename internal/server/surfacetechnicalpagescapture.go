@@ -518,7 +518,9 @@ func technicalDetailSelections(sources DirectoryPageSources) []DirectoryDetailSe
 						continue
 					}
 					selections = append(selections, DirectoryDetailSelection{Kind: DirectoryWhiteboardDetail, ID: id, ContentDigest: selector, Focus: target.Element, LogicalPath: href.Path})
-				} else if _, _, ok := technicalTargetParts(target.Target); ok {
+				} else if native, err := requirements.TechnicalURN(parts[2], kind, id); err == nil && native == target.Target {
+					// Match deprecationPlaceLink's technical families. Other native
+					// records (including decks) keep their own reader/alias owner.
 					selections = append(selections, DirectoryDetailSelection{Kind: DirectoryTechnicalRecord, RecordKind: kind, ID: id, ContentDigest: selector, LogicalPath: technicalHref(kind, id, "")})
 				}
 			}
