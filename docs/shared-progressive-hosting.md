@@ -126,3 +126,11 @@ existing HTMX browser checks passed in 10.020 seconds
 (`/tmp/static-saga-hosted-retry-owned-browser.log`); the dedicated real-deck
 pending/frame lifecycle proof remains pending. The changed scripts participate
 in their normal renderer identities and verification rules.
+
+Source/check dependencies with an intentionally empty publication URL are
+verified from their already registered native spec and normal-store bytes, then
+retained as package internal resources. They do not acquire hosted entries or
+resource URLs. Missing source bytes still prevent readiness; an arbitrary
+URL-less member cannot use this closed internal contract. The focused boundary
+check passed in 0.943 seconds
+(`/tmp/static-saga-hosted-internal-prerequisite-final.log`).

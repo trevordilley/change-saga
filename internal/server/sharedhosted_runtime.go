@@ -313,7 +313,8 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 	for changed := true; changed; {
 		changed = false
 		for _, asset := range r.native.assets.Assets {
-			if asset.ResourceURL == "" {
+			internal := asset.ResourceURL == "" && (asset.Request.Kind == SurfaceVisual || asset.Inputs.InventoryVisual != nil || asset.Inputs.Provenance == AssetDiagramSource)
+			if asset.ResourceURL == "" && !internal {
 				continue
 			}
 			logical, err := NativeStaticRequest(asset.Request)
@@ -334,7 +335,7 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 			selected[string(id)] = asset
 			changed = true
 			for _, sibling := range r.native.assets.Assets {
-				if asset.Inputs.Class != AssetNative && sibling.ResourceURL != "" && sibling.Request.CanonicalArgs.(AssetArgs).Package == asset.Request.CanonicalArgs.(AssetArgs).Package {
+				if !internal && asset.Inputs.Class != AssetNative && sibling.ResourceURL != "" && sibling.Request.CanonicalArgs.(AssetArgs).Package == asset.Request.CanonicalArgs.(AssetArgs).Package {
 					request, err := NativeStaticRequest(sibling.Request)
 					if err != nil {
 						return nil, nil, nil, err
@@ -385,7 +386,9 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 		}
 		inventory.Assets = append(inventory.Assets, asset)
 		assets = append(assets, completed)
-		if key != spec.canonicalRequest {
+		// Source/check DTOs must be verified in the normal store and retained
+		// in package ownership, without acquiring a public route or object URL.
+		if asset.ResourceURL != "" && key != spec.canonicalRequest {
 			units = append(units, SharedHostedUnit{Spec: owned.spec, Result: completed})
 		}
 		logical, _ := NativeStaticRequest(asset.Request)
