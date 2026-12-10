@@ -102,7 +102,9 @@ func (r *SharedReader) Lookup(ctx context.Context, input InputKey, surface Surfa
 // entry to name the expected input. This does not prove the caller captured an
 // immutable tree, nor authorize serving a different current live input. Local
 // matching bytes still bypass HTTP. All remote stages share the same deadline.
-func (r *SharedReader) Prefetch(ctx context.Context, snapshot SnapshotContext, input InputKey, surface Surface, local SharedLocalLookup) SharedReadResult {
+// The expected renderer belongs to this native producer, independently of the
+// snapshot's view renderer.
+func (r *SharedReader) Prefetch(ctx context.Context, snapshot SnapshotContext, input InputKey, surface Surface, renderer Renderer, local SharedLocalLookup) SharedReadResult {
 	key, err := snapshot.Key()
 	if err != nil {
 		return sharedMiss(SharedReadIncompatible, err)
@@ -110,10 +112,10 @@ func (r *SharedReader) Prefetch(ctx context.Context, snapshot SnapshotContext, i
 	if snapshot.Snapshot.Kind != CommittedSnapshot {
 		return sharedMiss(SharedReadIncompatible, fmt.Errorf("shared prefetch requires a committed context"))
 	}
-	if err := sharedExpected(input, surface, snapshot.Renderer); err != nil {
+	if err := sharedExpected(input, surface, renderer); err != nil {
 		return sharedMiss(SharedReadIncompatible, err)
 	}
-	if result, ok := sharedLocal(input, surface, snapshot.Renderer, local); ok {
+	if result, ok := sharedLocal(input, surface, renderer, local); ok {
 		return result
 	}
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
@@ -133,7 +135,7 @@ func (r *SharedReader) Prefetch(ctx context.Context, snapshot SnapshotContext, i
 	if entry.Context != key || entry.Surface != surface || entry.Input != input {
 		return sharedMiss(SharedReadIncompatible, fmt.Errorf("shared entry does not match expected context, surface and input"))
 	}
-	return r.lookup(ctx, input, surface, snapshot.Renderer, local)
+	return r.lookup(ctx, input, surface, renderer, local)
 }
 
 func (r *SharedReader) lookup(ctx context.Context, input InputKey, surface Surface, renderer Renderer, local SharedLocalLookup) SharedReadResult {

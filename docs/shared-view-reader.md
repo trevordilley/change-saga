@@ -28,13 +28,15 @@ An unchanged input remains reusable in a new commit with no new context entry.
 Consumed dirty body or metadata changes must already have changed the caller's
 expected input fingerprint.
 
-`Prefetch(ctx, snapshot, expectedInput, nativeSurface, local.Lookup)` optionally
+`Prefetch(ctx, snapshot, expectedInput, nativeSurface, renderer, local.Lookup)` optionally
 starts with the accepted per-context/surface entry address. The supplied
 `SnapshotContext` must be committed and valid; the fetched native `Entry` must
 match its exact context key, surface and expected input before the normal
 descriptor/object chain proceeds. The caller remains responsible for capturing
 an immutable selected tree. A prefetch entry never overrides a current live
 input mismatch. Matching local bytes also bypass HTTP for prefetch.
+The expected renderer is the native producer's renderer, which may differ from
+the snapshot view renderer for assets, code and inspectors.
 
 The result distinguishes `hit`, `not-found`, `incompatible` and `unavailable`.
 An absent descriptor or discovery entry is not-found. An absent required object,

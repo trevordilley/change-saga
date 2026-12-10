@@ -161,7 +161,7 @@ func TestSharedReadLocalHitZeroHTTPAndNoMutation(t *testing.T) {
 		t.Fatal("lookup mutated cache or authored source")
 	}
 	// Prefetch local hit also requires no committed entry lookup.
-	sharedReadWantHit(t, f.reader.Prefetch(context.Background(), identityContext(), d.Input, d.Surface, s.Lookup), d, body, false)
+	sharedReadWantHit(t, f.reader.Prefetch(context.Background(), identityContext(), d.Input, d.Surface, d.Renderer, s.Lookup), d, body, false)
 	f.wantPaths(t)
 	if err := os.RemoveAll(s.Root()); err != nil {
 		t.Fatal(err)
@@ -516,7 +516,7 @@ func TestSharedReadPrefetchExactCommittedEntry(t *testing.T) {
 				}
 				sharedReadServe(d, body)(w, r)
 			})
-			result := f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, nil)
+			result := f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, d.Renderer, nil)
 			if name == "hit" {
 				sharedReadWantHit(t, result, d, body, true)
 				f.wantPaths(t, entryKey, descriptorKey, objectKey)
@@ -527,10 +527,10 @@ func TestSharedReadPrefetchExactCommittedEntry(t *testing.T) {
 		})
 	}
 	f := newSharedReadFixture(t, time.Second, func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
-	sharedReadWantOutcome(t, f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, nil), SharedReadNotFound)
+	sharedReadWantOutcome(t, f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, d.Renderer, nil), SharedReadNotFound)
 	f.wantPaths(t, entryKey)
 	snapshot.Snapshot = SnapshotIdentity{Kind: LocalObservation, Observation: "dirty"}
-	sharedReadWantOutcome(t, f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, nil), SharedReadIncompatible)
+	sharedReadWantOutcome(t, f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, d.Renderer, nil), SharedReadIncompatible)
 	f.wantPaths(t, entryKey)
 }
 
@@ -618,7 +618,7 @@ func TestSharedReadPrefetchUsesOneDeadlineForAllThreeGETs(t *testing.T) {
 		}
 		sharedReadServe(d, body)(w, r)
 	})
-	result := f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, nil)
+	result := f.reader.Prefetch(context.Background(), snapshot, d.Input, d.Surface, d.Renderer, nil)
 	sharedReadWantOutcome(t, result, SharedReadUnavailable)
 	if !errors.Is(result.Err, context.DeadlineExceeded) {
 		t.Fatalf("prefetch reset its budget: %v", result.Err)
