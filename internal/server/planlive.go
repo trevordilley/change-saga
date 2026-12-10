@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+
+	"github.com/twentyideas/changesaga/internal/gitexec"
 )
 
 // Live follows the native server's working tree. Pinned/historical openings
@@ -19,14 +21,16 @@ var planTasksRendererIdentity = contentETag([]byte(rendererIdentity + planTempla
 
 // Reuse native freshness, including uncommitted edits, before loading/rendering
 // any Plan data. The full fingerprint includes the review records compared by
-// the Tasks view. A source commit can change review landing state, never Tasks.
+// the Tasks view. Review landing state also follows refs outside HEAD. Neither
+// a source commit nor a ref update changes authored Task state.
 func (a *app) planTasksETag(r *http.Request) (string, error) {
 	state := a.sagaState(r.Context(), true)
 	files, err := state.filesKey()
 	if err != nil {
 		return "", err
 	}
-	return contentETag([]byte(files + "\x00" + state.sourceHead + "\x00" + r.PathValue("id") + "\x00" + planTasksRendererIdentity)), nil
+	refs, _ := gitexec.RefsDigest(r.Context(), a.sourceDir)
+	return contentETag([]byte(files + "\x00" + state.sourceHead + "\x00" + refs + "\x00" + r.PathValue("id") + "\x00" + planTasksRendererIdentity)), nil
 }
 
 func (a *app) planTasksView(w http.ResponseWriter, r *http.Request, etag string) *planPageView {

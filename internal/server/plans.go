@@ -423,13 +423,10 @@ func (a *app) planWalkthroughPage(w http.ResponseWriter, r *http.Request) {
 
 // planTasksPage is the whiteboard of a Plan's Tasks ending at its stories.
 func (a *app) planTasksPage(w http.ResponseWriter, r *http.Request) {
-	// Fingerprint before loading, so an edit during the read is seen next time.
-	etag, err := a.planTasksETag(r)
-	if err != nil {
-		http.Error(w, "The Plan could not be checked.", http.StatusInternalServerError)
-		return
-	}
-	view := a.planTasksView(w, r, etag)
+	// Ordinary navigation uses the native page read, without an additional full
+	// freshness walk. Live obtains its first validator from its own canonical
+	// response, fingerprinted before that response loads the Plan.
+	view := a.planTasksView(w, r, "")
 	if view == nil {
 		return
 	}

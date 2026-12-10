@@ -1,8 +1,10 @@
 package server
 
 import (
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -138,5 +140,81 @@ func TestPlanLiveIsExplicitAndUnavailableForPinnedOrDeliveredViews(t *testing.T)
 	// Live capability, so it can stop without retaining the previous state.
 	if response := liveRead(handler, "/plans/first/tasks-state", ""); response.Code != http.StatusOK || strings.Contains(response.Body.String(), "data-plan-live-url") {
 		t.Fatal("delivered update did not revoke Live capability")
+	}
+}
+
+func TestPlanLiveTracksReviewLandingRefsWithoutHeadOrSagaChanges(t *testing.T) {
+	fixture := newServerReviewFixture(t)
+	addServerPlan(t, fixture.root, "first")
+	addServerTask(t, fixture.root, "first", "work", "urn:change-saga:app:story:missing")
+	if err := planstore.LinkReview(fixture.root, "first", "pr-7"); err != nil {
+		t.Fatal(err)
+	}
+	application, handler := reviewApp(t, fixture, gitdiff.Range{})
+	first := liveRead(handler, "/plans/first/tasks-state", "")
+	if first.Code != http.StatusOK || strings.Contains(first.Body.String(), "(merged)") {
+		t.Fatalf("initial state = %d %s", first.Code, first.Body.String())
+	}
+	before := application.fresh.latest
+	// Simulate a fetch or landing that advances main while this checkout stays
+	// on feature/pg. No Saga record or checkout HEAD changes.
+	base := strings.TrimSpace(serverGit(t, fixture.repo, "rev-parse", "main"))
+	landed := strings.TrimSpace(serverGit(t, fixture.repo, "commit-tree", fixture.head+"^{tree}", "-p", base, "-p", fixture.head, "-m", "Merge pull request #7"))
+	serverGit(t, fixture.repo, "update-ref", "refs/heads/main", landed)
+	updated := liveRead(handler, "/plans/first/tasks-state", first.Header().Get("ETag"))
+	after := application.fresh.latest
+	if before.sourceHead != after.sourceHead || before.files != after.files {
+		t.Fatal("test changed checkout HEAD or Saga files")
+	}
+	if updated.Code != http.StatusOK || updated.Header().Get("ETag") == first.Header().Get("ETag") || !strings.Contains(updated.Body.String(), "(merged)") {
+		t.Fatalf("ref-only landing: status %d, ETag %q -> %q, merged label %t", updated.Code, first.Header().Get("ETag"), updated.Header().Get("ETag"), strings.Contains(updated.Body.String(), "(merged)"))
+	}
+	if plan := loadServerPlanForAssessment(t, fixture.root, "first"); plan.FindTask("work").State != saga.TaskPlanned {
+		t.Fatal("a landing inferred Task completion")
+	}
+}
+
+func TestPlanTasksNavigationDoesNotRequireLiveFullFreshness(t *testing.T) {
+	fixture := newServerReviewFixture(t)
+	addServerPlan(t, fixture.root, "first")
+	claims := filepath.Join(fixture.root, "___claims")
+	if err := os.MkdirAll(claims, 0700); err != nil {
+		t.Fatal(err)
+	}
+	original := readSagaDir
+	defer func() { readSagaDir = original }()
+	fullReads := 0
+	readSagaDir = func(path string) ([]os.DirEntry, error) {
+		if path == claims {
+			fullReads++
+			return nil, fs.ErrPermission
+		}
+		return original(path)
+	}
+	_, handler := reviewApp(t, fixture, gitdiff.Range{})
+	for _, query := range []string{"", "?live=1", "?revision=old", "?content_digest=old"} {
+		response := getPage(t, handler, "/plans/first/tasks"+query)
+		if response.Code != http.StatusOK {
+			t.Fatalf("normal navigation %s required a full Live check: %d %s", query, response.Code, response.Body.String())
+		}
+	}
+	_, pinned := reviewApp(t, fixture, gitdiff.Range{Head: fixture.head})
+	if response := getPage(t, pinned, "/plans/first/tasks"); response.Code != http.StatusOK {
+		t.Fatalf("pinned navigation required a full Live check: %d", response.Code)
+	}
+	plan := loadServerPlanForAssessment(t, fixture.root, "first")
+	now := time.Now().UTC()
+	plan.DeliveredAt = &now
+	writeServerJSON(t, filepath.Join(plan.Directory, saga.PlanManifestName), plan.PlanManifest)
+	if response := getPage(t, handler, "/plans/first/tasks"); response.Code != http.StatusOK {
+		t.Fatalf("delivered navigation required a full Live check: %d", response.Code)
+	}
+	if fullReads != 0 {
+		t.Fatalf("ordinary Tasks pages took %d full checks", fullReads)
+	}
+	// Only the explicit Live read depends on the full fingerprint. Its failure
+	// remains an error for the viewer's disconnected/retry indication.
+	if response := liveRead(handler, "/plans/first/tasks-state", ""); response.Code != http.StatusInternalServerError || fullReads == 0 {
+		t.Fatalf("Live full-check failure was hidden: %d, reads %d", response.Code, fullReads)
 	}
 }
