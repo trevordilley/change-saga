@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { git, runCLI, type SagaFixture } from "../support/fixture-builder.js";
 import { expect, test, waitForSettledSaga } from "../support/test.js";
@@ -244,7 +244,35 @@ test("Plan Live rapid Off and On does not report an intentional abort as disconn
   expect(requests).toBeGreaterThanOrEqual(2);
 });
 
-for(const ending of [404,410,"delivered"] as const){
+test("Plan Live can retry after a temporarily missing Plan", async ({page,saga}) => {
+  setup(saga);
+  let requests=0;
+  page.on('request',request=>{if(request.url().includes('/tasks-state')) requests++;});
+  await page.goto(`${saga.baseURL}/plans/live-plan/tasks?live=1`);
+  await waitForSettledSaga(page);
+  await expect(page.locator('[data-plan-tasks]')).toHaveAttribute('data-plan-live-etag',/\S/);
+  await page.evaluate(()=>{(window as any).retryDocument=document;});
+  const plan=join(saga.sagaRoot,"___plans","live-plan.plan"), moved=join(saga.root,"live-plan.plan");
+  renameSync(plan,moved);
+  const status=page.locator('[data-plan-live-status]'), toggle=page.locator('[data-plan-live-toggle]');
+  await expect(status).toContainText('Turn Live on to retry');
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toHaveAttribute('aria-pressed','false');
+  const stopped=requests;
+  await page.waitForTimeout(2300);
+  expect(requests).toBe(stopped);
+  renameSync(moved,plan);
+  run(saga,"task","set","--plan","live-plan","--task","display","--title","Restored Plan title");
+  const node=page.locator('[data-plan-node="task:display"]');
+  await expect(node).toContainText("Display the tide");
+  await toggle.click();
+  await expect(node).toContainText("Restored Plan title");
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect(status).toContainText('Following');
+  expect(await page.evaluate(()=>(window as any).retryDocument===document)).toBe(true);
+});
+
+for(const ending of [410,"delivered"] as const){
   test(`Plan Live stops on terminal ${ending}`,async({page,saga})=>{
     setup(saga);
     let requests=0;
@@ -252,9 +280,7 @@ for(const ending of [404,410,"delivered"] as const){
     await page.goto(`${saga.baseURL}/plans/live-plan/tasks?live=1`);
     await waitForSettledSaga(page);
     await expect(page.locator('[data-plan-tasks]')).toHaveAttribute('data-plan-live-etag',/\S/);
-    if(ending===404){
-      rmSync(join(saga.sagaRoot,"___plans","live-plan.plan"),{recursive:true,force:true});
-    }else if(ending===410){
+    if(ending===410){
       await page.route('**/plans/live-plan/tasks-state',route=>route.fulfill({status:410,body:"Unavailable opening"}));
     }else{
       const file=join(saga.sagaRoot,"___plans","live-plan.plan","plan.json");
@@ -264,7 +290,6 @@ for(const ending of [404,410,"delivered"] as const){
     }
     const status=page.locator('[data-plan-live-status]');
     await expect(status).toContainText('stopped');
-    if(ending===404) await expect(status).toContainText('no longer exists');
     if(ending===410) await expect(status).toContainText('unavailable');
     if(ending==="delivered") await expect(status).toContainText('delivered');
     await expect(page.locator('[data-plan-live-toggle]')).toBeDisabled();

@@ -16,7 +16,8 @@ Changes update task titles, state, dependencies, readiness and checkpoint displa
 without reloading the page. Selection, the open drawer, camera, focus, scroll and
 expanded details survive. Matching conditional reads do no browser rebuild.
 Transient read failures retain the last state with a small disconnected indication
-and retry. Removed Plans or unavailable openings stop Live with a clear notice.
+and retry. A missing Plan stops checks with a clear notice; turn Live on to retry
+after the Plan returns. Unavailable openings and delivered Plans disable Live.
 Off and navigation stop checks; a persisted browser page restoration resumes Live
 when it was enabled. Pinned `--head` openings, delivered Plans and static
 pages do not offer Live mode. `--against` comparisons with HEAD can still use

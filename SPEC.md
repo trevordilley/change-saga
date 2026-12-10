@@ -2035,7 +2035,8 @@ the view. Changed state updates Tasks, dependencies, readiness and checkpoints
 while retaining relevant selection, open drawers, camera, focus, scroll and
 expanded details. Off and navigation MUST cancel requests and timers. A small
 disconnected indication retains the last displayed state during transient failed
-checks. Missing Plans or unavailable openings stop Live with an explicit notice.
+checks. Missing Plans stop Live with an explicit notice and leave the toggle
+enabled for a manual retry. Unavailable openings and delivered Plans disable Live.
 Restoration from the browser page cache resumes checks when Live was enabled.
 
 Ordinary Saga authoring supplies updates. No notification command, activity

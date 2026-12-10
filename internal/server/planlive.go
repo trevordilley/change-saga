@@ -232,8 +232,15 @@ const planLiveJavaScript = `
           signal:controller.signal, cache:'no-store', headers:{'If-None-Match':etag}
         });
         if (!active() || controller.signal.aborted) return;
-        if (response.status === 404 || response.status === 410) {
-          finish(response.status === 404 ? 'This Plan no longer exists — updates stopped' : 'Live updates are unavailable for this opening — updates stopped', true);
+        if (response.status === 404) {
+          // A branch switch or ordinary record move can temporarily hide the
+          // Plan. Stop polling, but let the reader retry without reloading.
+          setEnabled(false);
+          say('This Plan is missing — updates stopped. Turn Live on to retry', true);
+          return;
+        }
+        if (response.status === 410) {
+          finish('Live updates are unavailable for this opening — updates stopped', true);
           return;
         }
         if (response.status !== 304) {

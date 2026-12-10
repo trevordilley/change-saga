@@ -351,7 +351,8 @@ no writes and needs no notification command. It retains the selected Task or
 story, open detail drawer, camera, focus, scroll and expanded details while
 updating the board. An unchanged check does not rebuild the view. A disconnected
 notice means the last displayed state remains visible while transient failures
-retry. A removed Plan or unavailable opening stops Live with a clear notice.
+retry. A missing Plan stops checks with a clear notice; turn Live on to retry
+after the Plan returns. Unavailable openings and delivered Plans disable Live.
 Restoring a retained browser page resumes its enabled Live checks.
 
 Follow the selected server's checkout: Live does not aggregate other worktrees.
