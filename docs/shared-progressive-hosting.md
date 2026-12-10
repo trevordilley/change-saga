@@ -105,3 +105,15 @@ fixture checks, not a successful literal-repo publication.
 The actual background-worker history-hold case also passed under race in
 14.800 seconds (`/tmp/static-saga-hosted-runtime-history-final-race.log`), with
 native HOME/resources accepted before the held history owner after this wiring.
+
+Direct Chrome inspection of the literal preview reproduced a separate native
+HTMX lazy-reader error on Onboarding: an empty hosted catalog supplied no
+representation for `/decks`. The HTMX adapter now consults the same closed Go
+admission rules using the raw path, before its existing request resolver. This
+does not make an unpublished route ready. The new native lazy-swap browser case
+passed within `/tmp/static-saga-hosted-htmx-lazy-race.log` (11 cases/322 GETs);
+that command's host bound expired during the following regression after a long
+compile. The remaining focused HTMX race regression passed separately in 19.076
+seconds (`/tmp/static-saga-htmx-lazy-existing-regression-race.log`), including
+26 Chrome cases/233 requests. Native deck scheduling and actual literal slides
+still require integration and verification before a slide-success claim.

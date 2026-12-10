@@ -31,6 +31,14 @@ try{
  assert.equal(await page.evaluate(()=>__changeSagaStaticRequests.hosted.adapter),'shared-hosted-v3');
  assert(await page.evaluate(()=>__changeSagaStaticRequests.hosted.routes.length===0));
  const immutableConfig=await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests));
+ phase('implicit-native-htmx-lazy');
+ await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);
+ await page.evaluate(request=>{const query=new URLSearchParams();for(const [name,values]of Object.entries(request.query||{}))for(const value of values)query.append(name,value);const target=document.createElement('div');target.id='native-lazy-probe';target.textContent='Waiting for native lazy HTML';const button=document.createElement('button');button.id='native-lazy-probe-load';button.textContent='Load native lazy probe';button.setAttribute('hx-get',request.path+(query.size?'?'+query:''));button.setAttribute('hx-target','#native-lazy-probe');document.body.append(target,button);globalThis.nativeLazySwaps=0;document.addEventListener('htmx:afterSwap',event=>{if(event.detail.target?.id==='native-lazy-probe')nativeLazySwaps++;});htmx.process(button);},fixture.Lazy.request);
+ await page.locator('#native-lazy-probe-load').click();await page.waitForFunction(()=>nativeLazySwaps===1);
+ assert(await page.evaluate(body=>{const native=document.createElement('template');native.innerHTML=body;return document.querySelector('#native-lazy-probe').innerHTML===native.innerHTML;},fixture.Lazy.body));
+ assert.equal(await page.locator('#native-lazy-probe [data-saga-static-error]').count(),0);
+ await page.evaluate(()=>{document.querySelector('#native-lazy-probe').remove();document.querySelector('#native-lazy-probe-load').remove();});
+ evidence.samples.push({case:'native htmx lazy HTML chooses admitted representation before any completed catalog entry, then performs native swap'});
  phase('implicit-native-lazy-fetch');
  const lazy=await page.evaluate(async request=>{const query=new URLSearchParams();for(const [name,values]of Object.entries(request.query||{}))for(const value of values)query.append(name,value);const response=await ChangeSagaStaticNavigation.fetch(request.path+(query.size?'?'+query:''),{headers:{Accept:'text/html'}});return {body:await response.text(),status:response.status,media:response.headers.get('Content-Type')};},fixture.Lazy.request);
  assert.equal(lazy.body,fixture.Lazy.body);assert.equal(lazy.status,fixture.Lazy.status);assert.equal(lazy.media,fixture.Lazy.media);

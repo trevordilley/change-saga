@@ -203,10 +203,17 @@
           }
           representation = resolved.mappedRequest.representation;
         } else {
-          // The completed catalog owns lazy HTML representations. An explicit
-          // attribute can disambiguate a caller, never add an unprepared route.
+          // Hosted owners are admitted before they have completed entries.
+          // Consult their closed Go rules without normalizing the raw path;
+          // follow() still owns all request/query/mapping validation below.
+          let nativePath = url.split(/[?#]/,1)[0];
+          if (nativePath.startsWith(location.origin+'/')) nativePath=nativePath.slice(location.origin.length);
+          const prefix=config.requests.base_path.slice(0,-1);
+          if (prefix && (nativePath===prefix || nativePath.startsWith(prefix+'/'))) nativePath=nativePath.slice(prefix.length)||'/';
+          const admitted=globalThis.ChangeSagaSharedHosted?.representations?.(config.requests.hosted,nativePath);
           const explicit = detail.elt?.getAttribute('data-saga-static-representation');
-          const candidates = explicit ? [explicit] : [...new Set((requests.routeCatalog?.() || config.requests.entries).filter(entry => !['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(entry.request.representation)).map(entry => entry.request.representation))];
+          const representations=admitted ?? (requests.routeCatalog?.() || config.requests.entries).map(entry=>entry.request.representation);
+          const candidates = explicit ? [explicit] : [...new Set(representations.filter(rep=>!['native-full','native-hx','native-hx-kept-shell','native-hx-replacement-shell','json','asset'].includes(rep)))];
           const matches = []; let waiting;
           for (const candidate of candidates) { try { const match = follow(url,candidate,!!detail.boosted); if (match?.kind === 'object' && /^text\/html(?:;|$)/i.test(match.response.media_type)) matches.push(match); } catch (error) { if(error.name==='SharedHostedNotReady')waiting ||= error; } }
           if (waiting) throw waiting;
