@@ -1,0 +1,38 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-quality-definitions-check-reader-identity",
+  "test_case": "urn:change-saga:change-saga:test-case:core-planned-case-enrichment",
+  "test_revision": "sha256:502010b093ceb390e7b1697686369d0bcd70ff0b755a9dd4aa5dabb6451d505c",
+  "role": "test_implementation",
+  "steps": [
+    "check-reader-identity"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/quality-definitions.spec.ts",
+      "start": 12,
+      "end": 17,
+      "digest": "sha256:ff0cdd48355c152c24ac9f127e3bb511078501298a09047bfb2d3bf49bf9b375"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/quality-definitions.spec.ts",
+      "start": 25,
+      "end": 37,
+      "digest": "sha256:854887575900b7033b0896c664d6cf94b9cf2f75e39c638297745fa2053b0668"
+    },
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/quality-definitions.spec.ts",
+      "start": 60,
+      "end": 76,
+      "digest": "sha256:7eb52aa8233fa0034a89d7e3c3e33d09c04e49b4daa465384a19d0d96bf0c6b2"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}

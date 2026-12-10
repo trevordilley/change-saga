@@ -1,0 +1,25 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-plans-done-shown-on-slide",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-see-done-on-slides",
+  "test_revision": "sha256:d31c759a7c7b8c1f58305c3658688b45c9c909a64444cf7377f47079e5042ae0",
+  "role": "test_implementation",
+  "steps": [
+    "done-shown-on-slide",
+    "done-without-republishing"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/plans.spec.ts",
+      "start": 134,
+      "end": 143,
+      "digest": "sha256:24c3f26346819c21d9e12f708bb6f3180366b1a2e12bb3a42d16b60232659113"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}

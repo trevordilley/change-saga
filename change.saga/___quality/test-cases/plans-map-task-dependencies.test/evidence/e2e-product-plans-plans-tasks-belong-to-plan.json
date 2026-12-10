@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-product-plans-plans-tasks-belong-to-plan",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-map-task-dependencies",
+  "test_revision": "sha256:c7a9eefd39af97170d8a0a83df464efb2f3c9240b87842cd056a6779c4ed9103",
+  "role": "test_implementation",
+  "steps": [
+    "tasks-belong-to-plan"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/plans.spec.ts",
+      "start": 61,
+      "end": 81,
+      "digest": "sha256:b60bbddfceef95a456378ae4e1c295d498b99bc04fc6e93dfd59b9a6a4b5bc48"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:45Z"
+}
