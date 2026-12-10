@@ -458,3 +458,8 @@ subsets, display mapped/current step counts and link to stable case-step anchors
 in both directions. A missing current step remains named with a diagnostic rather
 than receiving an invented current anchor. Scope labels describe authored mappings;
 source and definition currency remain separate.
+
+A stale canonical product-evidence pin does not erase a valid bank test mapping
+or its current test-source locations. Selection retains that authored candidate
+with `current: false` and its product-evidence reasons. It cannot establish
+CURRENT E2E coverage; product currency and test-source availability stay separate.

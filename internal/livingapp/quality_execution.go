@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/quality"
 )
@@ -64,7 +63,7 @@ func (s *session) mapExecutions(ctx context.Context, plan *ReviewTestPlan, resol
 				eligible := false
 				mappings := []quality.ExecutionMapping{}
 				for _, m := range entry.Cases {
-					if selected[m.TestCase] != nil && len(quality.BankTestIssues(s.quality, *e.Bank, entry, m, "", func(qualityRef coderef.Reference) bool { return true })) == 0 {
+					if selected[m.TestCase] != nil && len(entry.Code) > 0 && len(quality.BankTestMappingIssues(s.quality, entry, m, "")) == 0 {
 						eligible = true
 						mappings = append(mappings, m)
 					}

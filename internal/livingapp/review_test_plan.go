@@ -756,9 +756,10 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			for _, why := range implementation.Reasons {
 				gap("automated_implementation_issue", implementation.AutomatedTest, why)
 			}
-			if implementation.Current {
-				for _, ref := range implementation.Code {
-					row.Code = append(row.Code, resolver.Resolve(ctx, ref, rng.HeadOID).Location)
+			for _, ref := range implementation.Code {
+				at := resolver.Resolve(ctx, ref, rng.HeadOID)
+				if at.Current() && !at.Provisional {
+					row.Code = append(row.Code, at.Location)
 				}
 			}
 		}

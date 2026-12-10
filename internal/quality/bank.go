@@ -227,9 +227,9 @@ func SetBank(root string, bank TestBank, dry bool) (MutationResult, error) {
 	return result, err
 }
 
-// BankTestIssues retains missing/stale mappings and exact source uncertainty.
-// It never consults a canonical case's legacy platform/level or run history.
-func BankTestIssues(doc Document, bank TestBank, test AutomatedTest, mapping ExecutionMapping, criterion string, resolve func(coderef.Reference) bool) []string {
+// BankTestMappingIssues checks the authored case/step association independently
+// of source and product-evidence currency, so stale candidates remain discoverable.
+func BankTestMappingIssues(doc Document, test AutomatedTest, mapping ExecutionMapping, criterion string) []string {
 	b := ExecutionBlock{Tests: []ExecutionMapping{mapping}}
 	reasons := append([]string{}, ExecutionIssues(doc, Execution{}, b, func(coderef.Reference) bool { return true })[mapping.TestCase]...)
 	if !test.Active() {
@@ -278,7 +278,20 @@ func BankTestIssues(doc Document, bank TestBank, test AutomatedTest, mapping Exe
 			reasons = append(reasons, "automated implementation does not map this criterion's assertion step")
 		}
 	}
-	reasons = append(reasons, canonicalProductIssues(doc, canonical, mapping, criterion, resolve)...)
+	return executionUnique(reasons)
+}
+
+// BankTestIssues retains missing/stale mappings and exact source uncertainty.
+// It never consults a canonical case's legacy platform/level or run history.
+func BankTestIssues(doc Document, bank TestBank, test AutomatedTest, mapping ExecutionMapping, criterion string, resolve func(coderef.Reference) bool) []string {
+	reasons := BankTestMappingIssues(doc, test, mapping, criterion)
+	for i := range doc.TestCases {
+		u, _ := qualityid.TestCase(doc.SagaID, doc.TestCases[i].Identity.ID)
+		if u == mapping.TestCase {
+			reasons = append(reasons, canonicalProductIssues(doc, &doc.TestCases[i], mapping, criterion, resolve)...)
+			break
+		}
+	}
 	if len(test.Code) == 0 {
 		reasons = append(reasons, "missing current test_implementation evidence")
 	}

@@ -54,6 +54,22 @@ func TestQualityBankCurrentCoverageHonorsCanonicalProductEvidence(t *testing.T) 
 				if !found || plan.Complete {
 					t.Fatalf("stale product omitted from plan: %+v", plan)
 				}
+				for _, gap := range plan.Gaps {
+					if gap.Code == "missing_test_code" && gap.Target == testURN("e2e") {
+						t.Fatalf("product currency hid current test source: %+v", plan)
+					}
+				}
+				retained := false
+				for _, execution := range plan.Execution {
+					for _, entry := range execution.TemplateTests {
+						if entry.ID == "e2e" {
+							retained = !entry.Current && len(entry.Issues) > 0
+						}
+					}
+				}
+				if !retained {
+					t.Fatalf("stale product dropped authored test candidate: %+v", plan)
+				}
 			}
 		})
 	}
