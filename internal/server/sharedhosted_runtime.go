@@ -235,9 +235,31 @@ func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewConte
 	if err != nil {
 		return err
 	}
-	ready, err := r.preparer.PrepareSharedHostedReady(ctx, r.view.Snapshot, r.projection, request, options)
-	if err != nil {
-		return err
+	targets := map[string]StaticRequest{}
+	key, _ := request.Key()
+	targets[key] = request
+	if result.Asset != nil {
+		// Completing the last required rendition also makes earlier renditions
+		// usable. They share this already verified package, not another native
+		// acquisition/render or a second retry queue.
+		for _, unit := range units {
+			asset := unit.Result.Asset
+			if asset == nil || asset.ResourceURL != result.Asset.ResourceURL || asset.Selection.Package != result.Asset.Selection.Package || asset.Selection.File != result.Asset.Selection.File {
+				continue
+			}
+			logical, err := NativeStaticRequest(unit.Spec.SurfaceRequest)
+			if err != nil {
+				return err
+			}
+			key, err := logical.Key()
+			if err != nil {
+				return err
+			}
+			targets[key] = logical
+		}
+		if len(targets) > 3 {
+			return fmt.Errorf("hosted rendition group exceeds native finite schemes")
+		}
 	}
 	for _, font := range fonts.Resources {
 		if _, err = r.preparer.EnsurePersist(ctx, r.projection.Context, font.Result); err != nil {
@@ -251,15 +273,26 @@ func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewConte
 			}
 		}
 	}
-	if err = r.persist(ctx, ready.Artifacts()); err != nil {
-		return err
+	keys := make([]string, 0, len(targets))
+	for key := range targets {
+		keys = append(keys, key)
 	}
-	publication, err := NewSharedHostedPublication(r.view.Snapshot, r.projection, ready, sharedHostedRuntimeKey)
-	if err != nil {
-		return err
-	}
-	if err = r.publish(ctx, publication); err != nil {
-		return err
+	sort.Strings(keys)
+	for _, key := range keys {
+		ready, err := r.preparer.PrepareSharedHostedReady(ctx, r.view.Snapshot, r.projection, targets[key], options)
+		if err != nil {
+			return err
+		}
+		if err = r.persist(ctx, ready.Artifacts()); err != nil {
+			return err
+		}
+		publication, err := NewSharedHostedPublication(r.view.Snapshot, r.projection, ready, sharedHostedRuntimeKey)
+		if err != nil {
+			return err
+		}
+		if err = r.publish(ctx, publication); err != nil {
+			return err
+		}
 	}
 	return r.aliases(ctx, result)
 }
