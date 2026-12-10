@@ -14,9 +14,13 @@ the concrete issues with focused tests before correcting them.
 | Clone ignores decoding errors | Hardened. Marshal/decode errors propagate before editing instead of silently returning an empty copy. The invalid in-memory abstraction-version case is covered by a failing-then-passing test; no production caller constructing it was identified. |
 | Reorder/replacement semantics are not explained | Clarified in installed guidance, CLI help and the shared contract. Omitted `before` appends a moved level, including zoom-only edits. `range-set` replaces both bounds; omitted bounds become unbounded. Behavior is preserved. |
 | Generic remove cascade omits expansion dependencies | No cascade policy change. The caller's final validation rejects dangling expansion references, and a final-valid batch can repair them explicitly. The focused command now rejects generic remove entirely. No implicit semantic deletions are introduced. |
-| Describe exposes mutable scene references | Challenged by inspection; reviewer asked to recheck. Successful `Composition.Describe` results already marshal/unmarshal through JSON before return, detaching the initially referenced fields. No mutation reproduction was supplied. |
-| Historical projection errors can look like missing pins | Pre-existing loader path and an unverified new-feature regression hypothesis. Not changed by this correction. No claim is made that every malformed historical package was tested. |
-| Unicode-whitespace and case-folded-key parity | Known low-priority review notes, not counted as resolved here. General Go JSON key case folding predates this feature. These edge cases are left visible rather than normalized during reads or declared proved by the main validation tests. |
+| Describe exposes mutable scene references | Retracted by the reviewer. Successful results already marshal/unmarshal through JSON before return, detaching scene references. A marshal-error return can contain the original references, but validation makes that practically unreachable; the reviewer does not treat it as a finding and supplied no valid-composition reproduction. |
+| Historical projection errors can look like missing pins | Reviewer explicitly scoped this as pre-existing/unverified, with no reproduction or concrete new-feature regression. Not changed by this correction; no exhaustive malformed-history claim is made. |
+| Unicode-whitespace and case-folded-key parity | Reviewer explicitly scoped these notes as pre-existing/unverified, with no reproduction or concrete new-feature regression. No read normalization or exhaustive schema/runtime parity claim is made. |
+
+The reviewer closed the Describe concern and clarified the two remaining
+hypotheses in message `96d6e6b1-63d8-4b50-8a49-f84ff0bfea36`. This changes the
+review disposition, not runtime code or the scope of the tests already run.
 
 The new focused tests failed before correction for unrelated-operation writes,
 null/empty metadata, clone failure, effective membership and missing export title.

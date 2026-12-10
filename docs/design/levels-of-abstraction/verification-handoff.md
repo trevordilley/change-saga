@@ -158,10 +158,16 @@ fixes and remaining notes. No human gate is passed.
 
 The [data review follow-up](data-review-followup.md) distinguishes four
 reproduced contract defects and clone hardening from lower-priority notes and
-the challenged Describe-alias claim. Focused regressions pass; full domain,
+the now-retracted Describe-alias claim. Focused regressions pass; full domain,
 requirements and Saga packages pass; the clean full CLI rerun also passes
 (106.133s), including installed-skill checks. The changes
 constrain the focused command, reject null metadata, report presented membership
 and label selected exports; existing authored source/pins are preserved.
 No manual device observations, assumption assessments or checkpoint passes are
 invented from these code checks.
+
+The data reviewer subsequently retracted the Describe-alias claim after checking
+the successful-return JSON copy. Historical-loading and Unicode/case notes are
+explicitly pre-existing/unverified, with no concrete new-feature regression
+reproduction. The detailed review record preserves those limits; no additional
+code change or human acceptance action follows from that clarification.
