@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"strings"
@@ -224,5 +225,112 @@ func TestSharedHostedPublicationRejectsEditedArtifactsBeforeIO(t *testing.T) {
 				t.Fatal("edited/ambiguous publication admitted")
 			}
 		})
+	}
+}
+
+// This is a v1 catalog/namespace guard, not a claim to reproduce a native
+// acquisition failure. The native fixture supplies the later owned spec/result;
+// omitting that spec represents what v1 has when initial Describe did not finish.
+func TestSharedHostedInitiallyUndescribedSelectionRequiresNewView(t *testing.T) {
+	f := newSharedHostedFixture(t)
+	p := SurfacePreparer{}
+	initial := []SurfaceSpec{}
+	for _, spec := range f.Specs {
+		if spec.LogicalPath != "/plans/work" {
+			initial = append(initial, spec)
+		}
+	}
+	old, err := p.PrepareSharedHosted(t.Context(), f.Context, initial, "/repo/v1/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldInitializer := bytes.Clone(old.Requests.Initializer.Result.Body)
+	request, err := NativeStaticRequest(f.Pages["/plans/work"][0].Spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, _ := request.Key()
+	for _, ref := range old.Requests.Config.Hosted.Routes {
+		if ref.Key == key {
+			t.Fatal("initially undescribed route was advertised")
+		}
+	}
+	lateUnits := append(append([]SharedHostedUnit{}, f.Pages["/plans/work"]...), f.Assets...)
+	if _, err = p.PrepareSharedHostedReady(t.Context(), f.Context, old, request, SharedHostedReadyOptions{Units: lateUnits}); err == nil || !strings.Contains(err.Error(), "outside captured hosted catalog") {
+		t.Fatal("v1 silently admitted an initially missing selection", err)
+	}
+	mapKey := func(path string) (string, error) { return strings.TrimPrefix(path, "/"), nil }
+	options := fragmentcache.SharedOptions{UploadBucket: "test-bucket", UploadPrefix: "team"}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	client := newHostedPublishClient()
+	oldReady := f.ready(t, p, old, "/plans")[0]
+	publication, err := NewSharedHostedPublication(f.Context, old, oldReady, mapKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = publication.Publish(ctx, options, client); err != nil {
+		t.Fatal(err)
+	}
+	launcherKey := "team" + old.Navigation.Launcher.Path
+	oldLauncher := client.objects[launcherKey]
+	// A larger catalog at the same context/base changes launcher bytes. It must
+	// conflict, retaining the old launcher and never advertising the late route.
+	expanded, err := p.PrepareSharedHosted(t.Context(), f.Context, f.Specs, "/repo/v1/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expandedReady := f.ready(t, p, expanded, "/plans/work")[0]
+	replacement, err := NewSharedHostedPublication(f.Context, expanded, expandedReady, mapKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = replacement.Publish(ctx, options, client); !errors.Is(err, fragmentcache.ErrSharedPublishConflict) {
+		t.Fatal("same-base bootstrap was overwritten", err)
+	}
+	if !bytes.Equal(client.objects[launcherKey].body, oldLauncher.body) {
+		t.Fatal("old view launcher changed")
+	}
+	if _, ok := client.objects["team"+expandedReady.Receipt.Path]; ok {
+		t.Fatal("conflicting bootstrap advertised new readiness")
+	}
+	// The existing v1 recovery path is a fresh immutable view prefix. The native
+	// descriptor/output stays unchanged and the older link remains the old view.
+	fresh, err := p.PrepareSharedHosted(t.Context(), f.Context, f.Specs, "/repo/v2/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	freshReady := f.ready(t, p, fresh, "/plans/work")[0]
+	recovered, err := NewSharedHostedPublication(f.Context, fresh, freshReady, mapKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = recovered.Publish(ctx, options, client); err != nil {
+		t.Fatal(err)
+	}
+	if fresh.Context != old.Context {
+		t.Fatal("test unexpectedly changed captured native context")
+	}
+	if !bytes.Equal(old.Requests.Initializer.Result.Body, oldInitializer) || !bytes.Equal(client.objects[launcherKey].body, oldLauncher.body) {
+		t.Fatal("late description mutated original bootstrap")
+	}
+	if _, ok := client.objects["team"+freshReady.Entry.Path]; !ok {
+		t.Fatal("new immutable view lacks recovered entry")
+	}
+	var receipt SharedHostedReadyReceipt
+	if err = json.Unmarshal(freshReady.Receipt.Result.Body, &receipt); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range receipt.Entries {
+		if entry.Key == key {
+			found = true
+			if entry.ExpectedInput != f.Pages["/plans/work"][0].Spec.InputFingerprint || entry.Descriptor.Output != f.Pages["/plans/work"][0].Result.OutputDigest {
+				t.Fatal("recovery changed native input/output")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("reconciled view lacks exact native route")
 	}
 }

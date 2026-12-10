@@ -147,3 +147,91 @@ After adding callback-buffer isolation, `/tmp/sharedhosted-publish-owned.log`
 passed the focused publication tests in 3.646s. These use a bounded fake S3
 client to verify ordering, exact MIME/bytes, retry, conditional conflict and
 cancellation; actual MinIO/gateway publication remains root integration work.
+
+## Initially undescribed owners: v1 limit and root extension seam
+
+The held-body browser proof is deliberately narrower than initial acquisition
+failure recovery. In v1 a route is selectable only if its owning `SurfaceSpec`
+was successfully described and included in `PrepareSharedHosted` before the
+bootstrap was frozen. An initially failed Describe/capture that yields no spec
+has no `SharedHostedRoute` and no expected-input binding in that bootstrap.
+The browser reports it outside the captured catalog; it does not probe a live
+endpoint, pretend that it is ready, or acquire an arbitrary native descriptor.
+Publishing a body later cannot make that route selectable in the original view.
+The root reconciler must retain that failed acquisition as unresolved work,
+including the native selection/need when available, rather than drop it from
+required work or infer complete publication from the finite successful subset.
+
+V1's available recovery is explicit view reissuance: retry the native owner
+against the same immutable captured tree and consumed facts, obtain/validate
+its normal spec/result, then prepare a larger catalog at a **fresh immutable
+base prefix** and publish its prerequisites/receipt/entry normally. The captured
+context key can remain the same only when its source, renderer and consumed
+facts are unchanged. Changed source/facts/renderer require a new captured key.
+The old bootstrap and old links remain bound to the old finite view; their
+previously missing route does not recover transparently. Reusing the old base
+changes the trusted launcher bytes and must fail immutable publication before
+the new route receipt or entry is advertised. This is not acceptance of
+failure recovery through an already published progressive view.
+
+`TestSharedHostedInitiallyUndescribedSelectionRequiresNewView` locks that limit:
+it omits a later native spec from the initial catalog, rejects adding its ready
+receipt to the old projection, rejects same-base catalog expansion through the
+conditional publisher, and permits a fresh view prefix with the exact same
+native input/output while retaining the old launcher. It tests the delivery
+contract using actual owned native fixture results; it does not simulate or
+claim native acquisition lifecycle or browser failure-recovery acceptance.
+
+The exact incremental extension seam for root is a separately versioned typed
+selection contract and immutable expected-input binding, ahead of the existing
+ready-receipt provider:
+
+1. Retain a normal native `SurfaceRequest`/need **before** owned-input capture.
+   A Go `CaptureSharedHostedSelection` adapter can validate its closed native
+   DTO/schema, canonical selector, `NativeStaticRequest` key and
+   `staticNativeSurfaceIdentity` surface/renderer without fabricating inputs or
+   a completed descriptor. The immutable bootstrap lists those selection
+   contracts, including unresolved ones, and gets query names from the same
+   native contract. A proposed selection record is `{key, request, selector,
+   surface, renderer}`; it intentionally makes no expected-input/output claim.
+2. After the owner successfully describes/settles the same selection in the
+   captured context, a Go `PrepareSharedHostedInputBinding` adapter can validate
+   the actual owned spec with the existing admission/fingerprint checks and
+   exact selection/surface/renderer binding. Prepare an owned derived JSON
+   record `{adapter, context, key, selector, surface, renderer, expected_input}`
+   at `base + _saga/shared-hosted/<context-digest>/bindings/<request-key-digest>.json`.
+   Publish it through the accepted conditional record protocol. Absence means
+   not-yet-bound; no permanent failure body is stored at this immutable key.
+   This requires the original context/facts commitment to be established;
+   unknown or mutable facts cannot be filled in under an old context key.
+   Successful publication fixes one expected input for that exact captured
+   context/selection. A different input must not overwrite it; changed consumed
+   facts require the correct new context identity.
+3. Extend the optional hosted provider, not the content renderer or native
+   descriptor protocol. For an unresolved declared selection, its asynchronous
+   preparation first loads/validates that context-scoped binding against the
+   frozen selector/surface/renderer, then loads the existing ready receipt.
+   Once bound, the current exact `expected_input == descriptor.input`, native
+   response-envelope and body-digest checks still apply unchanged. Only then
+   expose the entry to the synchronous resolver and resume the existing HTMX
+   continuation. Binding/ready 404s stay visible and retryable without polling
+   or negative caching. The publisher orders binding before ready advertisement;
+   mandatory resources still precede receipt and entry.
+
+Those proposed APIs and the unresolved-selection provider mode are an extension
+seam, **not implemented in v1**. They need a new owned adapter identity and
+focused origin-only tests for Describe failure, successful reconciliation,
+unchanged bootstrap bytes, retry from the original link, foreign-context/facts/
+renderer rejection and cancellation before claiming original-view recovery.
+The binding endpoint is an ordinary immutable object on the trusted publication
+origin; it is not a live native API. The browser must not invent DTO equivalences,
+relax descriptor checks or accept a different renderer merely because a receipt
+exists. If even the typed selection declaration cannot be obtained initially,
+root needs an explicit native-owner need/declaration seam first; this proposal
+does not authorize unknown URLs or guess a catalog from JSON/HTML. Until that
+exists, retain the acquisition failure and use the explicit new-view v1 path.
+
+The v1 initial-description guard passed the focused Go 1.26.6 race run in
+`/tmp/sharedhosted-initial-description-limit.log` (3.494s, `-p=1 -parallel=2
+-count=1`). This is the finite-catalog limit check described above; it adds no
+browser initial-acquisition failure-recovery acceptance claim.
