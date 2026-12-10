@@ -442,3 +442,19 @@ is not a dependency merely because it sits in the same bank. Keep multiline gap
 text inside comments with `{{range lines (printf "%s: %s — %s" .Code .Target .Message)}}# {{.}}`:
 Git filenames can contain newlines. Templates determine their output, including
 escaping appropriate to that output language; emission never executes it.
+
+Source-location discovery includes every saved Item selection, even when its
+source, documentation pin or structural path needs reassessment. The optional
+`source_lookup.matches[].inherited_selection` preserves the original selection
+and separate pin/byte health. `source_current` still describes source bytes;
+`inherited_selection_issue` prevents an ineligible selection from establishing a
+current path while retaining its known owner, story and test candidates. This
+does not change inherited coverage eligibility or substitute newer pins.
+Canonical evidence attribution checks only its intersection with the requested
+range; surrounding unmapped lines do not erase valid bank attribution inside it.
+
+Native bank and case pages distinguish whole-case mappings from explicit step
+subsets, display mapped/current step counts and link to stable case-step anchors
+in both directions. A missing current step remains named with a diagnostic rather
+than receiving an invented current anchor. Scope labels describe authored mappings;
+source and definition currency remain separate.

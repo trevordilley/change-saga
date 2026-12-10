@@ -10,6 +10,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/inventoryview"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -20,12 +21,13 @@ type CodeLookup struct {
 	Matches  []CodeMatch      `json:"matches"`
 }
 type CodeMatch struct {
-	Target        string            `json:"target"`
-	EvidenceFile  string            `json:"evidence_file,omitempty"`
-	Reference     coderef.Reference `json:"reference"`
-	Location      *coderef.Location `json:"location,omitempty"`
-	SourceCurrent bool              `json:"source_current"`
-	Reasons       []string          `json:"reasons"`
+	Target        string                         `json:"target"`
+	EvidenceFile  string                         `json:"evidence_file,omitempty"`
+	Reference     coderef.Reference              `json:"reference"`
+	Location      *coderef.Location              `json:"location,omitempty"`
+	SourceCurrent bool                           `json:"source_current"`
+	Selection     *inventoryview.SelectionResult `json:"inherited_selection,omitempty"`
+	Reasons       []string                       `json:"reasons"`
 }
 
 func resolveTestLocation(ctx context.Context, checkout string, resolver *coderesolve.Resolver, value string) (coderef.Location, error) {
@@ -107,7 +109,7 @@ func lookupCodeOwners(ctx context.Context, walk func(func(string, []saga.CodeFil
 func sourceOwnersCover(lookup CodeLookup, mapped map[string]bool) bool {
 	var spans []coderef.Location
 	for _, match := range lookup.Matches {
-		if !mapped[match.Target] || !match.SourceCurrent || match.Location == nil {
+		if !mapped[match.Target] || !match.SourceCurrent || match.Location == nil || match.Selection != nil && !match.Selection.Eligible {
 			continue
 		}
 		if lookup.Location.WholeFile() || match.Location.WholeFile() {
@@ -143,7 +145,30 @@ func bankOwnsTestSource(evidence, testCase string, ownership map[string][]covera
 				mapped[match.Target] = true
 			}
 		}
-		return sourceOwnersCover(view, mapped)
+		found := false
+		for _, match := range lookup.Matches {
+			if match.Target != evidence {
+				continue
+			}
+			if match.Location == nil {
+				return false
+			}
+			portion := lookup.Location
+			if !match.Location.WholeFile() {
+				if portion.WholeFile() {
+					portion = *match.Location
+				} else {
+					portion.Start = max(portion.Start, match.Location.Start)
+					portion.End = min(portion.End, match.Location.End)
+				}
+			}
+			view.Location = portion
+			if !sourceOwnersCover(view, mapped) {
+				return false
+			}
+			found = true
+		}
+		return found
 	}
 	for _, assignments := range ownership {
 		ownsEvidence, ownsEntry := false, false
@@ -156,4 +181,27 @@ func bankOwnsTestSource(evidence, testCase string, ownership map[string][]covera
 		}
 	}
 	return true
+}
+
+func inheritedSelectionOrigin(selection inventoryview.ItemSelection) string {
+	return selection.Item + "#selection-" + selection.Result.Selection.ID
+}
+
+func annotateInheritedMatches(lookup *CodeLookup, selections []inventoryview.ItemSelection) {
+	for i := range lookup.Matches {
+		match := &lookup.Matches[i]
+		for _, selection := range selections {
+			if match.Target != selection.Item || match.EvidenceFile != inheritedSelectionOrigin(selection) {
+				continue
+			}
+			result := selection.Result
+			match.Selection = &result
+			for _, reason := range result.Reasons {
+				match.Reasons = append(match.Reasons, "Inherited selection "+result.Selection.ID+": "+reason.Code+": "+reason.Detail)
+			}
+			if !result.Eligible && len(result.Reasons) == 0 {
+				match.Reasons = append(match.Reasons, "Inherited selection currency is unresolved")
+			}
+		}
+	}
 }

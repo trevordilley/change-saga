@@ -7,8 +7,11 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/coderef"
 	"github.com/twentyideas/changesaga/internal/coderesolve"
+	"github.com/twentyideas/changesaga/internal/coverage"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/inventoryview"
 	"github.com/twentyideas/changesaga/internal/quality"
+	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -156,5 +159,77 @@ func TestSourceLookupSameCaseEntriesStayWithinExactRanges(t *testing.T) {
 	plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureHead, HeadOID: fixtureHead}, gitdiff.ChangeSet{}, coderesolve.Pinned{}, nil, o)
 	if !plan.Complete || len(plan.Tests) != 1 || len(plan.Execution) != 1 || len(plan.Execution[0].TemplateTests) != 1 || plan.Execution[0].TemplateTests[0].ID != original.ID {
 		t.Fatalf("same-file sibling over-selected: %+v", plan)
+	}
+}
+
+func TestSourceLookupPartialRangeKeepsExactCanonicalBankAttribution(t *testing.T) {
+	s, o := bankTestPlanFixture()
+	o.Story = ""
+	location := s.quality.Banks[0].Tests[0].Code[0].Location()
+	location.Start--
+	location.End++
+	o.location = &location
+	plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureHead, HeadOID: fixtureHead}, gitdiff.ChangeSet{}, coderesolve.Pinned{}, nil, o)
+	outside := false
+	for _, g := range plan.Gaps {
+		if g.Code == "unmapped_automated_source" {
+			t.Fatalf("valid canonical subset lost bank attribution: %+v", g)
+		}
+		outside = outside || g.Code == "unmapped_source"
+	}
+	if !outside || len(plan.Tests) != 1 || len(plan.Execution) != 1 || len(plan.Execution[0].TemplateTests) != 1 {
+		t.Fatal(plan)
+	}
+}
+
+func TestSourceLookupRetainsIneligibleInheritedSelections(t *testing.T) {
+	for _, mode := range []string{"current", "source drift", "documentation drift"} {
+		t.Run(mode, func(t *testing.T) {
+			s, o := bankTestPlanFixture()
+			o.Story = ""
+			item := &saga.Item{Target: "urn:change-saga:checkout:deck:implementation:slide:flow:item:refund"}
+			deck := &saga.Deck{Target: "urn:change-saga:checkout:deck:implementation", Slides: []*saga.Slide{{Target: "urn:change-saga:checkout:deck:implementation:slide:flow", Items: []*saga.Item{item}}}}
+			s.saga.Decks = []*saga.Deck{deck}
+			s.requirements.Relations = append(s.requirements.Relations, requirements.Relation{ID: "inherited-story", Type: requirements.RelationExplains, State: requirements.RelationActive, From: deck.Target, To: storyURN})
+			ref := coderef.Reference{Commit: fixtureHead, Path: "refund.go", Start: 3, End: 4}
+			result := inventoryview.SelectionResult{Selection: saga.ItemSelection{ID: "subset", Code: ref}, State: "resolved", Eligible: true, PinsCurrent: true}
+			var resolver coverage.Resolver = coderesolve.Pinned{}
+			location := ref.Location()
+			if mode == "documentation drift" {
+				result.Eligible = false
+				result.PinsCurrent = false
+				result.State = "unresolved"
+				result.Reasons = []inventoryview.Reason{{Code: inventoryview.ReasonNoncurrentPin, Detail: "saved documentation pin"}}
+			}
+			if mode == "source drift" {
+				ref.Commit = fixtureBase
+				result.Selection.Code = ref
+				result.Eligible = false
+				result.Reasons = []inventoryview.Reason{{Code: inventoryview.ReasonSelectedStale, Detail: "changed selected source"}}
+				location.Start += 2
+				location.End += 2
+				resolver = staleLookupResolver{}
+			}
+			o.location = &location
+			o.selections = []inventoryview.ItemSelection{{Item: item.Target, Result: result}}
+			plan := s.selectQualityTests(context.Background(), &saga.Review{}, reviewstate.Range{BaseOID: fixtureHead, HeadOID: fixtureHead}, gitdiff.ChangeSet{}, resolver, nil, o)
+			if len(plan.Stories) != 1 || len(plan.Tests) != 2 || len(plan.Source.Matches) != 1 || plan.Source.Matches[0].Selection == nil {
+				t.Fatalf("saved inherited candidate disappeared: %+v", plan)
+			}
+			match := plan.Source.Matches[0]
+			if match.Reference != ref || match.Selection.Selection.Code != ref || len(item.Code) != 0 {
+				t.Fatal("selection pin substituted or persisted")
+			}
+			if match.SourceCurrent != (mode != "source drift") {
+				t.Fatal("source and documentation currency blended", match)
+			}
+			inheritedGap := false
+			for _, g := range plan.Gaps {
+				inheritedGap = inheritedGap || g.Code == "inherited_selection_issue"
+			}
+			if inheritedGap != (mode != "current") || plan.Complete != (mode == "current") {
+				t.Fatalf("inherited health lost: %+v", plan.Gaps)
+			}
+		})
 	}
 }

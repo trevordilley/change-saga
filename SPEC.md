@@ -900,7 +900,11 @@ criterion links, reasons, invocation mappings and gaps (`change-saga.story-code/
 Quality list retains `change-saga.test-plan/v1`; both include optional `source_lookup`
 with resolved `location` and `matches`. Each match retains `target`, optional
 `evidence_file`, exact pinned `reference`, optional viewed `location`,
-`source_current`, and `reasons`. Source currency alone is not current definition,
+`source_current`, and `reasons`. Saved Item selections additionally expose
+`inherited_selection` with their original subset/path/documentation pins and
+structural, pin and byte health. Ineligible saved selections stay candidates with
+`inherited_selection_issue`; they cannot establish a current source-to-story path.
+Source currency alone is not current definition,
 relationship, test implementation or execution coverage.
 
 Location lookup evaluates the current Saga snapshot against the explicitly named

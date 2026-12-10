@@ -95,3 +95,42 @@ func TestProjectQualitySidebarKeepsCatalogInDirectory(t *testing.T) {
 		t.Fatal("directory sidebar contains the whole catalog")
 	}
 }
+
+func TestProjectQualityMappingScopeAndStepLinksInBothDirections(t *testing.T) {
+	root := writeAppNavSaga(t)
+	result, err := quality.AddTestCase(root, quality.AddTestCaseInput{ID: "mapping-scope", Definition: quality.Definition{Title: "Mapping scope", CoverageKinds: []quality.CoverageKind{quality.CoveragePositive}, Automation: quality.AutomationAutomated, Steps: []quality.Step{{ID: "one", Action: "One", ExpectedResult: "Valid"}, {ID: "two", Action: "Two", ExpectedResult: "Valid"}, {ID: "three", Action: "Three", ExpectedResult: "Valid"}}, ExpectedResult: "Valid"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := quality.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pin string
+	for _, c := range doc.TestCases {
+		if c.Identity.ID == "mapping-scope" {
+			pin = c.RevisionHeads[0]
+		}
+	}
+	bank := quality.TestBank{Schema: quality.BankSchemaURL, Version: 5, ID: "scope", Title: "Scope bank", Platform: "web", Template: "{{join .Selectors \",\"}}", Tests: []quality.AutomatedTest{{ID: "partial", Title: "Partial implementation", Level: "e2e", Selector: "partial", Cases: []quality.ExecutionMapping{{TestCase: result.URN, TestRevision: pin, Steps: []string{"one", "three"}}}, Code: []coderef.Reference{{Commit: strings.Repeat("b", 40), Path: "test.go", Digest: "sha256:" + strings.Repeat("c", 64)}}}, {ID: "whole", Title: "Whole implementation", Level: "e2e", Selector: "whole", Cases: []quality.ExecutionMapping{{TestCase: result.URN, TestRevision: pin}}, Code: []coderef.Reference{{Commit: strings.Repeat("b", 40), Path: "test.go", Digest: "sha256:" + strings.Repeat("c", 64)}}}}}
+	if _, err := quality.SetBank(root, bank, false); err != nil {
+		t.Fatal(err)
+	}
+	application := &app{root: root, sourceDir: root, template: serverTemplate(t)}
+	for _, path := range []string{"/quality/banks/scope", "/tests/mapping-scope"} {
+		r := httptest.NewRecorder()
+		newMux(application).ServeHTTP(r, httptest.NewRequest(http.MethodGet, path, nil))
+		body := r.Body.String()
+		if r.Code != 200 {
+			t.Fatalf("%s: %d %s", path, r.Code, body)
+		}
+		for _, text := range []string{"Mapped steps (2 of 3 current steps)", "Whole case (all steps)", `href="/tests/mapping-scope#step-one"`, `href="/tests/mapping-scope#step-three"`} {
+			if !strings.Contains(body, text) {
+				t.Fatalf("%s missing %s", path, text)
+			}
+		}
+		if strings.Contains(body, `href="/tests/mapping-scope#step-two"`) {
+			t.Fatalf("%s invented a mapped step", path)
+		}
+	}
+}

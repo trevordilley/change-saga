@@ -174,7 +174,9 @@ type traceLink struct {
 	// Relation is the relation type that makes the link, e.g. "verifies".
 	Relation string
 	// Note is a fact about the linked record, such as a definition's reference currency.
-	Note string
+	Note         string
+	MappingScope string
+	MappingSteps []traceLink
 }
 
 // link names and places any record URN the reviewer has a page or anchor for.
@@ -694,7 +696,8 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 		for _, test := range bank.Tests {
 			for _, m := range test.Cases {
 				if m.TestCase == urn {
-					view.Implementations = append(view.Implementations, traceLink{Title: test.Title + " · " + test.Level + " · " + bank.Platform, Href: "/quality/banks/" + bank.ID + "#test-" + test.ID, Target: quality.AutomatedTestTarget(graph.quality.SagaID, bank.ID, test.ID), Note: "Exact case pin: " + m.TestRevision})
+					link := traceLink{Title: test.Title + " · " + test.Level + " · " + bank.Platform, Href: "/quality/banks/" + bank.ID + "#test-" + test.ID, Target: quality.AutomatedTestTarget(graph.quality.SagaID, bank.ID, test.ID), Note: "Exact case pin: " + m.TestRevision}
+					view.Implementations = append(view.Implementations, graph.qualityMappingLink(link, m))
 				}
 			}
 		}
@@ -710,7 +713,8 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 				if why := currency[b.ID][urn]; len(why) > 0 {
 					note = "Stale execution mapping: " + strings.Join(why, "; ")
 				}
-				view.Execution = append(view.Execution, traceLink{Title: e.Title + " / " + b.ID, Href: executionDocumentHref(e) + "#" + b.ID, Target: e.Target(graph.quality.SagaID), Note: note})
+				link := traceLink{Title: e.Title + " / " + b.ID, Href: executionDocumentHref(e) + "#" + b.ID, Target: e.Target(graph.quality.SagaID), Note: note}
+				view.Execution = append(view.Execution, graph.qualityMappingLink(link, m))
 			}
 		}
 	}

@@ -80,6 +80,7 @@ type TestSelectionOptions struct {
 	All                                          bool
 	qualityChanges                               []string
 	location                                     *coderef.Location
+	selections                                   []inventoryview.ItemSelection
 	LegacyFallback                               bool // only the deprecated review adapter may consult run metadata
 }
 
@@ -175,7 +176,12 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		if err != nil {
 			return ReviewTestPlan{}, err
 		}
-		inherited, _ = inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.HeadOID, source)
+		if options.location != nil {
+			// Discovery retains saved selections independently of coverage eligibility.
+			options.selections = inventoryview.ItemSelections(ctx, s.saga, &inv, rng.HeadOID, source)
+		} else {
+			inherited, _ = inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.HeadOID, source)
+		}
 		if rng.BaseOID != rng.HeadOID {
 			base, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, source)
 			inherited = append(inherited, base...)
@@ -312,6 +318,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		for _, ref := range inherited {
 			visit(ref.Item, []saga.CodeFile{{References: []coderef.Reference{ref.Reference}}})
 		}
+		for _, selection := range options.selections {
+			visit(selection.Item, []saga.CodeFile{{Path: inheritedSelectionOrigin(selection), References: []coderef.Reference{selection.Result.Selection.Code}}})
+		}
 		for _, bank := range s.quality.Banks {
 			for index, entry := range bank.Tests {
 				target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
@@ -374,7 +383,11 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		}
 	}, changes, resolver, result.Source)
 	if result.Source != nil {
+		annotateInheritedMatches(result.Source, options.selections)
 		for _, match := range result.Source.Matches {
+			if match.Selection != nil && !match.Selection.Eligible {
+				gap("inherited_selection_issue", match.EvidenceFile, strings.Join(match.Reasons, "; "))
+			}
 			if !match.SourceCurrent {
 				gap("stale_source_mapping", match.Target, strings.Join(match.Reasons, "; "))
 			}
