@@ -174,24 +174,43 @@ func captureStaticNative(ctx context.Context, selected SelectedSnapshot, doc *sa
 		out = append(out, spec)
 	}
 
+	spec, err := captureStaticDeck(ctx, selected, doc, deckContent)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, spec)
+	return out, ctx.Err()
+}
+
+func nativeDeckRequest() SurfaceRequest {
+	return SurfaceRequest{Kind: surfaceStaticNative, Representation: RepresentationAsync, LogicalPath: "/decks", CanonicalArgs: staticNativeArgs{}}
+}
+
+// Capture one native deck endpoint without enumerating anchor requests. The
+// constructor consumes the same owned private metadata/raw fragment inputs as
+// strict export; nativeDeckView remains exclusively in the miss-only producer.
+func captureStaticDeck(ctx context.Context, selected SelectedSnapshot, doc *saga.Saga, deckContent StaticDeckContent) (SurfaceSpec, error) {
+	if err := ctx.Err(); err != nil {
+		return SurfaceSpec{}, err
+	}
+	if doc == nil || doc.Section == nil {
+		return SurfaceSpec{}, fmt.Errorf("deck projection requires paired native document")
+	}
+	if len(doc.DocumentationDecks()) > 0 && deckContent == nil {
+		return SurfaceSpec{}, fmt.Errorf("required /decks reading endpoint lacks owned native fragment projector")
+	}
 	raw, e := fragmentDeckMetadata(doc)
 	if e != nil {
-		return nil, e
+		return SurfaceSpec{}, e
 	}
 	if deckContent != nil {
 		owned, ok := deckContent.(FragmentWrapperDeckContent)
 		if !ok || !bytes.Equal(raw, owned.metadata) {
-			return nil, fmt.Errorf("deck content requires exact accepted native metadata owner")
+			return SurfaceSpec{}, fmt.Errorf("deck content requires exact accepted native metadata owner")
 		}
 		if _, e = owned.canonicalSurfaceInputs(); e != nil {
-			return nil, e
+			return SurfaceSpec{}, e
 		}
 	}
-	request := SurfaceRequest{Kind: surfaceStaticNative, Representation: RepresentationAsync, LogicalPath: "/decks", CanonicalArgs: staticNativeArgs{}}
-	spec, e := NewSurfaceSpec(request, staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), nil)
-	if e != nil {
-		return nil, e
-	}
-	out = append(out, spec)
-	return out, ctx.Err()
+	return NewSurfaceSpec(nativeDeckRequest(), staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), nil)
 }

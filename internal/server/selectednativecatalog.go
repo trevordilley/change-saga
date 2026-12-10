@@ -205,7 +205,13 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 				producer = c.owners[request.Kind].Producer
 			}
 		}
-		spec, err := describeStaticNative(ctx, c.selected.View, producer, request)
+		// /decks owns a predescribed selected spec. Read it through the registry
+		// while retaining staticNativeProducer as its render/discovery owner.
+		describer := producer
+		if request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" {
+			describer = c.registry
+		}
+		spec, err := describeStaticNative(ctx, c.selected.View, describer, request)
 		if err == nil {
 			spec, err = c.withPeerReads(ctx, spec)
 		}
@@ -478,6 +484,16 @@ func selectedNativeChecks(ctx context.Context, spec SurfaceSpec) error {
 	case CoverageSurfaceInputs:
 		if input.Comparison != nil {
 			visuals = input.Comparison.Visuals
+		}
+	case staticNativeInputs:
+		if deck, ok := input.DeckContent.(FragmentWrapperDeckContent); ok {
+			for _, fragment := range deck.fragments {
+				for _, asset := range fragment.Assets {
+					if asset.Inputs.InventoryVisual != nil {
+						visuals = append(visuals, *asset.Inputs.InventoryVisual)
+					}
+				}
+			}
 		}
 	case fragmentWrapperInputs:
 		for _, asset := range input.Assets {

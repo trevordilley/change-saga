@@ -53,6 +53,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 	var inspectorSourceOwner sharedNativeOwner[*inspectorCaptureSources]
 	var assetOwner sharedNativeOwner[*AssetInventory]
 	var wrapperOwner sharedNativeOwner[*FragmentWrapperDataset]
+	var deckOwner sharedNativeOwner[SurfaceSpec]
 	var productSources sharedNativeOwner[ProductPageSources]
 	productFailures := map[ProductPageArgs]error{}
 	product := &ProductDataset{pages: map[ProductPageArgs]ProductPageContent{}, sections: map[string]productSectionInputs{}, sagaID: doc.Manifest.ID}
@@ -113,6 +114,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		{coverage, coverage, []SurfaceKind{SurfaceCoverage}, nil},
 		{NewSelectedHistorySurfaceProducer(selected, doc, tmpl, coverage), nil, []SurfaceKind{SurfaceHistory}, nil},
 		{NewSelectedFeedbackSurfaceProducer(selected, doc), NewSelectedFeedbackSurfaceProducer(selected, doc), []SurfaceKind{SurfaceFeedback}, nil},
+		{staticNativeProducer{}, nil, []SurfaceKind{surfaceStaticNative}, nil},
 	}
 	// History's existing catalog is lazy; no history graph is captured here.
 	n.families[6].Catalog = n.families[6].Producer.(ReadSurfaceCatalog)
@@ -418,6 +420,35 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		assetsPrepared = true
 		return nil
 	}
+	// This predescribed native endpoint is acquired only after its actual
+	// selection is announced. Registry ownership survives callback cleanup.
+	decks := func(ctx context.Context) error {
+		_, err := deckOwner.get(ctx, "decks", func(ctx context.Context) (SurfaceSpec, error) {
+			var content StaticDeckContent
+			var err error
+			if facts.DeckContent != nil {
+				content, err = facts.DeckContent(ctx, selected.View, doc)
+			} else {
+				var owner *FragmentWrapperDataset
+				owner, err = wrappers(ctx)
+				if err == nil {
+					content, err = owner.DeckContent(ctx, doc)
+				}
+			}
+			if err != nil {
+				return SurfaceSpec{}, err
+			}
+			spec, err := captureStaticDeck(ctx, selected, doc, content)
+			if err != nil {
+				return SurfaceSpec{}, err
+			}
+			if err = c.registry.Register(spec, staticNativeProducer{}); err != nil {
+				return SurfaceSpec{}, err
+			}
+			return spec, nil
+		})
+		return err
+	}
 	n.acquireRequest = func(ctx context.Context, r SurfaceRequest) error {
 		if r.Kind == SurfacePageShell {
 			args, ok := r.CanonicalArgs.(PageShellArgs)
@@ -427,6 +458,13 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			r = args.Page
 		}
 		switch r.Kind {
+		case surfaceStaticNative:
+			expected, _ := nativeDeckRequest().canonical()
+			actual, err := r.canonical()
+			if err != nil || string(actual) != string(expected) {
+				return fmt.Errorf("lazy native index requires exact /decks selection")
+			}
+			return decks(ctx)
 		case SurfaceProductSection:
 			_, err := sectionsReady(ctx)
 			return err
@@ -501,6 +539,9 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 				return err
 			}
 			return yield(PageShellRequest(DirectoryPageRequest("/", ""), RepresentationFull, PageStaticReadOnly), nil)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			return yield(nativeDeckRequest(), nil)
 		},
 	}
 	n.stages = []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error{
