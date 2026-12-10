@@ -337,25 +337,43 @@ func (p SurfacePreparer) PrepareStaticDocuments(ctx context.Context, completed [
 	if err != nil {
 		return StaticDocumentProjection{}, err
 	}
-	initializer := staticDocumentInitializer(data.Body)
-	initializerPath := namespace + staticDocumentHash(initializer) + ".initializer.js"
 	bootstrapPath := namespace + staticDocumentHash(staticDocumentBootstrap) + ".bootstrap.js"
 	projection := StaticDocumentProjection{Payload: data}
-	for _, item := range []struct {
-		path   string
-		inputs staticDocumentInputs
-	}{
-		{initializerPath, staticDocumentInputs{Kind: StaticDocumentInitializer, InertData: bytes.Clone(data.Body)}},
-		{bootstrapPath, staticDocumentInputs{Kind: StaticDocumentBootstrap}},
-	} {
-		result, err := prepare(item.path, item.inputs)
+	initializers := make([]string, len(routes))
+	for i, route := range routes {
+		u, _ := url.Parse(route)
+		// The complete owned tree was validated above. A wrapper consumes only
+		// its selected document, aliases and captured variants; unrelated
+		// selections must not change bytes at this fixed public route.
+		selected := staticDocumentPayload{Documents: map[string]staticDocumentData{u.Path: payload.Documents[u.Path]}}
+		for alias, target := range payload.Aliases {
+			if target == u.Path {
+				if selected.Aliases == nil {
+					selected.Aliases = map[string]string{}
+				}
+				selected.Aliases[alias] = target
+			}
+		}
+		inert, err := json.Marshal(selected)
 		if err != nil {
 			return StaticDocumentProjection{}, err
 		}
-		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: item.path, Kind: item.inputs.Kind, Result: result})
+		initializer := staticDocumentInitializer(inert)
+		initializerPath := namespace + staticDocumentHash(initializer) + ".initializer.js"
+		result, err := prepare(initializerPath, staticDocumentInputs{Kind: StaticDocumentInitializer, InertData: inert})
+		if err != nil {
+			return StaticDocumentProjection{}, err
+		}
+		initializers[i] = initializerPath
+		projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: initializerPath, Kind: StaticDocumentInitializer, Result: result})
 	}
-	for _, route := range artifactRoutes {
-		result, err := prepare(route, staticDocumentInputs{Kind: StaticDocumentWrapper, InitializerPath: initializerPath, BootstrapPath: bootstrapPath})
+	bootstrap, err := prepare(bootstrapPath, staticDocumentInputs{Kind: StaticDocumentBootstrap})
+	if err != nil {
+		return StaticDocumentProjection{}, err
+	}
+	projection.Artifacts = append(projection.Artifacts, StaticDocumentArtifact{Path: bootstrapPath, Kind: StaticDocumentBootstrap, Result: bootstrap})
+	for i, route := range artifactRoutes {
+		result, err := prepare(route, staticDocumentInputs{Kind: StaticDocumentWrapper, InitializerPath: initializers[i], BootstrapPath: bootstrapPath})
 		if err != nil {
 			return StaticDocumentProjection{}, err
 		}
@@ -513,7 +531,7 @@ func staticDocumentInitializer(inertJSON []byte) []byte {
 
 func staticDocumentRenderer() fragmentcache.Renderer {
 	code := append(bytes.Clone(staticDocumentBootstrap), []byte("\x00"+staticDocumentWrapperTemplate+"\x00"+staticDocumentInitializerTemplate)...)
-	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 3}
+	return fragmentcache.Renderer{ID: "static-documents/" + rendererIdentity + "/" + staticDocumentHash(code), FormatVersion: 4}
 }
 
 type staticDocumentArgs struct {
