@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-technical-approach-support",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-technical-approach",
+  "test_revision": "sha256:5ae68fce814c452ac7057512085836263990aa722922801d246e087633f119d2",
+  "role": "test_implementation",
+  "steps": [
+    "support"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/technical-design.spec.ts",
+      "start": 35,
+      "end": 42,
+      "digest": "sha256:d932aa4c0f5f1dc63fec788fda5c2297e7f72e731f760e3a91aa3e812a94de0d"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

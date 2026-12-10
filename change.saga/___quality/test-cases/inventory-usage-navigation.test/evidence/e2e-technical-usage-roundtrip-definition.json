@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-usage-roundtrip-definition",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-usage-navigation",
+  "test_revision": "sha256:50e0e382d63e06f2ffd429e625e19f702ba91e824d155209c1521781f39b2148",
+  "role": "test_implementation",
+  "steps": [
+    "definition"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/technical-inventory-ui.spec.ts",
+      "start": 62,
+      "end": 70,
+      "digest": "sha256:ba5a4693581f201750de875f7076bbd8f0a95ebadc00377947bdd4ecbd7ff14a"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-technical-shared-system-saved",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-shared-contexts",
+  "test_revision": "sha256:7e26718e622809fcb1b1e6a4a666a2db937493e34c1a350bfc58d8e3ce27339d",
+  "role": "test_implementation",
+  "steps": [
+    "saved"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/inventory.spec.ts",
+      "start": 52,
+      "end": 59,
+      "digest": "sha256:ce0c845cb72bd82ef640b2f4ca804df115f5b396870589e4ed7f5f1c4f199f78"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:30:23Z"
+}
