@@ -5,23 +5,23 @@
     "acceptance_criteria": [
       {
         "id": "authored-instructions",
-        "statement": "Reusable execution documentation has a native Quality page and stable mappings from suite invocations to exact canonical test definitions, retaining prose, shared setup, environment/manual requirements, working directories and optional cleanup independently of historical run results."
+        "statement": "Overview Quality maintains one project-wide platform-agnostic case catalog. Automated testing banks declare platform/runtime contexts, unit/integration/e2e implementations and exact canonical case/step/source mappings; ordered runner instructions retain prose, setup, cwd, environment/manual requirements and cleanup independently of run records."
       },
       {
         "id": "deterministic-selection",
-        "statement": "An explicit Git range, story or criterion, optional named review, or all-case scope yields selected cases, reasons, source evidence, invocation mappings and gaps, with shell or JSON emission that needs no AI per selection and never executes tests."
+        "statement": "An explicit Git range, story or criterion, optional named review, or all-case scope yields selected canonical cases, reasons, source evidence, invocation mappings and gaps, with bank/platform filters and shell or JSON emission that needs no AI per selection and never executes tests."
       },
       {
         "id": "quality-currency",
-        "statement": "Changes to definitions, criterion pins, exact test/product source evidence and relevant execution dependencies remain explicit staleness; stale evidence cannot establish CURRENT implemented E2E coverage, unrelated unchanged dependencies stay current, and reads never refresh pins."
+        "statement": "Changes to definitions, criterion pins, exact test/product source evidence, bank case/step mappings and relevant execution dependencies remain explicit staleness; stale evidence cannot establish CURRENT implemented E2E coverage, unrelated unchanged dependencies stay current, and reads never refresh pins."
       },
       {
         "id": "e2e-omissions",
-        "statement": "Coverage reports include accepted current criteria and stories with zero tests, distinguish definition coverage, CURRENT implemented explicitly classified E2E coverage and execution availability, and name missing criteria and fully/partially/uncovered stories without using run results."
+        "statement": "Coverage includes accepted current criteria and stories with zero tests, distinguishes definition presence, CURRENT explicitly classified implemented E2E coverage and execution availability, reports each platform separately and missing IDs/reasons with full/partial/uncovered story counts, without run results or inferred platform-support policy."
       }
     ],
     "citations": [],
-    "overview": "Execution documentation is authored once by a person or AI. Subsequent selection follows recorded dependencies and emits instructions mechanically. Suite, package, label and custom script commands can support several canonical cases across language ecosystems. Selection and coverage remain omission checks; neither establishes that tests passed.",
+    "overview": "Canonical cases describe behavior once and may verify criteria across stories/features. Project Quality under Overview maintains this catalog; Automated testing banks map platform-specific implementations, suites or labels to those cases with exact source and definition pins. Runner instructions are authored once; selection follows recorded dependencies mechanically. Platform-specific E2E reports expose omissions without implying tests passed.",
     "personas": [
       "urn:change-saga:change-saga:persona:developer"
     ],

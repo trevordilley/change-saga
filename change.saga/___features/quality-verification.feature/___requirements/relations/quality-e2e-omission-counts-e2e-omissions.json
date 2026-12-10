@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
   "to": "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions",
   "scope": "self",
-  "rationale": "The ordered fixture scenarios exercise this authored requirement, including relevant positive, negative and boundary behavior.",
-  "from_revision": "sha256:c75bf0c43dfa60ddd582b321baf960991a868e0f3a77ef503269d633a45223ee",
-  "to_revision": "sha256:2c364859e22a7d2546503c4042648a79af4365bf6828969290d4581348e328c0",
+  "rationale": "Explicitly reassessed after the approved project Quality and platform-bank revision: these stable fixture steps exercise the updated criterion, including shared case identities, platform scopes and exact mapping/source currency.",
+  "from_revision": "sha256:13f08328025dbd02783361b87a327f619ae018df6113bfb315a993ed129423bb",
+  "to_revision": "sha256:24ab497cd7ca2872db17326e245716a08a49a3ada570ffa93c53c299f968a122",
   "state": "active",
   "created_at": "2026-12-09T23:13:31.786891Z"
 }

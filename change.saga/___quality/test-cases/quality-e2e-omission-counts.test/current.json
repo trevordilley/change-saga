@@ -9,15 +9,14 @@
       "edge"
     ],
     "expected_result": "Recorded definitions, mappings, instructions and omissions are reported independently of execution results.",
-    "level": "unit",
     "preconditions": [
       "Use isolated synthetic fixtures; source availability is set by each scenario. No historical execution record is needed."
     ],
     "steps": [
       {
         "id": "counts",
-        "action": "Build accepted-story fixtures containing a current explicit E2E case and a sibling unit case, each with exact implementation evidence and execution mappings.",
-        "expected_result": "Definition, CURRENT implemented E2E and execution availability counts remain distinct, and a story with one qualifying criterion is partial.",
+        "action": "Build accepted-story fixtures with explicitly classified unit, integration and E2E bank entries mapping shared canonical cases across web and iOS, with exact implementation evidence and runner mappings.",
+        "expected_result": "Definition, CURRENT implemented E2E and instruction counts remain distinct. A story with one qualifying criterion is partial; web E2E does not establish iOS coverage, and bank/platform filters preserve the denominator scope.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions"
         ]
@@ -25,7 +24,7 @@
       {
         "id": "reject",
         "action": "Vary the candidate classification, lifecycle, relation/source pins and implementation evidence; remove all historical runs.",
-        "expected_result": "Unit/integration/unclassified automation, inactive cases, stale relationships and missing/stale implementation cannot establish CURRENT E2E coverage, and removing runs does not change the report.",
+        "expected_result": "Unit/integration/unclassified entries, inactive cases/entries, stale mappings/source and missing implementation cannot establish CURRENT E2E; canonical legacy level or automation cannot infer it, and removing runs changes no counts.",
         "criteria": [
           "urn:change-saga:change-saga:story:quality-execution-documentation:criterion:e2e-omissions"
         ]
