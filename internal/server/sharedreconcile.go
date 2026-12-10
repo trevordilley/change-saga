@@ -286,3 +286,23 @@ func (r *sharedReconcileState) observationFailed() {
 	r.status.LastError = "selected context observation unavailable"
 	log.Printf("change-saga: shared_reconcile stage=error error=%q", r.status.LastError)
 }
+
+// Checked before an owner or selection is acquired, as well as at ready-unit
+// handoff. Supersession and pass bounds must not start expensive next inputs.
+func (r *sharedReconcileState) boundary() error {
+	if r.current != nil && !r.current() {
+		return errSharedReconcileYield
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.attempted >= sharedReconcileUnits {
+		return errSharedReconcileYield
+	}
+	return nil
+}
+
+func (r *sharedReconcileState) captureFailed(id string, err error) {
+	if due, dueErr := r.due(id); due && dueErr == nil {
+		r.complete(id, false, false, err)
+	}
+}

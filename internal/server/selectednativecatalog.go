@@ -25,6 +25,8 @@ type selectedNativeCatalog struct {
 	pages             []ReadSurfaceCatalog
 	inspectors        *TechnicalInspectorDataset
 	assets            *AssetInventory
+	acquireRequest    func(context.Context, SurfaceRequest) error
+	stages            []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
 var _ SurfaceProducer = (*selectedNativeCatalog)(nil)
@@ -122,6 +124,11 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if r := reconcileFrom(ctx); r != nil {
+			if err := r.boundary(); err != nil {
+				return err
+			}
+		}
 		key, err := request.canonical()
 		if err != nil {
 			recordFailure(err)
@@ -135,7 +142,19 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			return fmt.Errorf("native selected catalog exceeds finite bound")
 		}
 		seen[string(key)] = true
+		if n.acquireRequest != nil {
+			if err := n.acquireRequest(ctx, request); err != nil {
+				if r := reconcileFrom(ctx); r != nil {
+					r.captureFailed(string(key), err)
+				}
+				recordFailure(err)
+				return ctx.Err()
+			}
+		}
 		if err := n.registerExpectedInputs(ctx, request, string(key)); err != nil {
+			if r := reconcileFrom(ctx); r != nil {
+				r.captureFailed(string(key), err)
+			}
 			recordFailure(fmt.Errorf("native expected %s: %w", key, err))
 			return ctx.Err()
 		}
@@ -182,6 +201,9 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			reads, err = n.DiscoverReadDependencies(ctx, spec, nil)
 		}
 		if err != nil {
+			if r := reconcileFrom(ctx); r != nil {
+				r.captureFailed(string(key), err)
+			}
 			recordFailure(fmt.Errorf("native selected %s: %w", key, err))
 		}
 		// A failed body does not turn unrelated lazy reads into failed objects.
@@ -222,7 +244,27 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			}
 		}
 	}
+	for _, stage := range n.stages {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if r := reconcileFrom(ctx); r != nil {
+			if err := r.boundary(); err != nil {
+				return err
+			}
+		}
+		if err := stage(ctx, visit); err != nil {
+			if stopped != nil {
+				return stopped
+			}
+			if errors.Is(err, errSharedReconcileYield) {
+				return err
+			}
+			recordFailure(err)
+		}
+	}
 	if n.inspectors != nil {
+		inspector = n.inspectors.Producer()
 		if err := enumerate(n.inspectors, inspector); err != nil {
 			if stopped != nil {
 				return stopped
@@ -231,6 +273,7 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		}
 	}
 	if n.assets != nil {
+		assetProducer = AssetSurfaceProducer{Inventory: n.assets}
 		if err := enumerate(assetProducer, assetProducer); err != nil {
 			if stopped != nil {
 				return stopped

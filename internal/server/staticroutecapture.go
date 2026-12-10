@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/url"
 	"reflect"
@@ -252,18 +251,13 @@ func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts
 		return nil, e
 	}
 	defer closeComparisons()
-	var ownerFailures []error
+	if visit != nil {
+		return nil, withLazySelectedNative(ctx, selected, facts, doc, tmpl, comparisons, landing, visit)
+	}
+	// Export keeps strict eager acquisition and refuses the first missing owner.
 	ownerFailure := func(family string, err error) error {
-		if err == nil {
-			return nil
-		}
-		failure := fmt.Errorf("capture native %s: %w", family, err)
-		if visit == nil {
-			return failure
-		}
-		ownerFailures = append(ownerFailures, failure)
-		if r := reconcileFrom(ctx); r != nil {
-			r.missingOwner(family)
+		if err != nil {
+			return fmt.Errorf("capture native %s: %w", family, err)
 		}
 		return nil
 	}
@@ -334,7 +328,6 @@ func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts
 		return nil, err
 	}
 	c := &staticCapture{document: doc, deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}, registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
-	c.lazy = visit != nil
 	if facts.FragmentReads == nil {
 		facts.FragmentReads = func(_ context.Context, _ CapturedViewContext, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
 			if wrappers == nil {
@@ -541,50 +534,6 @@ func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts
 		}), reviews, []SurfaceKind{SurfaceReviewRead}, nil},
 	}
 
-	if visit != nil {
-		filtered := families[:0]
-		for _, family := range families {
-			if (staticKindIn(SurfaceFragmentWrapper, family.Kinds) && wrappers == nil) || (staticKindIn(SurfaceProductSection, family.Kinds) && product == nil) || (staticKindIn(SurfaceReviewRead, family.Kinds) && reviews == nil) {
-				continue
-			}
-			filtered = append(filtered, family)
-		}
-		families = filtered
-		var pages []ReadSurfaceCatalog
-		if directories != nil {
-			pages = append(pages, directories)
-		}
-		if technical != nil {
-			pages = append(pages, technical)
-		}
-		if product != nil {
-			pages = append(pages, product)
-		}
-		if plans != nil {
-			pages = append(pages, plans)
-		}
-		if reviews != nil {
-			pages = append(pages, ReviewPageCatalog{Dataset: reviews})
-		}
-		for _, inventory := range []interface {
-			AssetInventory() (*AssetInventory, error)
-		}{technical, inspectors, wrappers} {
-			if reflect.ValueOf(inventory).IsNil() {
-				continue
-			}
-			extra, err := inventory.AssetInventory()
-			if err != nil {
-				ownerFailures = append(ownerFailures, fmt.Errorf("capture native inventory %T: %w", inventory, err))
-				continue
-			}
-			if assets != nil {
-				assets.Assets = append(assets.Assets, extra.Assets...)
-			}
-		}
-		return nil, errors.Join(append(ownerFailures, visit(ctx, &selectedNativeCatalog{capture: c, families: append(families, facts.Families...),
-			pages:      pages,
-			inspectors: inspectors, assets: assets}))...)
-	}
 	// Inspector catalog includes pinned code panels. Register through its actual
 	// owner directly, then retain the generic pin producer for other dependencies.
 	addCatalog := func(catalog ReadSurfaceCatalog, producer SurfaceProducer, adapter func(SurfaceRequest) (StaticRequest, error), allowed ...SurfaceKind) error {

@@ -1,0 +1,515 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"html/template"
+
+	"github.com/twentyideas/changesaga/internal/gitdiff"
+	"github.com/twentyideas/changesaga/internal/saga"
+)
+
+// Only callback-scoped native DTOs are retained. A selected owner is acquired
+// on demand, not while building a complete ProductDataset before first yield.
+type sharedNativeOwner[T any] struct {
+	loaded bool
+	value  T
+	err    error
+}
+
+func (o *sharedNativeOwner[T]) get(ctx context.Context, family string, capture func(context.Context) (T, error)) (T, error) {
+	if !o.loaded {
+		o.loaded = true
+		o.value, o.err = capture(ctx)
+		if o.err != nil {
+			o.err = fmt.Errorf("capture native %s: %w", family, o.err)
+			if r := reconcileFrom(ctx); r != nil {
+				r.missingOwner(family)
+			}
+		}
+	}
+	return o.value, o.err
+}
+
+type sharedNativeCaptureHooksKey struct{}
+type sharedNativeCaptureHooks struct {
+	product func(context.Context, SelectedSnapshot, SurfaceRequest, *relatedReviewIndex) (ProductPageContent, error)
+}
+
+func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, facts StaticCaptureFacts, doc *saga.Saga, tmpl *template.Template, comparisons ComparisonSurfaceProducer, landing ReviewLandingMetadata, visit func(context.Context, *selectedNativeCatalog) error) error {
+	c := &staticCapture{document: doc, deprecationInputs: &DeprecationReadDataset{}, deprecationCaptured: map[string]bool{}, lazy: true, registry: NewStaticRouteRegistry(), selected: selected, owners: map[SurfaceKind]StaticNativeFamily{}, pages: map[SurfaceKind]PageShellProducer{}}
+	n := &selectedNativeCatalog{capture: c}
+	shell := func(ctx context.Context, v CapturedViewContext, r SurfaceRequest) (PageShellData, error) {
+		return facts.Shell(ctx, v, r)
+	}
+	var directoryOwner sharedNativeOwner[*DirectoryDataset]
+	var technicalOwner sharedNativeOwner[*TechnicalPageDataset]
+	var planOwner sharedNativeOwner[*PlanDataset]
+	var reviewOwner sharedNativeOwner[*ReviewDataset]
+	var inspectorOwner sharedNativeOwner[*TechnicalInspectorDataset]
+	var assetOwner sharedNativeOwner[*AssetInventory]
+	var wrapperOwner sharedNativeOwner[*FragmentWrapperDataset]
+	var productSources sharedNativeOwner[ProductPageSources]
+	product := &ProductDataset{pages: map[ProductPageArgs]ProductPageContent{}, sections: map[string]productSectionInputs{}, sagaID: doc.Manifest.ID}
+	var sectionOwner sharedNativeOwner[*ProductDataset]
+	sectionsReady := func(ctx context.Context) (*ProductDataset, error) {
+		return sectionOwner.get(ctx, "product sections", func(ctx context.Context) (*ProductDataset, error) {
+			if err := product.captureSections(ctx, doc); err != nil {
+				return nil, err
+			}
+			return product, nil
+		})
+	}
+	var directories func(context.Context) (*DirectoryDataset, error)
+	var technical func(context.Context) (*TechnicalPageDataset, error)
+	var inspectors func(context.Context) (*TechnicalInspectorDataset, error)
+	var assets func(context.Context) (*AssetInventory, error)
+	var wrappers func(context.Context) (*FragmentWrapperDataset, error)
+	var acquireAssets func(context.Context) error
+	fragments := func(ctx context.Context, v CapturedViewContext, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+		if len(needs) == 0 {
+			return nil, ctx.Err()
+		}
+		if facts.FragmentReads != nil {
+			return facts.FragmentReads(ctx, v, needs)
+		}
+		w, err := wrappers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return w.RequestsForNeeds(needs)
+	}
+	deprecations := func(ctx context.Context, v CapturedViewContext, needs []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+		if facts.DeprecationReads != nil {
+			return facts.DeprecationReads(ctx, v, needs)
+		}
+		for _, need := range needs {
+			if _, err := c.ensureDeprecation(ctx, DeprecationReadArgs{Target: need.Target, Reference: need.Reference, Children: need.Children, Compact: true}); err != nil {
+				return nil, err
+			}
+		}
+		return c.deprecationInputs.ReviewReadRequests(ctx, v, needs)
+	}
+	rng := gitdiff.Range{Head: selected.View.SourceCommit}
+	if selected.View.Snapshot.Comparison.Base != "" {
+		rng.Against = selected.View.Snapshot.Comparison.Base
+	}
+	coverage := NewSelectedCoverageSurfaceProducer(selected, doc, tmpl)
+	pins := PinnedCodeSurfaceProducer{Document: doc, Template: tmpl, SourceRoot: selected.SourceRoot, Range: rng}
+	sections := ProductSectionProducer{Dataset: product, CaptureReads: func(ctx context.Context, v CapturedViewContext, _ ProductSectionArgs, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+		return fragments(ctx, v, needs)
+	}}
+	n.families = []StaticNativeFamily{
+		{NarrativeSurfaceProducer{Document: doc, Template: tmpl}, nil, []SurfaceKind{SurfaceNarrative}, nil},
+		{c.deprecationInputs, nil, []SurfaceKind{SurfaceDeprecationRead}, nil},
+		{sections, nil, []SurfaceKind{SurfaceProductSection}, nil},
+		{comparisons, comparisons, []SurfaceKind{SurfaceComparison}, nil},
+		{pins, pins, []SurfaceKind{SurfacePinnedCode}, nil},
+		{coverage, coverage, []SurfaceKind{SurfaceCoverage}, nil},
+		{NewSelectedHistorySurfaceProducer(selected, doc, tmpl, coverage), nil, []SurfaceKind{SurfaceHistory}, nil},
+		{NewSelectedFeedbackSurfaceProducer(selected, doc), NewSelectedFeedbackSurfaceProducer(selected, doc), []SurfaceKind{SurfaceFeedback}, nil},
+	}
+	// History's existing catalog is lazy; no history graph is captured here.
+	n.families[6].Catalog = n.families[6].Producer.(ReadSurfaceCatalog)
+	n.families = append(n.families, facts.Families...)
+	inspectors = func(ctx context.Context) (*TechnicalInspectorDataset, error) {
+		if n.inspectors != nil {
+			return n.inspectors, nil
+		}
+		d, err := inspectorOwner.get(ctx, "inspectors", func(ctx context.Context) (*TechnicalInspectorDataset, error) {
+			return CaptureSelectedTechnicalInspectors(ctx, selected)
+		})
+		if err != nil {
+			return nil, err
+		}
+		n.inspectors = d
+		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: d.Producer(), Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+		n.inspectorPins = map[string]bool{}
+		for _, row := range d.surfaces {
+			if row.request.Kind == SurfacePinnedCode {
+				key, err := row.request.canonical()
+				if err != nil {
+					return nil, err
+				}
+				n.inspectorPins[string(key)] = true
+			}
+		}
+		return d, nil
+	}
+	assets = func(ctx context.Context) (*AssetInventory, error) {
+		return assetOwner.get(ctx, "assets", func(ctx context.Context) (*AssetInventory, error) { return captureAssetInventory(ctx, selected, doc) })
+	}
+	wrappers = func(ctx context.Context) (*FragmentWrapperDataset, error) {
+		d, err := wrapperOwner.get(ctx, "fragment wrappers", func(ctx context.Context) (*FragmentWrapperDataset, error) {
+			a, err := assets(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return CaptureSelectedFragmentWrappers(ctx, selected, a)
+		})
+		if err != nil {
+			return nil, err
+		}
+		p := d.Producer()
+		p.Template = tmpl
+		p.CaptureReads = func(ctx context.Context, _ CapturedViewContext, args FragmentWrapperArgs) ([]SurfaceRequest, error) {
+			r, err := c.ensureDeprecation(ctx, DeprecationReadArgs{Target: args.Target, Children: true, Compact: true})
+			if err != nil {
+				return nil, err
+			}
+			return []SurfaceRequest{r}, nil
+		}
+		c.owners[SurfaceFragmentWrapper] = StaticNativeFamily{Producer: p, Kinds: []SurfaceKind{SurfaceFragmentWrapper}}
+		return d, nil
+	}
+	directories = func(ctx context.Context) (*DirectoryDataset, error) {
+		d, err := directoryOwner.get(ctx, "directories", func(ctx context.Context) (*DirectoryDataset, error) {
+			return CaptureSelectedDirectories(ctx, selected, facts.Newness)
+		})
+		if err != nil {
+			return nil, err
+		}
+		c.pages[SurfaceDirectoryPage] = d.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a DirectoryPageArgs) (PageShellData, error) {
+			return shell(ctx, v, DirectoryPageRequest(a.Path, a.Group))
+		}, func(ctx context.Context, _ CapturedViewContext, _ DirectoryPageArgs, s DirectoryTechnicalInlineSelection) (PageShellContent, error) {
+			t, err := technical(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return t.InlineContent(s)
+		}, func(ctx context.Context, _ CapturedViewContext, a DirectoryPageArgs) ([]SurfaceRequest, error) {
+			reads := []SurfaceRequest{CoverageTotalsSurfaceRequest()}
+			if a.Path != "/technical/erd" {
+				return reads, nil
+			}
+			content, err := d.Content(DirectoryPageRequest(a.Path, a.Group))
+			if err != nil {
+				return nil, err
+			}
+			selection, err := content.TechnicalInlineSelection()
+			if err != nil {
+				return nil, err
+			}
+			var selections []TechnicalPageArgs
+			if selection.WhiteboardID != "" {
+				selections = append(selections, TechnicalPageArgs{Kind: DirectoryWhiteboardDetail, ID: selection.WhiteboardID})
+			}
+			if selection.SingleTarget != "" {
+				kind, id, ok := technicalTargetParts(selection.SingleTarget)
+				if !ok {
+					return nil, fmt.Errorf("invalid inline technical target")
+				}
+				selections = append(selections, TechnicalPageArgs{Kind: DirectoryTechnicalRecord, RecordKind: kind, ID: id})
+			}
+			if len(selections) == 0 {
+				return reads, nil
+			}
+			ins, err := inspectors(ctx)
+			if err != nil {
+				return nil, err
+			}
+			for _, selection := range selections {
+				requests, err := ins.ReadRequestsForPage(selection)
+				if err != nil {
+					return nil, err
+				}
+				reads = append(reads, requests...)
+			}
+			return reads, nil
+		})
+		return d, nil
+	}
+	technicalPrepared := map[string]bool{}
+	technical = func(ctx context.Context) (*TechnicalPageDataset, error) {
+		d, err := technicalOwner.get(ctx, "technical pages", func(ctx context.Context) (*TechnicalPageDataset, error) {
+			return CaptureSelectedTechnicalPages(ctx, selected, facts.Newness)
+		})
+		if err != nil {
+			return nil, err
+		}
+		base := d.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a TechnicalPageArgs) (PageShellData, error) {
+			return shell(ctx, v, TechnicalPageRequest(a))
+		}, func(ctx context.Context, _ CapturedViewContext, a TechnicalPageArgs) ([]SurfaceRequest, error) {
+			i, err := inspectors(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return i.ReadRequestsForPage(a)
+		})
+		c.pages[SurfaceTechnicalPage] = PageShellProducer{Capture: func(ctx context.Context, v CapturedViewContext, r SurfaceRequest, cap PageCapability) (PageShellCapture, error) {
+			key, err := r.canonical()
+			if err != nil {
+				return PageShellCapture{}, err
+			}
+			if !technicalPrepared[string(key)] {
+				// Reuse the original saved-prototype adapter for this selected page only.
+				// Its source capture cannot delay another technical/product selection.
+				for _, pages := range [][]technicalCapturedPage{d.pages, d.inlineBoards} {
+					for index := range pages {
+						candidate, _ := pages[index].Request.canonical()
+						if string(candidate) == string(key) {
+							one := &TechnicalPageDataset{sagaID: d.sagaID, pages: pages[index : index+1]}
+							if err := captureStaticPrototypePages(ctx, selected, one, product, facts.RelatedReviews); err != nil {
+								return PageShellCapture{}, err
+							}
+						}
+					}
+				}
+				technicalPrepared[string(key)] = true
+			}
+			return base.Capture(ctx, v, r, cap)
+		}}
+		return d, nil
+	}
+	captureProduct := CaptureSelectedProductPage
+	if hooks, ok := ctx.Value(sharedNativeCaptureHooksKey{}).(*sharedNativeCaptureHooks); ok && hooks.product != nil {
+		captureProduct = hooks.product
+	}
+	// The existing one-page native owner is called inside Describe, never while
+	// enumerating product identities or acquiring a complete ProductDataset.
+	c.pages[SurfaceProductPage] = PageShellProducer{Capture: func(ctx context.Context, v CapturedViewContext, r SurfaceRequest, cap PageCapability) (PageShellCapture, error) {
+		a, ok := r.CanonicalArgs.(ProductPageArgs)
+		if !ok {
+			return PageShellCapture{}, fmt.Errorf("invalid product selection")
+		}
+		if _, exists := product.pages[a]; !exists {
+			content, err := captureProduct(ctx, selected, r, facts.RelatedReviews)
+			if err != nil {
+				return PageShellCapture{}, fmt.Errorf("capture native product page %s: %w", r.LogicalPath, err)
+			}
+			product.pages[a] = content
+		}
+		delegate := product.PageProducerWithFragmentReads(func(ctx context.Context, v CapturedViewContext, a ProductPageArgs) (PageShellData, error) {
+			return shell(ctx, v, ProductPageRequest(a))
+		}, func(ctx context.Context, v CapturedViewContext, _ ProductPageArgs, needs []ProductFragmentWrapperNeed) ([]SurfaceRequest, error) {
+			return fragments(ctx, v, needs)
+		})
+		return delegate.Capture(ctx, v, r, cap)
+	}}
+	plans := func(ctx context.Context) (*PlanDataset, error) {
+		d, err := planOwner.get(ctx, "plans", func(ctx context.Context) (*PlanDataset, error) {
+			return CaptureSelectedPlans(ctx, selected, facts.PlanComparisons...)
+		})
+		if err != nil {
+			return nil, err
+		}
+		c.pages[SurfacePlanPage] = d.PageProducerFor(func(ctx context.Context, v CapturedViewContext, a PlanPageArgs) (PageShellData, error) {
+			return shell(ctx, v, PlanPageRequest(a))
+		})
+		return d, nil
+	}
+	reviews := func(ctx context.Context) (*ReviewDataset, error) {
+		d, err := reviewOwner.get(ctx, "reviews", func(ctx context.Context) (*ReviewDataset, error) {
+			document := doc
+			if len(doc.Reviews) > 0 {
+				var validation saga.Validation
+				var err error
+				document, validation, err = saga.Load(selected.SagaRoot)
+				if err != nil {
+					return nil, err
+				}
+				if !validation.Valid {
+					return nil, fmt.Errorf("invalid full native review evidence")
+				}
+			}
+			return CaptureSelectedReviewPages(ctx, selected, ReviewPageSources{Document: document, Landing: landing, Coverage: coverage, Checkpoints: facts.Checkpoints})
+		})
+		if err != nil {
+			return nil, err
+		}
+		c.pages[SurfaceReviewPage] = d.PageProducerWithReads(func(ctx context.Context, v CapturedViewContext, a ReviewPageArgs) (PageShellData, error) {
+			return shell(ctx, v, ReviewPageRequest(a))
+		}, func(ctx context.Context, v CapturedViewContext, _ ReviewPageArgs, needs []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+			return deprecations(ctx, v, needs)
+		})
+		c.owners[SurfaceReviewRead] = StaticNativeFamily{Producer: d.ReadProducerWithReads(func(ctx context.Context, v CapturedViewContext, _ SurfaceRequest, needs []ReviewDeprecationRead) ([]SurfaceRequest, error) {
+			return deprecations(ctx, v, needs)
+		}), Kinds: []SurfaceKind{SurfaceReviewRead}}
+		return d, nil
+	}
+	assetsPrepared := false
+	acquireAssets = func(ctx context.Context) error {
+		if assetsPrepared {
+			return nil
+		}
+		a, assetErr := assets(ctx)
+		t, technicalErr := technical(ctx)
+		i, inspectorErr := inspectors(ctx)
+		w, wrapperErr := wrappers(ctx)
+		if err := errors.Join(assetErr, technicalErr, inspectorErr, wrapperErr); err != nil {
+			return err
+		}
+		combined := *a
+		combined.Assets = append([]CapturedAsset(nil), a.Assets...)
+		a = &combined
+		for _, owner := range []interface {
+			AssetInventory() (*AssetInventory, error)
+		}{t, i, w} {
+			extra, err := owner.AssetInventory()
+			if err != nil {
+				return err
+			}
+			a.Assets = append(a.Assets, extra.Assets...)
+		}
+		n.assets = a
+		n.assetExpectations = map[string][]CapturedAsset{}
+		for _, asset := range a.Assets {
+			key, err := asset.Request.canonical()
+			if err != nil {
+				return err
+			}
+			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
+		}
+		p := AssetSurfaceProducer{Inventory: a}
+		c.owners[SurfaceAsset] = StaticNativeFamily{Producer: p, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
+		c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
+		assetsPrepared = true
+		return nil
+	}
+	n.acquireRequest = func(ctx context.Context, r SurfaceRequest) error {
+		switch r.Kind {
+		case SurfaceProductSection:
+			_, err := sectionsReady(ctx)
+			return err
+		case SurfaceDirectoryPage:
+			_, err := directories(ctx)
+			return err
+		case SurfaceTechnicalPage:
+			_, err := technical(ctx)
+			return err
+		case SurfacePlanPage:
+			_, err := plans(ctx)
+			return err
+		case SurfaceReviewPage, SurfaceReviewRead:
+			_, err := reviews(ctx)
+			return err
+		case SurfaceTechnicalInspector, SurfacePinnedCode:
+			_, err := inspectors(ctx)
+			return err
+		case SurfaceAsset, SurfaceVisual:
+			return acquireAssets(ctx)
+		case SurfaceFragmentWrapper:
+			_, err := wrappers(ctx)
+			return err
+		}
+		return ctx.Err()
+	}
+	enumerate := func(ctx context.Context, catalog ReadSurfaceCatalog, yield func(SurfaceRequest, SurfaceProducer) error) error {
+		return catalog.EnumerateReadSurfaces(ctx, selected.View, func(s CatalogSurface) error {
+			if s.Use != ReadSurfaceUtility {
+				return nil
+			}
+			return yield(s.Request, nil)
+		})
+	}
+	n.stages = []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error{
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			if _, err := sectionsReady(ctx); err != nil {
+				return err
+			}
+			return enumerate(ctx, sections, yield)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := directories(ctx)
+			if err != nil {
+				return err
+			}
+			sources, err := productSources.get(ctx, "product selections", func(ctx context.Context) (ProductPageSources, error) {
+				return selectedProductSources(ctx, selected, d, facts.RelatedReviews)
+			})
+			if err != nil {
+				return err
+			}
+			return enumerateSharedProductSelections(ctx, sources, func(r SurfaceRequest) error { return yield(r, nil) })
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := directories(ctx)
+			if err != nil {
+				return err
+			}
+			return enumerate(ctx, d, yield)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := technical(ctx)
+			if err != nil {
+				return err
+			}
+			return enumerate(ctx, d, yield)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := plans(ctx)
+			if err != nil {
+				return err
+			}
+			return enumerate(ctx, d, yield)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := reviews(ctx)
+			if err != nil {
+				return err
+			}
+			if err := enumerate(ctx, ReviewPageCatalog{Dataset: d}, yield); err != nil {
+				return err
+			}
+			return enumerate(ctx, d, yield)
+		},
+		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
+			d, err := wrappers(ctx)
+			if err != nil {
+				return err
+			}
+			return enumerate(ctx, d.Producer(), yield)
+		},
+		func(ctx context.Context, _ func(SurfaceRequest, SurfaceProducer) error) error {
+			return acquireAssets(ctx)
+		},
+	}
+	return visit(ctx, n)
+}
+
+// These are the existing directory/quality/prototype owners' finite identity
+// catalogs. Enumerating them performs no product code/source capture.
+func enumerateSharedProductSelections(ctx context.Context, s ProductPageSources, yield func(SurfaceRequest) error) error {
+	seen := map[ProductPageArgs]bool{}
+	add := func(a ProductPageArgs) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if seen[a] {
+			return nil
+		}
+		if len(seen) >= sharedReconcileLimit {
+			return fmt.Errorf("native product selection catalog exceeds bound")
+		}
+		seen[a] = true
+		return yield(ProductPageRequest(a))
+	}
+	if err := s.Details.EnumerateDirectoryDetails(ctx, func(sel DirectoryDetailSelection) error {
+		switch sel.Kind {
+		case DirectoryStory, DirectoryCriterion, DirectoryTerm, DirectoryPersona, DirectoryFeature, DirectoryTheme:
+			return add(ProductPageArgs{Kind: sel.Kind, ID: sel.ID, CriterionID: sel.CriterionID})
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, test := range s.Quality.TestCases {
+		if err := add(ProductPageArgs{Kind: ProductTest, ID: test.Identity.ID}); err != nil {
+			return err
+		}
+	}
+	for _, prototype := range s.Prototypes.Prototypes {
+		if err := add(ProductPageArgs{Kind: ProductPrototype, ID: prototype.Identity.ID}); err != nil {
+			return err
+		}
+		for _, revision := range prototype.Revisions {
+			if digest := productPrototypeDigest(revision); digest != "" {
+				if err := add(ProductPageArgs{Kind: ProductPrototype, ID: prototype.Identity.ID, ContentDigest: digest}); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return add(ProductPageArgs{Kind: ProductDesignSystem})
+}

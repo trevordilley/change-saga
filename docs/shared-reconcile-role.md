@@ -171,3 +171,89 @@ converged on the missing new-context entry without changing predecessors.
 Formatting and `git diff --check` pass. No literal export was repeated, no real
 cloud resources were accessed, and no hosted browser/full-site or canonical
 Task/human completion is claimed by this component delivery.
+
+## Follow-up: acquisition is lazy before the first unit
+
+The first reconciliation delivery isolated owner errors but still acquired every
+family, including every product page's native source code, before entering the
+runtime visitor. Root's literal export observation exposed this additional
+latency boundary. The runtime now branches into the same native catalog/registry
+before those acquisitions. It yields ordinary prose first. Directory, technical,
+Plan, review, inspector, asset and wrapper owners are callback-scoped and acquired
+once on first request or their own traversal stage. Product sections also defer
+their metadata capture until needed.
+
+Product identity enumeration uses the accepted directory, quality and prototype
+owners' finite selectors. It acquires no product page code or prototype source.
+Each product page's Describe uses the existing `CaptureSelectedProductPage` demand
+owner and delegates shell/content projection to the existing ProductDataset page
+producer for that one captured selection. Its canonical raw/code inputs are
+unchanged. The existing saved-prototype adapter applies to the selected technical
+page, rather than eagerly capturing every product page. Other native family APIs
+still capture their own family on first need; this is not a claim that every
+existing family exposes a one-selection acquisition API.
+
+Mandatory selected view/source pairing, original comparison lifetime and global
+native facts remain strict before runtime entry. Asset and pin requests still
+acquire all known competing native expectations before their first publication;
+a failed prerequisite leaves those requests incomplete while independently ready
+prose remains publishable. Owner/Describe failures become bounded per-request
+retry obligations. Supersession and the pass ceiling are checked before acquiring
+the next native owner/selection, not only at its completed publication handoff.
+The strict exporter continues through its original eager owner acquisitions,
+including `CaptureSelectedProductPages`, and refuses incomplete full capture.
+
+`selectionReady` remains the bootstrap hook before native traversal. Its caller
+must accommodate initially undescribed/pending routes. Neither bootstrap nor a
+pending route catalog may wait for a complete eager Describe traversal. Root and
+the hosted owner retain that integration; no new bootstrap/reader implementation
+or derived native Descriptor is added here.
+
+The existing `TestSharedWatchNativeCatalogRejectsConflictingAssetBeforeYield`
+fixture assumes `native.assets` is already acquired at factory entry. Lazy
+factory entry intentionally no longer guarantees that. The root-owned fixture
+needs an explicit `native.acquireRequest(ctx, validAssetRequest)` before inspecting
+or mutating the inventory. `/tmp/shared-reconcile-watch-fixture.patch` contains the
+concrete narrow adjustment for root; this worker did not edit the existing
+out-of-scope test. The equivalent owned lazy-path regression explicitly acquires
+the inventory and verifies the conflicting unit never reaches yield while
+independent siblings continue.
+
+Follow-up checks use the same own-context managed FIFO, one job at a time,
+Go 1.26.6, 512 MiB memory limit, race instrumentation and package parallelism
+limits as above:
+
+- `/tmp/shared-reconcile-lazy-first.log`: failed the successful held-owner case
+  after prose had already reached the destination; the asset enumeration adapter
+  had retained its pre-acquisition nil inventory. It now selects the acquired
+  inventory before enumeration. The failed-owner and early-stop cases passed;
+  aggregate server 18.699s, not a passing run.
+- `/tmp/shared-reconcile-lazy-race.log`: aggregate passed, server 59.515s,
+  fragmentcache 1.771s, CLI 1.477s with no matching tests.
+- `/tmp/shared-reconcile-lazy-parity.log`: the new term-code parity fixture failed
+  strict declared-repository verification because it lacked an origin; server
+  1.244s. The fixture now registers its exact declared test remote, with no
+  verification override.
+- `/tmp/shared-reconcile-lazy-delivery.log`: aggregate passed, server 72.902s,
+  fragmentcache 1.658s, CLI 1.472s with no matching tests. Held and failed product
+  capture both observed two prose entries accepted by the actual conditional fake
+  SDK destination before release (16 independent origin entries at that point).
+  One real native term-code demand matched the eager native owner's exact
+  canonical inputs, with no unrelated product selection captured. Competing asset
+  expectations remained gated before yield.
+
+The aggregate command remains `go test -v -race -p=1 -parallel=2 -count=1
+-timeout=150s ./internal/server ./internal/fragmentcache ./internal/cli -run
+'SharedReconcile|SharedStatus|SharedPublish'` with the three-minute managed host
+limit. A final focused run checks the acquired-inventory copy isolation and removal
+of the now-unreachable old runtime factory branch, including strict missing-owner
+rejection: `/tmp/shared-reconcile-lazy-final.log`, selector
+`SharedReconcileLazy|SharedReconcileNativeOwnerFailure`, same limits.
+
+The final focused run passed under race: server 50.044s. Both held/failed product
+acquisition cases, early catalog stop without product acquisition, native
+term-code input parity, lazy asset conflict gating, and actual missing asset-owner
+isolation with strict eager rejection passed. Formatting and `git diff --check`
+pass. Follow-up parent is exactly
+`95a2c032d2facf341f3f304f2b2e04d6490e9d5c`; no root/peer/main commits were imported
+and the literal export process was not touched or repeated.
