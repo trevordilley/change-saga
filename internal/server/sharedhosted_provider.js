@@ -25,6 +25,7 @@
   const root=base+'_saga/shared-hosted/'+source.context.slice(-64)+'/';
   const refs=new Map(),bound=new Map(),completed=new Set(),delivery={revision:0,shells:[],resources:[],styles:[]};
   const snapshot=()=>Object.freeze({revision:delivery.revision,shells:Object.freeze([...delivery.shells]),resources:Object.freeze([...delivery.resources]),styles:Object.freeze([...delivery.styles])});
+  const sameDeliveryOwner=(name,a,b)=>name==='resources'?a.path===b.path&&a.native_input===b.native_input:a[name==='shells'?'key':'original']===b[name==='shells'?'key':'original'];
   let currentDelivery=snapshot();
   for(const ref of source.routes){
    if(!ref||typeof ref.key!=='string'||refs.has(ref.key)||!ref.selector||(!declared&&!/^input:v1:sha256:[a-f0-9]{64}$/.test(ref.expected_input))||(declared&&(ref.expected_input!==undefined&&ref.expected_input!==''||!hooks.path(ref.binding_url)||!ref.binding_url.startsWith(base+'_saga/shared-hosted/'+source.context.slice(-64)+'/bindings/')))||!ref.surface||!ref.renderer||!hooks.path(ref.receipt_url)||!ref.receipt_url.startsWith(base+'_saga/shared-hosted/'+source.context.slice(-64)+'/routes/'))fail('invalid captured route binding');
@@ -199,15 +200,21 @@
    }
    if(signal?.aborted)throw signal.reason??new DOMException('Aborted','AbortError');
    // Validate the entire receipt before exposing any part to synchronous code.
+   // Distinct native renditions may share one wrapper, but its physical bytes
+   // must remain immutable across both this receipt and prior ready units.
+   const resourceOutputs=new Map();
+   for(const item of [...delivery.resources,...receipt.resources]){
+    const prior=resourceOutputs.get(item.path);
+    if(prior&&prior!==item.output)fail('conflicting immutable resource output');
+    resourceOutputs.set(item.path,item.output);
+   }
    for(const name of ['shells','resources','styles'])for(const item of receipt[name]){
-    const identity=name==='shells'?'key':name==='resources'?'path':'original';
-    const prior=delivery[name].find(old=>old[identity]===item[identity]);
+    const prior=delivery[name].find(old=>sameDeliveryOwner(name,old,item));
     if(prior&&!(name==='styles' ? prior.delivery===item.delivery&&equal(prior.fonts,item.fonts) : equal(prior,item)))fail('conflicting immutable delivery receipt');
    }
    for(const entry of batch.values())hooks.install(freeze(entry));
    for(const name of ['shells','resources','styles'])for(const item of receipt[name]){
-    const identity=name==='shells'?'key':name==='resources'?'path':'original';
-    if(!delivery[name].some(old=>old[identity]===item[identity]))delivery[name].push(freeze(item));
+    if(!delivery[name].some(old=>sameDeliveryOwner(name,old,item)))delivery[name].push(freeze(item));
    }
    completed.add(key);delivery.revision++;currentDelivery=snapshot();
   }
