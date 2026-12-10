@@ -26,6 +26,7 @@ type selectedNativeCatalog struct {
 	inspectors        *TechnicalInspectorDataset
 	assets            *AssetInventory
 	acquireRequest    func(context.Context, SurfaceRequest) error
+	selectSurface     func(context.Context, CapturedViewContext, CatalogSurface) error
 	stages            []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
@@ -142,6 +143,14 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			return fmt.Errorf("native selected catalog exceeds finite bound")
 		}
 		seen[string(key)] = true
+		if !alreadySeen && n.selectSurface != nil {
+			// Admission is typed selection only. Even an owner that cannot yet
+			// Describe must retain its original request/link for later repair.
+			recordFailure(n.selectSurface(ctx, c.selected.View, CatalogSurface{Request: request, Use: ReadSurfaceUtility}))
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+		}
 		if n.acquireRequest != nil {
 			if err := n.acquireRequest(ctx, request); err != nil {
 				if r := reconcileFrom(ctx); r != nil {

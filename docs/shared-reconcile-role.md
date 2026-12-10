@@ -56,20 +56,27 @@ reconciliation worker does not use that suppression.
 
 ## Hosted publication integration seam
 
-The watcher exposes two instance-local callbacks for root's separately accepted
+The watcher exposes three instance-local callbacks for root's separately accepted
 hosted implementation:
 
 - `selectionReady(context.Context, CapturedViewContext) error` runs after strict
   captured fact binding and before native traversal. It can conditionally publish
   the detached bootstrap even if a native owner is unavailable. An error leaves
   the pass incomplete while independent native units continue.
+- `selectSurface(context.Context, CapturedViewContext, CatalogSurface) error`
+  reports the exact existing typed request after canonical catalog admission but
+  before its owner acquisition or Describe. It supplies no input fingerprint,
+  asset completion metadata, ready body or readiness claim. A later owner failure
+  therefore cannot erase the original pending selector/link. Callback errors keep
+  the pass incomplete while independent native publication continues; cancellation
+  ends the traversal before that owner's acquisition.
 - `unitReady(context.Context, CapturedViewContext, SurfaceSpec, PrepareResult)
   error` runs only after the native unit's conditional origin acceptance. The
   callback must confirm all required hosting assets/projections before publishing
   an immutable route-ready receipt. An incomplete callback keeps that unit
   retryable even though its native entry has already reached the origin.
 
-Both callbacks execute in the same cancellable worker with the exact captured
+These callbacks execute in the same cancellable worker with the exact captured
 view and owned native result. They must use the accepted derived-record publisher
 rather than disguising hosted artifacts as native Descriptors. They must preserve
 immutable prerequisite-before-receipt ordering and the shared exporter reader/
@@ -257,3 +264,45 @@ isolation with strict eager rejection passed. Formatting and `git diff --check`
 pass. Follow-up parent is exactly
 `95a2c032d2facf341f3f304f2b2e04d6490e9d5c`; no root/peer/main commits were imported
 and the literal export process was not touched or repeated.
+
+
+## Follow-up: typed admission before demand Describe
+
+Root's hosted owner needs to admit a pending route without freezing bootstrap to
+only successfully described native units. `sharedWatchHooks.selectSurface` is the
+small existing-catalog seam for this: it receives a `CatalogSurface` with the
+original concrete `SurfaceRequest` arguments and the exact captured view before
+`selectedNativeCatalog.acquireRequest` or Describe. The ordinary described-unit
+`ReadSurfaceCatalog` handoff is preserved, including its existing conflict and
+failed-body gates. No hosted draft, transport schema or new native protocol is
+introduced.
+
+This callback follows finite incremental native discovery. Each canonical selector
+is reported once per traversal, including typed peer requests when discovered.
+It is not an eager complete graph, an assertion that an unresolved owner has a
+body, or a complete website claim. Root may project/persist the selected route
+need through its accepted hosted API; later `unitReady` carries the independently
+validated native input fingerprint and owned prepared result after origin
+acceptance. Pending owner failure can recover at the same typed request and
+original link. Native absence/unsupported hosting cases remain subject to their
+existing native/hosted admission policies; pre-selection itself invents no 404,
+substitute current content, asset metadata or input binding.
+
+The follow-up changes only the shared watcher hook/wiring, the existing native
+catalog callback, owned regression tests and this role document. Parent is exact
+`55d157f417b4b72629285e283bcf158e508afd8c`; root/hosted/main drafts were not
+imported. Verification uses the same managed three-minute host and 150-second Go
+limits and aggregate race selector as above. Output is preserved in
+`/tmp/shared-reconcile-selection-race.log`. The new native regression admits a
+concrete ProductPageArgs request, fails the actual demand-owner boundary without
+binding ready inputs, then recovers with the exact original request/link and
+captured context. A cancellation at pre-selection starts no product acquisition.
+
+The pre-selection aggregate passed under race: server 94.572s, fragmentcache
+1.663s, CLI 1.482s with no matching tests. The new failed-owner/original-link
+recovery case passed in 22.12s and cancellation-before-owner case in 4.78s.
+Existing lazy isolation, fairness, retry, strict missing-owner, GC, conditional
+repair/convergence, TLS reuse and status cases also passed. Formatting and
+`git diff --check` pass. This is native selection/binding seam evidence; actual
+hosted immutable need/binding records and browsable bootstrap remain root/hosted
+integration work, with no canonical Task/human completion asserted here.

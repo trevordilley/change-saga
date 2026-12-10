@@ -32,6 +32,9 @@ type sharedWatchHooks struct {
 	// own immutable publisher and must return incomplete until prerequisites exist.
 	unitReady      func(context.Context, CapturedViewContext, SurfaceSpec, PrepareResult) error
 	selectionReady func(context.Context, CapturedViewContext) error
+	// Exact native selector admission precedes owner acquisition/Describe. It
+	// carries no input fingerprint or readiness claim; unitReady binds later.
+	selectSurface func(context.Context, CapturedViewContext, CatalogSurface) error
 }
 
 func (a *app) watchSharedCommits(ctx context.Context) {
@@ -362,6 +365,11 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 			}
 		}
 		err = withSelectedNativeCatalog(ctx, selected, facts, func(ctx context.Context, producer SurfaceProducer, catalog ReadSurfaceCatalog) error {
+			if a.sharedWatch != nil {
+				if native, ok := catalog.(*selectedNativeCatalog); ok {
+					native.selectSurface = a.sharedWatch.selectSurface
+				}
+			}
 			preparer := SurfacePreparer{Producer: producer, Store: store, Shared: a.narratives.shared, ValidateContext: validate}
 			prepare := func(surface CatalogSurface) (unitErr error) {
 				id, err := surface.Request.canonical()

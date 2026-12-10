@@ -241,3 +241,143 @@ func TestSharedReconcileLazyCompetingAssetExpectationBeforeYield(t *testing.T) {
 		t.Fatal("lazy acquisition hid competing native asset inputs", err, badUnits, siblings)
 	}
 }
+
+func TestSharedReconcileSelectionBeforeFailedOwnerRecoversOriginalRequest(t *testing.T) {
+	a, _, _ := watchNarrativeFixture(t)
+	remote := newWatchS3()
+	selected := map[string]int{}
+	var target SurfaceRequest
+	targetKey, originalLink := "", ""
+	var contextKey fragmentcache.ContextKey
+	pass, captures, bindings := 1, 0, 0
+	fail := true
+	a.sharedWatch = &sharedWatchHooks{
+		selectSurface: func(_ context.Context, view CapturedViewContext, surface CatalogSurface) error {
+			if surface.Use != ReadSurfaceUtility || surface.Asset != nil {
+				t.Error("pre-Describe invented completion metadata", surface)
+			}
+			key, err := surface.Request.canonical()
+			if err != nil {
+				return err
+			}
+			id := string(key)
+			if selected[id] == pass {
+				t.Error("duplicate typed selection in one pass", id)
+			}
+			selected[id] = pass
+			if surface.Request.Kind == SurfaceProductPage && targetKey == "" {
+				target, targetKey = surface.Request, id
+				if _, ok := target.CanonicalArgs.(ProductPageArgs); !ok {
+					t.Error("lost concrete native product args")
+				}
+				logical, err := NativeStaticRequest(target)
+				if err != nil {
+					return err
+				}
+				originalLink = logical.Path + "?" + logical.Query.Encode()
+				contextKey, err = view.Snapshot.Key()
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+		publish: remote.publish(a.shared),
+		unitReady: func(_ context.Context, view CapturedViewContext, spec SurfaceSpec, result PrepareResult) error {
+			key, err := spec.SurfaceRequest.canonical()
+			if err != nil {
+				return err
+			}
+			if string(key) != targetKey {
+				return nil
+			}
+			if fail {
+				t.Error("failed owner was bound to immutable ready inputs")
+			}
+			bindings++
+			if selected[targetKey] != pass || spec.InputFingerprint == "" || result.descriptor == nil || result.descriptor.Input != spec.InputFingerprint {
+				t.Error("binding did not follow the original typed admission")
+			}
+			actualKey, _ := view.Snapshot.Key()
+			if actualKey != contextKey {
+				t.Error("recovery changed captured context")
+			}
+			logical, err := NativeStaticRequest(spec.SurfaceRequest)
+			if err != nil {
+				return err
+			}
+			if logical.Path+"?"+logical.Query.Encode() != originalLink || !reflect.DeepEqual(spec.SurfaceRequest, target) {
+				t.Error("recovery replaced the failed original link/typed request")
+			}
+			entry, _ := fragmentcache.SharedEntryKey(actualKey, spec.Surface)
+			remote.mu.Lock()
+			_, accepted := remote.objects[entry]
+			remote.mu.Unlock()
+			if !accepted {
+				t.Error("immutable binding preceded native origin acceptance")
+			}
+			return nil
+		},
+	}
+	hooks := &sharedNativeCaptureHooks{product: func(ctx context.Context, snapshot SelectedSnapshot, request SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
+		key, err := request.canonical()
+		if err != nil {
+			return ProductPageContent{}, err
+		}
+		if selected[string(key)] != pass {
+			t.Error("native product owner ran before exact typed selection callback")
+		}
+		content, err := CaptureSelectedProductPage(ctx, snapshot, request, related)
+		if string(key) == targetKey {
+			captures++
+			if fail && err == nil {
+				return ProductPageContent{}, errors.New("native product acquisition failed after typed admission")
+			}
+		}
+		return content, err
+	}}
+	ctx := context.WithValue(t.Context(), sharedNativeCaptureHooksKey{}, hooks)
+	selection := watchObserved(t, a)
+	if err := a.prepareSharedSelection(ctx, selection); err == nil || !strings.Contains(err.Error(), "native product acquisition failed") {
+		t.Fatal("owner failure was hidden", err)
+	}
+	if targetKey == "" || selected[targetKey] != 1 || captures != 1 || bindings != 0 {
+		t.Fatal("failed native owner lost its pending typed request", targetKey, captures, bindings)
+	}
+	fail = false
+	pass = 2
+	if err := a.prepareSharedSelection(ctx, selection); err != nil {
+		t.Fatal(err)
+	}
+	if selected[targetKey] != 2 || captures != 2 || bindings != 1 {
+		t.Fatal("same original selector did not recover", captures, bindings)
+	}
+	t.Logf("pre-Describe typed need survived failed native owner and later bound exact inputs at original link %s, same captured context", originalLink)
+}
+
+func TestSharedReconcileSelectionCancellationDoesNotAcquireNextOwner(t *testing.T) {
+	a, _, _ := watchNarrativeFixture(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	selected, captures := 0, 0
+	a.sharedWatch = &sharedWatchHooks{
+		selectSurface: func(_ context.Context, _ CapturedViewContext, surface CatalogSurface) error {
+			if surface.Request.Kind == SurfaceProductPage {
+				selected++
+				cancel()
+			}
+			return nil
+		},
+		publish: func(context.Context, fragmentcache.SnapshotContext, fragmentcache.Descriptor, []byte) error {
+			return nil
+		},
+	}
+	ctx = context.WithValue(ctx, sharedNativeCaptureHooksKey{}, &sharedNativeCaptureHooks{product: func(ctx context.Context, snapshot SelectedSnapshot, request SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
+		captures++
+		return CaptureSelectedProductPage(ctx, snapshot, request, related)
+	}})
+	err := a.prepareSharedSelection(ctx, watchObserved(t, a))
+	if !errors.Is(err, context.Canceled) || selected != 1 || captures != 0 {
+		t.Fatal("canceled selection callback started its owner", err, selected, captures)
+	}
+}
