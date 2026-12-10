@@ -13,6 +13,9 @@ select and emit them mechanically from a Git diff, without AI assistance:
 ```sh
 change-saga quality list --against v1.0 --head v1.1 --json change.saga
 change-saga quality exec --against main --head HEAD change.saga > selected-tests.sh
+change-saga quality list --ref 'HEAD:src/checkout.cs#L42' --json change.saga
+change-saga story list --ref 'COMMIT:src/checkout.cs#L42-L45' --json change.saga
+change-saga quality exec --ref 'HEAD:src/checkout.cs#L42' --bank dotnet change.saga
 change-saga quality list --story STORY_ID --json change.saga
 change-saga quality list --criterion CRITERION_URN --json change.saga
 change-saga quality exec --all change.saga
@@ -355,3 +358,55 @@ story/criterion scope by authored relations. iOS coverage does not imply Android
 coverage. There is no invented policy declaring which platforms each story must
 support; a filtered report states its scope and missing IDs. Unit and integration
 implementations remain valuable and visible without satisfying E2E counts.
+
+## Commit, file and line lookup
+
+Use `quality list --ref 'COMMIT:path/to/file#L42' --json SAGA` to discover recorded
+stories, canonical cases, exact source provenance, runnable mappings and gaps.
+`story list --ref ... --json SAGA` exposes the same lookup through the story family;
+its JSON schema is `change-saga.story-code/v1`, while Quality retains
+`change-saga.test-plan/v1`. `quality exec --ref ...` emits the same selected bank
+instructions without executing them. A bank is optional; use `--bank`/`--platform`
+only to choose an output context. Pass `--repo` for a separate source checkout.
+`--ref` is exclusive with comparison/story/criterion/review/all scopes, and
+`--head` belongs to comparison selection; the location already names its commit.
+
+A location can name a single line, an inclusive `#L42-L45` range or a whole file.
+HEAD, branch/tag names and short commits resolve to a full source commit. The
+current Saga definitions remain the documentation snapshot, even when the source
+location is historical. Invalid commits, missing paths and out-of-bounds ranges
+fail explicitly. No source or documentation pins are refreshed by this lookup.
+
+Both reports include `source_lookup.location` and `source_lookup.matches`.
+Matches retain the original pinned `reference`, owner `target`, optional
+`evidence_file`, viewed `location`, `source_current` and reasons. Their currency
+is only source currency: inspect test/link/mapping issues and report gaps before
+claiming current implemented E2E coverage. A source line owned by an automated
+entry can reach many canonical cases and stories. Product/intent ownership uses
+whole-story selection conservatively; test/config ownership stays local to its
+recorded bank entries. Sources are walked across all banks before output filters.
+
+The existing resolver remaps unchanged lines and renames. Where a changed pin has
+an arithmetic proposal, its candidate remains visible with `stale_source_mapping`;
+when exact remapping is unavailable, a same-file candidate is explicitly unresolved.
+These candidates never establish current coverage. If source cannot be located,
+the lookup reports a gap rather than guessing a new path. `unmapped_source` means
+some requested lines have no current recorded path to a story; an empty selection
+is not complete coverage. Whole-file lookup is intersection discovery. Exit 3
+reports partial selection, including missing commands or manual portions, even
+when story discovery succeeded. Rendering templates never runs the instructions.
+
+For this repository's recorded example:
+
+```sh
+change-saga quality list --ref 'HEAD:internal/server/technical_selection.go#L141' --json change.saga
+change-saga story list --ref 'HEAD:internal/server/technical_selection.go#L141' --json change.saga
+change-saga quality exec --ref 'HEAD:internal/server/technical_selection.go#L141' --bank playwright-chromium change.saga
+```
+
+This source range maps through recorded product evidence to the shared ERD/selected
+code E2E scenario. The planner may select additional whole-story cases and will
+retain their missing instructions or manual steps. Use returned IDs and matches;
+line numbers in examples can move as source changes. `query traceability --ref`
+remains a separate design/evidence projection; it is not a substitute for this
+bank-aware lookup.

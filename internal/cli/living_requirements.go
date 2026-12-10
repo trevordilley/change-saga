@@ -25,10 +25,12 @@ func story(ctx context.Context, args []string, out io.Writer, stdin io.Reader) e
 	operation := "story"
 	var err error
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		return livingFamilyHelp("story", []string{"add", "revise", "set-state", "move", "withdraw", "consolidate", "remove"}, out)
+		return livingFamilyHelp("story", []string{"list", "add", "revise", "set-state", "move", "withdraw", "consolidate", "remove"}, out)
 	}
 	operation += " " + args[0]
 	switch args[0] {
+	case "list":
+		return qualityRead(ctx, "stories", args[1:], out)
 	case "add":
 		err = storyAdd(ctx, args[1:], out, stdin)
 	case "revise":

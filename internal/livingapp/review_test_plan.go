@@ -24,6 +24,7 @@ import (
 // Complete means the recorded mapping has no reported gaps, not that these
 // tests prove the change correct or cover undeclared dependencies.
 type ReviewTestPlan struct {
+	Source    *CodeLookup          `json:"source_lookup,omitempty"`
 	Filter    AutomationFilter     `json:"automation_filter"`
 	Schema    string               `json:"schema"`
 	Snapshot  string               `json:"snapshot"`
@@ -71,13 +72,15 @@ type TestPlanCommand struct {
 type TestPlanGap = quality.TemplateGap
 
 // TestSelectionOptions selects one scope. Against/Head is an exact Git comparison,
-// including release ranges; a named Review is only a range adapter.
+// including release ranges; a named Review is only a range adapter. Ref names a
+// source location at its own commit against current Saga definitions.
 type TestSelectionOptions struct {
-	Against, Head, Story, Criterion, Review string
-	Bank, Platform                          string
-	All                                     bool
-	qualityChanges                          []string
-	LegacyFallback                          bool // only the deprecated review adapter may consult run metadata
+	Against, Head, Story, Criterion, Review, Ref string
+	Bank, Platform                               string
+	All                                          bool
+	qualityChanges                               []string
+	location                                     *coderef.Location
+	LegacyFallback                               bool // only the deprecated review adapter may consult run metadata
 }
 
 func PlanReviewTests(ctx context.Context, root, checkout, reviewID string) (ReviewTestPlan, error) {
@@ -86,13 +89,13 @@ func PlanReviewTests(ctx context.Context, root, checkout, reviewID string) (Revi
 
 func PlanQualityTests(ctx context.Context, root, checkout string, options TestSelectionOptions) (ReviewTestPlan, error) {
 	scopes := 0
-	for _, v := range []bool{options.Against != "", options.Story != "", options.Criterion != "", options.Review != "", options.All} {
+	for _, v := range []bool{options.Against != "", options.Story != "", options.Criterion != "", options.Review != "", options.Ref != "", options.All} {
 		if v {
 			scopes++
 		}
 	}
 	if scopes != 1 || options.Head != "" && options.Against == "" {
-		return ReviewTestPlan{}, fmt.Errorf("select exactly one of --against, --story, --criterion, --review, --all; --head requires --against")
+		return ReviewTestPlan{}, fmt.Errorf("select exactly one of --against, --story, --criterion, --review, --ref, --all; --head requires --against")
 	}
 	opened, err := Open(ctx, OpenOptions{SagaRoot: root})
 	if err != nil {
@@ -109,12 +112,19 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 	source, sourceErr := coderesolve.New(ctx, checkout)
 	comparing := options.Review != "" || options.Against != ""
 	var resolver coverage.Resolver = unavailableQualitySource{}
-	if sourceErr != nil && comparing {
+	if sourceErr != nil && (comparing || options.Ref != "") {
 		return ReviewTestPlan{}, sourceErr
 	}
 	if source != nil {
 		defer source.Close()
 		resolver = source
+	}
+	if options.Ref != "" {
+		location, err := resolveTestLocation(ctx, checkout, source, options.Ref)
+		if err != nil {
+			return ReviewTestPlan{}, fmt.Errorf("--ref: %w", err)
+		}
+		options.location = &location
 	}
 	review := &saga.Review{}
 	rng := reviewstate.Range{}
@@ -129,6 +139,9 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		}
 	} else {
 		head := options.Head
+		if options.location != nil {
+			head = options.location.Commit
+		}
 		if head == "" {
 			head = "HEAD"
 		}
@@ -156,13 +169,17 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 		if err != nil {
 			return ReviewTestPlan{}, err
 		}
+	}
+	if comparing || options.location != nil {
 		inv, err := requirements.LoadInventory(s.saga.Root, s.saga.Manifest.ID)
 		if err != nil {
 			return ReviewTestPlan{}, err
 		}
 		inherited, _ = inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.HeadOID, source)
-		base, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, source)
-		inherited = append(inherited, base...)
+		if rng.BaseOID != rng.HeadOID {
+			base, _ := inventoryview.InheritedReferences(ctx, s.saga, &inv, rng.BaseOID, source)
+			inherited = append(inherited, base...)
+		}
 	}
 	if comparing {
 		options.qualityChanges, err = qualityRecordChanges(ctx, checkout, s.saga.Root, rng.BaseOID, rng.HeadOID)
@@ -192,6 +209,10 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 	result := ReviewTestPlan{Filter: AutomationFilter{Bank: options.Bank, Platform: options.Platform}, Schema: "change-saga.test-plan/v1", Snapshot: s.snapshot, Review: review.Target, Range: rng,
 		Strategy: "whole-story selection for intent/product changes through recorded dependencies; bank-entry selection for test/recipe changes; no inferred dependencies",
 		Stories:  []TestPlanStory{}, Tests: []PlannedTest{}, Commands: []string{}, Gaps: []TestPlanGap{}}
+	if options.location != nil {
+		result.Source = &CodeLookup{Location: *options.location, Matches: []CodeMatch{}}
+		result.Strategy = "recorded source intersection at the requested commit; whole-story selection for product/intent owners, bank-entry selection for test/config owners; current Saga definitions; no inferred dependencies"
+	}
 	gaps := map[TestPlanGap]bool{}
 	gap := func(code, target, message string) {
 		gaps[TestPlanGap{Code: code, Target: target, Message: message}] = true
@@ -291,7 +312,7 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			visit(ref.Item, []saga.CodeFile{{References: []coderef.Reference{ref.Reference}}})
 		}
 		for _, bank := range s.quality.Banks {
-			for _, entry := range bank.Tests {
+			for index, entry := range bank.Tests {
 				target := quality.AutomatedTestTarget(s.quality.SagaID, bank.ID, entry.ID)
 				for _, mapping := range entry.Cases {
 					entryCases[target] = append(entryCases[target], mapping.TestCase)
@@ -301,9 +322,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 					}
 					// Product changes fan out through intent; test/config changes remain
 					// local to the authored implementation, even across platform filters.
-					visit(mapping.TestCase, []saga.CodeFile{{References: entry.ImplementationUnderTest}})
+					visit(mapping.TestCase, []saga.CodeFile{{Path: fmt.Sprintf("%s#/tests/%d/implementation_under_test", quality.BankPath(bank.ID), index), References: entry.ImplementationUnderTest}})
 				}
-				visit(target, []saga.CodeFile{{References: append(append([]coderef.Reference{}, entry.Code...), bank.TemplateCode...)}})
+				visit(target, []saga.CodeFile{{Path: fmt.Sprintf("%s#/tests/%d/code", quality.BankPath(bank.ID), index), References: entry.Code}, {Path: quality.BankPath(bank.ID) + "#/template_code", References: bank.TemplateCode}})
 			}
 		}
 		for _, e := range s.quality.Executions {
@@ -350,7 +371,14 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 				}
 			}
 		}
-	}, changes, resolver)
+	}, changes, resolver, result.Source)
+	if result.Source != nil {
+		for _, match := range result.Source.Matches {
+			if !match.SourceCurrent {
+				gap("stale_source_mapping", match.Target, strings.Join(match.Reasons, "; "))
+			}
+		}
+	}
 	owners := map[string]bool{}
 	for _, assignments := range ownership {
 		for _, owner := range assignments {
@@ -427,6 +455,9 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 		if !mapped {
 			gap("unmapped_change", atom.Path, "Some changed code has no recorded path to a user story; the plan may omit tests.")
 		}
+	}
+	if result.Source != nil && !sourceOwnersCover(*result.Source, ownerMapped) {
+		gap("unmapped_source", result.Source.Location.String(), "Some requested source has no current recorded path to a story; candidates are conservative and may omit tests.")
 	}
 	if options.Story != "" || options.Criterion != "" {
 		target := options.Story
@@ -557,7 +588,11 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 			if options.All {
 				row.Reasons = append(row.Reasons, "included by --all")
 			} else {
-				row.Reasons = append(row.Reasons, "test source or an execution dependency intersects changed code, or execution metadata changed")
+				if result.Source != nil {
+					row.Reasons = append(row.Reasons, "recorded test/product source or execution dependency intersects the requested location")
+				} else {
+					row.Reasons = append(row.Reasons, "test source or an execution dependency intersects changed code, or execution metadata changed")
+				}
 			}
 		}
 		if len(verifies[urn]) == 0 {
@@ -752,7 +787,10 @@ func (s *session) selectQualityTests(ctx context.Context, review *saga.Review, r
 // whole-file dependency includes changed lines, and a file event affects every
 // dependency inside that file. Narrow ranges still leave unrelated changed
 // lines unmapped. A rename can intersect evidence on either side.
-func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFile)), changes gitdiff.ChangeSet, resolver coverage.Resolver) map[string][]coverage.Assignment {
+func testPlanOwnership(ctx context.Context, walk func(func(string, []saga.CodeFile)), changes gitdiff.ChangeSet, resolver coverage.Resolver, lookup *CodeLookup) map[string][]coverage.Assignment {
+	if lookup != nil {
+		return lookupCodeOwners(ctx, walk, resolver, lookup)
+	}
 	if len(changes.Atoms) == 0 {
 		return map[string][]coverage.Assignment{}
 	}

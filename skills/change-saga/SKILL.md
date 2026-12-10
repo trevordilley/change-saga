@@ -195,6 +195,12 @@ before drawing slides; nothing else is needed.
 Coverage is an omission check, not proof that a slide is right. Never widen a
 selector just to finish coverage.
 
+For a source commit/file/line, use `quality list --ref 'COMMIT:PATH#L42' --json SAGA`
+or `story list --ref ... --json SAGA`. Read the returned source_lookup matches,
+original pins, mapped locations, source currency and gaps. Current Saga definitions
+are evaluated at the named source commit. Quality exec accepts the same ref and
+emits only; stale candidates never establish current coverage or refresh pins.
+
 To select tests mechanically from a diff, use `change-saga quality list
 --against BASE --head HEAD --json change.saga`, then `quality exec` with the same
 scope to interpolate bank-owned output templates. `--review ID` is an optional

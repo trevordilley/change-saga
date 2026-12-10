@@ -56,7 +56,11 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 			return
 		}
 		if machine && !errors.Is(resultErr, flag.ErrHelp) {
-			if err := writeJSON(out, map[string]any{"schema": "change-saga.quality-" + operation + "/v1", "ok": false, "error": map[string]string{"code": "quality_read_failed", "message": resultErr.Error()}}); err != nil {
+			schema := "change-saga.quality-" + operation + "/v1"
+			if operation == "stories" {
+				schema = "change-saga.story-code/v1"
+			}
+			if err := writeJSON(out, map[string]any{"schema": schema, "ok": false, "error": map[string]string{"code": "quality_read_failed", "message": resultErr.Error()}}); err != nil {
 				resultErr = err
 				return
 			}
@@ -67,13 +71,20 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	}()
 
 	name := "quality " + operation
+	if operation == "stories" {
+		name = "story list"
+	}
 	flags := commandFlags(name, commandUsage[name], &usage)
 	against, story, criterion, review := new(string), new(string), new(string), new(string)
+	ref := new(string)
 	all := new(bool)
 	feature := new(string)
 	bank := flags.String("bank", "", "automated test-bank ID or URN")
 	platform := flags.String("platform", "", "explicit authored platform ID")
-	head := flags.String("head", "", "source view; default HEAD (selection requires --against)")
+	head := new(string)
+	if operation != "stories" {
+		head = flags.String("head", "", "source view; default HEAD; --head requires --against for test selection")
+	}
 	repo := flags.String("repo", "", "separate source checkout")
 	format := "text"
 	jsonOutput := new(bool)
@@ -82,7 +93,10 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	}
 	if operation == "coverage" {
 		feature = flags.String("feature", "", "coverage feature ID or URN")
+	} else if operation == "stories" {
+		ref = flags.String("ref", "", "COMMIT:PATH[#LSTART[-LEND]]; recorded source-to-story and test lookup")
 	} else {
+		ref = flags.String("ref", "", "COMMIT:PATH[#LSTART[-LEND]]; recorded source intersection at that commit")
 		against = flags.String("against", "", "exact comparison base; no merge-base inference")
 		story = flags.String("story", "", "story ID or URN; whole-story selection")
 		criterion = flags.String("criterion", "", "criterion URN; whole-story selection")
@@ -115,9 +129,15 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 	if *feature != "" {
 		return fmt.Errorf("--feature is a coverage filter; use --story, --criterion, --against, --review or --all to select tests")
 	}
-	plan, err := livingapp.PlanQualityTests(ctx, flags.Arg(0), *repo, livingapp.TestSelectionOptions{Against: *against, Head: *head, Story: *story, Criterion: *criterion, Review: *review, All: *all, Bank: *bank, Platform: *platform})
+	if operation == "stories" && *ref == "" {
+		return fmt.Errorf("usage: %s", commandUsage[name])
+	}
+	plan, err := livingapp.PlanQualityTests(ctx, flags.Arg(0), *repo, livingapp.TestSelectionOptions{Ref: *ref, Against: *against, Head: *head, Story: *story, Criterion: *criterion, Review: *review, All: *all, Bank: *bank, Platform: *platform})
 	if err != nil {
 		return err
+	}
+	if operation == "stories" {
+		plan.Schema = "change-saga.story-code/v1"
 	}
 	if operation == "exec" {
 		output, err := livingapp.QualityExecOutput(plan)
@@ -137,6 +157,28 @@ func qualityRead(ctx context.Context, operation string, args []string, out io.Wr
 		err = writeJSON(out, plan)
 	default:
 		fmt.Fprintf(out, "%d selected cases across %d stories\n%s\n", len(plan.Tests), len(plan.Stories), plan.Strategy)
+		if plan.Source != nil {
+			fmt.Fprintf(out, "Source: %s\n", plan.Source.Location.String())
+			for _, match := range plan.Source.Matches {
+				currency := "current source"
+				if !match.SourceCurrent {
+					currency = "source needs reassessment"
+				}
+				fmt.Fprintf(out, "  Owner: %s (%s)\n  Pin: %s\n", match.Target, currency, match.Reference.Location().String())
+				if match.Location != nil {
+					fmt.Fprintf(out, "  Viewed at: %s\n", match.Location.String())
+				}
+				for _, reason := range match.Reasons {
+					fmt.Fprintf(out, "  Issue: %s\n", reason)
+				}
+			}
+		}
+		for _, story := range plan.Stories {
+			fmt.Fprintf(out, "\nStory: %s — %s\n", story.Title, story.Story)
+			for _, path := range story.Via {
+				fmt.Fprintf(out, "  Via: %v\n", path)
+			}
+		}
 		for _, t := range plan.Tests {
 			fmt.Fprintf(out, "\n%s — %s\n  Why: %v\n  Stories: %v\n  Criteria: %v\n", t.Title, t.TestCase, t.Reasons, t.Stories, t.Criteria)
 			for _, impl := range t.Implementations {

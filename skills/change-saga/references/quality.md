@@ -102,7 +102,7 @@ A custom wrapper can invoke any ecosystem (.NET, JVM, Node, native, etc.); pin i
 relevant dependencies and never infer coverage from runner names or paths.
 
 `quality list` / `quality exec` select by exact --against/--head comparison
-(including release tags), story, criterion (explicitly whole-story), all cases,
+(including release tags), `--ref COMMIT:PATH[#LSTART[-LEND]]`, story, criterion (explicitly whole-story), all cases,
 or optional review adapter. Product/intent changes select whole stories; bank test
 source/config changes select recorded entries. All-bank ownership is retained before
 --bank/--platform output filters. Committed bank/case/story/relation edits in the
@@ -139,3 +139,18 @@ new banks provide explicit platform context. Old review test-plan command metada
 is compatibility-only and is never the command source for quality list/exec.
 
 See [the complete bank and script contract](../../../docs/quality-execution.md).
+
+For a single source location, use `quality list --ref 'COMMIT:PATH#L42' --json SAGA`
+or `story list --ref ... --json SAGA`. Quality exec accepts the same --ref scope
+and only emits bank-owned output. Current Saga definitions are evaluated at the
+named source commit; --repo selects its checkout. Source ownership includes bank
+implementation-under-test pins, exact test implementation/evidence and recorded
+narrative/inherited dependencies. Product owners select whole stories; test/config
+owners select their bank entries. Read source_lookup.matches for original pins,
+remapped locations, source_current and reasons. Changed pins may retain explicit
+stale proposals or unresolved same-file candidates; never treat those as current
+coverage or write them back. Unmapped requested lines, stale relationships,
+missing commands and manual portions remain gaps; exit 3 means partial selection.
+Do not infer tests from paths or assume query traceability already exposes all
+bank paths. Single-line, inclusive ranges and whole-file intersections are supported;
+missing source and invalid locations fail explicitly.

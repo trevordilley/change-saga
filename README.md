@@ -794,7 +794,8 @@ remain separate from documentation inspection pins.
 | `quality test-case add` / `revise` / `set-state` / `remove` | Test cases with ordered steps, linked to the criteria they verify. |
 | `quality bank set` | Author a platform test bank, exact implementation mappings, runner selectors and its output template. |
 | `quality execution set` | Compatibility authoring for legacy prose and shell instructions. |
-| `quality list` / `exec` | Select from a Git diff or story; list explains mappings/gaps, while exec interpolates bank-owned templates without executing. |
+| `story list --ref` | Find recorded stories and test cases for a source commit/file/line, with exact provenance and explicit gaps. |
+| `quality list` / `exec` | Select from a Git diff, story or `--ref COMMIT:PATH#L42`; list explains mappings/gaps, while exec interpolates bank-owned templates without executing. |
 | `quality coverage` | Count definition coverage, current implemented E2E coverage, and execution availability separately. |
 | `quality policy set` | Set the test kinds a criterion requires (default positive, negative and edge). |
 | `quality evidence add` | Attach test code, the code under test, or run artifacts to a test case. |

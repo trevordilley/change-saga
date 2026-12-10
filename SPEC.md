@@ -817,8 +817,8 @@ or E2E classification is inferred from legacy case fields, paths, or automation.
 legacy guide writer; `quality bank set` authors bank templates.
 `query quality-execution` pages documents with definition-pin issues and explicitly
 unassessed source currency. `quality list` and `quality exec` take exactly one of
-`--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`, or
-`--all`. Explicit comparisons are exact Git ranges, including releases; named
+`--against REV [--head REV]`, `--story ID|URN`, `--criterion URN`, `--review ID`,
+`--ref COMMIT:PATH[#LSTART[-LEND]]`, or `--all`. Explicit comparisons are exact Git ranges, including releases; named
 reviews adapt their existing range resolution. Selection reuses review test-plan's
 recorded dependency traversal. Intent/product changes conservatively select whole
 stories; bank test/config changes select recorded entries. Ownership walks all banks
@@ -838,6 +838,30 @@ explicit completeness/gap data and CLI exit 3 reports partial output; the CLI
 does not alter authored text. Broken or missing relevant bank templates make exec
 return a hard error (exit 1) with empty stdout; list retains the detailed gaps.
 No tests are executed.
+
+`story list --ref COMMIT:PATH[#LSTART[-LEND]] [--repo PATH] [--bank ID|URN]
+[--platform ID] [--json] SAGA` provides the same source lookup from the story
+family. It returns the selected stories and canonical cases with their existing
+criterion links, reasons, invocation mappings and gaps (`change-saga.story-code/v1`).
+Quality list retains `change-saga.test-plan/v1`; both include optional `source_lookup`
+with resolved `location` and `matches`. Each match retains `target`, optional
+`evidence_file`, exact pinned `reference`, optional viewed `location`,
+`source_current`, and `reasons`. Source currency alone is not current definition,
+relationship, test implementation or execution coverage.
+
+Location lookup evaluates the current Saga snapshot against the explicitly named
+source commit, without opening a historical Saga implicitly. Branches/tags/short
+SHAs resolve to full commits. Invalid commits, missing files and invalid ranges
+are errors. Exact source references remap across unchanged moves and renames using
+the existing resolver. Product/intent owners conservatively select whole stories;
+test/config owners select their recorded bank entries, preserving many-to-many
+case/story links and all-bank ownership before output filtering. Stale source
+proposals (or unresolved same-file candidates) are retained with explicit gaps,
+never counted as current or written back. Unsupported remapping does not invent
+a source association. `unmapped_source` reports requested lines lacking a current
+recorded story path; whole-file lookup discovers intersecting owners rather than
+asserting coverage of every file line. No runner names, filenames or code proximity
+are used to infer test coverage. These reads never execute authored instructions.
 
 Quality staleness includes definitions/criterion pins, exact test implementation
 and implementation-under-test source pins, and relevant execution mappings and
