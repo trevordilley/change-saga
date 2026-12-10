@@ -1,5 +1,18 @@
 # Recover missing shared entries after failures and restart
 
+## Recover the hosted progressive view too
+
+Recovery includes the required hosted bootstrap, route-ready receipts and
+their actual delivery prerequisites as well as native fragment entries. A
+native upload alone does not establish that its page can be browsed. Never
+advertise a route until its exact captured native descriptor, mandatory assets
+and hosting projections are accepted at the destination. Repair interrupted
+derived publication with the same immutable conditional-write protocol. Keep
+the existing reader/navigation machinery shared with complete export, make
+missing readiness retryable without a browser-side live backend, and preserve
+the explicit distinction between independently ready routes and a verified
+complete website.
+
 Make the running server recover missing S3 publication work independently of foreground cache enqueue success. Startup and later reconciliation compare the selected captured context's registered surface catalog with verified destination entries and the normal local cache. Reuse prepared artifacts, render only missing actual-input fingerprints and upload only missing immutable keys. This completes the shared story's server-owned contribution behavior after interrupted uploads or a dropped best-effort response handoff.
 
 ## Recover from committed inputs and immutable entries

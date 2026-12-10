@@ -1,5 +1,21 @@
 # Prepare and publish selected commits while the server is idle
 
+## Progressive publication must be browsable
+
+The person's clarification on 2026-12-09 requires progressive publication to
+include the hosted navigation machinery, not only native cache objects. Both
+progressive publication and a complete static export must be readable through
+a storage-backed origin such as CloudFront. Use the existing trusted reader
+bootstrap, request transport, navigation, resource isolation and native
+producers. Publish a versioned bootstrap for one captured context and explicit
+immutable route-ready receipts only after that route's mandatory delivery
+prerequisites are durable. Visitors can navigate ready pages while other
+surfaces are still preparing. Missing ready receipts are an honest retryable
+state, never a fake successful page, an uncaptured live request or a claim that
+the website is complete. Runtime preparation still does not produce a complete
+export manifest; the exporter verifies the complete dependency closure over
+the same preparation and delivery machinery.
+
 Start shared preparation and publication with the running local server when a publication destination is configured. It must continue without page visits, observe the selected committed repository context and offer independently ready fragments to the publisher. This implements commit-warming in the existing shared story. It must not invoke the explicit full-export command or require a browser, Git hook, CI workflow, daemon or automatic Git fetch.
 
 ## Why the current watcher is not enough

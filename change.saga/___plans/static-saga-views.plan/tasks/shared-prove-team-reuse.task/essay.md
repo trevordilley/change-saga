@@ -1,5 +1,22 @@
 # Verify incremental reuse between two independent local readers
 
+## Exercise a browsable progressive publication
+
+The final proof must include the person's requested Docker Compose topology:
+a local MinIO S3 destination, a storage-only web gateway representing the
+CloudFront origin, and independent reader caches. Use only explicit local test
+credentials and verified HTTPS trust; do not create real cloud resources or
+weaken certificate checks. Publish the shared hosted bootstrap and browse an
+actual native page, navigation and required assets while another required
+surface is deliberately held. Visiting that surface must expose an honest
+not-ready state; after publication, retrying it must resolve the same captured
+context and verified immutable content. No Change Saga backend may answer
+published-origin requests. The runtime must not claim a complete export before
+closure is verified. Also export and inspect this repository's literal
+committed `change.saga`; a synthetic fixture alone does not satisfy that
+acceptance. Preserve any timeout/failure evidence and report exactly which
+artifact and source commit were actually demonstrated.
+
 Demonstrate the complete shared contribution path with two isolated local servers and separate normal cache roots. A uses the configured S3 bucket/prefix through an injected S3 transport; a separate public HTTPS fixture serves accepted objects to B under a project prefix. AWS S3 is the proposed first write transport for review, not a human-confirmed provider/account choice. This Task adds integration coverage and an acceptance recipe for the existing reuse-and-populate-shared-views story; it is not a claim that any implementation or cloud test has already run.
 
 ## One fixture that proves reuse
