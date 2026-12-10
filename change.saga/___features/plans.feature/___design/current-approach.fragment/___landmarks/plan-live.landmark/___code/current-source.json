@@ -10,12 +10,12 @@
       "note": "Native freshness and renderer identity validate canonical Plan/Task fragments before loading or rendering unchanged state; reads never author Saga state."
     },
     {
-      "commit": "4761783b5cad8772478cf8a15a3beab301519fb1",
+      "commit": "ce9f5c6a4f88a06bc27e40fe58ba1d8e2d5f8aca",
       "path": "internal/server/planlive.go",
       "start": 91,
-      "end": 263,
-      "digest": "sha256:9d9be252b94e34154fe4c617ccf85ebb06a77dbd4deddd4a9b110e96c29b8aa6",
-      "note": "Explicit Live toggling, sequential bounded reads, cancellation, disconnected indication, and restoration of selection, drawer, details, focus and scroll."
+      "end": 271,
+      "digest": "sha256:b2b328931aa338352290aea70969168b7716a1abb07a7d6679c8bfe802bf23b0",
+      "note": "Explicit Live toggling, sequential bounded reads, cancellation, recoverable missing-Plan stops, and restoration of selection, drawer, details, focus and scroll."
     },
     {
       "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",

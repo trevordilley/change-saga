@@ -39,7 +39,8 @@ while Fit uses updated bounds. One request and one scheduled check are bounded
 by the existing page lifecycle; Off or navigation aborts them. A persisted
 browser restoration resumes enabled checks. Intentional aborts do not report
 disconnection. Transient failures leave the last state visible with a disconnected
-notice and retry; missing Plans or unavailable openings stop Live explicitly. Pinned
+notice and retry. A missing Plan stops checks but leaves the toggle enabled for
+an explicit retry after restoration. Unavailable openings disable Live. Pinned
 openings and delivered Plans do not offer Live; static templates have no Live
 capability. The viewer writes no Saga records and has no activity protocol or
 cross-worktree aggregation.[^live]

@@ -44,8 +44,9 @@ from the selected server's working tree, including uncommitted Saga edits.
 Tasks, dependencies, readiness and checkpoint display update together while the
 reader keeps their selection, drawer, camera, focus and expanded details.
 Unchanged checks do not rebuild the view; a small disconnected notice retains
-the previous state while transient read failures retry. Removed Plans and
-unavailable openings stop Live with a clear notice. Off and navigation stop the
+the previous state while transient read failures retry. A missing Plan stops
+checks with a clear notice; turn Live on to retry after the Plan returns.
+Unavailable openings and delivered Plans disable Live. Off and navigation stop the
 checks; restoring a retained browser page resumes them when Live was enabled.
 
 An operator maintains ordinary Saga records through existing CLI commands or
