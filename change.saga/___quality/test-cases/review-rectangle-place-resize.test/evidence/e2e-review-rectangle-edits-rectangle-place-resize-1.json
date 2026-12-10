@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-review-rectangle-edits-rectangle-place-resize-1",
+  "test_case": "urn:change-saga:change-saga:test-case:review-rectangle-place-resize",
+  "test_revision": "sha256:58e7727080d943d49785a4312aa35e07c75e42302966169bec312d9d81961d94",
+  "role": "test_implementation",
+  "steps": [
+    "draw"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/pull-request-review.spec.ts",
+      "start": 332,
+      "end": 360,
+      "digest": "sha256:c024677490bfc555ca9863d3f9dd4b89462afca0b33d306ec962157fff304a02"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:32.784143Z"
+}

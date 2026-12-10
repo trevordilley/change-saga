@@ -1,0 +1,24 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "e2e-review-implementation-decks-bounded-deck-navigation-1",
+  "test_case": "urn:change-saga:change-saga:test-case:review-bounded-deck-navigation",
+  "test_revision": "sha256:8f6eb48666aa3d1d5ebc0acf68daed1101db2f1361733ea49c0b6d6ea7d8f769",
+  "role": "test_implementation",
+  "steps": [
+    "thumbnail"
+  ],
+  "code": [
+    {
+      "commit": "20d88951829db1b5f032b90cb63defc4f4bf96c2",
+      "path": "e2e/tests/implementation-deck.spec.ts",
+      "start": 63,
+      "end": 79,
+      "digest": "sha256:81bff4e7f35a5573001352fad08bf71f5d758caaeaee06b729a11073dfd32962"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [],
+  "created_at": "2026-12-10T05:31:32.784143Z"
+}
