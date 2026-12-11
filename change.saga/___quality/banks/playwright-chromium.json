@@ -656,11 +656,11 @@
       ],
       "implementation_under_test": [
         {
-          "commit": "cc75d453cd7cd65aa1f675533c07fb34404b1e6c",
+          "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
           "path": "internal/server/technical.go",
-          "start": 579,
-          "end": 595,
-          "digest": "sha256:86126256188e48de66ebc780f0368a556e9fbbbfbbba615a00e64a8db1d27bcd"
+          "start": 616,
+          "end": 632,
+          "digest": "sha256:36629e2d3e95b5fe848f2d9dc2c5986a68007ad33045207ab9966ed95d330241"
         }
       ]
     },
@@ -698,11 +698,11 @@
       ],
       "implementation_under_test": [
         {
-          "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+          "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
           "path": "internal/server/technical.go",
-          "start": 223,
-          "end": 276,
-          "digest": "sha256:f29cdb286c0f0b099dbface0c625d613f88f2007f7843c21fd910bfa9e04662f"
+          "start": 236,
+          "end": 289,
+          "digest": "sha256:6287569152e1fc77825a6ee8739c547c05179bced7ec569a64dc9f9bef09af9e"
         }
       ]
     },

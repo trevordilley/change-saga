@@ -73,11 +73,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical_test.go",
                 "start": 1,
                 "end": 262,
-                "digest": "sha256:7663a97c6d071e75e19a7dbc7b096f9150b0ae35e76cd9cb98cbcf3543a5d4b3",
+                "digest": "sha256:0400415001e4123afbb0b5937e8b2f31fd0f16886a216fe75cc2da786fdd3561",
                 "note": "Tests: the landing and area pages without inferred intent or the ERD page's width, exact pins, competing heads, usages and comparison newness."
               }
             ]

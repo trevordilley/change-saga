@@ -30,11 +30,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/inventoryview/uses.go",
                 "start": 1,
-                "end": 194,
-                "digest": "sha256:94d87b41a72a9166a829e14930e0ffceea8292b1c2fe976c2e146d8fe24d2604",
+                "end": 204,
+                "digest": "sha256:9468412821d235b8116c4bb044b8eccfedae306e72020277677e3c67e112bd06",
                 "note": "Use roles, the declared-links index, indexed pin status and use counts."
               }
             ]
