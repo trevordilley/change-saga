@@ -21,8 +21,10 @@ type nativeFrontier struct {
 	retries                map[string]bool
 	structural, enumerated bool
 	active                 preparation.Work
+	activeHints            []SurfaceRequest
 	waiting                map[string]map[string]bool // exact delivery child -> pending parents
 	waitingEdges           int
+	priorityRemaining      int
 }
 
 type nativeFrontierStatus struct {
@@ -84,6 +86,14 @@ func loadNativeFrontier(ctx context.Context, cache *fragmentcache.Store, key fra
 	return f, nil
 }
 
+// At most eight runnable entries jump the FIFO per pass. Priority does not
+// create work or increase the existing 64-attempt preparation ceiling.
+func (f *nativeFrontier) prioritize(id string) {
+	if f.priorityRemaining > 0 && f.graph.Prioritize(id) {
+		f.priorityRemaining--
+	}
+}
+
 func (f *nativeFrontier) enqueue(request SurfaceRequest) error {
 	if sharedNativePrimaryPage(request) {
 		for _, shell := range PageShellRepresentations(request, PageStaticReadOnly) {
@@ -131,12 +141,27 @@ func (f *nativeFrontier) completed(request SurfaceRequest, result PrepareResult,
 		if err := f.graph.LearnLazy(f.active, ids); err != nil {
 			return err
 		}
+		// Presentation hints come from the owned native DTO, and can only
+		// prioritize a dependency actually discovered from this same body.
+		learned := map[string]bool{}
+		for _, id := range ids {
+			learned[id] = true
+		}
+		for _, hint := range f.activeHints {
+			id, e := hint.canonical()
+			if e != nil {
+				return e
+			}
+			if learned[string(id)] {
+				f.prioritize(string(id))
+			}
+		}
 		// Normal-store completion can unblock a parent even when this child's own
 		// public delivery is pending. The parent's unchanged runtime checks decide.
 		for parent := range f.waiting[string(key)] {
 			if f.graph.Retry(parent) == nil {
 				delete(f.retries, parent)
-				f.graph.Prioritize(parent)
+				f.prioritize(parent)
 			}
 		}
 		f.waitingEdges -= len(f.waiting[string(key)])
@@ -178,7 +203,7 @@ func (f *nativeFrontier) awaitDelivery(parent string, children []SurfaceRequest)
 		if err = f.enqueue(request); err != nil {
 			return err
 		}
-		f.graph.Prioritize(string(id))
+		f.prioritize(string(id))
 		if f.waiting[string(id)] == nil {
 			f.waiting[string(id)] = map[string]bool{}
 		}
@@ -195,6 +220,7 @@ func (f *nativeFrontier) awaitDelivery(parent string, children []SurfaceRequest)
 
 func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) (resultErr error) {
 	f := n.frontier
+	f.priorityRemaining = 8
 	defer func() {
 		// Even an expired pass retains only already-owned metadata. No selected
 		// tree or publisher work runs in this bounded cleanup context.
@@ -259,7 +285,7 @@ func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Contex
 		if r == nil || r.eligibleQueued(id) {
 			if err := f.graph.Retry(id); err == nil {
 				delete(f.retries, id)
-				f.graph.Prioritize(id)
+				f.prioritize(id)
 			}
 		}
 	}
@@ -352,6 +378,7 @@ func (n *selectedNativeCatalog) visitRetained(ctx context.Context, work preparat
 			_ = f.graph.Release(f.active)
 		}
 		f.active = preparation.Work{}
+		f.activeHints = nil
 	}()
 	fail := func(err error) error {
 		if ctx.Err() != nil || errors.Is(err, errSharedReconcileYield) {
@@ -375,6 +402,9 @@ func (n *selectedNativeCatalog) visitRetained(ctx context.Context, work preparat
 	spec, producer, err := n.describeNative(ctx, request, nil)
 	if err != nil {
 		return fail(err)
+	}
+	if hints, ok := spec.OwnedInputs.(interface{ initialPreparationReads() []SurfaceRequest }); ok {
+		f.activeHints = hints.initialPreparationReads()
 	}
 	// Body-derived reads are learned once by the normal preparer, on both
 	// cache hits and misses. Do not repeat an extra pre-body discovery walk.

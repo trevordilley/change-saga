@@ -84,6 +84,9 @@ func selectedProductSources(ctx context.Context, selected SelectedSnapshot, deta
 // CaptureProductPage owns one actual native detail input before projection.
 // It does not require or rebuild index tables and cannot start a comparison.
 func CaptureProductPage(ctx context.Context, s ProductPageSources, request SurfaceRequest) (ProductPageContent, error) {
+	return captureProductPageWithGraph(ctx, s, request, productGraphCapture(s))
+}
+func captureProductPageWithGraph(ctx context.Context, s ProductPageSources, request SurfaceRequest, captureGraph func() (*appGraph, map[string]capturedAppRelationObservation)) (ProductPageContent, error) {
 	a, ok := request.CanonicalArgs.(ProductPageArgs)
 	if !ok || request.Kind != SurfaceProductPage || request.Representation != RepresentationCore || request.LogicalPath != a.path() {
 		return ProductPageContent{}, fmt.Errorf("unsupported product detail selection")
@@ -94,7 +97,7 @@ func CaptureProductPage(ctx context.Context, s ProductPageSources, request Surfa
 	if s.Document == nil || s.Document.Section == nil || s.Records.SagaID != s.Document.Manifest.ID || s.Quality.SagaID != s.Document.Manifest.ID {
 		return ProductPageContent{}, fmt.Errorf("product page requires paired native sources")
 	}
-	content, e := captureProductContent(ctx, s, a)
+	content, e := captureProductContentWithGraph(ctx, s, a, captureGraph)
 	if errors.Is(e, errRequirementNotFound) || errors.Is(e, errTermNotFound) || errors.Is(e, errAppPageNotFound) {
 		return ProductPageContent{}, &selectionError{status: 404, message: "unknown product record"}
 	}

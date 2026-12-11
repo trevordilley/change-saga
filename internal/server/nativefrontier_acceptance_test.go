@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/requirements"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 func TestNativeFrontierMinIOConvergenceAcceptance(t *testing.T) {
@@ -134,4 +136,95 @@ func TestNativeFrontierMinIOConvergenceAcceptance(t *testing.T) {
 	}
 	_ = os.WriteFile(filepath.Join(out, "incomplete"), []byte("bounded acceptance did not converge"), 0600)
 	t.Fatal("native frontier did not converge within 32 unchanged 64-unit passes")
+}
+
+func TestNativeFrontierMinIODeckFirstUseAcceptance(t *testing.T) {
+	out := hostedMinIOGuard(t)
+	selection, repo, _ := sharedDecksFixture(t)
+	a := &app{root: selection.SagaRoot, sourceDir: repo, template: serverTemplate(t), shared: fragmentcache.SharedOptions{UploadBucket: "change-saga-local-objects", UploadRegion: "us-east-1"}}
+	now := time.Now()
+	state := &sharedReconcileState{now: func() time.Time { return now }}
+	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
+	defer cancel()
+	var runtime *sharedHostedRuntime
+	var asset SharedHostedUnit
+	a.sharedWatch = &sharedWatchHooks{
+		publish: func(ctx context.Context, c fragmentcache.SnapshotContext, d fragmentcache.Descriptor, b []byte) error {
+			unit, err := fragmentcache.NewSharedPublishUnit(c, d, b)
+			if err != nil {
+				return err
+			}
+			return unit.Publish(ctx, a.shared, nil)
+		},
+		publishDiscovery: func(ctx context.Context, unit *fragmentcache.SharedDiscoveryUnit) error {
+			return unit.Publish(ctx, a.shared, nil)
+		},
+		hosted: func(ctx context.Context, v CapturedViewContext, n *selectedNativeCatalog, p SurfacePreparer) (*sharedHostedRuntime, error) {
+			var err error
+			runtime, err = newSharedHostedRuntime(ctx, v, n, p, a.shared, nil)
+			return runtime, err
+		},
+		unitReady: func(_ context.Context, _ CapturedViewContext, spec SurfaceSpec, result PrepareResult) error {
+			if result.Asset != nil && result.MediaType == "image/svg+xml" && strings.HasPrefix(result.Asset.ResourceURL, "/f/") && spec.CanonicalArgs.(AssetArgs).Scheme == "" {
+				asset = SharedHostedUnit{spec, result}
+			}
+			return nil
+		},
+	}
+	start := time.Now()
+	var firstReady map[string]any
+	for pass := 0; pass < 8; pass++ {
+		call := context.WithValue(ctx, sharedReconcileContextKey{}, state)
+		err := a.prepareSharedSelection(call, selection)
+		state.finish(err)
+		if state.frontier != nil {
+			hostedMinIOWrite(t, out, "deck-progress.json", state.frontier.graph.Snapshot())
+		}
+		if err != nil && !errors.Is(err, errSharedReconcileYield) && !errors.Is(err, ErrSurfaceNotCompleted) {
+			t.Fatal(err)
+		}
+		if asset.Result.OutputDigest != "" {
+			declaration, err := runtime.declaration(ctx, asset.Spec.SurfaceRequest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _, status, err := hostedMinIOGet(ctx, declaration.Declaration.Route.ReceiptURL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if status == 200 {
+				var receipt SharedHostedReadyReceipt
+				if err = json.Unmarshal(body, &receipt); err != nil {
+					t.Fatal(err)
+				}
+				matched := false
+				for _, entry := range receipt.Entries {
+					if entry.ExpectedInput == asset.Spec.InputFingerprint && entry.Descriptor.Output == asset.Result.OutputDigest {
+						matched = true
+					}
+				}
+				if !matched {
+					t.Fatal("native SVG receipt changed its input/output")
+				}
+				if firstReady == nil {
+					if pass > 1 {
+						t.Fatal("owned first-presentation resource waited beyond two bounded fixture passes")
+					}
+					firstReady = map[string]any{"base": runtime.projection.Requests.Config.BasePath, "target": saga.SlideTarget("visual", "change"), "passes": pass + 1, "elapsed_ms": time.Since(start).Milliseconds(), "discovery": state.frontier.status(), "native_input": asset.Spec.InputFingerprint, "native_output": asset.Result.OutputDigest}
+					hostedMinIOWrite(t, out, "deck-first-ready.json", firstReady)
+				}
+				status := state.frontier.status()
+				if status.Enumerated && status.Queued+status.Waiting+status.Failed == 0 {
+					hostedMinIOWrite(t, out, "deck-complete.json", map[string]any{"base": runtime.projection.Requests.Config.BasePath, "target": saga.SlideTarget("visual", "change"), "passes": pass + 1, "elapsed_ms": time.Since(start).Milliseconds(), "discovery": status, "first_ready": firstReady})
+
+					return
+				}
+			}
+			if status != 404 && status != 200 {
+				t.Fatal("unexpected native frame receipt", status)
+			}
+		}
+		now = now.Add(time.Hour)
+	}
+	t.Fatal("native deck frontier did not settle within eight bounded passes")
 }

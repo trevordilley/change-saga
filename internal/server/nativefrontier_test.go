@@ -10,6 +10,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/preparation"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 // Each pass owns a new extracted checkout/catalog. Only request identities and
@@ -314,5 +315,61 @@ func TestNativeFrontierActualHostedFontCompletionWakesParent(t *testing.T) {
 	}
 	if err = f.completed(parent.Spec.SurfaceRequest, parent.Result, nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestNativeFrontierBoundedPriorityDoesNotStarveUntouchedWork(t *testing.T) {
+	key := fragmentcache.ContextKey("context:v1:sha256:" + strings.Repeat("a", 64))
+	graph, err := preparation.New(key, preparation.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &nativeFrontier{graph: graph, priorityRemaining: 8}
+	var failed []string
+	for i := 0; i < 128; i++ {
+		id := fmt.Sprintf("retry-%03d", i)
+		if err = graph.Add(id); err != nil {
+			t.Fatal(err)
+		}
+		w, _ := graph.ClaimID(id)
+		if err = graph.Fail(w, "owner unavailable"); err != nil {
+			t.Fatal(err)
+		}
+		failed = append(failed, id)
+	}
+	for i := 0; i < 64; i++ {
+		if err = graph.Add(fmt.Sprintf("fresh-%03d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, id := range failed {
+		if err = graph.Retry(id); err != nil {
+			t.Fatal(err)
+		}
+		f.prioritize(id)
+	}
+	fresh := 0
+	for i := 0; i < 64; i++ {
+		w, ok := graph.Claim()
+		if !ok {
+			t.Fatal("missing runnable work")
+		}
+		if strings.HasPrefix(w.ID, "fresh-") {
+			fresh++
+		}
+	}
+	if fresh != 56 {
+		t.Fatalf("retry cohort starved untouched FIFO work: %d fresh", fresh)
+	}
+}
+
+func TestNativeInitialResourceHintUsesAuthoredEntrypoint(t *testing.T) {
+	source := fragmentWrapperAsset{Kind: SurfaceAsset, Path: "/f/deck/source.json", Args: AssetArgs{Package: "deck", File: "source.json"}}
+	font := fragmentWrapperAsset{Kind: SurfaceAsset, Path: "/fonts/native.woff2", Args: AssetArgs{Package: "native", File: "native.woff2"}, Inputs: AssetSurfaceInputs{ResourceURL: "/fonts/native.woff2"}}
+	entry := fragmentWrapperAsset{Kind: SurfaceAsset, Path: "/f/deck/slide.svg", Args: AssetArgs{Package: "deck", File: "slide.svg"}, Inputs: AssetSurfaceInputs{ResourceURL: "/f/deck/slide.svg"}}
+	owned := fragmentWrapperInputs{Fragment: saga.Fragment{Entrypoint: "slide.svg"}, Assets: []fragmentWrapperAsset{source, font, entry}}
+	hints := owned.initialPreparationReads()
+	if len(hints) != 1 || hints[0].LogicalPath != entry.Path {
+		t.Fatal("internal source/font displaced authored frame", hints)
 	}
 }

@@ -15,9 +15,10 @@ import (
 // contract without owning route/response metadata. All reads finish at capture;
 // native view construction and exactly one decoration happen only on a miss.
 type FragmentWrapperDeckContent struct {
-	metadata  []byte
-	fragments []fragmentWrapperInputs
-	items     []fragmentWrapperDeckItem
+	metadata       []byte
+	fragments      []fragmentWrapperInputs
+	items          []fragmentWrapperDeckItem
+	initialTargets []string
 }
 
 type fragmentWrapperDeckItem struct {
@@ -46,6 +47,14 @@ func (d *FragmentWrapperDataset) DeckContent(ctx context.Context, document *saga
 		return FragmentWrapperDeckContent{}, e
 	}
 	content := FragmentWrapperDeckContent{metadata: metadata}
+	for _, deck := range document.DocumentationDecks() {
+		content.initialTargets = append(content.initialTargets, deck.Target)
+		if len(deck.Slides) > 0 {
+			content.initialTargets = append(content.initialTargets, deck.Slides[0].Target)
+		}
+		break
+	}
+
 	for _, deck := range document.DocumentationDecks() {
 		for _, slide := range deck.Slides {
 			for _, item := range slide.Items {
@@ -331,4 +340,18 @@ func (c FragmentWrapperDeckContent) nativeDeckView(ctx context.Context, document
 	}
 	labelDeckRoles(root, &owned)
 	return root, ctx.Err()
+}
+
+func (c FragmentWrapperDeckContent) initialPreparationReads() []SurfaceRequest {
+	var hints []SurfaceRequest
+	for _, fragment := range c.fragments {
+		if reads := fragment.initialPreparationReads(); len(reads) > 0 {
+			hints = append(hints, reads...)
+			break
+		}
+	}
+	for _, target := range c.initialTargets {
+		hints = append(hints, DeprecationReadRequest(DeprecationReadArgs{Target: target, Children: true, Compact: true}))
+	}
+	return hints
 }

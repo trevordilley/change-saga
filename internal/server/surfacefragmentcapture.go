@@ -345,3 +345,15 @@ func captureFragmentWrapperAssets(ctx context.Context, inventory *AssetInventory
 	}
 	return result, nil
 }
+
+// The first authored presentation resource, rather than alphabetically sorted
+// internal source/check dependencies, is useful to a reader immediately. This
+// hint grants no admission/readiness and uses the existing captured selector.
+func (i fragmentWrapperInputs) initialPreparationReads() []SurfaceRequest {
+	for _, asset := range i.Assets {
+		if asset.Inputs.ResourceURL != "" && asset.Args.Scheme == "" && asset.Args.File == i.Fragment.Entrypoint {
+			return []SurfaceRequest{asset.request()}
+		}
+	}
+	return nil
+}

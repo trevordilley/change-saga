@@ -41,7 +41,7 @@ func (p SurfacePreparer) lookupPrepared(ctx context.Context, spec SurfaceSpec) (
 		return fragmentcache.Fragment{}, nil, false
 	}
 	lookup := p.Shared.Lookup
-	if retainsNativeDiscovery(p.Producer) {
+	if p.Store != nil && retainsNativeDiscovery(p.Producer) {
 		lookup = p.Shared.LookupWithDiscovery
 	}
 	result := lookup(ctx, spec.InputFingerprint, spec.Surface, spec.Renderer, local)

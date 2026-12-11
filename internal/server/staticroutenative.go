@@ -214,3 +214,10 @@ func captureStaticDeck(ctx context.Context, selected SelectedSnapshot, doc *saga
 	}
 	return NewSurfaceSpec(nativeDeckRequest(), staticNativeInputs{DeckDelivery: staticDeckDeliveryPolicy(), Decks: raw, DeckContent: deckContent, Comparing: selected.View.Snapshot.Comparison.Kind == fragmentcache.CommittedComparison}, narrativeRenderer(), nil)
 }
+
+func (i staticNativeInputs) initialPreparationReads() []SurfaceRequest {
+	if content, ok := i.DeckContent.(interface{ initialPreparationReads() []SurfaceRequest }); ok {
+		return content.initialPreparationReads()
+	}
+	return nil
+}

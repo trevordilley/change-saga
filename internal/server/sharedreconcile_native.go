@@ -280,7 +280,20 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		}}
 		return d, nil
 	}
-	captureProduct := CaptureSelectedProductPage
+	var sharedProductGraph func() (*appGraph, map[string]capturedAppRelationObservation)
+	captureProduct := func(ctx context.Context, selected SelectedSnapshot, request SurfaceRequest, related *relatedReviewIndex) (ProductPageContent, error) {
+		sources, err := productSources.get(ctx, "product selections", func(ctx context.Context) (ProductPageSources, error) {
+			prepdiag.Count(ctx, "product_sources_capture", 1)
+			return selectedProductSources(ctx, selected, nil, related)
+		})
+		if err != nil {
+			return ProductPageContent{}, err
+		}
+		if sharedProductGraph == nil {
+			sharedProductGraph = productGraphCapture(sources)
+		}
+		return captureProductPageWithGraph(ctx, sources, request, sharedProductGraph)
+	}
 	if hooks, ok := ctx.Value(sharedNativeCaptureHooksKey{}).(*sharedNativeCaptureHooks); ok && hooks.product != nil {
 		captureProduct = hooks.product
 	}
@@ -626,11 +639,12 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 				return err
 			}
 			sources, err := productSources.get(ctx, "product selections", func(ctx context.Context) (ProductPageSources, error) {
-				return selectedProductSources(ctx, selected, d, facts.RelatedReviews)
+				return selectedProductSources(ctx, selected, nil, facts.RelatedReviews)
 			})
 			if err != nil {
 				return err
 			}
+			sources.Details = d
 			return enumerateSharedProductSelections(ctx, sources, func(r SurfaceRequest) error { return yield(r, nil) })
 		},
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {

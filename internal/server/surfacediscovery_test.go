@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -209,4 +211,35 @@ func TestSurfaceDiscoveryIndependentReaderImportsPartialNativeWork(t *testing.T)
 		t.Fatal("import did not become useful offline", events, renders)
 	}
 	t.Logf("independent B: %d TLS GETs, zero rendering/discovery, then ordinary local-only reuse", len(cdn.requests()))
+}
+
+func TestSurfaceDiscoveryForegroundDoesNotWaitForOptionalRemoteMetadata(t *testing.T) {
+	p, spec, _, _ := surfaceFixture(t)
+	ready, err := p.PrepareSurface(t.Context(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var metadata atomic.Int32
+	cdn := sharedResponseReader(t, time.Second, func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "discovery") {
+			metadata.Add(1)
+			<-r.Context().Done()
+			return
+		}
+		sharedResponseArtifacts(w, r, ready)
+	})
+	// Foreground readers use Cache; durable selected background preparation uses
+	// Store. Good native bytes never wait for a second optional metadata chain.
+	p.Cache = p.Store
+	p.Store = nil
+	p.Shared = cdn.reader
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err = p.PrepareSurface(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Load() != 0 || time.Since(start) >= 500*time.Millisecond {
+		t.Fatal("foreground waited for optional discovery")
+	}
 }
