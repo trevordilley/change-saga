@@ -837,10 +837,10 @@ FILE.svg` selects one root anchor outside the Saga; omission uses initial/first.
 The full source and its Items stay authored even when paint is outside that view.
 
 No metadata means zero saved levels. One level still permits physical zoom.
-Readers move between levels by zooming or in place: Option/Alt + scroll, `[` /
-`]`, the gauge's level marks or Go to level change the level without moving the
-camera and detach it from zoom until L re-attaches it, so design each level to
-read sensibly both ways (see the levels guide). Go to level is separate from
+The level is independent of zoom: Option/Alt + scroll, `[` / `]`, the gauge's
+level marks or Go to level change it in place, and zooming only changes scale
+unless the reader turns on Follow zoom (L). Design each level to make sense from
+the opening view (see the levels guide). Go to level is separate from
 Focus section. Home, Fit and resize follow the documented camera contract.
 Geometric parents do not gate child paint: author each incoming representation's
 range. Imported appearances own local registries; a complete ordered map starts

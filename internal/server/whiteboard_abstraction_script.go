@@ -13,7 +13,11 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     meter?.setAttribute('aria-valuemax',String(levels.length-1));
     const announcement=q('[data-abstraction-announcement]',board);
     q('[data-whiteboard-level]',board).removeAttribute('aria-live');
-    let lastLevel=null;
+    let lastLevel=null, activeTimer=0;
+    // The gauge stays faint until hovered, focused or in use.
+    const activate=()=>{ gauge.classList.add('is-active'); clearTimeout(activeTimer); activeTimer=setTimeout(()=>gauge.classList.remove('is-active'),1600); };
+    board.addEventListener('whiteboard:level-mode',activate,{signal});
+    signal.addEventListener('abort',()=>clearTimeout(activeTimer),{once:true});
     const request=()=>board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:select.value}}));
     select.addEventListener('change',request,{signal});
     q('[data-abstraction-level-go]',board).addEventListener('click',request,{signal});
@@ -23,7 +27,7 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     board.addEventListener('whiteboard:depth',event=>{
       const {depth,level}=event.detail;if (!level) return;
       if (name.textContent!==level.name) name.textContent=level.name;
-      if (lastLevel!==null&&lastLevel!==level.id) announcement.textContent='Level: '+level.name;
+      if (lastLevel!==null&&lastLevel!==level.id) { announcement.textContent='Level: '+level.name; activate(); }
       lastLevel=level.id;
       select.value=level.id;
       if (meter) {
@@ -36,33 +40,26 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     if (!data?.scene) return null;
     const A = ChangeSagaAbstraction, scene = data.scene, levels = data.abstraction?.levels || [];
     const project = A.compileProjector(scene);
-    const scopes=new Map(scene.scopes.map(scope=>[scope.path,scope]));
-    const rootNames=new Map(levels.map(level=>[level.id,level.name]));
-    const membership=new Map(scene.instances.filter(instance=>!instance.decorative).map(instance=>{
-      const scope=scopes.get(instance.scope), local=scope.levels||[];
-      const authored=local.filter((_,i)=>!instance.range||(i>=instance.range.from&&i<=instance.range.through)).map(level=>level.name);
-      const lines=['Levels of abstraction'];
-      if (authored.length) lines.push('Authored levels: '+authored.join(', ')+'.');
-      else lines.push('Fixed detailed presentation; no local level registry.');
-      if (levels.length) lines.push('Effective board levels: '+(instance.membership.map(id=>rootNames.get(id)).join(', ')||'none')+'.');
-      if (scope.mode==='frozen') lines.push('Source depth frozen at '+local[scope.initial].name+'.');
-      if (scope.mode==='mapped') lines.push('Source depth follows its authored host mapping.');
-      if (instance.from&&instance.to) lines.push('Connection membership is limited by both endpoints.');
-      if (instance.gates?.length) lines.push('Source content is also limited by its containing frame.');
-      return [instance.path,lines];
-    }));
     const paints = qa('[data-abstraction-representation]',svg).map(node=>({node,path:node.dataset.abstractionRepresentation}));
     const sources = qa('[data-abstraction-source]',svg).map(node=>({node,path:node.dataset.abstractionSource}));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let states = new Map(), depth = 0, locked = null;
+    // The level is independent of the camera: it opens at the authored
+    // opening level and changes only when the reader changes it, unless the
+    // reader chooses to let it follow zoom (locked === null).
+    const initialIndex = Math.max(0, levels.findIndex(level => level.id === data.abstraction?.initial_level));
+    let states = new Map(), depth = 0, locked = levels.length > 1 ? initialIndex : null;
+    // Every semantic instance stays keyboard-selectable so focus can trace its
+    // connections, without any level-membership card.
+    const members=new Set(scene.instances.filter(instance=>!instance.decorative).map(instance=>instance.path));
     return {
-      membership,
+      members,
       get states() { return states; },
       get depth() { return depth; },
       get locked() { return locked; },
       // A locked depth holds the projection at one named level while the
       // camera keeps zooming; null lets the camera width choose the depth.
       get levelCount() { return levels.length; },
+      get initialIndex() { return initialIndex; },
       // exact keeps a fractional depth so a level change can cross-fade.
       lock(value,exact=false) { locked = value===null||!levels.length ? null : Math.max(0,Math.min(levels.length-1,exact?value:Math.round(value))); },
       levelIndex(id) { return levels.findIndex(level=>level.id===id); },

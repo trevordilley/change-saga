@@ -1,5 +1,5 @@
 import {expect,test,waitForSettledSaga} from '../support/test.js';
-import {authorAbstractionFixture,abstractionBoardIDs} from '../support/abstraction-fixture.js';
+import {authorAbstractionFixture,abstractionBoardIDs,followZoom} from '../support/abstraction-fixture.js';
 import {startSagaServer,stopSagaServer,runCLI,type SagaRepositories} from '../support/fixture-builder.js';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -13,7 +13,7 @@ for(const aspect of [{name:'wide',width:1600,height:700},{name:'tall',width:940,
   await page.setViewportSize(aspect);await page.emulateMedia({reducedMotion:'reduce'});
   try{
    for(const key of ['ordinary','one','many'] as const){
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs[key]);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs[key]);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]');
     await expect(board).toHaveAttribute('data-whiteboard-ready','true');
     const limits=async()=>board.evaluate(board=>{
@@ -74,7 +74,7 @@ test('camera initializes Home after a zero-size first layout and preserves later
   for(const adopted of [true,false]){
    await page.goto(server.baseURL+'/technical/whiteboards/camera-zero-'+adopted);
    const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]');
-   await expect(board).toHaveAttribute('data-whiteboard-ready','true');await expect(viewport).toBeHidden();
+   await expect(board).toHaveAttribute('data-whiteboard-ready','true');await followZoom(page);await expect(viewport).toBeHidden();
    await page.evaluate(()=>document.querySelector('#zero-camera')!.remove());await expect(viewport).toBeVisible();
    if(adopted){await expect.poll(async()=>(await camera(page)).width).toBe(500);await expect(board).toHaveAttribute('data-abstraction-level','detail')}
    else{
@@ -91,7 +91,7 @@ test('camera initializes Home after a zero-size first layout and preserves later
 test('camera can zoom back out to an aspect-derived wide Fit',async({page,sagaRepositories:saga})=>{
  publishCameraBoard(saga,'camera-tall',false,5000);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
  try{
-  await page.goto(server.baseURL+'/technical/whiteboards/camera-tall');await waitForSettledSaga(page);const board=page.locator('[data-whiteboard-view]');
+  await page.goto(server.baseURL+'/technical/whiteboards/camera-tall');await waitForSettledSaga(page);await followZoom(page);const board=page.locator('[data-whiteboard-view]');
   await board.locator('[data-whiteboard-fit]').click();const fitted=await camera(page);expect(fitted.width).toBeGreaterThan(2000);
   const zoomIn=board.getByRole('button',{name:'Zoom in whiteboard',exact:true});
   const reads=await zoomIn.evaluate(node=>{const original=Element.prototype.getBoundingClientRect;let reads=0;Element.prototype.getBoundingClientRect=function(){reads++;return original.call(this)};try{(node as HTMLButtonElement).click()}finally{Element.prototype.getBoundingClientRect=original}return reads});
@@ -104,7 +104,7 @@ test('camera can zoom back out to an aspect-derived wide Fit',async({page,sagaRe
 test('short gesture end suppresses a duplicate trailing modified wheel before the first frame',async({page,sagaRepositories:saga})=>{
  publishCameraBoard(saga,'camera-short');await page.addInitScript(()=>Object.defineProperty(window,'ongesturestart',{value:null,configurable:true}));const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
  try{
-  await page.goto(server.baseURL+'/technical/whiteboards/camera-short');await waitForSettledSaga(page);const before=await camera(page);
+  await page.goto(server.baseURL+'/technical/whiteboards/camera-short');await waitForSettledSaga(page);await followZoom(page);const before=await camera(page);
   await page.locator('[data-whiteboard-viewport]').evaluate(node=>{const r=node.getBoundingClientRect();for(const [type,scale] of [['gesturestart',1],['gesturechange',2],['gestureend',2]] as const){const e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{scale:{value:scale},clientX:{value:r.x+r.width/2},clientY:{value:r.y+r.height/2}});node.dispatchEvent(e)}node.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))});
   await expect.poll(async()=>(await camera(page)).width).toBeCloseTo(before.width*.5,3);
  }finally{await stopSagaServer(server)}

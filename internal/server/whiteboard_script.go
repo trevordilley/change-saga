@@ -129,15 +129,6 @@ const whiteboardJavaScript = `
       const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
       const scene=prepareAbstractionScene(board,svg,abstractionData);
       prepareAbstractionGauge(board,abstractionData,pageScope.signal);
-      // Host labels expose membership without taking input away from the app.
-      for (const panel of qa('[data-whiteboard-prototype]',board)) if (scene?.membership.has(panel.dataset.whiteboardPrototype)) {
-        const label=q('header strong',panel);label.dataset.instancePath=panel.dataset.whiteboardPrototype;
-        label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Inspect '+label.textContent);
-        label.addEventListener('keydown',event=>{
-          if (event.key!=='Enter'&&event.key!==' ') return;
-          event.preventDefault();event.stopPropagation();label.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-        },{signal:pageScope.signal});
-      }
       const A=ChangeSagaAbstraction;
       let view = {...bounds}, focused = '', fitted = false, pendingHome = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
@@ -453,6 +444,8 @@ const whiteboardJavaScript = `
         const insets=cameraInsets();refreshFitWidth(insets);
         const destination = A.homeCamera(cameraDocument,viewportRect.width,viewportRect.height,insets);
         pendingHome = !destination; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
+        // Home also returns an independent level to the opening level.
+        if (scene && scene.locked !== null && scene.levelCount > 1) animateDepth(scene.initialIndex);
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:''}}));
       }
       function focus(path, fitAll = false) {
@@ -475,16 +468,19 @@ const whiteboardJavaScript = `
       }
       const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
       const lockButton=q('[data-abstraction-lock]',board);
+      // on = the level stays put while zooming (the default); off = it follows zoom.
       function setAbstractionLock(on) {
         if (!scene||!lockButton) return;
         scene.lock(on ? scene.depth : null);
-        attribute(lockButton,'aria-pressed',on);
-        text(lockButton,on ? 'Level locked' : 'Lock level');
+        attribute(lockButton,'aria-pressed',!on);
+        text(lockButton,on ? 'Follow zoom' : 'Following zoom');
         attribute(board,'data-abstraction-locked',on);
         const announcement=q('[data-abstraction-announcement]',board);
-        if (announcement) announcement.textContent=on ? 'Abstraction level locked' : 'Abstraction level follows zoom';
+        if (announcement) announcement.textContent=on ? 'Level of abstraction stays put while zooming' : 'Level of abstraction follows zoom';
+        board.dispatchEvent(new CustomEvent('whiteboard:level-mode'));
         paint();
       }
+      if (lockButton && scene) attribute(board,'data-abstraction-locked',scene.locked!==null);
       lockButton?.addEventListener('click',()=>setAbstractionLock(scene?.locked===null),{signal:pageScope.signal});
       // The level can move independently of the camera: Option/Alt + scroll and
       // [ / ] step it, cross-fading between levels. Doing so detaches the level
@@ -549,6 +545,8 @@ const whiteboardJavaScript = `
         } else return;
         event.preventDefault();
       });
+      // The gauge lights up under the pointer but never blocks board scrolling.
+      q('[data-abstraction-gauge]',board)?.addEventListener('wheel',event=>{event.preventDefault();viewport.dispatchEvent(new WheelEvent('wheel',event));},{passive:false,signal:pageScope.signal});
       viewport.addEventListener('wheel', event => {
         if (event.target.closest('.whiteboard-prototype')) return;
         event.preventDefault();
@@ -624,9 +622,9 @@ const whiteboardJavaScript = `
           const bounds = measured.get(node);
           if (!bounds || !(bounds.width > 0 || bounds.height > 0)) continue;
         }
-        if (!scene?.membership.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
+        if (!scene?.members.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
         node.dataset.whiteboardSelectable = 'true';
-        const control = scene?.membership.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
+        const control = scene?.members.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
         if (!control) continue;
         if (control !== node) node.setAttribute('role','group');
         control.setAttribute('tabindex','0'); control.setAttribute('role','button');
@@ -670,7 +668,7 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
+      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, cameraFollow:true});
       const resize = new ResizeObserver(() => {
         const next=viewport.getBoundingClientRect();
         if (!(next.width>0&&next.height>0)) {viewportAvailable=false;prototypeView.dispose();return;}
