@@ -1,0 +1,32 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "retain-discovery-graph",
+  "title": "Retain a lazy dependency graph and runnable frontier",
+  "phase": "graph",
+  "story": "urn:change-saga:change-saga:story:reopen-prepared-saga",
+  "code": [
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/selectednativecatalog.go",
+      "start": 133,
+      "end": 193,
+      "digest": "sha256:b33d5122f22432cfa9994c1763c0bec553676a9bbed4570166a75f7b42d3dcab",
+      "note": "Current callback-local discovery and repeated pre-due setup."
+    },
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/sharedreconcile.go",
+      "start": 31,
+      "end": 60,
+      "digest": "sha256:b50e9e7da3b0dc6d1850a7f76699eb1f751024698d2644bb8e2b762bb5b9f4b8",
+      "note": "Existing retry flags are not a dependency graph."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
+  },
+  "state": "in_progress",
+  "created_at": "2026-12-11T00:17:00.0226Z"
+}

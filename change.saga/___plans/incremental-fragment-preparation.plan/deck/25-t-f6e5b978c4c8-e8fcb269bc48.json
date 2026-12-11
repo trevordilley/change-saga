@@ -1,0 +1,93 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "incremental-fragment-preparation",
+  "slide": "cache-is-not-frontier",
+  "content": {
+    "asset": "24-a-d46e7f2767c11667396264639fbd351391760b3fef70ece71c9c.svg",
+    "asset_digest": "sha256:d46e7f2767c11667396264639fbd351391760b3fef70ece71c9c5d9e576f3143",
+    "diagram": {
+      "source": "24-a-4584d5ef11dc44af9cd4a3b27b161e4279c157cd190feaa19655.json",
+      "source_digest": "sha256:4584d5ef11dc44af9cd4a3b27b161e4279c157cd190feaa19655f59abaeabcf1",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "cache",
+          "slide": "cache-is-not-frontier",
+          "rank": 10,
+          "kind": "node",
+          "label": "EXISTING BYTE CACHE",
+          "description": "Input fingerprint → descriptor → verified output. A hit avoids rendering.",
+          "selector": {
+            "type": "element",
+            "element_id": "cache"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:checkpoint-discovery"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "replay",
+          "slide": "cache-is-not-frontier",
+          "rank": 20,
+          "kind": "node",
+          "label": "EXISTING TRAVERSAL",
+          "description": "Capture facts → acquire owner → Describe → due check. Fresh callback restarts discovery.",
+          "selector": {
+            "type": "element",
+            "element_id": "replay"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:capture-scoped-inputs"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "queue",
+          "slide": "cache-is-not-frontier",
+          "rank": 30,
+          "kind": "node",
+          "label": "PROPOSED RETAINED KNOWLEDGE",
+          "description": "Keep discovered IDs, edges and unfinished frontier. Revalidate before reuse.",
+          "selector": {
+            "type": "element",
+            "element_id": "queue"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:retain-discovery-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "The cache retains rendered bytes; the traversal still reacquires and rediscovers before looking up work.",
+        "Measured earlier warm diagnostic: 183 / 220 seconds in native facts, zero renders. It stopped before a unit; this is not a cold benchmark or current steady-state percentage."
+      ],
+      "version": 4,
+      "id": "cache-is-not-frontier",
+      "deck": "incremental-fragment-preparation",
+      "title": "Why can a warm fragment still take minutes to reach?",
+      "rank": 10,
+      "section": "1 · Current evidence",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-d46e7f2767c11667396264639fbd351391760b3fef70ece71c9c.svg",
+      "takeaway": "The cache retains rendered bytes; the traversal still reacquires and rediscovers before looking up work.",
+      "reading_order": [
+        "cache",
+        "replay",
+        "queue"
+      ]
+    }
+  }
+}

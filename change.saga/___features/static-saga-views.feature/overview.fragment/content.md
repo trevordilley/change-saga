@@ -14,7 +14,7 @@ These remain three proposed stories in this feature. Their identities, criteria 
 
 ## One pipeline, three delivery stages {#delivery-order}
 
-Build **local fragment caching**, then **full static exports**, then **incremental shared synchronization**. The full Work Plan has seven local Tasks, twenty-eight native-surface/export Tasks and seven shared-sync Tasks. Every Task is an ordinary visible peer, with explicit prerequisites and code-referenced implementation instructions.
+The earlier Plan sequenced **local fragment caching**, **full static exports**, and **incremental shared synchronization**. Current user direction prioritizes progressive bucket publication independently of full export; the [incremental preparation Plan](/plans/incremental-fragment-preparation) adds retained lazy discovery and shared reuse without rewriting the earlier checkpoints. The full Work Plan has seven local Tasks, twenty-eight native-surface/export Tasks and seven shared-sync Tasks. Every Task is an ordinary visible peer, with explicit prerequisites and code-referenced implementation instructions.
 
 The first human checkpoint follows the useful local narrative pipeline. The second follows complete export plus shared reuse/sync. There is no additional checkpoint between export and shared sync. Generated cache/export artifacts stay outside authored Saga and Git history.
 
@@ -100,3 +100,8 @@ The producer boundary, source capture, request mapping, same-URL wrapper and fir
 The first hosted path uses intentionally public artifacts and public/open-source repositories. Prepared source/diff objects keep normal published reading independent of live GitHub API requests. Private-repository viewer authentication, private hosting access, live commenting/approvals and remote mutations remain separate work. Local private-checkout reading remains local unless an operator configures publication.
 
 Hosting references: [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [Pages artifact workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [S3 static content](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html). These establish host capabilities, not a deployed Change Saga site.
+
+
+## Current progressive preparation direction {#incremental-preparation-direction}
+
+The shared fragment cache and native publication machinery now exist, with scoped browser-verified feature/story/slide reading and explicit pending recovery. That is not complete Saga publication. Expensive acquisition and callback-local discovery can still repeat across bounded passes. The [technical design](/technical/pages/incremental-preparation) distinguishes those measured limits from the proposed retained dependency frontier. Prepare and share useful fragments progressively, retain discovered work, and reuse compatible knowledge across commits and coworkers. Do not calculate the entire tree or require a complete GitHub Pages export before a bucket view becomes useful.

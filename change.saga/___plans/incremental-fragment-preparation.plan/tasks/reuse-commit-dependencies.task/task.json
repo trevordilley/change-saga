@@ -1,0 +1,37 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "reuse-commit-dependencies",
+  "title": "Reuse unaffected nodes across selected commits",
+  "phase": "changes",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "resume-native-frontier",
+    "wake-publication-parents",
+    "reuse-reader-discovery"
+  ],
+  "code": [
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/fragmentcache/identity.go",
+      "start": 135,
+      "end": 198,
+      "digest": "sha256:602acd371e6262deef9f0fab4b9683a3b74ee349b68dee46831c18c20ba53335",
+      "note": "Existing commit/context identity and source constraints."
+    },
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/fragmentcache/identity.go",
+      "start": 234,
+      "end": 270,
+      "digest": "sha256:ab814de82e06f62db78203ea7d141d7745fc803063e19c87a809a3c34362b2c2",
+      "note": "Captured input fingerprints exclude implicit global freshness."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
+  },
+  "state": "planned",
+  "created_at": "2026-12-11T00:17:00.0226Z"
+}

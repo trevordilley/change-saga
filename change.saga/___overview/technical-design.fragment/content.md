@@ -50,3 +50,8 @@ A semantic element can carry direct evidence, exact criterion links, a record li
 When referenced code changes, the reader marks the element stale, status counts it against health, and reconciliation asks for reassessment. Export the complete source with `whiteboard get`, read the changed code and intent, update the affected explanation and pins, then `whiteboard publish --id ID --from board.json change.saga`. Git retains previously committed content and its exact pins. A proposal is never accepted automatically, and independent stale evidence is never silently refreshed. `whiteboard check` reports repository links in notes as warnings without blocking or rewriting them.
 
 The implementation is checked by CLI lifecycle tests covering code and criterion changes, reassessed publication, selection eligibility and Git-backed historical reads. The browser regression clicks from the sidebar into the board, opens code, story, record and definition controls in light and dark, then follows changed current content and an explicit Git-saved historical pin. `npm run typecheck` is part of verification. Native geometry, reading order and annotation shapes replace slide selectors, hotspots and slide ownership; review decisions remain on review records.
+
+
+## Incremental preparation and reuse {#incremental-preparation}
+
+The [incremental preparation design](/technical/pages/incremental-preparation) records the current fragment cache and traversal limits, measured progressive behavior, and the proposed lazy shared discovery index. It preserves Git commit identity and existing native render/publication guards. The [implementation Plan](/plans/incremental-fragment-preparation) separates this new work from the earlier static-export checkpoints.

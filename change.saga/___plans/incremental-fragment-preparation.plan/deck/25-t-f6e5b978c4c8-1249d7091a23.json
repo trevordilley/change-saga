@@ -1,0 +1,93 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "incremental-fragment-preparation",
+  "slide": "state-survives-pass",
+  "content": {
+    "asset": "24-a-22c272451df6ba70236d74249d5bedd322907c17389aeb1938b9.svg",
+    "asset_digest": "sha256:22c272451df6ba70236d74249d5bedd322907c17389aeb1938b9415be3e6fd51",
+    "diagram": {
+      "source": "24-a-4d16c7abfa3163c8b7167dba7a14cc919dc0107656c1655ea131.json",
+      "source_digest": "sha256:4d16c7abfa3163c8b7167dba7a14cc919dc0107656c1655ea13191c3d1447b84",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "context",
+          "slide": "state-survives-pass",
+          "rank": 10,
+          "kind": "node",
+          "label": "COMMIT-SELECTED CONTEXT",
+          "description": "Exact selected commits + renderer/schema + consumed configuration facts.",
+          "selector": {
+            "type": "element",
+            "element_id": "context"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:checkpoint-discovery"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "checkpoint",
+          "slide": "state-survives-pass",
+          "rank": 20,
+          "kind": "node",
+          "label": "VERSIONED CHECKPOINT",
+          "description": "Nodes + typed edges + unfinished frontier. Interrupted claims become pending; corruption safely misses.",
+          "selector": {
+            "type": "element",
+            "element_id": "checkpoint"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:checkpoint-discovery"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "validate",
+          "slide": "state-survives-pass",
+          "rank": 30,
+          "kind": "node",
+          "label": "REVALIDATE OUTPUT",
+          "description": "Current expected input and verified cache bytes still decide reuse. A record cannot declare an upload Ready.",
+          "selector": {
+            "type": "element",
+            "element_id": "validate"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:reuse-commit-dependencies"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Checkpoint identities and edges beside the normal cache; callbacks, source handles and claims do not become portable authority.",
+        "SURPRISE: restored “complete” is only a reuse hint. Cache eviction or changed effective inputs can require work again; graph metadata never bypasses verification."
+      ],
+      "version": 4,
+      "id": "state-survives-pass",
+      "deck": "incremental-fragment-preparation",
+      "title": "What survives a budget boundary or a process restart?",
+      "rank": 30,
+      "section": "3 · Durable boundaries",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-22c272451df6ba70236d74249d5bedd322907c17389aeb1938b9.svg",
+      "takeaway": "Checkpoint identities and edges beside the normal cache; callbacks, source handles and claims do not become portable authority.",
+      "reading_order": [
+        "context",
+        "checkpoint",
+        "validate"
+      ]
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "incremental-fragment-preparation",
+  "slide": "discover-as-you-go",
+  "content": {
+    "asset": "24-a-4477968cfa75577c20bbca002fde7e9d5feccf577fa05effd4a3.svg",
+    "asset_digest": "sha256:4477968cfa75577c20bbca002fde7e9d5feccf577fa05effd4a341f17b52df38",
+    "diagram": {
+      "source": "24-a-44f82fa2e698b9fd9cd1ee72603560aae76882839e86cdb663cc.json",
+      "source_digest": "sha256:44f82fa2e698b9fd9cd1ee72603560aae76882839e86cdb663ccd3704d12d7a8",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "discover",
+          "slide": "discover-as-you-go",
+          "rank": 10,
+          "kind": "node",
+          "label": "DESCRIBE THE STORY",
+          "description": "Learn required fonts/media plus lazy links to criteria and related stories.",
+          "selector": {
+            "type": "element",
+            "element_id": "discover"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:resume-native-frontier"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "leaves",
+          "slide": "discover-as-you-go",
+          "rank": 20,
+          "kind": "node",
+          "label": "PREPARE SHARED PREREQUISITES",
+          "description": "One node per validated identity. Complete a font once; wake its waiting parents.",
+          "selector": {
+            "type": "element",
+            "element_id": "leaves"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:retain-discovery-graph"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "publish",
+          "slide": "discover-as-you-go",
+          "rank": 30,
+          "kind": "node",
+          "label": "PUBLISH THIS STORY",
+          "description": "Keep unrelated lazy links pending. Ready follows this story’s mandatory closure.",
+          "selector": {
+            "type": "element",
+            "element_id": "publish"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:wake-publication-parents"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Discover a small frontier, deduplicate required work and publish each independently ready piece.",
+        "MANDATORY dependency = waits for completion. LAZY link = discover later; never hold a ready page for its entire navigation tree."
+      ],
+      "version": 4,
+      "id": "discover-as-you-go",
+      "deck": "incremental-fragment-preparation",
+      "title": "How does one story become useful before the whole Saga?",
+      "rank": 20,
+      "section": "2 · Incremental work",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-4477968cfa75577c20bbca002fde7e9d5feccf577fa05effd4a3.svg",
+      "takeaway": "Discover a small frontier, deduplicate required work and publish each independently ready piece.",
+      "reading_order": [
+        "discover",
+        "leaves",
+        "publish"
+      ]
+    }
+  }
+}

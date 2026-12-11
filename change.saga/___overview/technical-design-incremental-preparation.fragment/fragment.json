@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "id": "change-saga-incremental-preparation",
+  "title": "Incremental fragment preparation",
+  "subtext": "Proposed shared discovery, retained work and progressive delivery.",
+  "abstract": "Extend existing fragment caches with a versioned lazy dependency frontier that can serve local demand and progressive publication without repeating discovery.",
+  "media_type": "text/markdown",
+  "entrypoint": "content.md",
+  "order": 95
+}

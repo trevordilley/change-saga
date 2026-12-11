@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "sync-discovery-chunks",
+  "title": "Share immutable discovery chunks with compatible readers",
+  "phase": "sharing",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "reuse-commit-dependencies"
+  ],
+  "code": [
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/fragmentcache/sharedread.go",
+      "start": 1,
+      "end": 90,
+      "digest": "sha256:f264234dde29278d040a80394227ac4a6b8f9914da9e85064576774412401539",
+      "note": "Existing bounded shared-reader trust and lookup boundaries."
+    },
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/sharedhostedpublish.go",
+      "start": 206,
+      "end": 246,
+      "digest": "sha256:c63151aad4f0f799feb141a6950641ba0a888a4d7bb9a96255381f8961ca935e",
+      "note": "Existing conditional publication and prerequisite-first protocol."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 2 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
+  },
+  "state": "planned",
+  "created_at": "2026-12-11T00:17:00.0226Z"
+}

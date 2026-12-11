@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "wake-publication-parents",
+  "title": "Wake delivery after verified prerequisite completion",
+  "phase": "consumers",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "capture-scoped-inputs"
+  ],
+  "code": [
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/sharedhosted_runtime.go",
+      "start": 199,
+      "end": 244,
+      "digest": "sha256:fb3cb41b8898457e5e476c3b517d0625ba1084fcf4ef0fc367ca58d9422b4987",
+      "note": "Mandatory delivery closure and native ownership checks."
+    },
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/sharedreconcile.go",
+      "start": 116,
+      "end": 153,
+      "digest": "sha256:8a99299acdd1ebe9772bc2141582e25490a19b47ecc7ccb483012e11c36ab709",
+      "note": "Current dueDelivery exception and bounded attempt accounting."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
+  },
+  "state": "planned",
+  "created_at": "2026-12-11T00:17:00.0226Z"
+}

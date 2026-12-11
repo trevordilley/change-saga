@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 960,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 25
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 38
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "How does one story become useful before the whole Saga?",
+      "x": 40,
+      "y": 25,
+      "width": 1520,
+      "height": 100,
+      "style": "title",
+      "wrap": true
+    },
+    {
+      "id": "intro",
+      "kind": "text",
+      "label": "Discover a small frontier, deduplicate required work and publish each independently ready piece.",
+      "x": 40,
+      "y": 140,
+      "width": 1520,
+      "height": 110,
+      "style": "text",
+      "wrap": true
+    },
+    {
+      "id": "discover-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "DESCRIBE THE STORY",
+      "x": 40,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "blue",
+      "color": "blue"
+    },
+    {
+      "id": "discover",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Learn required fonts/media plus lazy links to criteria and related stories.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "discover-boundary",
+      "style": "blue",
+      "wrap": true
+    },
+    {
+      "id": "leaves-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "SHARED PREREQUISITES",
+      "x": 565,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "purple",
+      "color": "purple"
+    },
+    {
+      "id": "leaves",
+      "kind": "node",
+      "shape": "rect",
+      "label": "One node per validated identity. Complete a font once; wake its waiting parents.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "leaves-boundary",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "flow-1",
+      "kind": "edge",
+      "label": "require",
+      "x": 0,
+      "y": 0,
+      "style": "edge",
+      "from": "discover",
+      "to": "leaves",
+      "points": [
+        {
+          "x": 485,
+          "y": 510
+        },
+        {
+          "x": 590,
+          "y": 510
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 470,
+        "y": 540,
+        "width": 135,
+        "height": 95
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "publish-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "PUBLISH THIS STORY",
+      "x": 1090,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "green",
+      "color": "green"
+    },
+    {
+      "id": "publish",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Keep unrelated lazy links pending. Ready follows this story’s mandatory closure.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "publish-boundary",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "flow-2",
+      "kind": "edge",
+      "label": "wake parent",
+      "x": 0,
+      "y": 0,
+      "style": "edge",
+      "from": "leaves",
+      "to": "publish",
+      "points": [
+        {
+          "x": 1010,
+          "y": 510
+        },
+        {
+          "x": 1115,
+          "y": 510
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 995,
+        "y": 540,
+        "width": 135,
+        "height": 95
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "note",
+      "kind": "text",
+      "label": "MANDATORY dependency = waits for completion. LAZY link = discover later; never hold a ready page for its entire navigation tree.",
+      "x": 50,
+      "y": 755,
+      "width": 1500,
+      "height": 160,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "incremental-fragment-preparation",
+  "slide": "prove-first-use",
+  "content": {
+    "asset": "24-a-f50bbd7e1e1057b20fb75b789639f05889f987b4d96eeccfbd5b.svg",
+    "asset_digest": "sha256:f50bbd7e1e1057b20fb75b789639f05889f987b4d96eeccfbd5be0c0695f8184",
+    "diagram": {
+      "source": "24-a-9485b4a90ef5839a0fc69f0dc0de02a3a5e601614cc136823c59.json",
+      "source_digest": "sha256:9485b4a90ef5839a0fc69f0dc0de02a3a5e601614cc136823c5966266d055388",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "cold",
+          "slide": "prove-first-use",
+          "rank": 10,
+          "kind": "node",
+          "label": "COLD AND RESUMED",
+          "description": "Record first useful Home / story / AC / slide; interrupted passes resume unfinished work.",
+          "selector": {
+            "type": "element",
+            "element_id": "cold"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:prove-progressive-first-use"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "change",
+          "slide": "prove-first-use",
+          "rank": 20,
+          "kind": "node",
+          "label": "NEXT COMMIT",
+          "description": "One changed shared input updates affected branches; unrelated fragments retain reuse.",
+          "selector": {
+            "type": "element",
+            "element_id": "change"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:reuse-commit-dependencies"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "second",
+          "slide": "prove-first-use",
+          "rank": 30,
+          "kind": "node",
+          "label": "SECOND READER",
+          "description": "Import bounded compatible knowledge; prove avoided discovery/render calls and actual navigation.",
+          "selector": {
+            "type": "element",
+            "element_id": "second"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:sync-discovery-chunks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Validate cold first-use, retained progress and cross-reader reuse rather than inferring success from upload totals.",
+        "No agreed numerical SLA. Match toolchain and scope, report cache conditions and remaining obligations. A complete static export and the earlier human gate remain separate."
+      ],
+      "version": 4,
+      "id": "prove-first-use",
+      "deck": "incremental-fragment-preparation",
+      "title": "How will we know a large Saga feels productive?",
+      "rank": 50,
+      "section": "5 · Observable delivery",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-f50bbd7e1e1057b20fb75b789639f05889f987b4d96eeccfbd5b.svg",
+      "takeaway": "Validate cold first-use, retained progress and cross-reader reuse rather than inferring success from upload totals.",
+      "reading_order": [
+        "cold",
+        "change",
+        "second"
+      ]
+    }
+  }
+}

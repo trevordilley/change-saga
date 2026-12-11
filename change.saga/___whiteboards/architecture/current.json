@@ -5,7 +5,7 @@
     "document": {
       "version": 1,
       "width": 1640,
-      "height": 3760,
+      "height": 4670,
       "viewport": {
         "x": 0,
         "y": 0,
@@ -842,6 +842,181 @@
               "rationale": "This boundary attributes direct and eligible selected code only to the active native element; imported bare definitions and historical Git content add no inherited review coverage."
             }
           ]
+        },
+        {
+          "id": "incremental-preparation-proposal",
+          "kind": "group",
+          "shape": "section",
+          "label": "PROPOSED / Retain discovery; keep rendering and delivery owners",
+          "x": 30,
+          "y": 3800,
+          "width": 1580,
+          "height": 800,
+          "style": "boundary",
+          "color": "blue"
+        },
+        {
+          "id": "incremental-proposal-caption",
+          "kind": "text",
+          "label": "Learn dependencies as native owners Describe work. This section is a proposal, not a claim that the current reader already resumes discovery.",
+          "x": 35,
+          "y": 45,
+          "width": 1480,
+          "height": 100,
+          "parent": "incremental-preparation-proposal",
+          "style": "body",
+          "wrap": true
+        },
+        {
+          "id": "incremental-proposal-graph",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Shared discovery index\nCommit-selected nodes + mandatory/lazy edges\nVersioned checkpoint; no live source handles",
+          "x": 40,
+          "y": 205,
+          "width": 650,
+          "height": 170,
+          "parent": "incremental-preparation-proposal",
+          "style": "purple-node",
+          "wrap": true
+        },
+        {
+          "id": "incremental-proposal-owner",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Existing native owners + normal fragment cache\nCurrent-input validation still decides reuse\nNo alternate renderer or body store",
+          "x": 850,
+          "y": 205,
+          "width": 650,
+          "height": 170,
+          "parent": "incremental-preparation-proposal",
+          "style": "green-node",
+          "wrap": true
+        },
+        {
+          "id": "incremental-proposal-demand",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Local reader\nDirect demand stays responsive",
+          "x": 40,
+          "y": 475,
+          "width": 650,
+          "height": 130,
+          "parent": "incremental-preparation-proposal",
+          "style": "blue-node",
+          "wrap": true
+        },
+        {
+          "id": "incremental-proposal-upload",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Progressive publisher\nUpload verified pieces; Ready after prerequisites",
+          "x": 850,
+          "y": 475,
+          "width": 650,
+          "height": 130,
+          "parent": "incremental-preparation-proposal",
+          "style": "blue-node",
+          "wrap": true
+        },
+        {
+          "id": "incremental-proposal-note",
+          "kind": "text",
+          "label": "Mandatory edges gate completion; navigation links only extend the frontier. See /technical/pages/incremental-preparation and the incremental-fragment-preparation Plan.",
+          "x": 35,
+          "y": 655,
+          "width": 1480,
+          "height": 100,
+          "parent": "incremental-preparation-proposal",
+          "style": "small",
+          "wrap": true
+        },
+        {
+          "id": "incremental-owner-check",
+          "kind": "edge",
+          "x": 0,
+          "y": 0,
+          "from": "incremental-proposal-graph",
+          "to": "incremental-proposal-owner",
+          "label": "validate inputs / reuse output",
+          "head": "arrow",
+          "line": "dashed",
+          "style": "normal",
+          "wrap": true,
+          "points": [
+            {
+              "x": 720,
+              "y": 4090
+            },
+            {
+              "x": 880,
+              "y": 4090
+            }
+          ],
+          "label_box": {
+            "x": 725,
+            "y": 3990,
+            "width": 150,
+            "height": 95
+          }
+        },
+        {
+          "id": "incremental-demand-use",
+          "kind": "edge",
+          "x": 0,
+          "y": 0,
+          "from": "incremental-proposal-demand",
+          "to": "incremental-proposal-graph",
+          "label": "request missing work",
+          "head": "arrow",
+          "line": "dashed",
+          "style": "normal",
+          "wrap": true,
+          "points": [
+            {
+              "x": 395,
+              "y": 4275
+            },
+            {
+              "x": 395,
+              "y": 4175
+            }
+          ],
+          "label_box": {
+            "x": 410,
+            "y": 4190,
+            "width": 290,
+            "height": 80
+          }
+        },
+        {
+          "id": "incremental-publish-use",
+          "kind": "edge",
+          "x": 0,
+          "y": 0,
+          "from": "incremental-proposal-upload",
+          "to": "incremental-proposal-graph",
+          "label": "advance retained frontier",
+          "head": "arrow",
+          "line": "dashed",
+          "style": "normal",
+          "wrap": true,
+          "points": [
+            {
+              "x": 1205,
+              "y": 4275
+            },
+            {
+              "x": 1205,
+              "y": 4175
+            }
+          ],
+          "label_box": {
+            "x": 1220,
+            "y": 4190,
+            "width": 290,
+            "height": 80
+          }
         }
       ]
     },

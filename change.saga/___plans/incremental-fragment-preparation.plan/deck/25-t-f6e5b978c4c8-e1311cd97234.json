@@ -1,0 +1,93 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "incremental-fragment-preparation",
+  "slide": "shared-not-publisher-only",
+  "content": {
+    "asset": "24-a-d037f0879c69199b39680a2bb45ee83cd149e601f0cc9a4ccac3.svg",
+    "asset_digest": "sha256:d037f0879c69199b39680a2bb45ee83cd149e601f0cc9a4ccac339ca39e46e22",
+    "diagram": {
+      "source": "24-a-0bbdaafa92eec54f4d1a428c7171397a21cc270ab7a94a93952a.json",
+      "source_digest": "sha256:0bbdaafa92eec54f4d1a428c7171397a21cc270ab7a94a93952ad36649b865c0",
+      "renderer": "change-saga-diagram/2"
+    },
+    "items": [
+      {
+        "item": {
+          "version": 4,
+          "id": "reader",
+          "slide": "shared-not-publisher-only",
+          "rank": 10,
+          "kind": "node",
+          "label": "LOCAL READER",
+          "description": "Prioritize requested content without joining a background traversal or storage lock.",
+          "selector": {
+            "type": "element",
+            "element_id": "reader"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:reuse-reader-discovery"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "shared",
+          "slide": "shared-not-publisher-only",
+          "rank": 20,
+          "kind": "node",
+          "label": "SHARED DISCOVERY + CACHE",
+          "description": "Reusable identities and learned edges; no HTML response cache over live mutation endpoints.",
+          "selector": {
+            "type": "element",
+            "element_id": "shared"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:capture-scoped-inputs"
+        },
+        "evidence": [],
+        "criterion_links": []
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "team",
+          "slide": "shared-not-publisher-only",
+          "rank": 30,
+          "kind": "node",
+          "label": "PROGRESSIVE + TEAM REUSE",
+          "description": "Publish compatible partial chunks and existing artifacts. Another reader validates and continues missing work.",
+          "selector": {
+            "type": "element",
+            "element_id": "team"
+          },
+          "record": "urn:change-saga:change-saga:plan:incremental-fragment-preparation:task:sync-discovery-chunks"
+        },
+        "evidence": [],
+        "criterion_links": []
+      }
+    ],
+    "slide": {
+      "front": [
+        "Keep one reusable index below local demand, progressive upload and configured teammate synchronization.",
+        "New commit: compare consumed inputs, invalidate affected mandatory dependents, retain unchanged results. Git owns history; no second content revision graph."
+      ],
+      "version": 4,
+      "id": "shared-not-publisher-only",
+      "deck": "incremental-fragment-preparation",
+      "title": "Who benefits from discovery generated once?",
+      "rank": 40,
+      "section": "4 · Shared consumers",
+      "intent": "explain",
+      "layout": "diagram",
+      "media_type": "image/svg+xml",
+      "entrypoint": "24-a-d037f0879c69199b39680a2bb45ee83cd149e601f0cc9a4ccac3.svg",
+      "takeaway": "Keep one reusable index below local demand, progressive upload and configured teammate synchronization.",
+      "reading_order": [
+        "reader",
+        "shared",
+        "team"
+      ]
+    }
+  }
+}

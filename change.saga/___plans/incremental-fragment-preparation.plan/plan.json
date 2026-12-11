@@ -1,0 +1,423 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/plan.schema.json",
+  "version": 5,
+  "id": "incremental-fragment-preparation",
+  "title": "Incremental fragment discovery and preparation",
+  "created_at": "2026-12-11T00:17:00.0226Z",
+  "phases": [
+    {
+      "id": "graph",
+      "title": "Retain incremental discovery"
+    },
+    {
+      "id": "storage",
+      "title": "Resume from the normal cache"
+    },
+    {
+      "id": "retained-progress-ready",
+      "title": "Checkpoint: retained progress and safe restart",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "resume",
+            "statement": "Bounded core processing and a safe checkpoint restore resume unfinished work without rediscovering unchanged nodes; interrupted claims cannot finish stale work."
+          },
+          {
+            "id": "authority",
+            "statement": "Corrupt, incompatible or missing cached data safely misses and still requires current input/store verification. No record grants publication authority."
+          }
+        ]
+      }
+    },
+    {
+      "id": "native",
+      "title": "Advance native work without prefix replay"
+    },
+    {
+      "id": "consumers",
+      "title": "Reuse prepared work in both readers"
+    },
+    {
+      "id": "changes",
+      "title": "Reuse affected work across commits"
+    },
+    {
+      "id": "native-reuse-ready",
+      "title": "Checkpoint: native reader and progressive reuse",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "native",
+            "statement": "Actual native feature/story/criterion and slide paths resume discovery across bounded passes; requested local content remains independent of background upload."
+          },
+          {
+            "id": "incremental",
+            "statement": "Changed consumed inputs invalidate known affected mandatory dependents while unchanged results remain reusable. Current source/configuration/range guards remain enforced."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sharing",
+      "title": "Synchronize compatible discovery"
+    },
+    {
+      "id": "verification",
+      "title": "Demonstrate useful first-run progress"
+    },
+    {
+      "id": "progressive-outcome-ready",
+      "title": "Checkpoint: useful large-Saga first use",
+      "checkpoint": {
+        "expectations": [
+          {
+            "id": "cold",
+            "statement": "Report isolated cold and resumed time to useful Home, feature/story/criterion and slide, with separate acquisition/discovery/render/store/upload counts and remaining obligations."
+          },
+          {
+            "id": "team",
+            "statement": "An independent reader validates compatible synchronized knowledge and artifacts, avoids matching discovery/render work, and safely computes missing work. No numerical SLA or full-export acceptance is inferred."
+          }
+        ]
+      }
+    }
+  ],
+  "assumptions": {
+    "human_input": "User direction in this conversation: \"Main thing is avoiding repeated work. We can be progressive ... without calculating the entire tree\"; \"there should not be any revisions, it's all commits\"; \"Yes renderer version ... We'd version the data for sure\"; S3-style progressive upload is the normal use case, with GitHub Pages export a separate path. The user also requested sharing generated discovery through sync so coworkers benefit.",
+    "initial": [
+      {
+        "id": "commit-identity",
+        "title": "Commit-selected, versioned derived data",
+        "statement": "Identity is based on selected commits, with renderer version and other relevant inputs; the generated data is versioned.",
+        "check": "Store exact selected commit IDs and compatible schema/renderer/input identity. Reject mismatched records without changing authored content.",
+        "if_false": "Revisit compatible reuse identity before importing or using retained work.",
+        "status": "unverified"
+      },
+      {
+        "id": "progressive-primary",
+        "title": "Bucket publication is the normal workflow",
+        "statement": "Progressive S3-style upload is the primary workflow; a GitHub Pages static export is a separate delivery operation.",
+        "check": "Demonstrate usable independent fragments without invoking the complete-export command or requiring all-site closure.",
+        "if_false": "Revisit consumer boundaries rather than silently coupling progressive use to export.",
+        "status": "unverified"
+      }
+    ],
+    "outcome": [
+      {
+        "id": "avoid-repeated-work",
+        "title": "Preparation resumes instead of replaying",
+        "statement": "Avoid repeated work while processing progressively without calculating the entire tree first.",
+        "check": "Counters on a bounded synthetic graph show each valid node discovered/prepared once, shared prerequisites deduplicated, and the next pass starts from retained unfinished work.",
+        "if_false": "Fix traversal/checkpoint ownership before adding more per-route scheduling exceptions.",
+        "status": "unverified"
+      },
+      {
+        "id": "large-first-use",
+        "title": "A large Saga is productive from scratch",
+        "statement": "From scratch, generating fragments for a large Saga should feel useful and productive while preparation continues.",
+        "check": "Record cold time to a useful Home, feature/story/criterion and slide; compare retained-frontier versus baseline under the same inputs/toolchain. Report timings and scope without inventing a numerical SLA.",
+        "if_false": "Revisit up-front fact acquisition and runnable ordering; upload totals alone do not satisfy this expectation.",
+        "status": "unverified"
+      },
+      {
+        "id": "shared-reuse",
+        "title": "Coworkers reuse generated knowledge",
+        "statement": "Generate the discovery structure once and synchronize compatible versioned data so coworkers can benefit from the work.",
+        "check": "Independent reader B validates imported graph chunks and artifacts from A, avoids corresponding discovery/render work, and safely computes missing or incompatible nodes.",
+        "if_false": "Correct shared identity/import validation before claiming cross-machine reuse.",
+        "status": "unverified"
+      }
+    ]
+  },
+  "data_model": {
+    "summary": "Extend derived preparation state, outside authored Saga files. Git remains the only content history. Rendering descriptors and immutable publication retain their existing contracts.",
+    "changes": [
+      {
+        "id": "context-nodes",
+        "operation": "create",
+        "relation": "Selected preparation context contains discovered work nodes",
+        "after": "One context identifies zero or many nodes; each node belongs to that exact context. Context identity includes selected commits and compatible renderer/configuration facts.",
+        "rationale": "Share the same verified identity across persistence, main reader and progressive consumers."
+      },
+      {
+        "id": "typed-edges",
+        "operation": "create",
+        "relation": "Discovered nodes record mandatory or lazy outgoing references",
+        "after": "A node has zero or many edges to context-local nodes. Mandatory edges gate preparation; lazy edges only schedule discovery. Reverse dependencies are derived from these edges.",
+        "rationale": "Wake only affected parents and never wait for a whole linked site before publishing a page."
+      },
+      {
+        "id": "artifact-association",
+        "operation": "create",
+        "relation": "Validated work identifies existing input descriptors and output objects",
+        "after": "An individually revalidated completed node may identify one existing normal-cache descriptor/output; retained graph data alone authorizes neither bytes nor publication.",
+        "rationale": "Reuse the current cache rather than introduce a second renderer or body store."
+      },
+      {
+        "id": "frontier",
+        "operation": "change",
+        "relation": "Traversal frontier survives bounded passes",
+        "before": "Callback-local seen sets and catalog registrations are recreated while the reconciler retains only retry flags.",
+        "after": "A single owning worker resumes serializable request identities, dependency edges and pending actions; live Git handles/producers remain callback-local.",
+        "rationale": "Avoid prefix replay while keeping source lifetime and cancellation boundaries."
+      }
+    ],
+    "diagram": {
+      "version": 1,
+      "width": 1600,
+      "height": 1080,
+      "styles": {
+        "blue": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 2,
+          "font_size": 25
+        },
+        "purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 2,
+          "font_size": 25
+        },
+        "green": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 2,
+          "font_size": 25
+        },
+        "yellow": {
+          "fill": "@diagram-yellow-tint",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 2,
+          "font_size": 25
+        },
+        "gray": {
+          "fill": "@diagram-gray-tint",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@diagram-gray-ink",
+          "stroke_width": 2,
+          "font_size": 25
+        },
+        "title": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "font_size": 38
+        },
+        "text": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "font_size": 25
+        },
+        "caption": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@muted",
+          "font_size": 23
+        },
+        "edge": {
+          "fill": "none",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "relation": {
+          "fill": "none",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 22
+        }
+      },
+      "elements": [
+        {
+          "id": "model-title",
+          "kind": "text",
+          "label": "PROPOSED / Derived knowledge, existing artifacts",
+          "x": 40,
+          "y": 25,
+          "width": 1500,
+          "height": 80,
+          "style": "title",
+          "wrap": true
+        },
+        {
+          "id": "context",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Selected context\nExact Saga/source commits\nRenderer/schema + consumed facts",
+          "x": 50,
+          "y": 160,
+          "width": 620,
+          "height": 220,
+          "style": "blue",
+          "wrap": true
+        },
+        {
+          "id": "work",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Work node + retained frontier\nRequest identity; input fingerprint\nState + pending action",
+          "x": 930,
+          "y": 160,
+          "width": 620,
+          "height": 220,
+          "style": "purple",
+          "wrap": true
+        },
+        {
+          "id": "edges",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Typed dependency\nParent node → child node\nRequired or lazy; same context",
+          "x": 50,
+          "y": 630,
+          "width": 620,
+          "height": 220,
+          "style": "yellow",
+          "wrap": true
+        },
+        {
+          "id": "artifact",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Existing cache association\nVerified descriptor + output digest\nNo body in discovery records",
+          "x": 930,
+          "y": 630,
+          "width": 620,
+          "height": 220,
+          "style": "green",
+          "wrap": true
+        },
+        {
+          "id": "contains",
+          "kind": "edge",
+          "from": "context",
+          "to": "work",
+          "points": [
+            {
+              "x": 670,
+              "y": 270
+            },
+            {
+              "x": 930,
+              "y": 270
+            }
+          ],
+          "label": "contains",
+          "label_box": {
+            "x": 700,
+            "y": 175,
+            "width": 200,
+            "height": 75
+          },
+          "head": "zero-or-many",
+          "tail": "only-one",
+          "style": "relation",
+          "align": "middle",
+          "wrap": true
+        },
+        {
+          "id": "records-edges",
+          "kind": "edge",
+          "from": "work",
+          "to": "edges",
+          "points": [
+            {
+              "x": 1080,
+              "y": 380
+            },
+            {
+              "x": 1080,
+              "y": 500
+            },
+            {
+              "x": 350,
+              "y": 500
+            },
+            {
+              "x": 350,
+              "y": 630
+            }
+          ],
+          "label": "records outgoing references",
+          "label_box": {
+            "x": 490,
+            "y": 510,
+            "width": 400,
+            "height": 75
+          },
+          "head": "zero-or-many",
+          "tail": "only-one",
+          "style": "relation",
+          "align": "middle",
+          "wrap": true
+        },
+        {
+          "id": "cache-result",
+          "kind": "edge",
+          "from": "work",
+          "to": "artifact",
+          "points": [
+            {
+              "x": 1240,
+              "y": 380
+            },
+            {
+              "x": 1240,
+              "y": 630
+            }
+          ],
+          "label": "identifies after verification",
+          "label_box": {
+            "x": 1270,
+            "y": 430,
+            "width": 250,
+            "height": 110
+          },
+          "head": "zero-or-one",
+          "tail": "zero-or-many",
+          "style": "relation",
+          "align": "middle",
+          "wrap": true
+        },
+        {
+          "id": "model-note",
+          "kind": "text",
+          "label": "One context can be only partly discovered. “Complete” here means verified locally; upload acceptance and hosted Ready remain separate consumer states. Reverse required edges are derived.",
+          "x": 50,
+          "y": 915,
+          "width": 1500,
+          "height": 120,
+          "style": "caption",
+          "wrap": true
+        }
+      ]
+    },
+    "bindings": [
+      {
+        "change": "context-nodes",
+        "element": "contains"
+      },
+      {
+        "change": "typed-edges",
+        "element": "records-edges"
+      },
+      {
+        "change": "artifact-association",
+        "element": "cache-result"
+      },
+      {
+        "change": "frontier",
+        "element": "work"
+      }
+    ]
+  },
+  "checkpoint_passer": "person"
+}

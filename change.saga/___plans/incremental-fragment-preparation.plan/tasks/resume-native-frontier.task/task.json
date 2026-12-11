@@ -1,0 +1,35 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/task.schema.json",
+  "version": 5,
+  "id": "resume-native-frontier",
+  "title": "Drive native discovery from retained pending identities",
+  "phase": "consumers",
+  "story": "urn:change-saga:change-saga:story:reuse-and-populate-shared-views",
+  "depends_on": [
+    "capture-scoped-inputs"
+  ],
+  "code": [
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/selectednativecatalog.go",
+      "start": 157,
+      "end": 300,
+      "digest": "sha256:bf3e675ba179c59139fec4532d5ad1dd2427952393ea54353a588e714907ea15",
+      "note": "Acquisition/Describe/discovery currently precede due checks."
+    },
+    {
+      "commit": "064b07b0fb5b0248a3f4f8e3b14d2bbca67bce76",
+      "path": "internal/server/selectednativecatalog.go",
+      "start": 351,
+      "end": 420,
+      "digest": "sha256:a36144e51fed90eb61aabfaf7268ca085a33520b44301dd2d7dad6a56c3dd370",
+      "note": "Existing navigation priority bands are an adapter concern, not a reusable frontier."
+    }
+  ],
+  "sizing": {
+    "within_two_days": true,
+    "reason": "About 2 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
+  },
+  "state": "planned",
+  "created_at": "2026-12-11T00:17:00.0226Z"
+}

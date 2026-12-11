@@ -31,3 +31,8 @@ Labels permit many memberships; a feature has at most one milestone. Theme recor
 The reader resolves titles from shared records when building presentation data and keeps the canonical plan unchanged. Features and Roadmap have separate grouping preferences; each sidebar and directory projects only its own delivery category. A multi-label feature can have several presentation rows with one canonical destination. Unassigned features remain visible, and shared definition edits invalidate the relevant outline inputs so subsequent reads see renamed titles.
 
 Verification includes CLI reference-preservation and invalid-assignment tests, classification loader tests, grouping and navigation tests, and Chromium coverage for rename visibility, independent preferences, canonical links and promotion. The tests at implementation commit `59098190c1cf` passed. They do not implement dependency scheduling, a Gantt view or the deferred hosting work.
+
+
+## Proposed reusable discovery state {#incremental-discovery}
+
+Rendered fragment descriptors and output objects are already derived cache data. The [incremental preparation design](/technical/pages/incremental-preparation#checkpoint-boundaries) proposes retaining request identities, typed dependency edges and a resumable frontier beside that normal cache. This is versioned generated metadata outside authored Git history; it does not replace Git commits, cache input validation or hosted Ready receipts. The current descriptor dependency field is not yet a supported graph store. Proposed checkpoint/import records must be bounded and revalidated before reuse; these adapters remain implementation work.

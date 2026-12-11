@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 960,
+  "styles": {
+    "blue": {
+      "fill": "@diagram-blue-tint",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@diagram-blue-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "caption": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@muted",
+      "stroke_width": 0,
+      "font_size": 23
+    },
+    "edge": {
+      "fill": "none",
+      "stroke": "@diagram-blue-accent",
+      "ink": "@ink",
+      "stroke_width": 2,
+      "font_size": 22
+    },
+    "gray": {
+      "fill": "@diagram-gray-tint",
+      "stroke": "@diagram-gray-accent",
+      "ink": "@diagram-gray-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "green": {
+      "fill": "@diagram-green-tint",
+      "stroke": "@diagram-green-accent",
+      "ink": "@diagram-green-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "purple": {
+      "fill": "@diagram-purple-tint",
+      "stroke": "@diagram-purple-accent",
+      "ink": "@diagram-purple-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    },
+    "text": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 25
+    },
+    "title": {
+      "fill": "none",
+      "stroke": "none",
+      "ink": "@ink",
+      "stroke_width": 0,
+      "font_size": 38
+    },
+    "yellow": {
+      "fill": "@diagram-yellow-tint",
+      "stroke": "@diagram-yellow-accent",
+      "ink": "@diagram-yellow-ink",
+      "stroke_width": 2,
+      "font_size": 25
+    }
+  },
+  "elements": [
+    {
+      "id": "heading",
+      "kind": "text",
+      "label": "Why can a warm fragment still take minutes to reach?",
+      "x": 40,
+      "y": 25,
+      "width": 1520,
+      "height": 100,
+      "style": "title",
+      "wrap": true
+    },
+    {
+      "id": "intro",
+      "kind": "text",
+      "label": "The cache retains rendered bytes; the traversal still reacquires and rediscovers before looking up work.",
+      "x": 40,
+      "y": 140,
+      "width": 1520,
+      "height": 110,
+      "style": "text",
+      "wrap": true
+    },
+    {
+      "id": "cache-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "EXISTING BYTE CACHE",
+      "x": 40,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "green",
+      "color": "green"
+    },
+    {
+      "id": "cache",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Input fingerprint → descriptor → verified output. A hit avoids rendering.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "cache-boundary",
+      "style": "green",
+      "wrap": true
+    },
+    {
+      "id": "replay-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "EXISTING TRAVERSAL",
+      "x": 565,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "yellow",
+      "color": "yellow"
+    },
+    {
+      "id": "replay",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Capture facts → acquire owner → Describe → due check. Fresh callback restarts discovery.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "replay-boundary",
+      "style": "yellow",
+      "wrap": true
+    },
+    {
+      "id": "flow-1",
+      "kind": "edge",
+      "label": "retain result",
+      "x": 0,
+      "y": 0,
+      "style": "edge",
+      "from": "cache",
+      "to": "replay",
+      "points": [
+        {
+          "x": 485,
+          "y": 510
+        },
+        {
+          "x": 590,
+          "y": 510
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 470,
+        "y": 540,
+        "width": 135,
+        "height": 95
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "queue-boundary",
+      "kind": "group",
+      "shape": "section",
+      "label": "RETAIN DISCOVERY",
+      "x": 1090,
+      "y": 300,
+      "width": 470,
+      "height": 390,
+      "style": "purple",
+      "color": "purple"
+    },
+    {
+      "id": "queue",
+      "kind": "node",
+      "shape": "rect",
+      "label": "Keep discovered IDs, edges and unfinished frontier. Revalidate before reuse.",
+      "x": 25,
+      "y": 95,
+      "width": 420,
+      "height": 230,
+      "parent": "queue-boundary",
+      "style": "purple",
+      "wrap": true
+    },
+    {
+      "id": "flow-2",
+      "kind": "edge",
+      "label": "retain discovery",
+      "x": 0,
+      "y": 0,
+      "style": "edge",
+      "from": "replay",
+      "to": "queue",
+      "points": [
+        {
+          "x": 1010,
+          "y": 510
+        },
+        {
+          "x": 1115,
+          "y": 510
+        }
+      ],
+      "head": "arrow",
+      "label_box": {
+        "x": 995,
+        "y": 540,
+        "width": 135,
+        "height": 95
+      },
+      "align": "middle",
+      "wrap": true,
+      "line": "solid"
+    },
+    {
+      "id": "note",
+      "kind": "text",
+      "label": "Measured earlier warm diagnostic: 183 / 220 seconds in native facts, zero renders. It stopped before a unit; this is not a cold benchmark or current steady-state percentage.",
+      "x": 50,
+      "y": 755,
+      "width": 1500,
+      "height": 160,
+      "style": "caption",
+      "wrap": true
+    }
+  ]
+}
