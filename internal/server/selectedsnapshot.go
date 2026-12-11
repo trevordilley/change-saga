@@ -502,6 +502,8 @@ func publicationSnapshot(ctx context.Context) bool {
 // ReadPublicationSnapshot seals an immutable rendering job. Ordinary live and
 // export snapshot readers keep their existing native-environment semantics.
 func ReadPublicationSnapshot(ctx context.Context, selection SnapshotSelection, visit func(context.Context, SelectedSnapshot) error) error {
+	ctx, closePolicy := gitexec.BeginCommittedPolicyScope(ctx)
+	defer closePolicy()
 	ctx = context.WithValue(fragmentcache.WithDisposableWrites(ctx), publicationSnapshotKey{}, true)
 	return ReadSelectedSnapshot(ctx, selection, visit)
 }

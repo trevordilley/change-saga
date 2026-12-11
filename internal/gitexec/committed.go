@@ -41,17 +41,11 @@ func BeginCommittedReadTree(ctx context.Context, original, root, commit string) 
 	if err != nil {
 		return nil, nil, err
 	}
-	exe, err := exec.LookPath("git")
+	inputs, err := committedInputsFor(ctx, original)
 	if err != nil {
 		return nil, nil, err
 	}
-	env := []string{}
-	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "GIT_") {
-			env = append(env, e)
-		}
-	}
-	env = append(env, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull, "GIT_ATTR_NOSYSTEM=1", "GIT_NO_REPLACE_OBJECTS=1", "GIT_TERMINAL_PROMPT=0", "GIT_SAGA_RENDER_POLICY="+CommittedPolicy)
+	exe, env := inputs.executable, inputs.env
 	bare, err := os.MkdirTemp(filepath.Dir(root), ".committed-git-")
 	if err != nil {
 		return nil, nil, err
@@ -85,14 +79,7 @@ func BeginCommittedReadTree(ctx context.Context, original, root, commit string) 
 	if _, err = run([]string{"init", "--quiet", "--bare", "--object-format=" + format, bare}, ""); err != nil {
 		return nil, nil, err
 	}
-	objects, err := CommandContext(ctx, "-C", original, "rev-parse", "--git-path", "objects").Output()
-	if err != nil {
-		return nil, nil, err
-	}
-	objectDir := strings.TrimSpace(string(objects))
-	if !filepath.IsAbs(objectDir) {
-		objectDir = filepath.Join(original, objectDir)
-	}
+	objectDir := inputs.objects
 	if strings.ContainsAny(objectDir, "\r\n") {
 		return nil, nil, fmt.Errorf("object-store path cannot be represented as a Git alternate")
 	}
@@ -109,12 +96,7 @@ func BeginCommittedReadTree(ctx context.Context, original, root, commit string) 
 			return nil, nil, err
 		}
 	}
-	remotes, err := CommandContext(ctx, "-C", original, "config", "--null", "--get-regexp", `^remote\..*\.url$`).Output()
-	if err != nil {
-		if x, yes := err.(*exec.ExitError); !yes || x.ExitCode() != 1 {
-			return nil, nil, err
-		}
-	}
+	remotes := inputs.remotes
 	for _, entry := range strings.Split(string(remotes), "\x00") {
 		if entry == "" {
 			continue
@@ -127,10 +109,7 @@ func BeginCommittedReadTree(ctx context.Context, original, root, commit string) 
 			return nil, nil, err
 		}
 	}
-	refs, err := CommandContext(ctx, "-C", original, "for-each-ref", "--format=%(refname) %(objectname)").Output()
-	if err != nil {
-		return nil, nil, err
-	}
+	refs := inputs.refs
 	var updates strings.Builder
 	for _, line := range strings.Split(string(refs), "\n") {
 		if line == "" {

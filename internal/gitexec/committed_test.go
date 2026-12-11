@@ -138,3 +138,45 @@ func TestCommittedTreeKeepsNestedRepositoryScopesDistinct(t *testing.T) {
 		t.Fatalf("nested logical identity changed: %s %v", root, err)
 	}
 }
+
+func TestCommittedTreeJobScopeReusesOpeningInputsAcrossPasses(t *testing.T) {
+	repo, commits := history(t)
+	git(t, repo, "remote", "add", "origin", "https://example.test/opening.git")
+	ctx, closeJob := BeginCommittedPolicyScope(t.Context())
+	defer closeJob()
+	read := func(ctx context.Context) (string, string) {
+		t.Helper()
+		ctx, closeTree, err := BeginCommittedReadTree(ctx, repo, filepath.Join(t.TempDir(), "tree"), commits[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer closeTree()
+		ref, err := CommandContext(ctx, "-C", repo, "rev-parse", "refs/heads/main").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		remote, err := CommandContext(ctx, "-C", repo, "remote", "get-url", "origin").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(ref)), strings.TrimSpace(string(remote))
+	}
+	before, locator := read(ctx)
+	SealCommittedPolicyScope(ctx)
+	if !CommittedPolicyScopeSealed(ctx) {
+		t.Fatal("resolved opening was not retained")
+	}
+	git(t, repo, "update-ref", "refs/heads/main", commits[1])
+	git(t, repo, "remote", "set-url", "origin", "https://example.test/next-job.git")
+	after, nextLocator := read(ctx)
+	if before != after || locator != nextLocator {
+		t.Fatal("bounded pass reopened mutable inputs", before, after, locator, nextLocator)
+	}
+	// Explicitly starting a new job captures the new opening values.
+	fresh, closeFresh := BeginCommittedPolicyScope(t.Context())
+	defer closeFresh()
+	after, nextLocator = read(fresh)
+	if after != commits[1] || nextLocator != "https://example.test/next-job.git" {
+		t.Fatal("new job reused expired opening inputs", after, nextLocator)
+	}
+}

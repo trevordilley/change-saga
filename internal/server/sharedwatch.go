@@ -107,6 +107,9 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	go func() {
 		defer close(finished)
 		var coveredGeneration, coveredSequence uint64
+		var policySelection *SnapshotSelection
+		policyCtx, closePolicy := ctx, func() {}
+		defer func() { closePolicy() }()
 		for {
 			select {
 			case <-ctx.Done():
@@ -117,6 +120,12 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 				}
 				if ctx.Err() != nil {
 					return
+				}
+				if policySelection == nil || !reflect.DeepEqual(*policySelection, job.selection) || !gitexec.CommittedPolicyScopeSealed(policyCtx) {
+					closePolicy()
+					policyCtx, closePolicy = gitexec.BeginCommittedPolicyScope(ctx)
+					selected := job.selection
+					policySelection = &selected
 				}
 				r.start()
 				acceptedGeneration := job.generation
@@ -134,7 +143,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 					prepdiag.Evidence("watch_version_validated", map[string]any{"generation": acceptedGeneration})
 					return true
 				}
-				runCtx, cancelRun := context.WithTimeoutCause(ctx, sharedReconcilePassBudget, errSharedReconcilePassBudget)
+				runCtx, cancelRun := context.WithTimeoutCause(policyCtx, sharedReconcilePassBudget, errSharedReconcilePassBudget)
 				diagnostic := prepdiag.NewFromEnv()
 				runCtx = prepdiag.With(runCtx, diagnostic)
 				stopDeadline := context.AfterFunc(runCtx, func() {
@@ -174,6 +183,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	var latest sharedWatchSelection
 	var seen bool
 	var active bool
+	var settled bool
 	var activeGeneration uint64
 	var failures uint8
 	var retryAt time.Time
@@ -193,6 +203,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		select {
 		case pending <- job:
 			active = true
+			settled = false
 			activeGeneration = job.generation
 		case <-ctx.Done():
 		}
@@ -204,6 +215,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		selection, err := hooks.observe(ctx)
 		if err != nil {
 			if ctx.Err() == nil {
+				settled = false
 				r.observationFailed()
 				hooks.report(err)
 			}
@@ -219,7 +231,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 			failures = 0
 			retryAt = time.Time{}
 		}
-		if changed || !active && !now().Before(retryAt) {
+		if changed || !settled && !active && !now().Before(retryAt) {
 			enqueue()
 		}
 	}
@@ -252,6 +264,8 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 				}
 			} else {
 				failures = 0
+				state := a.sharedStatus()
+				settled = state.Stage == "entries-ready" && !state.BootstrapPending && state.Missing == 0 && state.Discovery != nil && state.Discovery.Enumerated && state.Discovery.Queued+state.Discovery.Waiting+state.Discovery.Failed == 0
 				retryAt = now().Add(sharedReconcileVerify)
 			}
 		case <-ticks:
@@ -274,6 +288,8 @@ func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection
 		var err error
 		if sourceRef == "HEAD" {
 			sourceOID = sourceHead.head(ctx, a.sourceDir)
+		} else if validSelectedOID(sourceRef) {
+			sourceOID = sourceRef
 		} else {
 			sourceOID, err = selectedCommit(ctx, a.sourceDir, sourceRef, "shared source selection")
 		}
@@ -299,7 +315,11 @@ func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection
 		}
 		against := ""
 		if a.rng.Against != "" {
-			against, err = selectedCommit(ctx, a.sourceDir, a.rng.Against, "shared comparison selection")
+			if validSelectedOID(a.rng.Against) {
+				against = a.rng.Against
+			} else {
+				against, err = selectedCommit(ctx, a.sourceDir, a.rng.Against, "shared comparison selection")
+			}
 			if err != nil {
 				return sharedWatchSelection{}, err
 			}
@@ -321,6 +341,8 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 	defer diagEnd()
 	ctx, endPublication := fragmentcache.BeginPublicationSession(ctx)
 	defer endPublication()
+	ctx, closePolicy := gitexec.BeginCommittedPolicyScope(ctx)
+	defer closePolicy()
 	ctx = context.WithValue(fragmentcache.WithDisposableWrites(ctx), publicationSnapshotKey{}, true)
 	// This accepted selection factor freezes independent saved review ranges as
 	// well as the opening comparison before native producers are acquired.
@@ -328,6 +350,7 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 	if err != nil {
 		return err
 	}
+	gitexec.SealCommittedPolicyScope(ctx)
 	return ReadPublicationSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
 		ctx, cancelCapture := context.WithCancel(ctx)
 		defer cancelCapture()
