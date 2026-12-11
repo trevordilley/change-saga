@@ -61,6 +61,7 @@ type SnapshotSelection struct {
 type SelectedSnapshot struct {
 	View                 CapturedViewContext
 	SagaRoot, SourceRoot string
+	inputs               *selectedInputs
 }
 
 // ReadSelectedSnapshot resolves selection before creating any temporary tree.
@@ -277,6 +278,9 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 			return err
 		}
 		snapshot := SelectedSnapshot{View: view, SagaRoot: sagaRoot, SourceRoot: sourceRoot}
+		if publicationSnapshot(ctx) {
+			snapshot.inputs = &selectedInputs{}
+		}
 		visitErr := visit(ctx, snapshot)
 		if visitErr != nil || ctx.Err() != nil {
 			return errors.Join(visitErr, ctx.Err())
@@ -437,59 +441,106 @@ func (snapshot SelectedSnapshot) ValidateSourceInputs(ctx context.Context) error
 // Freeze the opening selection and each independent saved native review range.
 // Shared server work and strict export use this same exact selection factor.
 func resolveSelectedNativeSelection(ctx context.Context, selection SnapshotSelection) (SnapshotSelection, error) {
-	requestedComparison := selection.Comparison
-	if requestedComparison != nil && requestedComparison.Head == "" {
-		selection.Comparison = nil
+	opening := selection
+	if opening.Comparison != nil && opening.Comparison.Head == "" {
+		opening.Comparison = nil
 	}
-	err := ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
-		doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	var resolved SnapshotSelection
+	err := ReadSelectedSnapshot(ctx, opening, func(ctx context.Context, selected SelectedSnapshot) error {
+		var err error
+		resolved, err = resolveNativeSelectionInSnapshot(ctx, selection, selected)
+		return err
+	})
+	return resolved, err
+}
+
+// Resolve saved ranges and capture native inputs while the same committed
+// source view and Saga extraction remain open. No second checkout is needed.
+func readResolvedPublicationSnapshot(ctx context.Context, selection SnapshotSelection, visit func(context.Context, SelectedSnapshot) error) error {
+	opening := selection
+	if opening.Comparison != nil && opening.Comparison.Head == "" {
+		opening.Comparison = nil
+	}
+	return ReadPublicationSnapshot(ctx, opening, func(ctx context.Context, selected SelectedSnapshot) error {
+		resolved, err := resolveNativeSelectionInSnapshot(ctx, selection, selected)
 		if err != nil {
 			return err
 		}
-		if !validation.Valid {
-			return fmt.Errorf("invalid selected narrative")
+		source := selected.View.SourceCommit
+		pairs := []gitdiff.ComparisonPair{{From: source, To: source}}
+		if c := resolved.Comparison; c != nil {
+			selected.View.Snapshot.Comparison = fragmentcache.Comparison{Kind: fragmentcache.CommittedComparison, Base: c.Base, Head: c.Head}
+			pairs[0] = gitdiff.ComparisonPair{From: c.Base, To: c.Head}
 		}
-		selection.SagaRevision = selected.View.SagaGitSource.Commit
-		selection.SourceRevision = selected.View.SourceCommit
-		if c := selected.View.Snapshot.Comparison; c.Kind == fragmentcache.CommittedComparison {
-			selection.Comparison = &SelectedRange{Base: c.Base, Head: c.Head, Exact: true}
+		selected.View.ReviewRanges = nil
+		for _, r := range resolved.ReviewRanges {
+			selected.View.ReviewRanges = append(selected.View.ReviewRanges, CapturedRange{ID: r.ID, Base: r.Base, Head: r.Head})
+			pairs = append(pairs, gitdiff.ComparisonPair{From: r.Base, To: r.Head})
 		}
-		if requestedComparison != nil && requestedComparison.Head == "" {
-			requested := *requestedComparison
-			requested.Head = selected.View.SourceCommit
-			captured, err := captureRange(ctx, selected.SourceRoot, requested, selectedCommitResolver(ctx))
-			if err != nil {
-				return err
-			}
-			selection.Comparison = &SelectedRange{Base: captured.Base, Head: captured.Head, Exact: true}
+		identities, err := gitdiff.ComparisonIdentities(ctx, selected.SourceRoot, pairs)
+		if err != nil {
+			return err
 		}
-		provided := map[string]SelectedRange{}
-		for _, value := range selection.ReviewRanges {
-			provided[value.ID] = value
+		selected.View.AttributesIdentity = identities[0]
+		selected.View.Snapshot.Source.ComparisonIdentity = identities[0]
+		for i := range selected.View.ReviewRanges {
+			selected.View.ReviewRanges[i].AttributesIdentity = identities[i+1]
 		}
-		selection.ReviewRanges = nil
-		for _, review := range doc.Reviews {
-			if requested, ok := provided[review.ID]; ok {
-				for _, captured := range selected.View.ReviewRanges {
-					if captured.ID == requested.ID {
-						selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: captured.ID, Base: captured.Base, Head: captured.Head, Exact: true})
-					}
-				}
-				delete(provided, review.ID)
-				continue
-			}
-			rng, err := reviewstate.ResolveRange(ctx, selected.SourceRoot, review)
-			if err != nil {
-				return fmt.Errorf("required review %s: %w", review.ID, err)
-			}
-			selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: review.ID, Base: rng.BaseOID, Head: rng.HeadOID, Exact: true})
-		}
-		if len(provided) > 0 {
-			return fmt.Errorf("review range supplied for a review absent from selected Saga")
-		}
-		return ctx.Err()
+		gitexec.SealCommittedPolicyScope(ctx)
+		return visit(ctx, selected)
 	})
-	return selection, err
+}
+
+func resolveNativeSelectionInSnapshot(ctx context.Context, selection SnapshotSelection, selected SelectedSnapshot) (SnapshotSelection, error) {
+	ctx, end := prepdiag.Span(ctx, "range_resolution", "")
+	defer end()
+	requestedComparison := selection.Comparison
+	doc, validation, err := selected.loadNarrative(ctx)
+	if err != nil {
+		return selection, err
+	}
+	if !validation.Valid {
+		return selection, fmt.Errorf("invalid selected narrative")
+	}
+	selection.SagaRevision = selected.View.SagaGitSource.Commit
+	selection.SourceRevision = selected.View.SourceCommit
+	if c := selected.View.Snapshot.Comparison; c.Kind == fragmentcache.CommittedComparison {
+		selection.Comparison = &SelectedRange{Base: c.Base, Head: c.Head, Exact: true}
+	}
+	if requestedComparison != nil && requestedComparison.Head == "" {
+		requested := *requestedComparison
+		requested.Head = selected.View.SourceCommit
+		captured, err := captureRange(ctx, selected.SourceRoot, requested, selectedCommitResolver(ctx))
+		if err != nil {
+			return selection, err
+		}
+		selection.Comparison = &SelectedRange{Base: captured.Base, Head: captured.Head, Exact: true}
+	}
+	provided := map[string]SelectedRange{}
+	for _, value := range selection.ReviewRanges {
+		provided[value.ID] = value
+	}
+	selection.ReviewRanges = nil
+	for _, review := range doc.Reviews {
+		if requested, ok := provided[review.ID]; ok {
+			for _, captured := range selected.View.ReviewRanges {
+				if captured.ID == requested.ID {
+					selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: captured.ID, Base: captured.Base, Head: captured.Head, Exact: true})
+				}
+			}
+			delete(provided, review.ID)
+			continue
+		}
+		rng, err := reviewstate.ResolveRange(ctx, selected.SourceRoot, review)
+		if err != nil {
+			return selection, fmt.Errorf("required review %s: %w", review.ID, err)
+		}
+		selection.ReviewRanges = append(selection.ReviewRanges, SelectedRange{ID: review.ID, Base: rng.BaseOID, Head: rng.HeadOID, Exact: true})
+	}
+	if len(provided) > 0 {
+		return selection, fmt.Errorf("review range supplied for a review absent from selected Saga")
+	}
+	return selection, ctx.Err()
 }
 
 type publicationSnapshotKey struct{}

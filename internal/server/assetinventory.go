@@ -58,7 +58,7 @@ func InventoryVisualRequest(visual requirements.InventoryVisualInputs) SurfaceRe
 // It performs no Markdown/template/SVG render, cache write or source mutation.
 // Native manifests validate exact asset/source digests before bytes are copied.
 func CaptureAssetInventory(ctx context.Context, selected SelectedSnapshot) (*AssetInventory, error) {
-	document, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	document, validation, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func captureAssetInventory(ctx context.Context, selected SelectedSnapshot, docum
 	packageEntries := map[string]string{}
 	assetKeys := map[string]int{}
 	inventory := &AssetInventory{FontPackages: map[string]StaticFontPackage{}, Assets: []CapturedAsset{}, ExternalLinks: []ExternalAssetLink{}}
-	sagaTheme, err := theme.Load(selected.SagaRoot)
+	sagaTheme, err := selected.loadTheme(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("required theme %s: %w", theme.FileName, err)
 	}

@@ -126,11 +126,7 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 	if err != nil {
 		return nil, err
 	}
-	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
-	if plan.stdin != "" {
-		command.Stdin = strings.NewReader(plan.stdin)
-	}
-	attributes, err := command.Output()
+	attributes, err := comparisonAttributeQuery(ctx, repo, before, plan.stdin)
 	if err != nil {
 		return nil, err
 	}

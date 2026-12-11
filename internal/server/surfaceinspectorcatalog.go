@@ -142,7 +142,7 @@ func selectedInspectorIdentities(ctx context.Context, selected SelectedSnapshot,
 	if err != nil {
 		return nil, err
 	}
-	metadata, err := requirements.LoadWhiteboardMetadata(selected.SagaRoot, s.document.Manifest.ID)
+	metadata, err := selected.loadWhiteboardMetadata(ctx, s.document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}

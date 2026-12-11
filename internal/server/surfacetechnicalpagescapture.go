@@ -55,7 +55,7 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 	if kind := selected.View.Snapshot.Comparison.Kind; kind != "" && kind != fragmentcache.NoComparison && s.newness == nil {
 		return nil, fmt.Errorf("selected technical comparison requires already captured native newness metadata")
 	}
-	document, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	document, validation, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -63,11 +63,11 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 		return nil, fmt.Errorf("technical pages require valid selected narrative")
 	}
 	s.document = document
-	s.inventory, err = requirements.CaptureInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+	s.inventory, err = selected.loadInventory(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
-	s.metadata, err = requirements.LoadWhiteboardMetadata(selected.SagaRoot, document.Manifest.ID)
+	s.metadata, err = selected.loadWhiteboardMetadata(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 	for _, id := range ids {
 		s.boards = append(s.boards, DirectoryWhiteboard{ID: id})
 	}
-	records, err := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+	records, err := selected.loadRecords(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +124,7 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 		walkDeck(review.Deck)
 	}
 	for _, id := range ids {
-		board, err := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, document.Manifest.ID, id, "", requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+		board, err := selected.loadWhiteboard(ctx, document.Manifest.ID, id, "")
 		if err == nil && board != nil {
 			pins = append(pins, technicalDiagramPins(board.Document)...)
 		}
@@ -438,7 +438,7 @@ func (s *technicalCaptureSources) captureBoard(ctx context.Context, args Technic
 	options := requirements.LoadOptions{GitSource: &s.selected.View.SagaGitSource}
 	currentCtx, currentEnd := prepdiag.Span(ctx, "board_current_history", args.ID)
 	options.DiagnosticContext = currentCtx
-	current, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, args.ID, "", options)
+	current, err := s.selected.loadWhiteboard(currentCtx, s.document.Manifest.ID, args.ID, "")
 	currentEnd()
 	options.DiagnosticContext = ctx
 	if err == nil && current != nil {
@@ -456,7 +456,7 @@ func (s *technicalCaptureSources) captureBoard(ctx context.Context, args Technic
 		}
 	}
 	if args.ContentDigest != "" {
-		selected, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, args.ID, args.ContentDigest, options)
+		selected, err := s.selected.loadWhiteboard(ctx, s.document.Manifest.ID, args.ID, args.ContentDigest)
 		if err != nil || selected == nil {
 			b.Unresolved = true
 			return b, nil

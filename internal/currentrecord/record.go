@@ -55,6 +55,13 @@ func Content(value any) (json.RawMessage, error) {
 }
 
 func Digest(value any) (string, error) {
+	if raw, ok := value.(json.RawMessage); ok {
+		return rawContentDigests.digest(raw, func() (string, error) { return digestValue(raw) })
+	}
+	return digestValue(value)
+}
+
+func digestValue(value any) (string, error) {
 	content, err := Content(value)
 	if err != nil {
 		return "", err
@@ -91,12 +98,20 @@ func Read(dir string) (*Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	var record Record
-	if err := Decode(data, &record); err != nil {
+	record, err := validatedRecords.read(data, decodeRecord)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	return record, nil
+}
+
+func decodeRecord(data []byte) (*Record, error) {
+	var record Record
+	if err := Decode(data, &record); err != nil {
+		return nil, err
+	}
 	if record.Schema != Schema || record.Version != 1 {
-		return nil, fmt.Errorf("%s: unsupported current record schema/version", path)
+		return nil, fmt.Errorf("unsupported current record schema/version")
 	}
 	for _, raw := range []json.RawMessage{record.Content, record.State} {
 		if len(raw) == 0 {

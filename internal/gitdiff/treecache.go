@@ -178,13 +178,9 @@ func comparisonAttributes(ctx context.Context, repo, from, to, state string) ([]
 	if err != nil {
 		return nil, err
 	}
-	// Always ask Git afresh, even when its exact path-union stdin was reused.
-	// Nested/untracked/global/info rules and index fallback remain native reads.
-	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
-	if paths != "" {
-		command.Stdin = strings.NewReader(paths)
-	}
-	attributes, err := command.Output()
+	// Immutable selected views reuse per-path answers; other readers retain
+	// fresh nested/untracked/global/info attributes and index fallback.
+	attributes, err := comparisonAttributeQuery(ctx, repo, state, paths)
 	if err != nil {
 		return nil, fmt.Errorf("read effective comparison attributes for %s..%s in %s", from, to, repo)
 	}

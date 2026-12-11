@@ -344,14 +344,7 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 	ctx, closePolicy := gitexec.BeginCommittedPolicyScope(ctx)
 	defer closePolicy()
 	ctx = context.WithValue(fragmentcache.WithDisposableWrites(ctx), publicationSnapshotKey{}, true)
-	// This accepted selection factor freezes independent saved review ranges as
-	// well as the opening comparison before native producers are acquired.
-	selection, err := resolveSelectedNativeSelection(ctx, selection)
-	if err != nil {
-		return err
-	}
-	gitexec.SealCommittedPolicyScope(ctx)
-	return ReadPublicationSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
+	return readResolvedPublicationSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
 		ctx, cancelCapture := context.WithCancel(ctx)
 		defer cancelCapture()
 		store, err := fragmentcache.Default(selected.View.Owner)

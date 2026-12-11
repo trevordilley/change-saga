@@ -25,7 +25,7 @@ func CaptureSelectedDeprecationReads(ctx context.Context, selected SelectedSnaps
 	if document == nil || document.Root != selected.SagaRoot || selected.View.SagaGitSource.Commit == "" {
 		return nil, fmt.Errorf("deprecation capture requires the selected native document")
 	}
-	records, e := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+	records, e := selected.loadRecords(ctx, document.Manifest.ID)
 	if e != nil {
 		return nil, e
 	}
@@ -227,7 +227,7 @@ func captureDeprecationBoardChildren(ctx context.Context, selected SelectedSnaps
 	if e != nil {
 		return nil, nil, nil, e
 	}
-	inventory, e := requirements.CaptureInventory(selected.SagaRoot, sagaID, selected.View.SagaGitSource)
+	inventory, e := selected.loadInventory(ctx, sagaID)
 	if e != nil {
 		return nil, nil, nil, e
 	}

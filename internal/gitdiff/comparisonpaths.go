@@ -17,7 +17,9 @@ type comparisonPathsContextKey struct{}
 // BeginComparisonPathCapture reuses only the sorted path-union stdin of the
 // last exact comparison in an owned selected read tree. Object availability,
 // effective attributes, configuration and history are still read normally on
-// every comparison. In particular this does not memoize ComparisonIdentity.
+// every comparison. Committed publication additionally retains per-path
+// attribute answers from its fixed source view; complete comparison identities
+// are not memoized.
 // Ordinary live contexts are unchanged. Close releases the retained path list;
 // subsequent calls simply use the ordinary native path.
 func BeginComparisonPathCapture(ctx context.Context, root string) (context.Context, func()) {
@@ -29,6 +31,9 @@ func BeginComparisonPathCapture(ctx context.Context, root string) (context.Conte
 		return ctx, func() {}
 	}
 	c := &comparisonPathsCapture{root: canonical}
+	if gitexec.IsCommittedReadTree(ctx, root) {
+		c.attributes = &committedAttributeCapture{}
+	}
 	return context.WithValue(ctx, comparisonPathsContextKey{}, c), c.close
 }
 
@@ -37,14 +42,15 @@ func BeginComparisonPathCapture(ctx context.Context, root string) (context.Conte
 const maxCapturedComparisonPaths = 1 << 20
 
 type comparisonPathsCapture struct {
-	mu       sync.Mutex
-	root     string
-	closed   bool
-	key      [4]string // fresh configuration/history state, environment, from/to OIDs
-	paths    string
-	valid    bool
-	batchKey [3]string // fresh history/settings, environment, exact ordered pairs
-	batch    *comparisonBatchPaths
+	mu         sync.Mutex
+	root       string
+	closed     bool
+	key        [4]string // fresh configuration/history state, environment, from/to OIDs
+	paths      string
+	valid      bool
+	batchKey   [3]string // fresh history/settings, environment, exact ordered pairs
+	batch      *comparisonBatchPaths
+	attributes *committedAttributeCapture
 }
 
 func (c *comparisonPathsCapture) close() {
@@ -52,6 +58,9 @@ func (c *comparisonPathsCapture) close() {
 	defer c.mu.Unlock()
 	c.closed, c.valid, c.paths, c.key = true, false, "", [4]string{}
 	c.batch, c.batchKey = nil, [3]string{}
+	if c.attributes != nil {
+		c.attributes.close()
+	}
 }
 
 func comparisonPathsEnvironment() string {

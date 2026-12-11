@@ -358,7 +358,7 @@ func CaptureSelectedPlans(ctx context.Context, selected SelectedSnapshot, compar
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	document, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	document, validation, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -366,7 +366,7 @@ func CaptureSelectedPlans(ctx context.Context, selected SelectedSnapshot, compar
 		return nil, fmt.Errorf("selected Plan narrative is invalid")
 	}
 	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
-	records, err := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, options)
+	records, err := selected.loadRecords(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -385,7 +385,7 @@ func CaptureSelectedPlans(ctx context.Context, selected SelectedSnapshot, compar
 			continue
 		}
 		if inventory == nil && inventoryErr == nil {
-			captured, e := requirements.CaptureInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+			captured, e := selected.loadInventory(ctx, document.Manifest.ID)
 			inventoryErr = e
 			inventory = &captured
 		}

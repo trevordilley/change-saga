@@ -32,19 +32,19 @@ func selectedInspectorSources(ctx context.Context, selected SelectedSnapshot) (*
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return nil, err
 	}
-	doc, v, err := saga.LoadNarrative(selected.SagaRoot)
+	doc, v, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if !v.Valid {
 		return nil, fmt.Errorf("inspectors require valid native narrative")
 	}
-	return newInspectorCaptureSources(ctx, selected.SagaRoot, doc, selected.View, PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot})
+	return newInspectorCaptureSources(ctx, selected.SagaRoot, doc, selected.View, PinnedCodeSurfaceProducer{SourceRoot: selected.SourceRoot}, selected)
 }
 
 // Both native demand and selected capture pair raw inventory checks with their
 // real roots/code owner. Only the selected wrapper borrows extraction context.
-func newInspectorCaptureSources(ctx context.Context, root string, doc *saga.Saga, view CapturedViewContext, code PinnedCodeSurfaceProducer) (*inspectorCaptureSources, error) {
+func newInspectorCaptureSources(ctx context.Context, root string, doc *saga.Saga, view CapturedViewContext, code PinnedCodeSurfaceProducer, selected ...SelectedSnapshot) (*inspectorCaptureSources, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -54,17 +54,27 @@ func newInspectorCaptureSources(ctx context.Context, root string, doc *saga.Saga
 		options.GitSource = &view.SagaGitSource
 		sources = append(sources, view.SagaGitSource)
 	}
-	inventory, err := requirements.CaptureInventory(root, doc.Manifest.ID, sources...)
+	var inventory requirements.InventoryCapture
+	var records requirements.Document
+	var err error
+	if len(selected) == 1 && selected[0].inputs != nil {
+		inventory, err = selected[0].loadInventory(ctx, doc.Manifest.ID)
+		if err == nil {
+			records, err = selected[0].loadProjectedRecords(ctx, doc.Manifest.ID)
+		}
+	} else {
+		inventory, err = requirements.CaptureInventory(root, doc.Manifest.ID, sources...)
+		if err == nil {
+			records, err = requirements.LoadWithOptions(root, doc.Manifest.ID, options)
+		}
+		if err == nil {
+			err = semanticgraph.ProjectSlideCriterionLinks(doc, &records)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
-	records, err := requirements.LoadWithOptions(root, doc.Manifest.ID, options)
-	if err != nil {
-		return nil, err
-	}
-	if err := semanticgraph.ProjectSlideCriterionLinks(doc, &records); err != nil {
-		return nil, err
-	}
+
 	s := &inspectorCaptureSources{root: root, view: view, document: doc, records: records, inventory: inventory}
 	s.code = code
 	s.code.Document, s.code.inventory = doc, &s.inventory

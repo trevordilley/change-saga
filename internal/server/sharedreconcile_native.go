@@ -340,7 +340,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			if len(doc.Reviews) > 0 {
 				var validation saga.Validation
 				var err error
-				document, validation, err = saga.Load(selected.SagaRoot)
+				document, validation, err = selected.loadFullDocument(ctx)
 				if err != nil {
 					return nil, err
 				}

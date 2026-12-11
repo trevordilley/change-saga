@@ -16,7 +16,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 	"github.com/twentyideas/changesaga/internal/theme"
 
 	"github.com/twentyideas/changesaga/internal/prepdiag"
@@ -41,7 +40,7 @@ func captureStaticExportNativeFacts(ctx context.Context, selected SelectedSnapsh
 func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) (StaticCaptureFacts, error) {
 	ctx, diagEnd := prepdiag.Span(ctx, "native_facts", "")
 	defer diagEnd()
-	doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	doc, validation, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
@@ -71,7 +70,9 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 		}
 		landingDoc.Reviews = append(landingDoc.Reviews, &copy)
 	}
-	states := landingOwner.computeReviewStates(ctx, &landingDoc)
+	landingCtx, endLandings := prepdiag.Span(ctx, "review_landings", "")
+	states := landingOwner.computeReviewStates(landingCtx, &landingDoc)
+	endLandings()
 	merged := map[string]bool{}
 	for id, state := range states {
 		landing.States[id] = state.State
@@ -88,31 +89,27 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	}
 	prepdiag.Count(ctx, "native_facts_capture", 1)
 	observeNativeAcquisition(ctx, "capture")
-	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
-	records, err := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, options)
+	records, err := selected.loadProjectedRecords(ctx, doc.Manifest.ID)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	if err = semanticgraph.ProjectSlideCriterionLinks(doc, &records); err != nil {
-		return StaticCaptureFacts{}, err
-	}
-	tests, err := quality.Load(selected.SagaRoot)
+	tests, err := selected.loadQuality(ctx)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	inventory, err := requirements.CaptureInventory(selected.SagaRoot, doc.Manifest.ID, selected.View.SagaGitSource)
+	inventory, err := selected.loadInventory(ctx, doc.Manifest.ID)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	metadata, err := requirements.LoadWhiteboardMetadata(selected.SagaRoot, doc.Manifest.ID)
+	metadata, err := selected.loadWhiteboardMetadata(ctx, doc.Manifest.ID)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	prototypeDocument, err := prototypes.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, prototypes.LoadOptions{RepositoryRoot: selected.SourceRoot})
+	prototypeDocument, err := selected.loadPrototypes(ctx, doc.Manifest.ID)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	themeFile, err := theme.Load(selected.SagaRoot)
+	themeFile, err := selected.loadTheme(ctx)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
@@ -135,7 +132,7 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	}
 	full := doc
 	if len(doc.Reviews) > 0 {
-		full, validation, err = saga.Load(selected.SagaRoot)
+		full, validation, err = selected.loadFullDocument(ctx)
 		if err != nil {
 			return StaticCaptureFacts{}, err
 		}
@@ -152,13 +149,15 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 		return StaticCaptureFacts{}, err
 	}
 	defer closeRelated()
-	related := buildRelatedReviewsUsing(ctx, selected.SourceRoot, full, records, relatedResolver, map[string][]string{}, func(_ context.Context, _ string, review *saga.Review) (reviewstate.Range, error) {
+	relatedCtx, endRelated := prepdiag.Span(ctx, "related_reviews", "")
+	related := buildRelatedReviewsUsing(relatedCtx, selected.SourceRoot, full, records, relatedResolver, map[string][]string{}, func(_ context.Context, _ string, review *saga.Review) (reviewstate.Range, error) {
 		value, ok := ranges[review.ID]
 		if !ok {
 			return reviewstate.Range{}, fmt.Errorf("missing captured review range %s", review.ID)
 		}
 		return reviewstate.Range{BaseOID: value.Base, HeadOID: value.Head, Frozen: review.Merged != nil}, nil
-	}, true)
+	}, true, selectedRelatedTargetsCache(relatedCtx, selected))
+	endRelated()
 	if related.incomplete {
 		return StaticCaptureFacts{}, fmt.Errorf("native related-review intersections are incomplete")
 	}
@@ -166,9 +165,11 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	if !changeview.SameRepository(ctx, selected.View.OriginalSagaRepository, selected.View.OriginalSourceRepository) {
 		historyRoot = landingOwner.root
 	}
-	newness := owner.comparisonNewnessAt(ctx, doc.Manifest, historyRoot)
+	newnessCtx, endNewness := prepdiag.Span(ctx, "comparison_newness", "")
+	newness := owner.comparisonNewnessAt(newnessCtx, doc.Manifest, historyRoot)
+	endNewness()
 	shell := &staticExportShellOwner{owner: owner, selected: selected, document: doc, records: records, tests: tests, inventory: inventory.Inventory, metadata: metadata, prototypes: prototypeDocument, receipt: receipt, merged: merged, theme: themeFile, boards: map[string]*whiteboardView{}, boardVisual: map[string]bool{}}
-	shell.documents, err = shell.whiteboardDocuments()
+	shell.documents, err = shell.whiteboardDocuments(ctx)
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
@@ -202,7 +203,7 @@ type staticExportShellOwner struct {
 	memo        *nativeAcquisitionMemo
 }
 
-func (s *staticExportShellOwner) whiteboardDocuments() ([]whiteboardDocumentView, error) {
+func (s *staticExportShellOwner) whiteboardDocuments(ctx context.Context) ([]whiteboardDocumentView, error) {
 	ids, err := requirements.ListWhiteboardIDs(s.selected.SagaRoot)
 	if err != nil {
 		return nil, err
@@ -214,7 +215,7 @@ func (s *staticExportShellOwner) whiteboardDocuments() ([]whiteboardDocumentView
 			continue
 		}
 		row := whiteboardDocumentView{ID: id, Name: id, Role: s.metadata.Role(id), Href: whiteboardMetadataHref(s.metadata, id, "")}
-		revision, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, id, "", requirements.LoadOptions{GitSource: &s.selected.View.SagaGitSource})
+		revision, err := s.selected.loadWhiteboard(ctx, s.document.Manifest.ID, id, "")
 		if err != nil {
 			row.Note = "This whiteboard could not be opened."
 		} else if revision != nil {

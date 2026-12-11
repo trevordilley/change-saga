@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"runtime/debug"
@@ -42,6 +43,8 @@ import (
 // The intersection is the coverage engine, run over the documentation tree
 // against a review's own range. That is exactly what review coverage already
 // does to the review's deck, read the other way round.
+
+var errRelatedProvisional = errors.New("related review code resolution is provisional")
 
 // relatedReviewView is one review that changed code a record explains.
 type relatedReviewView struct {
@@ -174,7 +177,11 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 
 // The selected owner supplies exact captured ranges; live callers retain native
 // ref-following behavior. Omitted/provisional reads cannot certify completeness.
-func buildRelatedReviewsUsing(ctx context.Context, sourceDir string, document *saga.Saga, records requirements.Document, resolver coverage.Resolver, touched map[string][]string, resolveRange func(context.Context, string, *saga.Review) (reviewstate.Range, error), requireComplete bool) *relatedReviewIndex {
+func buildRelatedReviewsUsing(ctx context.Context, sourceDir string, document *saga.Saga, records requirements.Document, resolver coverage.Resolver, touched map[string][]string, resolveRange func(context.Context, string, *saga.Review) (reviewstate.Range, error), requireComplete bool, caches ...*relatedTargetsCache) *relatedReviewIndex {
+	var rangeCache *relatedTargetsCache
+	if len(caches) > 0 {
+		rangeCache = caches[0]
+	}
 	started := time.Now()
 	index := &relatedReviewIndex{byRecord: map[string][]relatedReviewView{}}
 	chain := newRecordChain(document, records)
@@ -218,14 +225,34 @@ func buildRelatedReviewsUsing(ctx context.Context, sourceDir string, document *s
 			}
 			return
 		}
-		key := rng.BaseOID + "\x00" + rng.HeadOID + "\x00" + code + "\x00" + attributes
+		rangeResultCache := rangeCache
+		rangeAttributes := attributes
+		if rangeResultCache != nil {
+			exact, ok := rangeResultCache.attributes[rng.BaseOID+"\x00"+rng.HeadOID]
+			if !ok || exact == "" {
+				rangeResultCache = nil
+			} else {
+				rangeAttributes = exact
+			}
+		}
+		key := rng.BaseOID + "\x00" + rng.HeadOID + "\x00" + code + "\x00" + rangeAttributes
 		touchedMutex.Lock()
 		targets, known := touched[key]
 		used[key] = true
 		touchedMutex.Unlock()
 		if !known {
 			settled := &settledResolver{resolver: resolver}
-			targets, err = touchedTargets(ctx, sourceDir, document, documented, rng, settled)
+			load := func() ([]string, error) {
+				value, err := touchedTargets(ctx, sourceDir, document, documented, rng, settled)
+				if err == nil && settled.provisional.Load() {
+					return value, errRelatedProvisional
+				}
+				return value, err
+			}
+			targets, err = rangeResultCache.compute(ctx, key, load)
+			if errors.Is(err, errRelatedProvisional) && !requireComplete {
+				err = nil
+			}
 			if err != nil || requireComplete && settled.provisional.Load() {
 				if requireComplete {
 					panicked.Store(true)
@@ -301,6 +328,17 @@ func buildRelatedReviewsUsing(ctx context.Context, sourceDir string, document *s
 type settledResolver struct {
 	resolver    coverage.Resolver
 	provisional atomic.Bool
+}
+
+// Keep the underlying resolver's bounded patch planning visible to coverage.
+// Hiding this optional API makes every remap fall back to a full repository
+// patch. Planning performs no I/O and does not change provisional tracking.
+func (settled *settledResolver) PrepareReferences(references []coderef.Reference, views ...string) {
+	if p, ok := settled.resolver.(interface {
+		PrepareReferences([]coderef.Reference, ...string)
+	}); ok {
+		p.PrepareReferences(references, views...)
+	}
 }
 
 func (settled *settledResolver) Resolve(ctx context.Context, reference coderef.Reference, view string) coderesolve.Resolution {

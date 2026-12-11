@@ -89,7 +89,7 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
-	document, v, e := saga.LoadNarrative(selected.SagaRoot)
+	document, v, e := selected.loadNarrative(ctx)
 	if e != nil {
 		return nil, e
 	}
@@ -169,7 +169,7 @@ func CaptureSelectedFragmentWrappers(ctx context.Context, selected SelectedSnaps
 					if sagaSource.Repository != "" {
 						options.GitSource = &selected.View.SagaGitSource
 					}
-					r, e := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, options)
+					r, e := selected.loadRecordsWithOptions(ctx, document.Manifest.ID, options)
 					if e != nil {
 						captureErr = e
 						return

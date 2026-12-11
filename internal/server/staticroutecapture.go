@@ -223,7 +223,7 @@ func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts
 	if err := selected.ValidateSourceInputs(ctx); err != nil {
 		return nil, err
 	}
-	doc, v, e := saga.LoadNarrative(selected.SagaRoot)
+	doc, v, e := selected.loadNarrative(ctx)
 	if e != nil {
 		return nil, e
 	}
@@ -296,7 +296,7 @@ func captureSelectedNative(ctx context.Context, selected SelectedSnapshot, facts
 	reviewDocument := doc
 	if len(doc.Reviews) > 0 {
 		var validation saga.Validation
-		reviewDocument, validation, e = saga.Load(selected.SagaRoot)
+		reviewDocument, validation, e = selected.loadFullDocument(ctx)
 		if e != nil {
 			if err := ownerFailure("review evidence", e); err != nil {
 				return nil, err

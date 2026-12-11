@@ -15,7 +15,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 // CaptureSelectedProductPages must run in ReadSelectedSnapshot's callback.
@@ -39,21 +38,18 @@ func CaptureSelectedProductPage(ctx context.Context, selected SelectedSnapshot, 
 	return CaptureProductPage(ctx, sources, request)
 }
 func selectedProductSources(ctx context.Context, selected SelectedSnapshot, details *DirectoryDataset, related *relatedReviewIndex) (ProductPageSources, error) {
-	doc, v, e := saga.LoadNarrative(selected.SagaRoot)
+	doc, v, e := selected.loadNarrative(ctx)
 	if e != nil {
 		return ProductPageSources{}, e
 	}
 	if !v.Valid {
 		return ProductPageSources{}, fmt.Errorf("selected product narrative is invalid")
 	}
-	records, e := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, requirements.LoadOptions{GitSource: &selected.View.SagaGitSource})
+	records, e := selected.loadProjectedRecords(ctx, doc.Manifest.ID)
 	if e != nil {
 		return ProductPageSources{}, e
 	}
-	if e = semanticgraph.ProjectSlideCriterionLinks(doc, &records); e != nil {
-		return ProductPageSources{}, e
-	}
-	tests, e := quality.Load(selected.SagaRoot)
+	tests, e := selected.loadQuality(ctx)
 	if e != nil {
 		return ProductPageSources{}, e
 	}
@@ -61,7 +57,7 @@ func selectedProductSources(ctx context.Context, selected SelectedSnapshot, deta
 	if e != nil {
 		return ProductPageSources{}, e
 	}
-	metadata, e := requirements.LoadWhiteboardMetadata(selected.SagaRoot, doc.Manifest.ID)
+	metadata, e := selected.loadWhiteboardMetadata(ctx, doc.Manifest.ID)
 	if e != nil {
 		return ProductPageSources{}, e
 	}

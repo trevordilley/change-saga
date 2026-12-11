@@ -7,10 +7,7 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
-	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
-	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 // CaptureSelectedDirectories runs inside ReadSelectedSnapshot's callback.
@@ -32,30 +29,26 @@ func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, 
 	if selected.View.Snapshot.Comparison.Kind != fragmentcache.NoComparison && selected.View.Snapshot.Comparison.Kind != "" && newness == nil {
 		return nil, fmt.Errorf("selected directory comparison requires already captured native newness metadata")
 	}
-	document, validation, err := saga.LoadNarrative(selected.SagaRoot)
+	document, validation, err := selected.loadNarrative(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if !validation.Valid {
 		return nil, fmt.Errorf("selected directory narrative is invalid")
 	}
-	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
-	records, err := requirements.LoadWithOptions(selected.SagaRoot, document.Manifest.ID, options)
+	records, err := selected.loadProjectedRecords(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
-	if err = semanticgraph.ProjectSlideCriterionLinks(document, &records); err != nil {
-		return nil, err
-	}
-	tests, err := quality.Load(selected.SagaRoot)
+	tests, err := selected.loadQuality(ctx)
 	if err != nil {
 		return nil, err
 	}
-	inventory, err := requirements.CaptureInventory(selected.SagaRoot, document.Manifest.ID, selected.View.SagaGitSource)
+	inventory, err := selected.loadInventory(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
-	metadata, err := requirements.LoadWhiteboardMetadata(selected.SagaRoot, document.Manifest.ID)
+	metadata, err := selected.loadWhiteboardMetadata(ctx, document.Manifest.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +61,7 @@ func CaptureSelectedDirectories(ctx context.Context, selected SelectedSnapshot, 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		revision, err := requirements.LoadWhiteboardWithOptions(selected.SagaRoot, document.Manifest.ID, id, "", options)
+		revision, err := selected.loadWhiteboard(ctx, document.Manifest.ID, id, "")
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
