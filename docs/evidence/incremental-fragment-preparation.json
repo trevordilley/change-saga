@@ -271,5 +271,29 @@
     "batch_ms": 133.813417,
     "iterations": 1,
     "scope": "Existing actual repository committed-tree native comparison identity validation only; not an end-to-end benchmark"
+  },
+  "actual_repository_continuation": {
+    "software": "b8478506",
+    "source": "9559f4c91ac65a97d4a262842a2eb2765e71f8ca",
+    "first_three_completed_graph_counts": [
+      57,
+      120,
+      184
+    ],
+    "origin_accepted_milestones": [
+      64,
+      128,
+      193
+    ],
+    "later_observed_origin_accepted": 524,
+    "upload_failures": 0,
+    "publication_conflicts": 0,
+    "scope": "Warm cache, current native validation and real object origin. Selected feature/story/criterion/reload passed; deck retry deferral discovered and corrected afterward. Not whole Saga completion."
+  },
+  "incomplete_format_2_recheck": {
+    "artifact_directory": "/tmp/static-saga-frontier-acceptance-final-v2",
+    "origin_accepted": 421,
+    "reason": "eight-minute total harness deadline after checkpoint restart",
+    "convergence": false
   }
 }

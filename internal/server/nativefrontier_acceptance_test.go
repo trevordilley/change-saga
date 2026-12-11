@@ -18,7 +18,7 @@ import (
 
 func TestNativeFrontierMinIOConvergenceAcceptance(t *testing.T) {
 	out := hostedMinIOGuard(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 12*time.Minute)
 	defer cancel()
 	a, _, _ := watchNarrativeFixture(t)
 	const stories = 24

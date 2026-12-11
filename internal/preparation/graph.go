@@ -15,7 +15,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
 
-const FormatVersion = 1
+const FormatVersion = 2
 
 type EdgeKind string
 
@@ -57,6 +57,7 @@ type Record struct {
 	Described    bool                       `json:"described"`
 	State        State                      `json:"state"`
 	Reason       string                     `json:"reason,omitempty"`
+	Priority     bool                       `json:"priority,omitempty"`
 }
 
 type Snapshot struct {
@@ -176,7 +177,7 @@ func (g *Graph) refreshOne(n *node) bool {
 			return false
 		}
 		if n.Output != "" {
-			n.State = Complete
+			n.State, n.Priority = Complete, false
 			return true
 		}
 	}
@@ -240,6 +241,20 @@ func (g *Graph) Prioritize(id string) bool {
 	}
 	g.queue.MoveToFront(n.queueAt)
 	return true
+}
+
+// SetPriority retains a bounded consumer scheduling hint for an existing
+// identity. It grants no claim, readiness, input identity or queue precedence.
+func (g *Graph) SetPriority(id string, priority bool) {
+	if n := g.nodes[id]; n != nil {
+		n.Priority = priority && n.State != Complete
+	}
+}
+
+// Priority reports scheduling metadata only, without copying dependency edges.
+func (g *Graph) Priority(id string) bool {
+	n := g.nodes[id]
+	return n != nil && n.Priority
 }
 
 // LearnLazy retains references discovered from a verified prepared body. They
@@ -385,7 +400,7 @@ func (g *Graph) Finish(w Work, output fragmentcache.OutputDigest) error {
 	if err := output.Validate(); err != nil {
 		return err
 	}
-	n.Output, n.State, n.token = output, Complete, 0
+	n.Output, n.State, n.token, n.Priority = output, Complete, 0, false
 	g.wakeParents(n)
 	return nil
 }

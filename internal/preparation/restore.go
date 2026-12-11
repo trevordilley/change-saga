@@ -109,6 +109,9 @@ func validatedGraph(s Snapshot, expected fragmentcache.ContextKey, limits Limits
 		default:
 			return bad()
 		}
+		if r.Priority && r.State == Complete {
+			return bad()
+		}
 		if (r.State == Failed) != (r.Reason != "") || len(r.Reason) > 1024 || !utf8.ValidString(r.Reason) {
 			return bad()
 		}

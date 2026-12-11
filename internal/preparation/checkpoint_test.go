@@ -195,7 +195,7 @@ func TestCheckpointLoadSafelyMissesCorruptionVersionsAndWrongContext(t *testing.
 			case "checksum":
 				data = []byte(strings.Replace(string(data), "parent", "pArent", 1))
 			case "version":
-				data = []byte(strings.Replace(string(data), `"version":1`, `"version":99`, 1))
+				data = []byte(strings.Replace(string(data), `"version":2`, `"version":99`, 1))
 			case "graph version":
 				s.Version = 99
 				data = encodedCheckpoint(t, s)
@@ -395,4 +395,56 @@ func TestRestoreWideParentWaitsForLastRequiredChild(t *testing.T) {
 	if _, ok := g.Claim(); ok {
 		t.Fatal("repeated wide-graph preparation")
 	}
+}
+
+func TestCheckpointRetainsPriorityAsMetadataWithoutReadiness(t *testing.T) {
+	g, err := New(testContext, Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	must(t, g.Add("pending"))
+	must(t, g.Add("ordinary"))
+	g.SetPriority("pending", true)
+	saved := g.Snapshot()
+	resumed, err := Restore(saved, testContext, Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending, ok := resumed.Node("pending")
+	if !ok || !pending.Priority || pending.State == Complete {
+		t.Fatal("scheduling hint lost or treated as completion", pending)
+	}
+	w, ok := resumed.Claim()
+	if !ok || w.ID != "pending" || w.Stage != Discover {
+		t.Fatal("retained hint authorized a native input", w)
+	}
+	resumed.SetPriority(w.ID, false)
+	must(t, resumed.Describe(w, testInput, nil))
+	w, _ = resumed.ClaimID(w.ID)
+	resumed.SetPriority(w.ID, true)
+	must(t, resumed.Finish(w, testOutput))
+	done, _ := resumed.Node(w.ID)
+	if done.Priority {
+		t.Fatal("completed work retained a scheduling hint")
+	}
+}
+
+func TestCheckpointCachedRecheckClearsPriorityWhenDependencySettles(t *testing.T) {
+	g, err := Restore(completedParent(t).Snapshot(), testContext, Limits{})
+	must(t, err)
+	g.SetPriority("parent", true)
+	parent, ok := g.ClaimID("parent")
+	if !ok || parent.Stage != Recheck {
+		t.Fatal("missing parent recheck", parent)
+	}
+	must(t, g.Confirm(parent, testInput, []Dependency{{"font", Required}}, testOutput))
+	if !g.Priority("parent") {
+		t.Fatal("waiting parent lost pending scheduling metadata")
+	}
+	must(t, g.Confirm(claim(t, g, "font", Recheck), testInput, nil, testOutput))
+	if g.Priority("parent") {
+		t.Fatal("verified cached completion retained priority")
+	}
+	_, err = Restore(g.Snapshot(), testContext, Limits{})
+	must(t, err)
 }

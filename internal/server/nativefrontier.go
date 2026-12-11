@@ -79,7 +79,7 @@ func loadNativeFrontier(ctx context.Context, cache *fragmentcache.Store, key fra
 	}
 	f := &nativeFrontier{graph: g, checkpoints: cp, retries: map[string]bool{}, waiting: map[string]map[string]bool{}}
 	for _, record := range g.Snapshot().Nodes {
-		if record.State == preparation.Failed {
+		if record.State == preparation.Failed || record.Priority {
 			f.retries[record.ID] = true
 		}
 	}
@@ -88,10 +88,64 @@ func loadNativeFrontier(ctx context.Context, cache *fragmentcache.Store, key fra
 
 // At most eight runnable entries jump the FIFO per pass. Priority does not
 // create work or increase the existing 64-attempt preparation ceiling.
-func (f *nativeFrontier) prioritize(id string) {
+func (f *nativeFrontier) prioritize(id string) bool {
 	if f.priorityRemaining > 0 && f.graph.Prioritize(id) {
 		f.priorityRemaining--
+		f.graph.SetPriority(id, false)
+		delete(f.retries, id)
+		return true
 	}
+	// The eight-slot share is a scheduling limit, not permission to discard a
+	// known pending presentation or delivery continuation. Keep only its ID.
+	if node, ok := f.graph.Node(id); ok && node.State == preparation.Queued {
+		if f.retries == nil {
+			f.retries = map[string]bool{}
+		}
+		f.retries[id] = true
+		f.graph.SetPriority(id, true)
+	}
+	return false
+}
+
+func (f *nativeFrontier) resumePending(r *sharedReconcileState) {
+	ids := make([]string, 0, len(f.retries))
+	for id := range f.retries {
+		ids = append(ids, id)
+	}
+	// Work denied its previous priority turn goes before failures that already
+	// consumed one, so a permanently failing prefix cannot monopolize all eight.
+	sort.Slice(ids, func(i, j int) bool {
+		a, b := f.graph.Priority(ids[i]), f.graph.Priority(ids[j])
+		if a != b {
+			return a
+		}
+		return ids[i] < ids[j]
+	})
+	for _, id := range ids {
+		if r != nil && !r.eligibleQueued(id) {
+			continue
+		}
+		node, ok := f.graph.Node(id)
+		if !ok || node.State == preparation.Complete {
+			delete(f.retries, id)
+			continue
+		}
+		if node.State == preparation.Failed {
+			if err := f.graph.Retry(id); err != nil {
+				continue
+			}
+		}
+		f.prioritize(id)
+	}
+}
+
+func (f *nativeFrontier) deferRunnable(work preparation.Work) {
+	_ = f.graph.Release(work)
+	if f.retries == nil {
+		f.retries = map[string]bool{}
+	}
+	f.retries[work.ID] = true
+	f.graph.SetPriority(work.ID, true)
 }
 
 func (f *nativeFrontier) enqueue(request SurfaceRequest) error {
@@ -108,6 +162,28 @@ func (f *nativeFrontier) enqueue(request SurfaceRequest) error {
 		return err
 	}
 	return f.graph.Add(string(key))
+}
+
+// Spread useful native page delivery across current destinations before filling
+// sibling HX/core variants. The reader's existing verified Full fallback handles
+// pending HX; every original representation remains queued through normal owners.
+func (f *nativeFrontier) seedRoots(requests []SurfaceRequest) error {
+	for _, request := range requests {
+		if sharedNativePrimaryPage(request) {
+			request = PageShellRequest(request, RepresentationFull, PageStaticReadOnly)
+		}
+		if request.Kind == SurfacePageShell && request.Representation == RepresentationFull {
+			if err := f.enqueue(request); err != nil {
+				return err
+			}
+		}
+	}
+	for _, request := range requests {
+		if err := f.enqueue(request); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (f *nativeFrontier) completed(request SurfaceRequest, result PrepareResult, unitErr error) error {
@@ -251,19 +327,16 @@ func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Contex
 		}
 	}
 	if !f.structural {
-		for _, request := range n.navigationRoots {
-			if err := f.enqueue(request); err != nil {
-				return err
-			}
-		}
 		needs, err := n.DeclaredSurfaces(ctx)
 		if err != nil {
 			return err
 		}
+		roots := append([]SurfaceRequest{}, n.navigationRoots...)
 		for _, need := range needs {
-			if err := f.enqueue(need.Request); err != nil {
-				return err
-			}
+			roots = append(roots, need.Request)
+		}
+		if err := f.seedRoots(roots); err != nil {
+			return err
 		}
 		f.structural = true
 	}
@@ -276,19 +349,7 @@ func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Contex
 			}
 		}
 	}
-	var retryIDs []string
-	for id := range f.retries {
-		retryIDs = append(retryIDs, id)
-	}
-	sort.Strings(retryIDs)
-	for _, id := range retryIDs {
-		if r == nil || r.eligibleQueued(id) {
-			if err := f.graph.Retry(id); err == nil {
-				delete(f.retries, id)
-				f.prioritize(id)
-			}
-		}
-	}
+	f.resumePending(r)
 	seen := map[string]bool{}
 	drain := func() error {
 		stalled := 0
@@ -306,7 +367,7 @@ func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Contex
 				return nil
 			}
 			if seen[work.ID] {
-				_ = f.graph.Release(work)
+				f.deferRunnable(work)
 				stalled++
 				if stalled >= f.graph.Runnable() {
 					return nil
@@ -315,7 +376,7 @@ func (n *selectedNativeCatalog) enumerateRetainedReadSurfaces(ctx context.Contex
 			}
 			seen[work.ID] = true
 			if r != nil && !r.eligibleQueued(work.ID) {
-				_ = f.graph.Release(work)
+				f.deferRunnable(work)
 				stalled++
 				if stalled >= f.graph.Runnable() {
 					return nil

@@ -373,3 +373,153 @@ func TestNativeInitialResourceHintUsesAuthoredEntrypoint(t *testing.T) {
 		t.Fatal("internal source/font displaced authored frame", hints)
 	}
 }
+
+func TestNativeInitialResourceHintFollowsSelectedDeckRatherThanStorageOrder(t *testing.T) {
+	makeFragment := func(target, file string) fragmentWrapperInputs {
+		path := "/f/" + target + "/" + file
+		return fragmentWrapperInputs{Fragment: saga.Fragment{Target: target, Entrypoint: file}, Assets: []fragmentWrapperAsset{{Kind: SurfaceAsset, Path: path, Args: AssetArgs{Package: target, File: file}, Inputs: AssetSurfaceInputs{ResourceURL: path}}}}
+	}
+	other := makeFragment("implementation-slide", "other.svg")
+	first := makeFragment("initial-slide", "first.svg")
+	owned := FragmentWrapperDeckContent{fragments: []fragmentWrapperInputs{other, first}, initialTargets: []string{"initial-deck", "initial-slide"}}
+	hints := owned.initialPreparationReads()
+	if len(hints) != 3 || hints[0].LogicalPath != "/f/initial-slide/first.svg" {
+		t.Fatal("storage order displaced the selected initial slide", hints)
+	}
+}
+
+func TestNativeInitialResourceTargetsPreferNativeOnboardingRole(t *testing.T) {
+	implementation := &saga.Deck{Target: "implementation", Slides: []*saga.Slide{{Target: "implementation-slide"}}}
+	onboarding := &saga.Deck{Target: "onboarding", Slides: []*saga.Slide{{Target: "onboarding-slide"}}}
+	document := &saga.Saga{Decks: []*saga.Deck{implementation}, Onboarding: []*saga.Deck{onboarding}}
+	targets := fragmentDeckInitialTargets(document)
+	if len(targets) != 2 || targets[0] != onboarding.Target || targets[1] != onboarding.Slides[0].Target {
+		t.Fatal("native Onboarding entry displaced by implementation deck", targets)
+	}
+	document.Onboarding = nil
+	targets = fragmentDeckInitialTargets(document)
+	if len(targets) != 2 || targets[0] != implementation.Target {
+		t.Fatal("ordinary first deck fallback changed", targets)
+	}
+}
+
+func TestNativeFrontierRetainsNinthPriorityContinuationAcrossPasses(t *testing.T) {
+	key := fragmentcache.ContextKey("context:v1:sha256:" + strings.Repeat("a", 64))
+	graph, err := preparation.New(key, preparation.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &nativeFrontier{graph: graph, retries: map[string]bool{}, priorityRemaining: 8}
+	for i := 0; i < 9; i++ {
+		id := fmt.Sprintf("pending-%02d", i)
+		if err := graph.Add(id); err != nil {
+			t.Fatal(err)
+		}
+		w, _ := graph.ClaimID(id)
+		if err := graph.Fail(w, "awaiting native input"); err != nil {
+			t.Fatal(err)
+		}
+		f.retries[id] = true
+	}
+	for i := 0; i < 100; i++ {
+		if err := graph.Add(fmt.Sprintf("fresh-%03d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.resumePending(nil)
+	if !f.retries["pending-08"] {
+		t.Fatal("ninth continuation was discarded when the priority share filled")
+	}
+	for i := 0; i < 8; i++ {
+		w, ok := graph.Claim()
+		if !ok || !strings.HasPrefix(w.ID, "pending-") {
+			t.Fatal("missing bounded retry", w)
+		}
+		if err := graph.Fail(w, "held for test"); err != nil {
+			t.Fatal(err)
+		}
+		f.retries[w.ID] = true
+	}
+	w, _ := graph.Claim()
+	if !strings.HasPrefix(w.ID, "fresh-") {
+		t.Fatal("retry priority starved fresh work", w)
+	}
+	f.priorityRemaining = 8
+	f.resumePending(nil)
+	var deferred preparation.Work
+	for i := 0; i < 8; i++ {
+		next, ok := graph.Claim()
+		if !ok {
+			t.Fatal("missing next priority turn")
+		}
+		if next.ID == "pending-08" {
+			deferred = next
+		}
+	}
+	if deferred.ID == "" {
+		t.Fatal("deferred continuation fell behind fresh inventory on the next pass")
+	}
+	w = deferred
+	// A parent awakened after already being visited cannot run twice in this
+	// pass; its deferred claim must retain a priority turn in the next pass.
+	f.deferRunnable(w)
+	if !f.retries[w.ID] {
+		t.Fatal("same-pass wake lost its next continuation")
+	}
+	f.priorityRemaining = 8
+	f.resumePending(nil)
+	next, _ := graph.Claim()
+	if next.ID != w.ID {
+		t.Fatal("same-pass deferred wake was stranded", next)
+	}
+}
+
+func TestNativeFrontierSpreadsFullPageReadinessBeforeSiblingVariants(t *testing.T) {
+	key := fragmentcache.ContextKey("context:v1:sha256:" + strings.Repeat("a", 64))
+	graph, err := preparation.New(key, preparation.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &nativeFrontier{graph: graph}
+	var roots []SurfaceRequest
+	for i := 0; i < 80; i++ {
+		roots = append(roots, ProductPageRequest(ProductPageArgs{Kind: DirectoryStory, ID: fmt.Sprintf("story-%03d", i)}))
+	}
+	if err := f.seedRoots(roots); err != nil {
+		t.Fatal(err)
+	}
+	expected := map[string]bool{}
+	for _, root := range roots {
+		for _, r := range PageShellRepresentations(root, PageStaticReadOnly) {
+			id, _ := r.canonical()
+			expected[string(id)] = true
+		}
+	}
+	if graph.Runnable() != len(expected) {
+		t.Fatal("a native representation was dropped", graph.Runnable(), len(expected))
+	}
+	for i := 0; i < 80; i++ {
+		w, ok := graph.Claim()
+		if !ok {
+			t.Fatal("missing full destination")
+		}
+		r, err := decodeSurfaceRequest(w.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Representation != RepresentationFull {
+			t.Fatal("a sibling variant delayed an untouched Full destination", r)
+		}
+		delete(expected, w.ID)
+	}
+	for graph.Runnable() > 0 {
+		w, _ := graph.Claim()
+		if !expected[w.ID] {
+			t.Fatal("unknown or duplicated representation", w)
+		}
+		delete(expected, w.ID)
+	}
+	if len(expected) != 0 {
+		t.Fatal("native variants lost", len(expected))
+	}
+}

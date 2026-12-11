@@ -47,13 +47,7 @@ func (d *FragmentWrapperDataset) DeckContent(ctx context.Context, document *saga
 		return FragmentWrapperDeckContent{}, e
 	}
 	content := FragmentWrapperDeckContent{metadata: metadata}
-	for _, deck := range document.DocumentationDecks() {
-		content.initialTargets = append(content.initialTargets, deck.Target)
-		if len(deck.Slides) > 0 {
-			content.initialTargets = append(content.initialTargets, deck.Slides[0].Target)
-		}
-		break
-	}
+	content.initialTargets = fragmentDeckInitialTargets(document)
 
 	for _, deck := range document.DocumentationDecks() {
 		for _, slide := range deck.Slides {
@@ -104,6 +98,27 @@ func (d *FragmentWrapperDataset) DeckContent(ctx context.Context, document *saga
 		return FragmentWrapperDeckContent{}, e
 	}
 	return content, ctx.Err()
+}
+
+// Scheduler hints use the reader's existing semantic first-use entry. They
+// are not part of native rendering inputs and never manufacture dependencies.
+func fragmentDeckInitialTargets(document *saga.Saga) []string {
+	var targets []string
+	initialDecks := document.DocumentationDecks()
+	// The reader's top-level Onboarding entry is the native first-use path.
+	// Implementation decks can precede it in the general documentation list.
+	if len(document.Onboarding) > 0 {
+		initialDecks = document.Onboarding
+	}
+	for _, deck := range initialDecks {
+		targets = append(targets, deck.Target)
+		if len(deck.Slides) > 0 {
+			targets = append(targets, deck.Slides[0].Target)
+		}
+		break
+	}
+
+	return targets
 }
 
 // Native deck traversal and overviews use only this finite metadata slice.
@@ -344,10 +359,29 @@ func (c FragmentWrapperDeckContent) nativeDeckView(ctx context.Context, document
 
 func (c FragmentWrapperDeckContent) initialPreparationReads() []SurfaceRequest {
 	var hints []SurfaceRequest
-	for _, fragment := range c.fragments {
-		if reads := fragment.initialPreparationReads(); len(reads) > 0 {
-			hints = append(hints, reads...)
+	// Storage/section traversal can differ from the authored deck order. Match
+	// the actual first slide selected by native deck metadata before choosing
+	// its visible entrypoint; an unrelated first stored fragment is not a hint
+	// for this initial presentation.
+	selected := false
+	for _, target := range c.initialTargets {
+		for _, fragment := range c.fragments {
+			if fragment.Fragment.Target == target {
+				hints = append(hints, fragment.initialPreparationReads()...)
+				selected = true
+				break
+			}
+		}
+		if selected {
 			break
+		}
+	}
+	if !selected { // Legacy finite metadata can have no embedded deck target.
+		for _, fragment := range c.fragments {
+			if reads := fragment.initialPreparationReads(); len(reads) > 0 {
+				hints = append(hints, reads...)
+				break
+			}
 		}
 	}
 	for _, target := range c.initialTargets {
