@@ -938,7 +938,7 @@
           "y": 0,
           "from": "incremental-proposal-graph",
           "to": "incremental-proposal-owner",
-          "label": "validate inputs / reuse output",
+          "label": "validate\ninputs",
           "head": "arrow",
           "line": "dashed",
           "style": "normal",
@@ -1008,14 +1008,22 @@
             },
             {
               "x": 1205,
+              "y": 4225
+            },
+            {
+              "x": 395,
+              "y": 4225
+            },
+            {
+              "x": 395,
               "y": 4175
             }
           ],
           "label_box": {
-            "x": 1220,
-            "y": 4190,
-            "width": 290,
-            "height": 80
+            "x": 720,
+            "y": 4238,
+            "width": 300,
+            "height": 65
           }
         }
       ]

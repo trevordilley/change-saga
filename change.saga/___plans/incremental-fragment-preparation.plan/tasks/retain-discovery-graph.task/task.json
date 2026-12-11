@@ -21,12 +21,29 @@
       "end": 60,
       "digest": "sha256:b50e9e7da3b0dc6d1850a7f76699eb1f751024698d2644bb8e2b762bb5b9f4b8",
       "note": "Existing retry flags are not a dependency graph."
+    },
+    {
+      "commit": "5955fc50691c73f7b8b41100bb422e72d1a784f4",
+      "path": "internal/preparation/graph.go",
+      "start": 184,
+      "end": 251,
+      "digest": "sha256:6075a3acba31e80213ea1607574e664b624d0e2ae6e96823577e6075f7ab0f37",
+      "note": "Implemented atomic discovery, bounded deduplication and typed dependency registration; mandatory prerequisites gate queued preparation."
+    },
+    {
+      "commit": "5955fc50691c73f7b8b41100bb422e72d1a784f4",
+      "path": "internal/preparation/graph_test.go",
+      "start": 70,
+      "end": 118,
+      "digest": "sha256:11bed34f7b2bb1d85de52c4fc18ccc58d7d5f9ec5e03ac6b214250264017b298",
+      "note": "Actual lazy diamond test proves shared prerequisites complete once while an unrelated lazy node fails."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "in_progress",
+  "state": "done",
+  "summary": "Implemented the single-owner in-memory core at 5955fc50: bounded lazy discovery, one queued action per node, mandatory dependency wakeup, atomic cycle/limit refusal, explicit failure/retry, and ownership tokens rejecting stale or foreign results. Nine focused tests passed; Go 1.26.6 normal preparation tests and race tests for preparation plus fragmentcache passed. Snapshot metadata is detached; restore/persistence and native reader/publisher/sync adapters remain later Tasks. No live first-use improvement or full-Saga completeness is claimed by this core.",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

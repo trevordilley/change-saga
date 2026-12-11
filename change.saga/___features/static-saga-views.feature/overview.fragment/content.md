@@ -2,7 +2,7 @@
 
 Prepare Saga UI fragments once, reuse them locally, export them as a complete static website and share ready fragments with teammates. These are capabilities of **one fragment-caching feature**, using the existing native renderer and one preparation pipeline.
 
-The initial local narrative cache, warming and cleanup are implemented; complete native-surface export and shared synchronization remain planned. The [full Plan](/plans/static-saga-views) contains 42 visible peer Tasks, a detailed [walkthrough](/plans/static-saga-views/walkthrough), the native [Data Model whiteboard](/plans/static-saga-views/data-model) and the human’s [Assumptions & Expectations](/plans/static-saga-views/assumptions). Each Task is scoped for one engineer coding without AI in two days or less. The user explicitly passed local-ready after reviewing the local build and prepared HTML. Publication-ready remains person-owned and unpassed; the assumptions and expectations remain unverified.
+The initial local narrative cache, warming and cleanup are implemented. Native progressive bucket publication now has scoped browser verification; complete static export and all-Saga progressive convergence remain unverified. The [full Plan](/plans/static-saga-views) contains 42 visible peer Tasks, a detailed [walkthrough](/plans/static-saga-views/walkthrough), the native [Data Model whiteboard](/plans/static-saga-views/data-model) and the human’s [Assumptions & Expectations](/plans/static-saga-views/assumptions). Each Task is scoped for one engineer coding without AI in two days or less. The user explicitly passed local-ready after reviewing the local build and prepared HTML. Publication-ready remains person-owned and unpassed; the assumptions and expectations remain unverified.
 
 ## Three user stories {#user-outcomes}
 
@@ -32,9 +32,9 @@ Working files are local observations. Captured input keys may reuse identical sh
 
 **Explicit export** captures a selected commit, asks the same cache-backed producer for the complete registered surface set, waits for required object writes and packages the result. A cold export fills the normal cache; a warm export reuses it. No viewing server or sync job is required. GitHub Pages receives that full deployment artifact, rather than accepting individual runtime object writes.
 
-## What exists now {#current-foundations}
+## Earlier baseline and preparation foundations {#current-foundations}
 
-The starting source already retains parsed records and some deck presentation in `sagaFiles`, persists derived comparison/coverage generations outside the Saga and serves shell assets by hash. The existing warmer renders three routes serially and discards their response HTML to populate useful data caches. Reusing presentation adds another layer; this observation is not a measured inefficiency or speedup.
+Before the preparation implementation, the starting source retained parsed records and some deck presentation in `sagaFiles`, persisted derived comparison/coverage generations outside the Saga and served shell assets by hash. Its warmer rendered three routes serially and discarded response HTML to populate useful data caches. This is historical context for the earlier Plan, not the current progressive scheduler or a measured speedup. The current cache/traversal boundaries and measurements are recorded in the [incremental preparation design](/technical/pages/incremental-preparation#current-preparation).
 
 Some current lazy endpoints deliberately carry live state and use `no-store`. The Plan extracts explicit reusable read-only representations while preserving live response contracts and keeping mutation controls outside immutable content. Exact current code and tests are pinned on the Tasks. Focused content-capture, browser-wrapper/htmx and Go deadline experiments support the chosen mechanisms; their results and limits are recorded in the Plan, not as feature-delivery evidence.
 
@@ -66,7 +66,7 @@ Retain current/recent local contexts, initially three as a proposed implementati
 
 ### Share ready work {#shared-sync}
 
-The proposed first uploader is AWS S3 through the Go SDK’s standard credential chain, with an independently configured public HTTPS read base. Read-only and upload-only configurations are independently useful; absent configuration preserves local operation. No account, bucket, CDN or credential access is provisioned by this Plan.
+The implemented uploader uses AWS S3 through the Go SDK’s standard credential chain, with an independently configured public HTTPS read base. Read-only and upload-only configurations are independently useful; absent configuration preserves local operation. No account, bucket, CDN or credential access is provisioned by this Plan.
 
 A matching local hit makes no network request. On a miss, a known current input key can directly retrieve its shared descriptor, even without a new commit’s context entry. Committed entries additionally support discovery/prefetch. The proposed configurable total foreground lookup budget is 250 ms, not a human-agreed latency target. A miss or unavailable source falls back using the same captured inputs.
 
@@ -82,7 +82,7 @@ Interactive authored documents use a trusted same-URL wrapper. Top-level entry c
 
 Use render counters, restart and one-fragment-change fixtures, bounded worker/cancellation checks and measured cache bytes. Serve the complete bundle through a plain static host with no Saga backend or visitor checkout, test nested prefixes, exact source, all registered continuations and native interactions. Then use two independent readers to demonstrate shared hits, coherent concurrent publication and idle commit/restart synchronization. Export must also prove it warms matching normal local reading.
 
-These are implementation acceptance instructions. The local narrative slice has passed its human checkpoint with focused and race checks plus bounded restart/cleanup demonstrations. Complete static export and shared synchronization are not implemented, and no deployment or general performance benchmark is claimed; detailed checks and limits are in the local Task summaries.
+These are implementation acceptance instructions. The local narrative slice has passed its human checkpoint with focused and race checks plus bounded restart/cleanup demonstrations. Complete static export and all-Saga progressive publication have not passed their acceptance checks. Progressive shared publication has scoped native-route, immutable bucket-origin and browser verification, with other families still pending. Detailed historical checks remain on the earlier Tasks; current limits and next work are recorded in the incremental preparation Plan. No general performance benchmark is claimed.
 
 ## Two human delivery checkpoints {#delivery-checkpoints}
 
