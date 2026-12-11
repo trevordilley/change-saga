@@ -167,3 +167,55 @@ func TestSharedWatchContinuationRequiresEquivalentSelectedInputs(t *testing.T) {
 		})
 	}
 }
+
+// A completed notification is not a completed commit: a bounded preparation
+// pass must run again even when the selected observation remains unchanged.
+func TestSharedWatchSameGenerationResumesAfterBoundedYield(t *testing.T) {
+	for _, failure := range []struct {
+		name string
+		err  error
+	}{
+		{"unit-bound", errSharedReconcileYield},
+		{"time-bound", errSharedReconcilePassBudget},
+		{"pending", fmt.Errorf("pending native delivery")},
+	} {
+		t.Run(failure.name, func(t *testing.T) {
+			ticks := make(chan time.Time, 4)
+			calls := make(chan int, 4)
+			clockRead := make(chan struct{}, 16)
+			var clock atomic.Int64
+			clock.Store(time.Now().Unix())
+			a := &app{shared: fragmentcache.SharedOptions{UploadBucket: "test"}}
+			count := 0
+			a.sharedWatch = &sharedWatchHooks{
+				ticks: ticks, now: func() time.Time { clockRead <- struct{}{}; return time.Unix(clock.Load(), 0) },
+				observe: func(context.Context) (sharedWatchSelection, error) {
+					return sharedWatchSelection{Selection: SnapshotSelection{SagaRevision: "same"}, Identity: "same", Observation: "same"}, nil
+				},
+				prepare: func(context.Context, SnapshotSelection) error { count++; calls <- count; return failure.err },
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			done := make(chan struct{})
+			go func() { defer close(done); a.watchSharedCommits(ctx) }()
+			for turn := 1; turn <= 3; turn++ {
+				select {
+				case got := <-calls:
+					if got != turn {
+						t.Fatalf("pass=%d want %d", got, turn)
+					}
+				case <-time.After(2 * time.Second):
+					t.Fatal("unchanged observation stranded retained work")
+				}
+				watchReceive(t, clockRead) // Completion schedules the next retry.
+				if turn < 3 {
+					clock.Add(int64((10 * time.Minute) / time.Second))
+					ticks <- time.Now()
+					watchReceive(t, clockRead) // Observer checks the scheduled retry time.
+				}
+			}
+			cancel()
+			watchReceive(t, done)
+		})
+	}
+}

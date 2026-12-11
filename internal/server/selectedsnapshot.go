@@ -236,17 +236,18 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 	if comparison.Kind == fragmentcache.CommittedComparison {
 		from, to = comparison.Base, comparison.Head
 	}
-	view.AttributesIdentity, err = gitdiff.ComparisonIdentity(ctx, sourceRoot, from, to)
+	pairs := []gitdiff.ComparisonPair{{From: from, To: to}}
+	for _, rng := range view.ReviewRanges {
+		pairs = append(pairs, gitdiff.ComparisonPair{From: rng.Base, To: rng.Head})
+	}
+	identities, err := gitdiff.ComparisonIdentities(ctx, sourceRoot, pairs)
 	if err != nil {
 		return err
 	}
+	view.AttributesIdentity = identities[0]
 	view.Snapshot.Source.ComparisonIdentity = view.AttributesIdentity
 	for index := range view.ReviewRanges {
-		rng := &view.ReviewRanges[index]
-		rng.AttributesIdentity, err = gitdiff.ComparisonIdentity(ctx, sourceRoot, rng.Base, rng.Head)
-		if err != nil {
-			return err
-		}
+		view.ReviewRanges[index].AttributesIdentity = identities[index+1]
 	}
 	return changeview.ReadSnapshot(ctx, root, changeview.SagaSide{Source: changeview.SideGit, Commit: sagaOID}, func(sagaRoot string) error {
 		if err := ctx.Err(); err != nil {
@@ -387,22 +388,23 @@ func (snapshot SelectedSnapshot) ValidateSourceInputs(ctx context.Context) error
 	if comparison := snapshot.View.Snapshot.Comparison; comparison.Kind == fragmentcache.CommittedComparison {
 		from, to = comparison.Base, comparison.Head
 	}
-	identity, err := gitdiff.ComparisonIdentity(ctx, snapshot.SourceRoot, from, to)
+	pairs := []gitdiff.ComparisonPair{{From: from, To: to}}
+	for _, rng := range snapshot.View.ReviewRanges {
+		pairs = append(pairs, gitdiff.ComparisonPair{From: rng.Base, To: rng.Head})
+	}
+	identities, err := gitdiff.ComparisonIdentities(ctx, snapshot.SourceRoot, pairs)
 	if err != nil {
 		return err
 	}
-	if identity != snapshot.View.AttributesIdentity {
+	if identities[0] != snapshot.View.AttributesIdentity {
 		return fmt.Errorf("source comparison inputs changed during selected preparation; retry capture")
 	}
-	for _, rng := range snapshot.View.ReviewRanges {
-		identity, err := gitdiff.ComparisonIdentity(ctx, snapshot.SourceRoot, rng.Base, rng.Head)
-		if err != nil {
-			return err
-		}
-		if identity != rng.AttributesIdentity {
+	for i, rng := range snapshot.View.ReviewRanges {
+		if identities[i+1] != rng.AttributesIdentity {
 			return fmt.Errorf("review %s comparison inputs changed during selected preparation; retry capture", rng.ID)
 		}
 	}
+
 	return nil
 }
 

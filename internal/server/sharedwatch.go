@@ -72,6 +72,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		r.now = hooks.now
 	}
 	var generation atomic.Uint64
+	var issued atomic.Uint64
 	var version atomic.Pointer[sharedWatchVersion]
 	if hooks.prepare == nil {
 		hooks.prepare = func(ctx context.Context, selection SnapshotSelection) error {
@@ -92,6 +93,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	type work struct {
 		selection  SnapshotSelection
 		generation uint64
+		sequence   uint64
 	}
 	pending := make(chan work, 1)
 	type completion struct {
@@ -102,13 +104,13 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		var coveredGeneration uint64
+		var coveredGeneration, coveredSequence uint64
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case job := <-pending:
-				if job.generation <= coveredGeneration {
+				if job.generation <= coveredGeneration && job.sequence <= coveredSequence {
 					continue
 				}
 				if ctx.Err() != nil {
@@ -150,6 +152,10 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 				}
 				diagnostic.Write("complete")
 				coveredGeneration = acceptedGeneration
+				// Only notifications issued before this validated completion are
+				// duplicates. A later retry of the SAME generation must resume its
+				// retained frontier after a bounded yield or preparation failure.
+				coveredSequence = issued.Load()
 				select {
 				case completed <- completion{acceptedGeneration, err}:
 					if diagnostic != nil {
@@ -181,7 +187,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		case <-pending:
 		default:
 		}
-		job := work{latest.Selection, generation.Load()}
+		job := work{latest.Selection, generation.Load(), issued.Add(1)}
 		select {
 		case pending <- job:
 			active = true

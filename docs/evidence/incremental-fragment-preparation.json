@@ -246,5 +246,30 @@
     ],
     "requests": 135,
     "page_errors": []
+  },
+  "actual_repository_initial": {
+    "software": "92fbeff4218ecad5e946c23652d86b010bd416db",
+    "base": "/hosted/b878c015899c86dcbdd43d3b6d269c8b7f4537bfe414c0f936909eca935510ea/views/d033a2bcc6ffc3df4f515f761827435e5c2f0f652ba303327a4ed32b39508d13/",
+    "accepted_after_first_pass": 60,
+    "discovered": 5096,
+    "queued": 5038,
+    "browser_passed": [
+      "Home",
+      "feature Stories",
+      "individual story",
+      "media criterion",
+      "criterion reload"
+    ],
+    "onboarding": "directory visible; first artwork and many badge reads still pending",
+    "limitation": "unchanged generation retry was incorrectly suppressed; not whole Saga convergence",
+    "artifact_directory": "/tmp/static-saga-frontier-live-92fb"
+  },
+  "comparison_identity_measurement": {
+    "toolchain": "Go 1.26.6",
+    "ranges": 23,
+    "independent_ms": 1394.65,
+    "batch_ms": 133.813417,
+    "iterations": 1,
+    "scope": "Existing actual repository committed-tree native comparison identity validation only; not an end-to-end benchmark"
   }
 }
