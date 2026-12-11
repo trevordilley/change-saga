@@ -87,7 +87,14 @@ func (c *staticCapture) ensureDeprecations(ctx context.Context, selections []Dep
 	if len(pending) == 0 {
 		return requests, nil
 	}
-	captured, err := CaptureSelectedDeprecationReads(ctx, c.selected, c.document, pending)
+	if c.deprecationRecords == nil {
+		records, err := requirements.LoadWithOptions(c.selected.SagaRoot, c.document.Manifest.ID, requirements.LoadOptions{GitSource: &c.selected.View.SagaGitSource})
+		if err != nil {
+			return nil, err
+		}
+		c.deprecationRecords = &records
+	}
+	captured, err := captureSelectedDeprecationReadsWithRecords(ctx, c.selected, c.document, pending, *c.deprecationRecords)
 	if err != nil {
 		return nil, err
 	}

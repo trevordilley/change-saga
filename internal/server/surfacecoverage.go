@@ -520,7 +520,7 @@ func (a *app) writeCoverageSurface(w http.ResponseWriter, r *http.Request, args 
 	n, err := w.Write(result.Body)
 	if err == nil && n == len(result.Body) && result.descriptor != nil && http.NewResponseController(w).Flush() == nil && a.fragmentPersistence != nil {
 		if key := a.fragmentPersistence.contextFor(document); key != nil {
-			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Body: result.Body, ContentType: result.MediaType, Descriptor: *result.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
+			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Discovery: result.discovery, DiscoveryStore: result.discoveryStore, Body: result.Body, ContentType: result.MediaType, Descriptor: *result.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
 		}
 	}
 }

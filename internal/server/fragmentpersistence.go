@@ -88,6 +88,7 @@ func (p *fragmentPersistence) trySubmit(ready preparedNarrativeFragment) bool {
 		return false
 	}
 	ready.Body = append([]byte(nil), ready.Body...)
+	ready.Discovery = append([]byte(nil), ready.Discovery...)
 	ready.Descriptor.Dependencies = append([]fragmentcache.OutputDigest{}, ready.Descriptor.Dependencies...)
 	ready.Descriptor.Headers = append([]fragmentcache.Header(nil), ready.Descriptor.Headers...)
 	entry := *ready.Entry
@@ -153,7 +154,11 @@ func (p *fragmentPersistence) run() {
 				return
 			}
 			// Always carry bytes on a hit too: GC may have removed the old object.
-			if err := p.publish(p.ctx, ready.Entry.Context, ready.Descriptor, ready.Body); err == nil && p.prune != nil && p.ctx.Err() == nil {
+			err := p.publish(p.ctx, ready.Entry.Context, ready.Descriptor, ready.Body)
+			if err == nil && ready.DiscoveryStore != nil && len(ready.Discovery) > 0 && p.ctx.Err() == nil {
+				_ = ready.DiscoveryStore.WriteDiscovery(p.ctx, ready.Descriptor.Input, ready.Discovery)
+			}
+			if err == nil && p.prune != nil && p.ctx.Err() == nil {
 				// Keep this publication pending through cleanup. Intake/contextFor
 				// only pause for the snapshot, never disk or GC. Later submissions
 				// own everything needed to republish after this snapshot.

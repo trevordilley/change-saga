@@ -222,6 +222,8 @@ type PrepareResult struct {
 	// Completed implementation units embedded in this body use the same store
 	// and are persisted only by the caller's EnsurePersist.
 	preparedInputs []PrepareResult
+	discovery      []byte
+	discoveryStore *fragmentcache.Store
 }
 
 func (p SurfacePreparer) DescribeSurface(ctx context.Context, view CapturedViewContext, request SurfaceRequest) (SurfaceSpec, error) {
@@ -267,7 +269,7 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	var response SurfaceResponse
 	var descriptor fragmentcache.Descriptor
 	lookupCtx, lookupEnd := prepdiag.Span(ctx, "cache_lookup", "")
-	hit, hitOK := p.lookupPrepared(lookupCtx, spec)
+	hit, remoteDiscovery, hitOK := p.lookupPrepared(lookupCtx, spec)
 	lookupEnd()
 	if hitOK {
 		prepdiag.Count(ctx, "cache_hit", 1)
@@ -333,11 +335,12 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 		result.Completion = SurfaceFailed
 		return result, err
 	}
-	dependencies, err := p.Producer.DiscoverReadDependencies(ctx, spec, result.Body)
+	dependencies, discovery, err := p.discoverPreparedReads(ctx, spec, result.Body, remoteDiscovery)
 	if err != nil {
 		result.Completion = SurfaceFailed
 		return result, err
 	}
+	result.discovery, result.discoveryStore = discovery, p.discoveryStore()
 	result.Dependencies = append(append([]SurfaceRequest{}, spec.Dependencies...), dependencies...)
 	for _, dependency := range result.Dependencies {
 		if _, err := dependency.canonical(); err != nil {
@@ -410,6 +413,9 @@ func (p SurfacePreparer) EnsurePersist(ctx context.Context, contextKey fragmentc
 	}
 	if err := p.Store.PublishContext(ctx, contextKey, *ready.descriptor, ready.Body); err != nil {
 		return ready, err
+	}
+	if cache := p.discoveryStore(); cache != nil && len(ready.discovery) > 0 {
+		_ = cache.WriteDiscovery(ctx, ready.descriptor.Input, ready.discovery)
 	}
 	return ready, nil
 }

@@ -556,7 +556,7 @@ func (a *app) writePinnedCode(w http.ResponseWriter, r *http.Request, document *
 	n, err := w.Write(ready.Body)
 	if err == nil && n == len(ready.Body) && http.NewResponseController(w).Flush() == nil && a.fragmentPersistence != nil {
 		if contextKey := a.fragmentPersistence.contextFor(document); contextKey != nil {
-			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *contextKey, Surface: spec.Surface, Input: spec.InputFingerprint}})
+			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Discovery: ready.discovery, DiscoveryStore: ready.discoveryStore, Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *contextKey, Surface: spec.Surface, Input: spec.InputFingerprint}})
 		}
 	}
 }

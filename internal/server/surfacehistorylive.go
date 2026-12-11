@@ -211,7 +211,7 @@ func (a *app) writeHistorySurface(w http.ResponseWriter, r *http.Request, reques
 			return
 		}
 		if key := a.fragmentPersistence.contextFor(document); key != nil {
-			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
+			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Discovery: ready.discovery, DiscoveryStore: ready.discoveryStore, Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
 		}
 	}
 }

@@ -34,12 +34,13 @@ type sharedWatchVersion struct {
 // Instance-local seams keep tests independent of clocks, provider discovery and
 // network state. Production owns exactly one preparation/publication worker.
 type sharedWatchHooks struct {
-	ticks   <-chan time.Time
-	observe func(context.Context) (sharedWatchSelection, error)
-	prepare func(context.Context, SnapshotSelection) error
-	publish func(context.Context, fragmentcache.SnapshotContext, fragmentcache.Descriptor, []byte) error
-	report  func(error)
-	now     func() time.Time
+	ticks            <-chan time.Time
+	observe          func(context.Context) (sharedWatchSelection, error)
+	prepare          func(context.Context, SnapshotSelection) error
+	publish          func(context.Context, fragmentcache.SnapshotContext, fragmentcache.Descriptor, []byte) error
+	publishDiscovery func(context.Context, *fragmentcache.SharedDiscoveryUnit) error
+	report           func(error)
+	now              func() time.Time
 	// Called after native origin acceptance; derived hosting records use their
 	// own immutable publisher and must return incomplete until prerequisites exist.
 	unitReady      func(context.Context, CapturedViewContext, SurfaceSpec, PrepareResult) error
@@ -564,9 +565,14 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				defer unitEnd()
 				local, origin := false, false
 				var prepared PrepareResult
+				trackedDue := false
 				defer func() {
 					if native, ok := catalog.(*selectedNativeCatalog); ok && native.frontier != nil {
 						unitErr = errors.Join(unitErr, native.frontier.completed(surface.Request, prepared, unitErr))
+					}
+					if trackedDue {
+						reconcile.complete(string(id), local, origin, unitErr)
+						prepdiag.Unit(ctx, string(id), local, origin, sharedSafeError(unitErr))
 					}
 				}()
 				if reconcile != nil {
@@ -589,10 +595,7 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 						return nil
 					}
 					prepdiag.Count(ctx, "due", 1)
-					defer func() {
-						reconcile.complete(string(id), local, origin, unitErr)
-						prepdiag.Unit(ctx, string(id), local, origin, sharedSafeError(unitErr))
-					}()
+					trackedDue = true
 				}
 				var spec SurfaceSpec
 				if described != nil {
@@ -632,6 +635,25 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					return err
 				}
 				origin = true
+				// Optional discovery transfer follows native origin acceptance;
+				// hosted Ready below still uses only its normal prerequisites.
+				if len(result.discovery) > 0 && (a.sharedWatch == nil || a.sharedWatch.publishDiscovery != nil) {
+					defer func() {
+						if err := validate(ctx); err != nil {
+							unitErr = errors.Join(unitErr, err)
+							return
+						}
+						chunk, err := fragmentcache.NewSharedDiscoveryUnit(selected.View.Snapshot, *result.descriptor, result.discovery)
+						if err == nil {
+							if a.sharedWatch != nil {
+								err = a.sharedWatch.publishDiscovery(ctx, chunk)
+							} else {
+								err = chunk.Publish(ctx, a.shared, nil)
+							}
+						}
+						unitErr = errors.Join(unitErr, err)
+					}()
+				}
 				if public {
 					var readyErr error
 					if a.sharedWatch != nil && a.sharedWatch.unitReady != nil {

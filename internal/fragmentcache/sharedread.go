@@ -36,6 +36,7 @@ type SharedLocalLookup func(InputKey, Surface, Renderer) (Fragment, bool)
 // hits need no persistence candidate. Err explains a miss, never a native HTTP
 // response status; callers retain their ordinary local generation fallback.
 type SharedReadResult struct {
+	Discovery            []byte
 	Outcome              SharedReadOutcome
 	Fragment             Fragment
 	PersistenceCandidate *Fragment

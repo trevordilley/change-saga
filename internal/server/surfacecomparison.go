@@ -676,7 +676,7 @@ func (a *app) writeComparisonSurface(w http.ResponseWriter, r *http.Request, doc
 	n, writeErr := w.Write(ready.Body)
 	if writeErr == nil && n == len(ready.Body) && http.NewResponseController(w).Flush() == nil && ready.descriptor != nil && a.fragmentPersistence != nil {
 		if key := a.fragmentPersistence.contextFor(document); key != nil {
-			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
+			a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Discovery: ready.discovery, DiscoveryStore: ready.discoveryStore, Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: spec.Surface, Input: spec.InputFingerprint}})
 		}
 	}
 }

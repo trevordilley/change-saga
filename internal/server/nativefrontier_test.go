@@ -219,3 +219,100 @@ func TestRetainedRequestCodecRejectsUnknownAndNoncanonicalInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeFrontierActualHostedFontCompletionWakesParent(t *testing.T) {
+	fixture := newSharedHostedFixture(t)
+	key, err := fixture.Context.Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: fixture.Root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := loadNativeFrontier(t.Context(), store, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := NewStaticRouteRegistry()
+	inventory := &AssetInventory{Assets: []CapturedAsset{}, FontPackages: map[string]StaticFontPackage{}}
+	var held SharedHostedUnit
+	for _, unit := range fixture.Units {
+		if err = registry.Register(unit.Spec, hostedRuntimeNoRender{new(int)}); err != nil {
+			t.Fatal(err)
+		}
+		if inputs, ok := unit.Spec.OwnedInputs.(AssetSurfaceInputs); ok {
+			inventory.Assets = append(inventory.Assets, CapturedAsset{Request: unit.Spec.SurfaceRequest, Inputs: inputs, ResourceURL: inputs.ResourceURL})
+			if inputs.Provenance == AssetNativeFont && held.Spec.InputFingerprint == "" {
+				held = unit
+				continue
+			}
+		}
+		if _, err = (SurfacePreparer{Store: store}).EnsurePersist(t.Context(), key, unit.Result); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if held.Spec.InputFingerprint == "" {
+		t.Fatal("no real mandatory font")
+	}
+	native := &selectedNativeCatalog{capture: &staticCapture{registry: registry}, assets: inventory, frontier: f}
+	client := newHostedPublishClient()
+	view := CapturedViewContext{Snapshot: fixture.Context, Owner: fragmentcache.CacheOwner{SagaRoot: fixture.Root}}
+	runtime, err := newSharedHostedRuntime(t.Context(), view, native, SurfacePreparer{Store: store}, fragmentcache.SharedOptions{UploadBucket: "test-bucket"}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := fixture.Pages["/plans"][0]
+	if err = f.enqueue(parent.Spec.SurfaceRequest); err != nil {
+		t.Fatal(err)
+	}
+	id, _ := parent.Spec.SurfaceRequest.canonical()
+	w, _ := f.graph.ClaimID(string(id))
+	if err = f.graph.Describe(w, parent.Spec.InputFingerprint, nil); err != nil {
+		t.Fatal(err)
+	}
+	f.active, _ = f.graph.ClaimID(string(id))
+	err = runtime.unitReady(t.Context(), view, parent.Spec, parent.Result)
+	if !errors.Is(err, ErrSurfaceNotCompleted) {
+		t.Fatal("unprepared font did not block Ready", err)
+	}
+	if err = f.completed(parent.Spec.SurfaceRequest, parent.Result, err); err != nil {
+		t.Fatal(err)
+	}
+	declaration, err := runtime.declaration(t.Context(), parent.Spec.SurfaceRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receiptKey, _ := sharedHostedRuntimeKey(declaration.Declaration.Route.ReceiptURL)
+	if _, exists := client.objects[receiptKey]; exists {
+		t.Fatal("parent advertised before exact prerequisite")
+	}
+	childID, _ := held.Spec.SurfaceRequest.canonical()
+	w, ok := f.graph.ClaimID(string(childID))
+	if !ok {
+		t.Fatal("actual closure did not queue the known font")
+	}
+	if err = f.graph.Describe(w, held.Spec.InputFingerprint, nil); err != nil {
+		t.Fatal(err)
+	}
+	f.active, _ = f.graph.ClaimID(string(childID))
+	if _, err = (SurfacePreparer{Store: store}).EnsurePersist(t.Context(), key, held.Result); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.completed(held.Spec.SurfaceRequest, held.Result, nil); err != nil {
+		t.Fatal(err)
+	}
+	f.active, ok = f.graph.ClaimID(string(id))
+	if !ok {
+		t.Fatal("actual native font failed to wake its parent")
+	}
+	if err = runtime.unitReady(t.Context(), view, parent.Spec, parent.Result); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := client.objects[receiptKey]; !exists {
+		t.Fatal("exact original parent did not become Ready")
+	}
+	if err = f.completed(parent.Spec.SurfaceRequest, parent.Result, nil); err != nil {
+		t.Fatal(err)
+	}
+}

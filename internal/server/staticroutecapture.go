@@ -49,6 +49,7 @@ type staticCapture struct {
 	document            *saga.Saga
 	deprecationInputs   *DeprecationReadDataset
 	deprecationCaptured map[string]bool
+	deprecationRecords  *requirements.Document
 
 	lazy     bool
 	registry *StaticRouteRegistry

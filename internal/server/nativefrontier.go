@@ -376,14 +376,9 @@ func (n *selectedNativeCatalog) visitRetained(ctx context.Context, work preparat
 	if err != nil {
 		return fail(err)
 	}
-	var reads []SurfaceRequest
-	if !n.capture.nativeAbsence(spec) {
-		reads, err = n.DiscoverReadDependencies(ctx, spec, nil)
-		if err != nil {
-			return fail(err)
-		}
-	}
-	reads = append(append([]SurfaceRequest{}, spec.Dependencies...), reads...)
+	// Body-derived reads are learned once by the normal preparer, on both
+	// cache hits and misses. Do not repeat an extra pre-body discovery walk.
+	reads := append([]SurfaceRequest{}, spec.Dependencies...)
 	deps := make([]preparation.Dependency, 0, len(reads))
 	for _, read := range reads {
 		if sharedNativePrimaryPage(read) {

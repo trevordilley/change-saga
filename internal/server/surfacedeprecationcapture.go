@@ -29,6 +29,19 @@ func CaptureSelectedDeprecationReads(ctx context.Context, selected SelectedSnaps
 	if e != nil {
 		return nil, e
 	}
+	return captureSelectedDeprecationReadsWithRecords(ctx, selected, document, selections, records)
+}
+
+// The selected callback may retain this owned requirements projection for
+// sibling selectors. It never survives the callback or substitutes for fresh
+// source/attribute checks performed by the selected owner.
+func captureSelectedDeprecationReadsWithRecords(ctx context.Context, selected SelectedSnapshot, document *saga.Saga, selections []DeprecationReadArgs, records requirements.Document) (*DeprecationReadDataset, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if document == nil || document.Root != selected.SagaRoot || selected.View.SagaGitSource.Commit == "" || records.SagaID != document.Manifest.ID {
+		return nil, fmt.Errorf("deprecation capture requires the selected native document")
+	}
 	dataset := &DeprecationReadDataset{}
 	seen := map[string]bool{}
 	for len(selections) > 0 {

@@ -16,10 +16,12 @@ type narrativeLookup interface {
 // result, even if cleanup removes its original cache object after Lookup.
 // Entry is optional: byte preparation is independent of context bookkeeping.
 type preparedNarrativeFragment struct {
-	Body        []byte
-	ContentType string
-	Descriptor  fragmentcache.Descriptor
-	Entry       *fragmentcache.Entry
+	Body           []byte
+	ContentType    string
+	Descriptor     fragmentcache.Descriptor
+	Entry          *fragmentcache.Entry
+	Discovery      []byte
+	DiscoveryStore *fragmentcache.Store
 }
 
 type narrativePreparer struct {
@@ -56,7 +58,7 @@ func (p narrativePreparer) prepareNarrativeFragmentContext(ctx context.Context, 
 	if err != nil {
 		return preparedNarrativeFragment{}, true, err
 	}
-	result := preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor}
+	result := preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: *ready.descriptor, Discovery: ready.discovery, DiscoveryStore: ready.discoveryStore}
 	if contextKey != nil {
 		result.Entry = &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *contextKey, Surface: spec.Surface, Input: spec.InputFingerprint}
 	}

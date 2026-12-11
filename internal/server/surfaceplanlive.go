@@ -82,7 +82,7 @@ func (a *app) submitNativePrepared(document *saga.Saga, results ...PrepareResult
 			submit(child)
 		}
 		descriptor := *ready.descriptor
-		a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Body: ready.Body, ContentType: ready.MediaType, Descriptor: descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: descriptor.Surface, Input: descriptor.Input}})
+		a.fragmentPersistence.trySubmit(preparedNarrativeFragment{Discovery: ready.discovery, DiscoveryStore: ready.discoveryStore, Body: ready.Body, ContentType: ready.MediaType, Descriptor: descriptor, Entry: &fragmentcache.Entry{Version: fragmentcache.IdentityVersion, Context: *key, Surface: descriptor.Surface, Input: descriptor.Input}})
 	}
 	for _, ready := range results {
 		submit(ready)

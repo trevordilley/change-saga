@@ -25,7 +25,7 @@ func (a *app) liveSurfacePreparer(producer SurfaceProducer) SurfacePreparer {
 // Lookup never holds a mutation lock or writes. Reader owns the total remote
 // chain budget. Recheck under the ORIGINAL context after every remote miss:
 // another request may have filled the normal cache while HTTPS was in flight.
-func (p SurfacePreparer) lookupPrepared(ctx context.Context, spec SurfaceSpec) (fragmentcache.Fragment, bool) {
+func (p SurfacePreparer) lookupPrepared(ctx context.Context, spec SurfaceSpec) (fragmentcache.Fragment, []byte, bool) {
 	cache := p.Cache
 	if cache == nil && p.Store != nil {
 		cache = p.Store
@@ -34,18 +34,23 @@ func (p SurfacePreparer) lookupPrepared(ctx context.Context, spec SurfaceSpec) (
 	if cache != nil {
 		local = cache.Lookup
 		if hit, ok := local(spec.InputFingerprint, spec.Surface, spec.Renderer); ok {
-			return hit, true
+			return hit, nil, true
 		}
 	}
 	if p.Shared == nil {
-		return fragmentcache.Fragment{}, false
+		return fragmentcache.Fragment{}, nil, false
 	}
-	result := p.Shared.Lookup(ctx, spec.InputFingerprint, spec.Surface, spec.Renderer, local)
+	lookup := p.Shared.Lookup
+	if retainsNativeDiscovery(p.Producer) {
+		lookup = p.Shared.LookupWithDiscovery
+	}
+	result := lookup(ctx, spec.InputFingerprint, spec.Surface, spec.Renderer, local)
 	if result.Outcome == fragmentcache.SharedReadHit {
-		return result.Fragment, true
+		return result.Fragment, result.Discovery, true
 	}
 	if ctx.Err() == nil && local != nil {
-		return local(spec.InputFingerprint, spec.Surface, spec.Renderer)
+		hit, ok := local(spec.InputFingerprint, spec.Surface, spec.Renderer)
+		return hit, nil, ok
 	}
-	return fragmentcache.Fragment{}, false
+	return fragmentcache.Fragment{}, nil, false
 }

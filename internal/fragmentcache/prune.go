@@ -44,6 +44,9 @@ func (s *Store) PruneContext(ctx context.Context, protected []ContextKey, retain
 		if err := s.sweep(ctx, marks); err != nil {
 			return err
 		}
+		if err := s.pruneDiscovery(ctx); err != nil {
+			return err
+		}
 		return s.prunePreparation(ctx, pins, retain)
 	})
 }
@@ -68,7 +71,7 @@ func (s *Store) retireAndMark(ctx context.Context, pins map[ContextKey]bool, ret
 	marks := fragmentMarks{descriptors: map[string]bool{}, objects: map[string]bool{}}
 	// Check all known parent directories before deleting anything. Never follow
 	// a directory symlink into authored or unrelated data, even inside the bucket.
-	for _, dir := range []string{"entries", "descriptors", "objects", "preparation"} {
+	for _, dir := range []string{"entries", "descriptors", "objects", "preparation", "discovery"} {
 		if _, err := derivedDir(ctx, filepath.Join(s.root, dir)); err != nil {
 			return marks, err
 		}
