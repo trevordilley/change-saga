@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/livingapp/status_load.go",
-      "start": 53,
-      "end": 166,
-      "digest": "sha256:8ca73fc994fa7dd192da4f861d2c2a45d2500e85e7d6bc435dc98ed2fcb2adf9",
+      "start": 54,
+      "end": 189,
+      "digest": "sha256:94c873c8a160b2e880f25a65e2bf06f1dcf85e1bb8a4875789227fb98faaa04e",
       "note": "Strictly loads living records, resolves quality evidence, and performs no writes or test execution."
     }
   ]

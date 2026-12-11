@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "9345691abe778141b60d527a350b7333812dacdd",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/server/appjs.go",
-      "start": 3215,
-      "end": 3261,
-      "digest": "sha256:b1872fe6ffc3d7e6f697a37b604a14b49d7b288b7ea01bce93e1ccc4d7d27d62",
+      "start": 3276,
+      "end": 3323,
+      "digest": "sha256:5651b1ecc5a46bc920ceebd04a0a8d25c1da9e7a729848d1239a10d9ef57afe2",
       "note": "Source for the shared presentation explanation."
     }
   ]

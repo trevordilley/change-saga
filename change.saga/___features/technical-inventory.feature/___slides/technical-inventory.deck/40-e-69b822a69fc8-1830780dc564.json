@@ -18,11 +18,11 @@
       "note": "The existing Item affordances expose a canonical documentation link in implementation and review contexts."
     },
     {
-      "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/server/server.go",
-      "start": 1016,
-      "end": 1016,
-      "digest": "sha256:8da3f989dc3ea4d24647f90bc0805ba6f91e2335ca7c6edc2ca8bb5fc234f59f",
+      "start": 1058,
+      "end": 1058,
+      "digest": "sha256:e36d009e1c0844b6b5c94229a1b194ae92cd72982abcfd1c1ee6964147310be3",
       "note": "The existing Item affordances expose a canonical documentation link in implementation and review contexts."
     }
   ]

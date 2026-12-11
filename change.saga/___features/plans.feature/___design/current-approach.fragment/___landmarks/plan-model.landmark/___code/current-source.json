@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/server/plan_model.go",
       "start": 36,
-      "end": 175,
-      "digest": "sha256:4b1ee3359a51efab66b1f812d3ea84e312fe0718cb3dcba5bcdea29c5047c168",
+      "end": 179,
+      "digest": "sha256:3fbe89227435444f48a0669acfa8ef460c7d7d3682d5eeaacfaaf88dd6281b66",
       "note": "Native whiteboard renders explicit change bindings and source selections without inferring entities from prose."
     },
     {

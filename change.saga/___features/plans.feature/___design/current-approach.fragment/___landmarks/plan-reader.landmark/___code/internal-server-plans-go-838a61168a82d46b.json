@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "9a1a8934a8a535a79a1689943654b9a474a0198b",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/server/plans.go",
-      "start": 305,
-      "end": 431,
-      "digest": "sha256:b7c8c22377f0dfe91749f250125d35461aefc27f6d25505b5d2837b132409141",
+      "start": 307,
+      "end": 434,
+      "digest": "sha256:29b4696fd9ab98e5a9ff24c07775fcf19192979f35b87c3a904c466d7ee9381f",
       "note": "Sidebar destinations put Walkthrough before Work Plan, with Overview prototype listing without slides and the full Tasks board projection."
     },
     {

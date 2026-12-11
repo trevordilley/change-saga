@@ -59,11 +59,11 @@
                 "note": "Inventory directory views expose current content, intent, state and declared uses, retaining explicit legacy ambiguity."
               },
               {
-                "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/server/template.go",
                 "start": 59,
                 "end": 59,
-                "digest": "sha256:100f474cf382bbdf7b7c94ca0d8d12cf0233c0412fb1b4a6b810311096723e7b",
+                "digest": "sha256:a59dbd3791678002264d6efc43edf428eeffc4cdc8427df769a7b4f9303096e0",
                 "note": "Inventory directory views expose current content, intent, state and declared uses, retaining explicit legacy ambiguity."
               }
             ]
@@ -96,11 +96,11 @@
                 "note": "Inventory directory views expose current content, intent, state and declared uses, retaining explicit legacy ambiguity."
               },
               {
-                "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/server/server.go",
-                "start": 1016,
-                "end": 1016,
-                "digest": "sha256:8da3f989dc3ea4d24647f90bc0805ba6f91e2335ca7c6edc2ca8bb5fc234f59f",
+                "start": 1058,
+                "end": 1058,
+                "digest": "sha256:e36d009e1c0844b6b5c94229a1b194ae92cd72982abcfd1c1ee6964147310be3",
                 "note": "Inventory directory views expose current content, intent, state and declared uses, retaining explicit legacy ambiguity."
               },
               {

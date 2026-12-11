@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "423bd2b758081a0d7b0410bba82de6c6064a37bf",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/saga/model.go",
       "start": 69,
-      "end": 175,
-      "digest": "sha256:75811d64d0bc2bf020ef8085e682577d928b089ccf61d35ec6cf2344666752df",
+      "end": 177,
+      "digest": "sha256:ff60bae862cb8ddda8d49d2fd04d12c1e2901d06567baf1bca2cc3863c083062",
       "note": "Defines the Deck, Slide, Item, and Item-owned code records represented inside the flat bundle."
     }
   ]
