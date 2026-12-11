@@ -78,9 +78,9 @@ type planStoryInfo struct {
 // removed still reads: its URN shows, and health reports it.
 type planStories map[string]planStoryInfo
 
-func loadPlanStories(root string, document *saga.Saga) planStories {
+func loadPlanStories(files *sagaFiles, document *saga.Saga) planStories {
 	stories := planStories{}
-	records, err := requirements.Load(root, document.Manifest.ID)
+	records, err := files.records(document.Manifest.ID)
 	if err != nil {
 		return stories
 	}
@@ -131,7 +131,7 @@ func (a *app) planIndex(w http.ResponseWriter, r *http.Request) {
 	if document == nil {
 		return
 	}
-	stories := loadPlanStories(a.root, document)
+	stories := loadPlanStories(a.sagaFiles(r.Context()), document)
 	view := planIndexView{Directory: plansDirectory(document, stories, directoryQuery(r), directoryShowArchived(r))}
 	a.inShell(w, r, "plan-index", view, reviewSurfaces{deckLabel: "Plans", title: "Plans"})
 }
@@ -317,7 +317,10 @@ func planSections(planID, current string) []planSectionView {
 
 // planPageFor loads what every view of a Plan shows in its heading.
 func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView, planStories, *planReadiness) {
-	document := a.loadReviewDocument(w)
+	return a.planPageForDocument(w, r, a.loadReviewDocument(w))
+}
+
+func (a *app) planPageForDocument(w http.ResponseWriter, r *http.Request, document *saga.Saga) (*planPageView, planStories, *planReadiness) {
 	if document == nil {
 		return nil, nil, nil
 	}
@@ -326,7 +329,7 @@ func (a *app) planPageFor(w http.ResponseWriter, r *http.Request) (*planPageView
 		http.NotFound(w, r)
 		return nil, nil, nil
 	}
-	stories := loadPlanStories(a.root, document)
+	stories := loadPlanStories(a.sagaFiles(r.Context()), document)
 	ready := planReady(plan)
 	view := &planPageView{Plan: plan, Saga: document, All: len(plan.Tasks), Touches: stories.touches(plan), Overview: planOverview(plan)}
 	section := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, planHref(plan.ID)), "/")
@@ -373,7 +376,12 @@ func (a *app) planPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) planDataModelPage(w http.ResponseWriter, r *http.Request) {
-	view, _, _ := a.planPageFor(w, r)
+	document := a.fullDocument(r.Context())
+	if document == nil {
+		http.Error(w, "The saga could not be loaded. Run change-saga validate for details.", http.StatusInternalServerError)
+		return
+	}
+	view, _, _ := a.planPageForDocument(w, r, document)
 	if view == nil {
 		return
 	}
@@ -1156,7 +1164,7 @@ func (a *app) taskPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	stories := loadPlanStories(a.root, document)
+	stories := loadPlanStories(a.sagaFiles(r.Context()), document)
 	ready := planReady(plan)
 	view := taskPageView{Plan: plan, Task: task, Status: statusOf(task, ready), Delivered: plan.Delivered(),
 		DoneCmd: "change-saga task done --task " + task.Target + " " + filepath.Base(a.root)}
