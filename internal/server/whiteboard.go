@@ -362,6 +362,7 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
+<button type="button" class="icon-button theme-toggle whiteboard-theme-toggle" data-theme-switch aria-pressed="false" aria-label="Switch colour theme" title="Switch to dark mode">{{template "theme-icons"}}</button>
 {{if .Levels}}<label>Go to level <select data-abstraction-level-request>{{range .Levels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label><button type="button" data-abstraction-level-go title="Go to the shown level at the current camera center">Go</button>{{end}}
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>

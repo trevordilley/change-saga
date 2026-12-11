@@ -69,8 +69,13 @@ func whiteboardAbstractionCommand(ctx context.Context, args []string, out io.Wri
 
 const abstractionAuthoringGuidance = `
 Levels of abstraction:
-  Design for depth: each deeper level shows a new picture - the inside of what
-  the reader zoomed or switched into, drawn as its own flow, structure or system. Text about
+  Design for depth: levels are one narrative; a reader stepping down must never
+  lose their place. Persist landmarks (same position, name, shape, colour),
+  expand elements in place, carry each relationship down to the parts that
+  realise it, and move things locally - never reflow the whole board between
+  levels; split into another board instead. Each deeper level shows a new
+  picture - the inside of what the reader zoomed or switched into, drawn as its
+  own flow, structure or system. Text about
   an element belongs to that element (label, description hover, note callout),
   never on a deeper level. Expand only elements with parts worth drawing; stop
   when no new structure remains. Nest parts inside the element they explain

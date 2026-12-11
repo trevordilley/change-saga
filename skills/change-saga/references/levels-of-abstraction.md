@@ -28,6 +28,31 @@ Design for switching first: every level must make sense from wherever the
 reader is looking, including the opening view. Boards drawn as nested detail
 also reward Follow zoom, for readers drilling into one area.
 
+**Keep one narrative across levels**
+
+Levels are not separate diagrams. They are one story told at different depths,
+and a reader moving down the ladder must never lose their place: at every level
+they should be able to say where each element came from and how it relates to
+what they saw a moment ago.
+
+- **Persist what persists.** An element present at several levels keeps its
+  position, name, shape and colour. Readers navigate by these landmarks.
+- **Expand in place.** An element that opens up is replaced in its own region
+  by its parts (`expands`), so the parts appear where the reader was already
+  looking. Keep the parent's frame and name visible around its parts.
+- **Carry relationships down.** A connection between A and B at one level should
+  reappear at the next between A and B, or between the specific parts of A and B
+  that realise it. Do not silently drop, reverse or redirect a relationship.
+- **Echo the parent.** Parts share their parent's colour family, and their names
+  should read as pieces of it, so the lineage is visible without a legend.
+- **Move things locally, not globally.** Rearranging parts inside the element
+  being expanded is fine. Reflowing the whole board between levels, moving
+  unrelated elements or swapping sides breaks comprehension even when every
+  individual level is correct.
+- **Split rather than reshuffle.** If a deeper level genuinely needs a different
+  arrangement, it is a different picture: give it its own board or frame and
+  link to it from the element it details, instead of rearranging this one.
+
 **Decide what each level shows**
 
 - **A level adds structure, not text.** If the only thing a deeper level would
@@ -86,7 +111,10 @@ also reward Follow zoom, for readers drilling into one area.
   that does not grow with the font, so large entities show undersized rows.
 
 **Check before publishing:** from the opening view, step through every level
-with `]`, then turn on Follow zoom (L) and zoom into each expanded element. If what appears is mostly
+with `]`, then turn on Follow zoom (L) and zoom into each expanded element. At
+each step, ask whether a newcomer could point to where every new element came
+from and which earlier relationship every arrow continues. If landmarks moved,
+relationships vanished or the whole layout jumped, fix it before publishing. If what appears is mostly
 text, move it into a note or description, and either draw the element's real
 inside or leave it unexpanded. If a level makes no sense when switched in
 place, because its parts are scattered away from what they explain, re-nest it.
