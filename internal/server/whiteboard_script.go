@@ -135,7 +135,7 @@ const whiteboardJavaScript = `
         },{signal:pageScope.signal});
       }
       const A=ChangeSagaAbstraction;
-      let view = {...bounds}, focused = '', fitted = false, pendingHome = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
+      let view = {...bounds}, focused = '', fitted = false, pendingHome = true, atStart = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
       let viewportAvailable=viewportRect.width>0&&viewportRect.height>0;
       const frameRows = qa('[data-whiteboard-frame]', board);
@@ -441,14 +441,14 @@ const whiteboardJavaScript = `
       }
       function fit() {
         stopMotion();
-        pendingHome = false; fitted = true; view = fitBox(bounds); fitWidth = view.width; focused = ''; select.value = ''; paint();
+        pendingHome = atStart = false; fitted = true; view = fitBox(bounds); fitWidth = view.width; focused = ''; select.value = ''; paint();
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:'', fitted:Boolean(openingJSON)}}));
       }
       function home() {
         stopMotion();
         const insets=cameraInsets();refreshFitWidth(insets);
         const destination = A.homeCamera(cameraDocument,viewportRect.width,viewportRect.height,insets);
-        pendingHome = !destination; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
+        pendingHome = !destination; atStart = true; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:''}}));
       }
       function focus(path, fitAll = false) {
@@ -457,13 +457,13 @@ const whiteboardJavaScript = `
         if (!box) return home();
         const {x,y,width,height} = box;
         if (!(width > 0 && height > 0)) return;
-        pendingHome = false; focused = path; fitted = false; select.value = path;
+        pendingHome = atStart = false; focused = path; fitted = false; select.value = path;
         travel(fitBox({x: x - 24, y: y - 24, width: width + 48, height: height + 48}));
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path}}));
       }
       function zoom(factor, clientX, clientY) {
         stopMotion();
-        fitted = false; pendingHome = false;
+        fitted = false; pendingHome = atStart = false;
         const ax=Number.isFinite(clientX)?(clientX-viewportRect.left)/viewportRect.width:.5;
         const ay=Number.isFinite(clientY)?(clientY-viewportRect.top)/viewportRect.height:.5;
         view=A.zoomCamera(cameraDocument,view,factor,ax,ay,viewportRect.width,viewportRect.height,fitWidth) || view;
@@ -472,7 +472,7 @@ const whiteboardJavaScript = `
       const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
       board.addEventListener('whiteboard:level-request',event=>{
         const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
-        if (!destination)return;stopMotion();pendingHome=false;fitted=false;view=destination;paint();
+        if (!destination)return;stopMotion();pendingHome=atStart=false;fitted=false;view=destination;paint();
       },{signal:pageScope.signal});
       q('[data-whiteboard-fit]', board).addEventListener('click', fit);
       q('[data-whiteboard-replay]', board).addEventListener('click', () => replayDiagramReveal(board));
@@ -492,7 +492,7 @@ const whiteboardJavaScript = `
         else if (event.key === '0' || event.key === 'Escape') fit();
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
-          fitted = false; pendingHome = false;
+          fitted = false; pendingHome = atStart = false;
           const dx = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
           const dy = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
           view.x += dx * view.width * .08; view.y += dy * view.height * .08; paint();
@@ -508,7 +508,7 @@ const whiteboardJavaScript = `
         let dx = event.deltaX * unitX, dy = event.deltaY * unitY;
         if (event.ctrlKey || event.metaKey) { if (gestures.wheel(event)) zoom(Math.exp(dy * .002), event.clientX, event.clientY); }
         else {
-          stopMotion(); fitted = false; pendingHome = false;
+          stopMotion(); fitted = false; pendingHome = atStart = false;
           if (event.shiftKey && !dx) { dx = dy; dy = 0; }
           const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
           if (!(scale > 0)) return;
@@ -527,7 +527,7 @@ const whiteboardJavaScript = `
         if (!drag || event.pointerId !== drag.id) return;
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx,dy) < 4) return;
-        fitted = false; pendingHome = false;
+        fitted = false; pendingHome = atStart = false;
         if (!drag.moved) { drag.moved = true; viewport.setPointerCapture(event.pointerId); viewport.classList.add('whiteboard-dragging'); interact(true); }
         const scale = Math.min(viewportRect.width / view.width, viewportRect.height / view.height);
         view.x = drag.start.x - dx / scale; view.y = drag.start.y - dy / scale; paint();
@@ -620,7 +620,11 @@ const whiteboardJavaScript = `
         viewportRect=next;refreshFitWidth();
         // A zero-size first layout has no valid Home camera to preserve yet.
         // Later zero-size observations still leave an initialized camera intact.
-        if (pendingHome) {home();return;}
+        // Fitting reserves space for the overlays, so an untouched opening
+        // camera or full-board Fit is recomputed when they (or the viewport)
+        // change size. A camera the reader moved keeps its world view.
+        if (pendingHome || atStart) {home();return;}
+        if (fitted) {fit();return;}
         if (resized) {
           stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;
         }
@@ -641,7 +645,7 @@ const whiteboardJavaScript = `
         controls = qa('[tabindex]', svg).map(node => ({node, owners:[]}));
         controlsDirty = true;
         // Resizing after a header/drawer update must also keep the reading position.
-        pendingHome = false; fitted = false; refreshFitWidth();
+        pendingHome = atStart = false; fitted = false; refreshFitWidth();
         paint();
       });
       q('[data-whiteboard-toolbar]', board).hidden = false;
