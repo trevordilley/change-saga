@@ -486,10 +486,37 @@ const whiteboardJavaScript = `
         paint();
       }
       lockButton?.addEventListener('click',()=>setAbstractionLock(scene?.locked===null),{signal:pageScope.signal});
+      // The level can move independently of the camera: Option/Alt + scroll and
+      // [ / ] step it, cross-fading between levels. Doing so detaches the level
+      // from zoom (the lock); L or the lock button re-attaches it.
+      let depthMotion=0, lastDepthStep=-Infinity, depthWheel=0;
+      pageScope.signal.addEventListener('abort',()=>cancelAnimationFrame(depthMotion),{once:true});
+      function animateDepth(target) {
+        if (!scene) return;
+        cancelAnimationFrame(depthMotion); depthMotion=0;
+        const start=scene.locked ?? scene.depth;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || start===target) { scene.lock(target); paint(); return; }
+        const started=performance.now();
+        const step=now=>{
+          const progress=Math.min(1,(now-started)/220), eased=1-Math.pow(1-progress,3);
+          scene.lock(start+(target-start)*eased,true); renderScene();
+          depthMotion=progress<1?requestAnimationFrame(step):0;
+          if (!depthMotion) scene.lock(target);
+        };
+        depthMotion=requestAnimationFrame(step);
+      }
+      function stepLevel(direction) {
+        if (!scene||!lockButton||scene.levelCount<2) return false;
+        const current=Math.round(scene.locked ?? scene.depth);
+        const target=Math.max(0,Math.min(scene.levelCount-1,current+direction));
+        if (scene.locked===null) setAbstractionLock(true);
+        animateDepth(target);
+        return true;
+      }
       board.addEventListener('whiteboard:level-request',event=>{
         if (scene && scene.locked!==null) {
           const index=scene.levelIndex(event.detail?.id);
-          if (index>=0) { scene.lock(index); paint(); }
+          if (index>=0) animateDepth(index);
           return;
         }
         const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
@@ -512,6 +539,7 @@ const whiteboardJavaScript = `
         else if (event.key === '-' || event.key === '_') zoom(1.25);
         else if (event.key === '0' || event.key === 'Escape') fit();
         else if ((event.key === 'l' || event.key === 'L') && lockButton) setAbstractionLock(scene?.locked===null);
+        else if (event.key === ']' || event.key === '[') { if (!stepLevel(event.key === ']' ? 1 : -1)) return; }
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
           fitted = false; pendingHome = false;
@@ -528,6 +556,17 @@ const whiteboardJavaScript = `
         const unitX = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.width : 1;
         const unitY = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.height : 1;
         let dx = event.deltaX * unitX, dy = event.deltaY * unitY;
+        // Option/Alt + scroll (or pinch) moves the level, not the camera: one
+        // level per deliberate scroll, ignoring trackpad momentum in between.
+        if (event.altKey && scene && lockButton && scene.levelCount > 1) {
+          depthWheel += dy || dx;
+          const now = performance.now();
+          if (Math.abs(depthWheel) >= 40 && now - lastDepthStep > 280) {
+            stepLevel(depthWheel < 0 ? 1 : -1); lastDepthStep = now; depthWheel = 0;
+          }
+          if (now - lastDepthStep <= 280) depthWheel = 0;
+          return;
+        }
         if (event.ctrlKey || event.metaKey) { if (gestures.wheel(event)) zoom(Math.exp(dy * .002), event.clientX, event.clientY); }
         else {
           stopMotion(); fitted = false; pendingHome = false;

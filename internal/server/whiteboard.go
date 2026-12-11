@@ -342,13 +342,13 @@ const whiteboardTemplates = `
 {{end}}
 {{define "whiteboard-end"}}
 {{if .Prototypes}}<p class="whiteboard-help">Visible supported prototypes run automatically. Navigate canvas lets you pan over them without resetting their state. Leaving the viewport unloads a prototype. Open prototype shows its full page and annotations.</p>{{end}}
-<p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit{{if gt (len .Levels) 1}} · L locks the abstraction level{{end}}</p>
+<p class="whiteboard-help">Scroll or drag to pan · Shift + scroll pans sideways · Ctrl/Cmd + scroll or + / − to zoom · 0 to fit{{if gt (len .Levels) 1}} · Option/Alt + scroll or [ ] change the level of abstraction · L re-attaches it to zoom{{end}}</p>
 <p class="whiteboard-help">{{if .Historical}}Saved whiteboard content from Git · <a href="{{.CurrentHref}}">Read the current whiteboard</a>{{else}}Current whiteboard · history is recorded in Git{{end}}</p>
 
 </div></details></header>
 {{if .Levels}}<aside class="whiteboard-abstraction-gauge whiteboard-overlay" data-abstraction-gauge aria-label="Levels of abstraction">
 <strong>Levels of abstraction</strong>
-{{if gt (len .Levels) 1}}<button type="button" class="abstraction-lock" data-abstraction-lock aria-pressed="false" aria-keyshortcuts="L" title="Lock the abstraction level so zooming only changes scale (L)">Lock level</button>
+{{if gt (len .Levels) 1}}<button type="button" class="abstraction-lock" data-abstraction-lock aria-pressed="false" aria-keyshortcuts="L" title="Lock the level of abstraction so zooming only changes scale (L). Option/Alt + scroll or [ ] change the level without moving the camera.">Lock level</button>
 <div class="abstraction-axis" aria-hidden="true"><span>abstract</span><div class="abstraction-track">{{range .LevelTicks}}<span class="abstraction-tick" style="{{.Position}}" data-abstraction-tick="{{.ID}}" data-level-name="{{.Name}}" title="{{.Name}}"></span>{{end}}<i data-abstraction-marker></i></div><span>concrete</span></div>
 <div role="meter" aria-label="Levels of abstraction" aria-valuemin="0" aria-valuemax="{{.MaxLevelIndex}}" aria-valuenow="0" data-abstraction-meter><span data-abstraction-level-name></span></div>
 {{else}}<p data-abstraction-level-name>{{(index .Levels 0).Name}}</p><span>One named level</span>{{end}}

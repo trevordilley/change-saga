@@ -62,7 +62,9 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
       get locked() { return locked; },
       // A locked depth holds the projection at one named level while the
       // camera keeps zooming; null lets the camera width choose the depth.
-      lock(value) { locked = value===null||!levels.length ? null : Math.max(0,Math.min(levels.length-1,Math.round(value))); },
+      get levelCount() { return levels.length; },
+      // exact keeps a fractional depth so a level change can cross-fade.
+      lock(value,exact=false) { locked = value===null||!levels.length ? null : Math.max(0,Math.min(levels.length-1,exact?value:Math.round(value))); },
       levelIndex(id) { return levels.findIndex(level=>level.id===id); },
       paint(view) {
         depth = locked ?? A.depthForCamera(levels,A.referenceWidth(data),view.width);

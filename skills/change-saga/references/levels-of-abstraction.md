@@ -12,6 +12,22 @@ zoomed into, drawn as its own workflow, structure or system with new shapes and
 connections. Zooming in should feel like opening the thing, not reading more
 about it.
 
+**Know how readers move between levels**
+
+Readers reach a level two ways, and a board must make sense under both:
+
+- **Zooming.** By default the level follows the camera: zooming toward an
+  element passes its level's zoom anchor and reveals what is inside it.
+- **Switching in place.** Option/Alt + scroll, `[` / `]`, the gauge's level
+  marks or Go to level change the level without moving the camera, so the
+  whole visible area changes level at once. This detaches the level from zoom
+  until the reader presses L or the lock button.
+
+Zooming suits boards read by drilling into one area. Switching suits boards
+whose parts are far apart or whose relationships span the board: zooming in
+there loses the context that makes a level meaningful, while switching shows
+every area's next level side by side.
+
 **Decide what each level shows**
 
 - **A level adds structure, not text.** If the only thing a deeper level would
@@ -30,11 +46,19 @@ about it.
 - **Stop when there is no new structure.** A board with three honest levels is
   better than five where the last two only reveal text.
 
-**Lay it out so zooming reveals it in place**
+**Lay it out so both ways reveal it in place**
 
 - **Nest each level inside what it explains** and mark the replacement with
   `expands`. The parts should fill the parent's region, so the reader finds
-  them wherever they zoom within it, not in one corner.
+  them wherever they zoom within it, not in one corner; a reader switching
+  levels sees each summary give way to its parts in the same place.
+- **Keep each level legible where it will be read.** A zoom-revealed level is
+  read once its parent fills the screen, so it can be drawn small. A board
+  meant to be switched from the overview needs each level readable at that
+  camera: draw deeper levels at sizes legible there and let them redraw their
+  parent's region rather than shrink into it. A level that only reads after
+  zooming still works when switched, but shows as small structure until the
+  reader zooms.
 - **Author top-down and start big.** Draw the overview at about 64× ordinary
   sizes, such as font 1280 and stroke 128 (ordinary is font 20, stroke 2), on a
   canvas around 100,000 units. That leaves room for six more levels at 2× or
@@ -62,9 +86,11 @@ about it.
 - **Keep entities at concrete levels.** Entity field rows have a fixed height
   that does not grow with the font, so large entities show undersized rows.
 
-**Check before publishing:** zoom into each expanded element. If what appears
-is mostly text, move that text into a note or description, and either draw the
-element's real inside or leave it unexpanded.
+**Check before publishing:** zoom into each expanded element, then return to the
+opening view and step through every level with `]`. If what appears is mostly
+text, move it into a note or description, and either draw the element's real
+inside or leave it unexpanded. If a level makes no sense when switched in
+place, because its parts are scattered away from what they explain, re-nest it.
 
 ## Publish a complete example
 
@@ -256,8 +282,12 @@ Physical camera zoom is separate from semantic depth. Home uses the exact
 initial anchor and opening center, Fit fits complete bounds, and resize preserves
 world center and width. Physical zoom continues within supported camera limits
 on ordinary, one-level and multi-level boards, including at semantic endpoints.
-The small abstract-to-concrete gauge is read-only: no slider or draggable stops.
-Go to level is separate from Focus section and preserves camera center/focus.
+The small abstract-to-concrete gauge marks every level; hovering a mark names it
+and clicking goes to that level. Option/Alt + scroll and `[` / `]` change the
+level without moving the camera, which detaches the level from zoom; L or the
+Lock level button toggles that, and while detached zooming only changes scale
+and Go to level or a mark moves the level in place. Go to level is separate
+from Focus section and preserves camera center/focus.
 Hover/focus/touch inspection shows named membership on plain and nested instances
 without requiring evidence metadata. An active embedded app owns input over its
 surface; Navigate canvas transfers that surface to board navigation.

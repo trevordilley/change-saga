@@ -70,7 +70,7 @@ func whiteboardAbstractionCommand(ctx context.Context, args []string, out io.Wri
 const abstractionAuthoringGuidance = `
 Levels of abstraction:
   Design for depth: each deeper level shows a new picture - the inside of what
-  the reader zoomed into, drawn as its own flow, structure or system. Text about
+  the reader zoomed or switched into, drawn as its own flow, structure or system. Text about
   an element belongs to that element (label, description hover, note callout),
   never on a deeper level. Expand only elements with parts worth drawing; stop
   when no new structure remains. Nest parts inside the element they explain
@@ -114,7 +114,12 @@ Levels of abstraction:
   anchor outside the Saga; omission selects authored initial/first, not the last
   browser camera. Complete source, Items, identity and exact pins remain saved.
   Zero metadata means zero saved levels; one level still zooms physically.
-  The depth gauge is read-only. Go to level is separate from Focus section.
+  Readers move between levels by zooming (the level follows the camera) or in
+  place: Option/Alt + scroll, [ / ], gauge marks or Go to level change the level
+  without moving the camera and detach it from zoom until L re-attaches it. Make
+  each level read sensibly both ways: nest parts where their parent was, and
+  keep levels meant to be switched from the overview legible there. Go to level
+  is separate from Focus section.
   Home chooses the exact initial anchor; Fit fits the whole board; resize keeps
   world center/width. Legacy overview-only paint is suppressed in opted-in scopes,
   detailed fields are kept, and inactive legacy policies stay saved with diagnostics.
