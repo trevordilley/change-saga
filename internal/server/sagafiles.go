@@ -66,6 +66,11 @@ type sagaFiles struct {
 	inventoryDoc  requirements.Inventory
 	inventoryErr  error
 
+	// whiteboards are named boards' page views, keyed by source head, Saga,
+	// board and revision; each is a pure function of these files and that head.
+	whiteboardMutex sync.Mutex
+	whiteboards     map[string]*cachedWhiteboard
+
 	whiteboardDocumentsOnce sync.Once
 	whiteboardDocumentViews []whiteboardDocumentView
 	whiteboardDocumentsErr  error
@@ -217,4 +222,34 @@ func (files *sagaFiles) whiteboard(build func() *whiteboardView) *whiteboardView
 func (files *sagaFiles) contentDeprecations(document requirements.Document) *deprecationview.ContentSnapshot {
 	files.deprecationsOnce.Do(func() { files.deprecationsView = deprecationview.NewContentSnapshot(document) })
 	return files.deprecationsView
+}
+
+type cachedWhiteboard struct {
+	once sync.Once
+	view *whiteboardView
+}
+
+// namedWhiteboard builds a board's page view once for this generation and key.
+// Concurrent requests for the same board wait for one build. Callers receive
+// their own copy of the view's fields.
+func (files *sagaFiles) namedWhiteboard(key string, build func() *whiteboardView) *whiteboardView {
+	if files.fingerprint == "" {
+		return build()
+	}
+	files.whiteboardMutex.Lock()
+	if files.whiteboards == nil {
+		files.whiteboards = map[string]*cachedWhiteboard{}
+	}
+	entry := files.whiteboards[key]
+	if entry == nil {
+		entry = &cachedWhiteboard{}
+		files.whiteboards[key] = entry
+	}
+	files.whiteboardMutex.Unlock()
+	entry.once.Do(func() { entry.view = build() })
+	if entry.view == nil {
+		return nil
+	}
+	view := *entry.view
+	return &view
 }

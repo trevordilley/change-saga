@@ -209,3 +209,41 @@ func TestWhiteboardHistoryComesFromGitCommits(t *testing.T) {
 		}
 	}
 }
+
+func TestNamedWhiteboardViewIsBuiltOncePerSnapshot(t *testing.T) {
+	root, repo := termSaga(t)
+	if _, err := testfixture.WriteERDWhiteboardFixture(context.Background(), root, repo); err != nil {
+		t.Fatal(err)
+	}
+	source, err := requirements.LoadWhiteboard(root, "test", "data-model", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "architecture", "r1", "", "Cached board", source.Document); err != nil {
+		t.Fatal(err)
+	}
+	inventory, err := requirements.LoadInventory(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &app{root: root, sourceDir: repo}
+	first := a.makeNamedWhiteboardView(inventory, "architecture", "")
+	second := a.makeNamedWhiteboardView(inventory, "architecture", "")
+	if first == nil || second == nil || first == second || first.Visual != second.Visual || first.Revision != second.Revision {
+		t.Fatal("repeated reads must share one build but return separate views")
+	}
+	files := a.sagaFilesAt(a.sagaState(context.Background(), false))
+	if len(files.whiteboards) != 1 {
+		t.Fatalf("expected one cached board view, got %d", len(files.whiteboards))
+	}
+	// Republishing changes the snapshot, so the next read rebuilds.
+	revised := source.Document
+	revised.Width += 10
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "architecture", "r2", "r1", "Cached board", revised); err != nil {
+		t.Fatal(err)
+	}
+	third := a.makeNamedWhiteboardView(inventory, "architecture", "")
+	if third == nil || third.Revision == first.Revision {
+		t.Fatal("a republished board must not be served from the previous snapshot")
+	}
+}

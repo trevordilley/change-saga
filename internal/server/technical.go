@@ -569,7 +569,7 @@ func technicalKindTitle(kind string) string {
 
 // technicalShell serves the pages' routes inside the app shell.
 func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route appRoute, query url.Values) (*technicalPageView, *technicalEntityView, error) {
-	inventory, err := requirements.LoadInventory(a.root, document.Manifest.ID)
+	inventory, err := a.sagaFiles(ctx).inventory(document.Manifest.ID)
 	if err != nil {
 		return nil, nil, err
 	}

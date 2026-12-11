@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -81,12 +82,28 @@ func (a *app) makeWhiteboardView(inventory requirements.Inventory) *whiteboardVi
 	return a.makeNamedWhiteboardView(inventory, id, "")
 }
 
+// makeNamedWhiteboardView is a board's page view from the current Saga
+// snapshot. It is built once per snapshot, source head and revision, from the
+// snapshot's own inventory, and reused until a Saga file or the source head
+// changes.
 func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revision string) *whiteboardView {
+	state := a.sagaState(context.Background(), false)
+	files := a.sagaFilesAt(state)
+	key := state.sourceHead + "\x00" + inventory.SagaID + "\x00" + id + "\x00" + revision
+	return files.namedWhiteboard(key, func() *whiteboardView {
+		if current, err := files.inventory(inventory.SagaID); err == nil {
+			inventory = current
+		}
+		return a.buildNamedWhiteboardView(inventory, id, revision)
+	})
+}
+
+func (a *app) buildNamedWhiteboardView(inventory requirements.Inventory, id, revision string) *whiteboardView {
 	metadata, err := requirements.LoadWhiteboardMetadata(a.root, inventory.SagaID)
 	if err != nil {
 		return &whiteboardView{ID: id, Note: "Whiteboard metadata could not be opened: " + err.Error()}
 	}
-	resolved, err := requirements.LoadResolvedWhiteboard(a.root, inventory.SagaID, id, revision)
+	resolved, err := requirements.LoadResolvedWhiteboardWith(a.root, inventory.SagaID, id, revision, inventory)
 	if err != nil {
 		return &whiteboardView{ID: id, Href: whiteboardMetadataHref(metadata, id, revision), CurrentHref: whiteboardMetadataHref(metadata, id, ""), Note: "The whiteboard could not be opened: " + err.Error()}
 	}
