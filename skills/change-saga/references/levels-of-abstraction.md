@@ -14,19 +14,18 @@ not reading more about it.
 
 **Know how readers move between levels**
 
-The level is independent of the camera. A board opens at its opening level and
-zooming only changes scale; readers change the level in place with Option/Alt +
-scroll, `[` / `]`, the gauge's level marks or Go to level, so the whole visible
-area changes level at once. Home returns to the opening level.
+A board opens at its opening level with **Follow zoom** on: the level follows
+the camera, so zooming toward an element passes its level's zoom anchor and
+reveals what is inside it, and Go to level moves the camera to that anchor.
 
-Readers may turn on **Follow zoom** (L or the gauge button). The level then
-follows the camera: zooming toward an element passes its level's zoom anchor
-and reveals what is inside it, and Go to level moves the camera to that anchor.
-Level zoom anchors only matter there and in exports, so keep them meaningful.
+Readers can also change the level by hand with Option/Alt + scroll, `[` / `]`
+or the gauge's level marks. The whole visible area then changes level at once
+and Follow zoom turns off, so zooming only changes scale until they turn it
+back on (L or the gauge button). Home returns to the opening level.
 
-Design for switching first: every level must make sense from wherever the
-reader is looking, including the opening view. Boards drawn as nested detail
-also reward Follow zoom, for readers drilling into one area.
+Design for both: drawn as nested detail, a board rewards zooming into one
+area; and every level must still make sense from wherever the reader is
+looking when they change it by hand, including the opening view.
 
 **Keep one narrative across levels**
 
@@ -77,8 +76,8 @@ what they saw a moment ago.
   `expands`. The parts should fill the parent's region, so the reader finds
   them wherever they zoom within it, not in one corner; a reader switching
   levels sees each summary give way to its parts in the same place.
-- **Keep each level legible where it will be read.** Readers switch levels
-  from the opening view, so a level should at least show its structure there.
+- **Keep each level legible where it will be read.** Readers may change levels
+  by hand from the opening view, so a level should at least show its structure there.
   Detail drawn small inside its parent reads once the reader zooms to it,
   which suits boards with many areas; a board with few areas can draw deeper
   levels at sizes legible from the opening view and let them redraw their
@@ -110,8 +109,8 @@ what they saw a moment ago.
 - **Keep entities at concrete levels.** Entity field rows have a fixed height
   that does not grow with the font, so large entities show undersized rows.
 
-**Check before publishing:** from the opening view, step through every level
-with `]`, then turn on Follow zoom (L) and zoom into each expanded element. At
+**Check before publishing:** zoom into each expanded element, then press Home
+and step through every level by hand with `]` from the opening view. At
 each step, ask whether a newcomer could point to where every new element came
 from and which earlier relationship every arrow continues. If landmarks moved,
 relationships vanished or the whole layout jumped, fix it before publishing. If what appears is mostly
@@ -311,10 +310,10 @@ world center and width. Physical zoom continues within supported camera limits
 on ordinary, one-level and multi-level boards, including at semantic endpoints.
 The small abstract-to-concrete gauge stays faint until hovered, focused or in
 use. It marks every level; hovering a mark names it and clicking goes to that
-level. The level is independent of zoom: Option/Alt + scroll, `[` / `]`, a mark
-or Go to level change it in place, and Home returns to the opening level. L or
-the Follow zoom button lets the level follow the camera instead, where Go to
-level moves the camera to the level's anchor. Go to level is separate from
+level. By default the level follows zoom, and Go to level moves the camera to
+the level's anchor. Option/Alt + scroll, `[` / `]` or a mark change the level by
+hand and turn Follow zoom off, so zooming then only changes scale; L or the
+Follow zoom button turns it back on, and Home returns to the opening level. Go to level is separate from
 Focus section and preserves camera center/focus. Hovering an element no longer
 shows its level membership; `whiteboard describe` reports levels instead.
 Hover/focus/touch inspection shows named membership on plain and nested instances

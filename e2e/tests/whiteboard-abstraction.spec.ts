@@ -172,23 +172,28 @@ test('abstraction never shows a level-membership card; semantic instances stay k
   }finally{await stopSagaServer(server)}
 });
 
-test('abstraction level stays independent of zoom until the reader lets it follow',async({page,sagaRepositories:saga,browserEvents})=>{
+test('abstraction level follows zoom until the reader changes it by hand',async({page,sagaRepositories:saga,browserEvents})=>{
   test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);
   await page.emulateMedia({reducedMotion:'reduce'});
   try{
     await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
     const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]'),gauge=board.locator('[data-abstraction-gauge]'),follow=gauge.locator('[data-abstraction-lock]');
     const opening=await board.getAttribute('data-abstraction-level');
-    await expect(follow).toHaveText('Follow zoom');await expect(follow).toHaveAttribute('aria-pressed','false');await expect(board).toHaveAttribute('data-abstraction-locked','true');
+    await expect(follow).toHaveText('Following zoom');await expect(follow).toHaveAttribute('aria-pressed','true');await expect(board).toHaveAttribute('data-abstraction-locked','false');
     const zoomIn=async()=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.keyboard.down('Control');await page.mouse.wheel(0,-600);await page.keyboard.up('Control')};
-    const before=await cameraView(page);await zoomIn();await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(before.width/2);
-    await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    // Following: zooming in reaches a more concrete level.
+    await zoomIn();await expect(board).not.toHaveAttribute('data-abstraction-level',opening as string);
+    await board.locator('[data-whiteboard-home]').click();await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    // Changing the level by hand stops following; zoom then only changes scale.
     await viewport.focus();await page.keyboard.press(']');await expect(board).not.toHaveAttribute('data-abstraction-level',opening as string);
-    const stepped=await board.getAttribute('data-abstraction-level');await page.keyboard.press('[');await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    await expect(follow).toHaveText('Follow zoom');await expect(follow).toHaveAttribute('aria-pressed','false');
+    const stepped=await board.getAttribute('data-abstraction-level');
+    const before=await cameraView(page);await zoomIn();await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(before.width/2);
+    await expect(board).toHaveAttribute('data-abstraction-level',stepped as string);
+    await viewport.focus();await page.keyboard.press('[');await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
     const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.keyboard.down('Alt');await page.mouse.wheel(0,-120);await page.keyboard.up('Alt');
     await expect(board).toHaveAttribute('data-abstraction-level',stepped as string);
-    await page.keyboard.press('l');await expect(follow).toHaveAttribute('aria-pressed','true');await expect(follow).toHaveText('Following zoom');await expect(board).toHaveAttribute('data-abstraction-locked','false');
-    await page.keyboard.press('l');await board.locator('[data-whiteboard-home]').click();await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    await page.keyboard.press('l');await expect(follow).toHaveAttribute('aria-pressed','true');await expect(board).toHaveAttribute('data-abstraction-locked','false');
     await expect(gauge.locator('[data-abstraction-tick]')).toHaveCount(4);
     expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
   }finally{await stopSagaServer(server)}

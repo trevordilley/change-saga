@@ -119,11 +119,10 @@ Levels of abstraction:
   anchor outside the Saga; omission selects authored initial/first, not the last
   browser camera. Complete source, Items, identity and exact pins remain saved.
   Zero metadata means zero saved levels; one level still zooms physically.
-  The level is independent of zoom: readers change it in place with
-  Option/Alt + scroll, [ / ], gauge marks or Go to level, and zooming only
-  changes scale unless they turn on Follow zoom (L). Make every level make sense
-  from the opening view: nest parts where their parent was. Zoom anchors drive
-  Follow zoom and exports. Go to level
+  The level follows zoom by default (Follow zoom); readers can change it by hand
+  with Option/Alt + scroll, [ / ] or gauge marks, which turns Follow zoom off
+  until L turns it back on. Make every level make sense both when zoomed into
+  and when switched from the opening view: nest parts where their parent was. Go to level
   is separate from Focus section.
   Home chooses the exact initial anchor; Fit fits the whole board; resize keeps
   world center/width. Legacy overview-only paint is suppressed in opted-in scopes,

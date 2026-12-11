@@ -837,9 +837,9 @@ FILE.svg` selects one root anchor outside the Saga; omission uses initial/first.
 The full source and its Items stay authored even when paint is outside that view.
 
 No metadata means zero saved levels. One level still permits physical zoom.
-The level is independent of zoom: Option/Alt + scroll, `[` / `]`, the gauge's
-level marks or Go to level change it in place, and zooming only changes scale
-unless the reader turns on Follow zoom (L). Levels are one continuous narrative:
+The level follows zoom by default; Option/Alt + scroll, `[` / `]` or the gauge's
+level marks change it by hand and turn Follow zoom off, so zooming then only
+changes scale until the reader turns it back on (L). Levels are one continuous narrative:
 keep landmarks in place, expand elements where they are, carry relationships
 down and never reflow the whole board between levels (see the levels guide). Go to level is separate from
 Focus section. Home, Fit and resize follow the documented camera contract.

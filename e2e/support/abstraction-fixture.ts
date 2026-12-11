@@ -3,8 +3,8 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { currentRecordPin, git, runCLI, type SagaRepositories } from "./fixture-builder.js";
 
-/** Leveled boards open with the level independent of zoom. Tests written for
- * zoom-driven levels turn on Follow zoom first, keeping keyboard focus where it was. */
+/** Ensures the level follows zoom (the default) for tests of zoom-driven
+ * levels, keeping keyboard focus where it was. */
 export async function followZoom(page: Page) {
   await page.evaluate(() => {
     const button = document.querySelector<HTMLButtonElement>("[data-abstraction-lock]");

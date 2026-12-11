@@ -43,11 +43,10 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     const paints = qa('[data-abstraction-representation]',svg).map(node=>({node,path:node.dataset.abstractionRepresentation}));
     const sources = qa('[data-abstraction-source]',svg).map(node=>({node,path:node.dataset.abstractionSource}));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    // The level is independent of the camera: it opens at the authored
-    // opening level and changes only when the reader changes it, unless the
-    // reader chooses to let it follow zoom (locked === null).
+    // By default the level follows zoom (locked === null). Changing the level
+    // by hand holds it at a fixed level until the reader follows zoom again.
     const initialIndex = Math.max(0, levels.findIndex(level => level.id === data.abstraction?.initial_level));
-    let states = new Map(), depth = 0, locked = levels.length > 1 ? initialIndex : null;
+    let states = new Map(), depth = 0, locked = null;
     // Every semantic instance stays keyboard-selectable so focus can trace its
     // connections, without any level-membership card.
     const members=new Set(scene.instances.filter(instance=>!instance.decorative).map(instance=>instance.path));
