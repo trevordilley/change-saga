@@ -1,0 +1,80 @@
+{
+  "scope": "Immutable path-plan reuse and bounded durable dependency groups. Separate cold native SVG fixture; unchanged live publisher ran concurrently. Fixture wall times are observations, not a controlled large-Saga speedup.",
+  "microbenchmarks": {
+    "toolchain": "go1.26.6",
+    "gomaxprocs": 2,
+    "ranges": 23,
+    "iterations": 10,
+    "batch_ns_per_op": 192728638,
+    "owned_plan_ns_per_op": 94991388,
+    "batch_allocated_bytes_per_op": 137559382,
+    "owned_plan_allocated_bytes_per_op": 25407342,
+    "retained_plan_bytes": 20656397,
+    "persistence_microbenchmark": {
+      "iterations": 3,
+      "individual_ns_per_op": 454504542,
+      "batch_ns_per_op": 289965319
+    },
+    "scope": "Warm immutable path plan and bounded durable publication microbenchmarks; not a large-Saga end-to-end speedup."
+  },
+  "before_fixture": {
+    "elapsed_seconds": 145.6175775,
+    "counts": {
+      "cache_hit": 1452,
+      "cache_miss": 843,
+      "catalog_traversal": 1,
+      "discovery_cache_hit": 2,
+      "discovery_capture": 2293,
+      "due": 166,
+      "frontier_describe": 167,
+      "native_facts_cache_hit": 2,
+      "native_facts_capture": 1,
+      "owner_capture": 27,
+      "product_sources_capture": 2,
+      "sdk_put_success": 1543,
+      "sdk_reuse": 5131,
+      "validation_ranges": 907
+    },
+    "exclusive_stage_seconds": {
+      "actual_render": 1.057145038,
+      "input_validation": 43.965978257,
+      "sdk_HEAD": 9.726544115,
+      "sdk_PUT": 7.362574657,
+      "store_persist": 72.234161794
+    }
+  },
+  "after_fixture": {
+    "elapsed_seconds": 140.5047725,
+    "counts": {
+      "cache_hit": 1452,
+      "cache_miss": 843,
+      "catalog_traversal": 1,
+      "discovery_cache_hit": 2,
+      "discovery_capture": 2293,
+      "due": 166,
+      "frontier_describe": 167,
+      "native_facts_cache_hit": 2,
+      "native_facts_capture": 1,
+      "owner_capture": 27,
+      "product_sources_capture": 2,
+      "sdk_put_success": 1543,
+      "sdk_reuse": 5131,
+      "store_batch_duplicate_descriptor": 457,
+      "store_batch_unique_descriptor": 2501,
+      "validation_ranges": 907
+    },
+    "exclusive_stage_seconds": {
+      "actual_render": 1.175350554,
+      "input_validation": 48.791956252,
+      "sdk_HEAD": 10.4603019,
+      "sdk_PUT": 8.555425943,
+      "store_persist": 13.009818743,
+      "store_persist_batch": 47.707146746
+    }
+  },
+  "settled_graph_entries": 165,
+  "native_render_calls": 164,
+  "derived_render_calls": 679,
+  "credential_upload_conflicts": 0,
+  "validation": "Full gitdiff/fragmentcache package checks, focused server normal/race checks, native SVG actual bucket-origin convergence. Source/config/attributes/ranges/object-availability/cancellation checks remain fresh."
+}

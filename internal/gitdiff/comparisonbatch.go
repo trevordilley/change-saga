@@ -20,7 +20,8 @@ type ComparisonPair struct{ From, To string }
 // ComparisonIdentities evaluates a set of pinned ranges under one fresh native
 // settings/attribute observation. It produces the SAME identities as independent
 // ComparisonIdentity calls, without repeating common settings or check-attr for
-// every overlapping path set. Nothing is memoized across calls. Oversized or
+// every overlapping path set. Only immutable path plans can be reused in an owned read tree; native
+// attributes/settings remain fresh. Oversized or
 // unsupported batches use the original native operation.
 func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPair) ([]string, error) {
 	if len(pairs) == 0 {
@@ -118,40 +119,16 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 		}
 	}
 	sort.Strings(environment)
-	// Retain bounded path identities only for this call, not file bytes or handles.
-	paths := map[ComparisonPair]string{}
-	all := map[string]bool{}
-	retained := 0
-	for _, pair := range pairs {
-		if _, ok := paths[pair]; ok {
-			continue
-		}
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		list, err := comparisonPathUnion(ctx, repo, pair.From, pair.To, before)
-		if err != nil {
-			return nil, err
-		}
-		retained += len(list)
-		if retained > 64<<20 {
-			return legacy()
-		}
-		paths[pair] = list
-		for _, path := range strings.Split(list, "\x00") {
-			if path != "" {
-				all[path] = true
-			}
-		}
+	plan, err := comparisonBatchPathsFor(ctx, repo, pairs, before)
+	if errors.Is(err, errComparisonBatchTooLarge) {
+		return legacy()
 	}
-	ordered := make([]string, 0, len(all))
-	for path := range all {
-		ordered = append(ordered, path)
+	if err != nil {
+		return nil, err
 	}
-	sort.Strings(ordered)
 	command := gitexec.CommandContext(ctx, "-C", repo, "check-attr", "--all", "-z", "--stdin")
-	if len(ordered) > 0 {
-		command.Stdin = strings.NewReader(strings.Join(ordered, "\x00") + "\x00")
+	if plan.stdin != "" {
+		command.Stdin = strings.NewReader(plan.stdin)
 	}
 	attributes, err := command.Output()
 	if err != nil {
@@ -165,7 +142,7 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 		}
 		for i := 0; i < len(parts)-1; i += 3 {
 			path := string(parts[i])
-			if !all[path] {
+			if !plan.all[path] {
 				return legacy()
 			}
 			for _, part := range parts[i : i+3] {
@@ -189,7 +166,7 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 		write(config)
 		// check-attr is path-local. Preserve each original range's sorted stdin and
 		// native per-path attribute byte order, including empty attribute sets.
-		for _, path := range strings.Split(paths[pair], "\x00") {
+		for _, path := range plan.paths[pair] {
 			if path != "" {
 				_, _ = hash.Write(byPath[path])
 			}

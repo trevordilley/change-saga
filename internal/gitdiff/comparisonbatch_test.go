@@ -13,6 +13,8 @@ import (
 
 func TestComparisonIdentitiesNativeParityAndFreshInputs(t *testing.T) {
 	ctx, repo, root, base, head := selectedComparisonPathsFixture(t)
+	ctx, closePaths := BeginComparisonPathCapture(ctx, root)
+	defer closePaths()
 	// Different path sets (including deleted, tab/newline and non-ASCII paths).
 	writeGitTestFile(t, filepath.Join(repo, "later", "café.txt"), "new\n")
 	gitTest(t, repo, "add", ".")
@@ -128,6 +130,32 @@ func TestComparisonIdentitiesNativeParityAndFreshInputs(t *testing.T) {
 	}
 }
 
+func TestComparisonIdentitiesRetainsOwnedPlanOnly(t *testing.T) {
+	ctx, _, root, base, head := selectedComparisonPathsFixture(t)
+	ctx, closePaths := BeginComparisonPathCapture(ctx, root)
+	c := ctx.Value(comparisonPathsContextKey{}).(*comparisonPathsCapture)
+	pairs := []ComparisonPair{{base, head}, {base, base}, {head, head}}
+	first, err := ComparisonIdentities(ctx, root, pairs)
+	if err != nil || c.batch == nil {
+		t.Fatalf("first plan not captured: %v", err)
+	}
+	plan := c.batch
+	second, err := ComparisonIdentities(ctx, root, pairs)
+	if err != nil || !reflect.DeepEqual(first, second) || plan != c.batch {
+		t.Fatalf("unchanged validation rebuilt the owned plan: %v", err)
+	}
+	if _, err = ComparisonIdentities(ctx, root, pairs[:1]); err != nil || plan == c.batch {
+		t.Fatalf("changed range set reused a different plan: %v", err)
+	}
+	closePaths()
+	if c.batch != nil || c.batchKey != [3]string{} {
+		t.Fatal("closed source capture retained a batch plan")
+	}
+	if _, err = ComparisonIdentities(ctx, root, pairs); err != nil || c.batch != nil {
+		t.Fatalf("closed capture installed a new plan: %v", err)
+	}
+}
+
 func TestComparisonIdentitiesOneFreshNativeAttributeReadPerBatch(t *testing.T) {
 	ctx, _, root, base, head := selectedComparisonPathsFixture(t)
 	trace := filepath.Join(t.TempDir(), "git.trace")
@@ -167,17 +195,21 @@ func BenchmarkComparisonIdentities(b *testing.B) {
 	for _, commit := range commits[1:] {
 		pairs = append(pairs, ComparisonPair{commit, commits[0]})
 	}
-	for _, batch := range []bool{false, true} {
-		name := "independent"
-		if batch {
-			name = "batch"
-		}
+	for _, name := range []string{"independent", "batch", "owned-plan"} {
 		b.Run(name, func(b *testing.B) {
-			ctx, end := gitexec.Begin(context.Background())
+			ctx, end, err := gitexec.BeginReadTree(context.Background(), repo, repo)
+			if err != nil {
+				b.Fatal(err)
+			}
 			defer end()
+			if name == "owned-plan" {
+				var closePaths func()
+				ctx, closePaths = BeginComparisonPathCapture(ctx, repo)
+				defer closePaths()
+			}
 			b.ResetTimer()
 			for range b.N {
-				if batch {
+				if name != "independent" {
 					if _, err := ComparisonIdentities(ctx, repo, pairs); err != nil {
 						b.Fatal(err)
 					}
@@ -190,6 +222,13 @@ func BenchmarkComparisonIdentities(b *testing.B) {
 				}
 			}
 			b.ReportMetric(float64(len(pairs)), "ranges/op")
+			if capture, ok := ctx.Value(comparisonPathsContextKey{}).(*comparisonPathsCapture); ok {
+				if capture.batch == nil {
+					b.Log("owned plan exceeded retention bound")
+				} else {
+					b.ReportMetric(float64(capture.batch.size), "plan-bytes")
+				}
+			}
 		})
 	}
 }

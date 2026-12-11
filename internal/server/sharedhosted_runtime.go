@@ -105,12 +105,11 @@ func newSharedHostedRuntime(ctx context.Context, view CapturedViewContext, nativ
 }
 
 func (r *sharedHostedRuntime) persist(ctx context.Context, artifacts []StaticRequestArtifact) error {
-	for _, artifact := range artifacts {
-		if _, err := r.preparer.EnsurePersist(ctx, r.projection.Context, artifact.Result); err != nil {
-			return err
-		}
+	results := make([]PrepareResult, len(artifacts))
+	for i, artifact := range artifacts {
+		results[i] = artifact.Result
 	}
-	return nil
+	return r.preparer.persistCompletedBatch(ctx, r.projection.Context, results)
 }
 
 func (r *sharedHostedRuntime) publish(ctx context.Context, publication *SharedHostedPublication) error {

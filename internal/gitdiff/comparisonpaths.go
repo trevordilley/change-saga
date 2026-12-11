@@ -37,18 +37,21 @@ func BeginComparisonPathCapture(ctx context.Context, root string) (context.Conte
 const maxCapturedComparisonPaths = 1 << 20
 
 type comparisonPathsCapture struct {
-	mu     sync.Mutex
-	root   string
-	closed bool
-	key    [4]string // fresh configuration/history state, environment, from/to OIDs
-	paths  string
-	valid  bool
+	mu       sync.Mutex
+	root     string
+	closed   bool
+	key      [4]string // fresh configuration/history state, environment, from/to OIDs
+	paths    string
+	valid    bool
+	batchKey [3]string // fresh history/settings, environment, exact ordered pairs
+	batch    *comparisonBatchPaths
 }
 
 func (c *comparisonPathsCapture) close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.closed, c.valid, c.paths, c.key = true, false, "", [4]string{}
+	c.batch, c.batchKey = nil, [3]string{}
 }
 
 func comparisonPathsEnvironment() string {
