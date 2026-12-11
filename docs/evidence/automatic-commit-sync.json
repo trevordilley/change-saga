@@ -1,0 +1,66 @@
+{
+  "scope": "Two local acceptance runs: observed normal watcher with real SDK/native-byte proof, then actual CLI binary with fully settled new view. Small two-fragment fixture, existing loopback MinIO/nginx, no large-Saga or public-cloud latency guarantee.",
+  "software": "a106826bb30bd385cde65da20b327c32d93b0eb3",
+  "observed_watcher": {
+    "commit_detection_ms": 2169,
+    "changed_fragment_ready_ms": 47783,
+    "page_shell_ready_ms": 12789,
+    "changed_content_visible_ms": 48171,
+    "initial_changed_native_renders": 1,
+    "update_changed_native_renders": 1,
+    "update_unchanged_native_renders": 0,
+    "unchanged_native_puts": 0,
+    "unchanged_hosted_puts": 0,
+    "changed_native_puts": 1,
+    "update_HEAD_calls": 2237,
+    "update_PUT_calls": 432,
+    "new_view_pending_alerts_at_first_content": 2,
+    "complete_new_view_claimed": false
+  },
+  "actual_cli": {
+    "passed": true,
+    "old_commit": "5fb331cb8163e963ee33f846b2e1baff40b746b2",
+    "new_commit": "403873405f55ba62359dc06789c39899ebcfb3b8",
+    "commit_to_new_context_announced_ms": 2042,
+    "commit_to_all_settled_status_ms": 116643,
+    "commit_to_error_free_browser_ms": 116887,
+    "new_view_pending_alerts": 0,
+    "initial_graph": {
+      "discovered": 149,
+      "queued": 0,
+      "waiting": 0,
+      "failed": 0,
+      "completed": 149,
+      "enumerated": true
+    },
+    "final_graph": {
+      "discovered": 149,
+      "queued": 0,
+      "waiting": 0,
+      "failed": 0,
+      "completed": 149,
+      "enumerated": true
+    },
+    "final_origin_accepted": 148,
+    "credential_failures": 0,
+    "upload_failures": 0,
+    "publication_conflicts": 0,
+    "dirty_edit_not_published": true,
+    "browser_checks": [
+      "Initial committed page and both native fragments visible from static origin",
+      "Automatically published new commit displays changed content and unchanged sibling",
+      "New immutable commit reload retains new content",
+      "Original immutable link and reload retain original committed content"
+    ],
+    "browser_requests": 240,
+    "page_errors": [],
+    "readers_do_not_auto_switch_snapshots": true
+  },
+  "notes": [
+    "The old immutable link retained its original content and reload behavior. The browser opened the new view announced by the watcher; no automatic latest-alias/tab switching is claimed.",
+    "Warm timing starts at actual update commit completion after initial graph convergence; compilation and fixture setup are excluded.",
+    "First failed Go attempt is retained separately: all initial units published, baseline browser whitespace assertion failed before the update commit.",
+    "CLI clone initially had a local bundle as origin; restoring the fixture original Git remote metadata resolved startup retries before the timed commit. No production code/configuration was changed.",
+    "No runtime code changes or main publisher restart were needed for this acceptance test."
+  ]
+}
