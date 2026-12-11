@@ -148,8 +148,8 @@ var (
 	colorValue = regexp.MustCompile(`^(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|none|currentColor|[a-z]{3,20}|` +
 		`(rgb|rgba|hsl|hsla)\(\s*` + numberValue + `%?(\s*[,/ ]\s*` + numberValue + `%?){2,3}\s*\)|` +
 		`url\(#` + fragmentID + `\)|@[a-z][a-z0-9-]{0,63})$`)
-	unitsValue  = enum("userSpaceOnUse", "objectBoundingBox")
-	filterInput = regexp.MustCompile(`^(SourceGraphic|SourceAlpha|` + fragmentID + `)$`)
+	unitsValue     = enum("userSpaceOnUse", "objectBoundingBox")
+	filterInput    = regexp.MustCompile(`^(SourceGraphic|SourceAlpha|` + fragmentID + `)$`)
 	transformValue = regexp.MustCompile(`^(\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\((\s*` + numberValue + `\s*,?)*\)\s*,?)*\s*$`)
 	dashValue      = regexp.MustCompile(`^(none|(\s*` + numberValue + `\s*,?)+)$`)
 )
@@ -191,9 +191,9 @@ var fragmentAttributes = map[string]*regexp.Regexp{
 	"startOffset": lengthValue, "side": enum("left", "right"),
 	"filterUnits": unitsValue, "primitiveUnits": unitsValue, "stdDeviation": numberList,
 	"in": filterInput, "in2": filterInput, "result": idValue,
-	"mode": enum("normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"),
+	"mode":     enum("normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"),
 	"operator": enum("over", "in", "out", "atop", "xor", "lighter", "arithmetic", "erode", "dilate"),
-	"k1": lengthValue, "k2": lengthValue, "k3": lengthValue, "k4": lengthValue,
+	"k1":       lengthValue, "k2": lengthValue, "k3": lengthValue, "k4": lengthValue,
 	"type": enum("matrix", "saturate", "hueRotate", "luminanceToAlpha"), "values": numberList, "radius": numberList,
 	"flood-color": colorValue, "flood-opacity": lengthValue,
 	"color-interpolation-filters": enum("auto", "sRGB", "linearRGB"),

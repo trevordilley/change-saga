@@ -46,11 +46,11 @@ const (
 	MaxZoomDepth = 10000
 	// Text, strokes, icons and arrowheads scale with the level they belong to,
 	// so the overview of a deep board needs sizes far above the concrete level's.
-	MaxFontSize    = 100000
-	MaxStrokeWidth = 10000
-	DefaultWidth       = 1280
-	DefaultHeight      = 720
-	defaultBackground  = "#fafaf8"
+	MaxFontSize       = 100000
+	MaxStrokeWidth    = 10000
+	DefaultWidth      = 1280
+	DefaultHeight     = 720
+	defaultBackground = "#fafaf8"
 )
 
 var (
@@ -174,9 +174,9 @@ type Element struct {
 	// ViewportWidth is the CSS width a prototype's page lays out at; the panel
 	// keeps the element's proportions and scales to its board box. Zero lays
 	// out at the box's own width in board units.
-	ViewportWidth float64 `json:"viewport_width,omitempty"`
-	Bends             []Point             `json:"bends,omitempty"`
-	Abstraction       *ElementAbstraction `json:"abstraction,omitempty"`
+	ViewportWidth float64             `json:"viewport_width,omitempty"`
+	Bends         []Point             `json:"bends,omitempty"`
+	Abstraction   *ElementAbstraction `json:"abstraction,omitempty"`
 }
 
 // Document is the complete diagram source. Elements are ordered: that order
