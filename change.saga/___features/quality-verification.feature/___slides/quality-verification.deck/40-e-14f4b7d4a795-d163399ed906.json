@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "2e44cd4e7d7f274a9b531debda3449c0d7e134a7",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/cli/quality.go",
-      "start": 19,
-      "end": 30,
-      "digest": "sha256:b7fd244d6b3f552fdedd19e4da589aefc6c959958b6cde4002c758b7dfc339bc",
+      "start": 18,
+      "end": 29,
+      "digest": "sha256:5f868f2aa7d4ff9a8f1b460dd87e1301924007b9cbf1e68692875e5e3c749de2",
       "note": "Enumerates the quality authoring operations and resolves caller-named code locations into digested evidence inputs."
     },
     {

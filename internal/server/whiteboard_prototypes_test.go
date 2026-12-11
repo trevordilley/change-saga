@@ -18,6 +18,9 @@ import (
 
 func TestWhiteboardPrototypeExactSourcesAndCanonicalPage(t *testing.T) {
 	root, repo := termSaga(t)
+	// Content-addressed prototype assets under t.TempDir can exceed Git for
+	// Windows' legacy path limit. Keep this setting local to the fixture.
+	serverGit(t, root, "config", "core.longpaths", "true")
 	source := filepath.Join(t.TempDir(), "index.html")
 	writeServerFile(t, source, `<!doctype html><button id="try">Original</button>`)
 	target := "urn:change-saga:test:prototype:demo"

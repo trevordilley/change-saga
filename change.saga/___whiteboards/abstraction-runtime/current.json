@@ -332,12 +332,12 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/diagram/model.go",
               "start": 104,
-              "end": 179,
-              "digest": "sha256:433839c817c6cfba7a158a94517d591118a9bdbef2fa7c40fda116918daaf3c5",
-              "note": "Current drawing fields; the proposed level registry and ranges are absent."
+              "end": 181,
+              "digest": "sha256:91be6e10a1db379c8b846ed01dca06e4bf2043508b2adcf52b5fc244253d77bd",
+              "note": "Drawing fields, now including the optional abstraction level registry (Document.Abstraction) and per-element ranges (Element.Abstraction)."
             }
           ]
         },
@@ -356,11 +356,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/diagram/composition.go",
-              "start": 75,
-              "end": 110,
-              "digest": "sha256:a48795893181bda6986122ebf6393a1a62d417a332e34a9372e0cb4e2bbd65bf",
+              "start": 67,
+              "end": 114,
+              "digest": "sha256:e53172d1e1a04785ac8a3006c56195fb255e8653ce974b748f6fb855b747a747",
               "note": "Current Instance and Composition projection and existing bounded composition limits."
             }
           ]
@@ -380,28 +380,28 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/server/whiteboard_script.go",
-              "start": 430,
-              "end": 483,
-              "digest": "sha256:b4e6e0ac6c855d6174cbb63b7030ccf9c1e6ac029f91a9f78f778936bbee1255",
+              "start": 464,
+              "end": 519,
+              "digest": "sha256:c88777e9fa8bec5d6cd3e85044578119448926c0df1ed63927f26ad9bf84c72a",
               "note": "Existing camera/input path to reconcile."
             },
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/server/whiteboard_script.go",
-              "start": 381,
-              "end": 438,
-              "digest": "sha256:cb939d94a0ed874bab1badf42f054843693fa50fc626491d5f1eba82749119e6",
-              "note": "Current Home/Fit use fitBox rather than exact abstraction anchors."
+              "start": 411,
+              "end": 463,
+              "digest": "sha256:bf71f95442f0fb2e432bd22a5e527456ac8c023c4b654ff3244514f2959a20e5",
+              "note": "Home and Fit compute through A.homeCamera and A.fitCamera, honoring abstraction anchors and overlay insets."
             },
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/server/whiteboard_script.go",
-              "start": 565,
-              "end": 575,
-              "digest": "sha256:9df5c4099e368c3667c116ec483b2eea1e4caa020c04f9e8feba5db5e5187b00",
-              "note": "Current resize implicitly invokes Home/Fit; the proposed behavior must change it."
+              "start": 611,
+              "end": 639,
+              "digest": "sha256:90ea8413747a47e8d9809e3605ca69f67225b566d6981b51440c0ed941c09482",
+              "note": "A viewport resize keeps the world camera; an untouched Home or Fit is redone only when overlays alone change size."
             }
           ]
         },
@@ -418,11 +418,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "6241aae85d45da256d138b3ac34e36143ed940bf",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/server/whiteboard_script.go",
-              "start": 267,
-              "end": 289,
-              "digest": "sha256:84b7bd9990fe4e1004e716b37ab7886aa3f83cf6b9887dc6b5c244e17cde02c8",
+              "start": 296,
+              "end": 319,
+              "digest": "sha256:85ceacdbfb2ff050986f01207e8581c72f2e1d33d650f2deed6215012ed98890",
               "note": "Current frame culling and summary/detail decisions depend on focus and rendered scale."
             }
           ]
