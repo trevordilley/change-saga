@@ -36,6 +36,10 @@ type sagaFiles struct {
 	narrativeOnce sync.Once
 	narrativeDoc  *saga.Saga
 
+	// full also reads coverage, claims and verifications, so it has its own
+	// fingerprint within this documentation snapshot.
+	full sagaFullRead
+
 	recordsOnce sync.Once
 	recordsID   string
 	recordsDoc  requirements.Document
