@@ -2345,11 +2345,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
               "path": "internal/requirements/whiteboard_items.go",
               "start": 27,
-              "end": 60,
-              "digest": "sha256:733b663224fb53f83212bbb022f9b11b0c21d44ec5a12dbf1f51e51c62bbbe46",
+              "end": 68,
+              "digest": "sha256:c61dc577a536731381db577877a0b4d7f2bc9f758a7258f4344d5333896baa7b",
               "note": "Only current nonarchived board heads project stable native element owners; old revisions remain inspectable."
             },
             {
@@ -3119,72 +3119,6 @@
           }
         },
         {
-<<<<<<< HEAD
-          "id": "presentation-state",
-          "kind": "text",
-          "label": "The server owns rendered HTML. htmx swaps the page inside a persistent shell; plain JavaScript owns viewer interaction. URL state and page-scoped cleanup keep navigation coherent.",
-          "x": 45,
-          "y": 670,
-          "width": 1470,
-          "height": 65,
-          "parent": "presentation",
-          "style": "body",
-          "wrap": true
-        },
-        {
-          "id": "presentation-boundary",
-          "kind": "text",
-          "label": "Element evidence contributes living documented-code coverage. Imported source pins retain their original ownership; a review deck independently explains its change.",
-          "x": 45,
-          "y": 755,
-          "width": 1470,
-          "height": 65,
-          "parent": "presentation",
-          "style": "small",
-          "wrap": true,
-          "evidence": [
-            {
-              "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
-              "path": "internal/requirements/whiteboard_items.go",
-              "start": 27,
-              "end": 68,
-              "digest": "sha256:c61dc577a536731381db577877a0b4d7f2bc9f758a7258f4344d5333896baa7b",
-              "note": "Only current nonarchived board heads project stable native element owners; old revisions remain inspectable."
-            },
-            {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
-              "path": "internal/coverage/coverage.go",
-              "start": 356,
-              "end": 362,
-              "digest": "sha256:57856f39e8426f9a9513fc4c91826df4cbcf26fd3a6f1ba0b383754ef9c8d30b",
-              "note": "The shared documented-code walker visits native whiteboard evidence."
-            },
-            {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
-              "path": "internal/cli/references.go",
-              "start": 45,
-              "end": 63,
-              "digest": "sha256:af96a99fa8bf92af45390c4d5de39325f6dde467107c5fa136b16d5f49f1de01",
-              "note": "The shared reference inventory includes native direct evidence and exact selected code with element ownership."
-            },
-            {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
-              "path": "internal/livingapp/whiteboard_evidence.go",
-              "start": 9,
-              "end": 34,
-              "digest": "sha256:55dc7ea160cba3e1e161a942db87cf27ba45716e4af0a9a348ee775a625a864a",
-              "note": "Story-to-code and reverse-code queries include current native evidence and selected ranges without creating a slide identity."
-            }
-          ],
-          "criterion_links": [
-            {
-              "id": "wb-evidence-coverage-20261102",
-              "criterion": "urn:change-saga:change-saga:story:whiteboard-element-evidence:criterion:coverage",
-              "story_revision": "sha256:334806517d80b7139f2de7b61a49fbebdf39f5f7802d281fa366dd7daadf119a",
-              "rationale": "This boundary attributes direct and eligible selected code only to the active native element; imported bare definitions and historical Git content add no inherited review coverage."
-            }
-          ]
-=======
           "id": "boards-render-l3",
           "kind": "connection",
           "note": "same grammar",
@@ -3197,7 +3131,6 @@
           "abstraction": {
             "from": "internals"
           }
->>>>>>> origin/main
         }
       ],
       "abstraction": {
