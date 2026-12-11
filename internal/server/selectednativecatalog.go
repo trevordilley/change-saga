@@ -19,6 +19,8 @@ import (
 // callback. The registry holds described inputs, never a complete manifest or a
 // queue of ready bodies. Export alone binds transport routes and closes a site.
 type selectedNativeCatalog struct {
+	frontier                 *nativeFrontier
+	seedOnly                 func(SurfaceRequest) error
 	capture                  *staticCapture
 	declarationOwner         *staticExportShellOwner
 	initialized              bool
@@ -63,7 +65,7 @@ func (n *selectedNativeCatalog) DiscoverReadDependencies(ctx context.Context, sp
 // EnumerateReadSurfaces describes one unit, yields it immediately, then visits independently
 // discoverable reads. One failure is retained while other units keep progressing.
 // The seen set contains identities only, not bodies or speculative jobs.
-func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) error {
+func (n *selectedNativeCatalog) enumerateLegacyReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) error {
 	prepdiag.Count(ctx, "catalog_traversal", 1)
 	c := n.capture
 	var stopped error
@@ -78,62 +80,11 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		}
 	}
 	seen := map[string]bool{}
-	if !n.initialized {
-		for _, f := range n.families {
-			if err := f.Validate(); err != nil {
-				return err
-			}
-			for _, kind := range f.Kinds {
-				if _, ok := c.owners[kind]; ok {
-					return fmt.Errorf("duplicate native owner %s", kind)
-				}
-				c.owners[kind] = f
-			}
-		}
-		n.assetExpectations = map[string][]CapturedAsset{}
-		var capturedAssets []CapturedAsset
-		if n.assets != nil {
-			capturedAssets = n.assets.Assets
-		}
-		for _, asset := range capturedAssets {
-			key, err := asset.Request.canonical()
-			if err != nil {
-				return err
-			}
-			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
-		}
-		n.inspectorPins = map[string]bool{}
-		var inspectorRows []inspectorCapturedSurface
-		if n.inspectors != nil {
-			inspectorRows = n.inspectors.surfaces
-		}
-		for _, row := range inspectorRows {
-			if row.request.Kind == SurfacePinnedCode {
-				key, err := row.request.canonical()
-				if err != nil {
-					return err
-				}
-				n.inspectorPins[string(key)] = true
-			}
-		}
-		n.initialized = true
+	if err := n.initializeNative(); err != nil {
+		return err
 	}
-
 	var inspector SurfaceProducer
-	if n.inspectors != nil {
-		inspector = n.inspectorProducer
-		if inspector == nil {
-			inspector = n.inspectors.Producer()
-		}
-	}
-	if inspector != nil {
-		c.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
-	}
 	assetProducer := AssetSurfaceProducer{Inventory: n.assets}
-	if n.assets != nil {
-		c.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
-		c.owners[SurfaceVisual] = c.owners[SurfaceAsset]
-	}
 	// Early roots must yield independently before recursive reads of a prior
 	// root can acquire prose/history. Retain owned request identities only for
 	// this enumeration; strict export's nil earlyStages keeps its original walk.
@@ -153,6 +104,9 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 				}
 			}
 			return ctx.Err()
+		}
+		if n.seedOnly != nil {
+			return n.seedOnly(request)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -187,77 +141,13 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 				return err
 			}
 		}
-		if n.acquireRequest != nil {
-			acquireCtx, acquireEnd := prepdiag.Span(ctx, "native_acquisition", string(key))
-			acquireErr := n.acquireRequest(acquireCtx, request)
-			acquireEnd()
-			if err := acquireErr; err != nil {
-				if r := reconcileFrom(ctx); r != nil {
-					r.captureFailed(string(key), err)
-				}
-				recordFailure(err)
-				return ctx.Err()
-			}
-		}
-		if err := n.registerExpectedInputs(ctx, request, string(key)); err != nil {
-			if r := reconcileFrom(ctx); r != nil {
-				r.captureFailed(string(key), err)
-			}
-			recordFailure(fmt.Errorf("native expected %s: %w", key, err))
-			return ctx.Err()
-		}
-		if request.Kind == SurfaceAsset || request.Kind == SurfaceVisual {
-			if owned, ok := c.registry.specs[string(key)]; ok {
-				producer = owned.producer
-			}
-		}
-		if producer == nil && request.Kind == SurfacePageShell {
-			args, ok := request.CanonicalArgs.(PageShellArgs)
-			if !ok {
-				recordFailure(fmt.Errorf("invalid native page shell selector"))
-				return ctx.Err()
-			}
-			producer = c.pages[args.Page.Kind]
-		}
-		if producer == nil {
-			if old, ok := c.registry.specs[string(key)]; ok {
-				producer = old.producer
-			} else if page, ok := c.pages[request.Kind]; ok {
-				producer = staticCorePageProducer{page}
-			} else {
-				producer = c.owners[request.Kind].Producer
-			}
-		}
-		// /decks owns a predescribed selected spec. Read it through the registry
-		// while retaining staticNativeProducer as its render/discovery owner.
-		describer := producer
-		if request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" {
-			describer = c.registry
-		}
-		visitCtx := ctx
-		ctx, describeEnd := prepdiag.Span(ctx, "describe_peer_register", string(key))
-		defer describeEnd()
-		spec, err := describeStaticNative(ctx, c.selected.View, describer, request)
-		if err == nil {
-			spec, err = c.withPeerReads(ctx, spec)
-		}
+		spec, producer, err := n.describeNative(ctx, request, producer)
 		if err == nil && c.nativeAbsence(spec) {
 			if n.observeAbsence != nil {
 				recordFailure(n.observeAbsence(ctx, spec))
 			}
 			return ctx.Err()
 		}
-		if err == nil {
-			err = c.registerVisuals(ctx, spec)
-		}
-		if err == nil {
-			err = c.registry.Register(spec, producer)
-			if err == nil {
-				spec, err = c.registry.DescribeSurface(ctx, c.selected.View, request)
-			}
-		}
-		describeEnd()
-		ctx = visitCtx
 		visitEnd()
 		ctx = preDueCtx
 		var reads []SurfaceRequest
@@ -715,4 +605,64 @@ func sharedNativePrimaryPage(request SurfaceRequest) bool {
 		return true
 	}
 	return false
+}
+
+func (n *selectedNativeCatalog) initializeNative() error {
+	if !n.initialized {
+		for _, f := range n.families {
+			if err := f.Validate(); err != nil {
+				return err
+			}
+			for _, kind := range f.Kinds {
+				if _, ok := n.capture.owners[kind]; ok {
+					return fmt.Errorf("duplicate native owner %s", kind)
+				}
+				n.capture.owners[kind] = f
+			}
+		}
+		n.assetExpectations = map[string][]CapturedAsset{}
+		var capturedAssets []CapturedAsset
+		if n.assets != nil {
+			capturedAssets = n.assets.Assets
+		}
+		for _, asset := range capturedAssets {
+			key, err := asset.Request.canonical()
+			if err != nil {
+				return err
+			}
+			n.assetExpectations[string(key)] = append(n.assetExpectations[string(key)], asset)
+		}
+		n.inspectorPins = map[string]bool{}
+		var inspectorRows []inspectorCapturedSurface
+		if n.inspectors != nil {
+			inspectorRows = n.inspectors.surfaces
+		}
+		for _, row := range inspectorRows {
+			if row.request.Kind == SurfacePinnedCode {
+				key, err := row.request.canonical()
+				if err != nil {
+					return err
+				}
+				n.inspectorPins[string(key)] = true
+			}
+		}
+		n.initialized = true
+	}
+
+	var inspector SurfaceProducer
+	if n.inspectors != nil {
+		inspector = n.inspectorProducer
+		if inspector == nil {
+			inspector = n.inspectors.Producer()
+		}
+	}
+	if inspector != nil {
+		n.capture.owners[SurfaceTechnicalInspector] = StaticNativeFamily{Producer: inspector, Kinds: []SurfaceKind{SurfaceTechnicalInspector}}
+	}
+	assetProducer := AssetSurfaceProducer{Inventory: n.assets}
+	if n.assets != nil {
+		n.capture.owners[SurfaceAsset] = StaticNativeFamily{Producer: assetProducer, Kinds: []SurfaceKind{SurfaceAsset, SurfaceVisual}}
+		n.capture.owners[SurfaceVisual] = n.capture.owners[SurfaceAsset]
+	}
+	return nil
 }

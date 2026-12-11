@@ -5,6 +5,7 @@
 package preparation
 
 import (
+	"container/list"
 	"errors"
 	"fmt"
 	"sort"
@@ -93,6 +94,7 @@ type node struct {
 	parents   map[string]bool // reverse mandatory edges only
 	token     uint64
 	queued    bool
+	queueAt   *list.Element
 	unchecked bool // restored knowledge has no current input/cache authority
 	remaining int  // incomplete mandatory children; derived, never checkpointed
 }
@@ -101,7 +103,7 @@ type Graph struct {
 	context fragmentcache.ContextKey
 	limits  Limits
 	nodes   map[string]*node
-	queue   []string
+	queue   list.List
 	edges   int
 	serial  uint64
 }
@@ -154,7 +156,7 @@ func (g *Graph) enqueue(n *node) {
 		return
 	}
 	n.State, n.queued = Queued, true
-	g.queue = append(g.queue, n.ID)
+	n.queueAt = g.queue.PushBack(n.ID)
 }
 
 func (g *Graph) refresh(n *node) {
@@ -192,21 +194,84 @@ func nextStage(n *node) Stage {
 	return Discover
 }
 
+func (g *Graph) Runnable() int { return g.queue.Len() }
+
 func (g *Graph) Claim() (Work, bool) {
-	for len(g.queue) > 0 {
-		id := g.queue[0]
-		g.queue[0] = ""
-		g.queue = g.queue[1:]
-		n := g.nodes[id]
-		if !n.queued || n.State != Queued {
-			continue
-		}
-		stage := nextStage(n)
-		g.serial++
-		n.State, n.queued, n.token = Running, false, g.serial
-		return Work{ID: id, Stage: stage, token: n.token, owner: g}, true
+	if first := g.queue.Front(); first != nil {
+		return g.ClaimID(first.Value.(string))
 	}
 	return Work{}, false
+}
+
+// ClaimID takes already runnable work without scanning or replaying the rest
+// of the frontier. A consumer may immediately prepare its just-described page,
+// or prioritize foreground demand; waiting/completed nodes cannot be claimed.
+func (g *Graph) ClaimID(id string) (Work, bool) {
+	n := g.nodes[id]
+	if n == nil || !n.queued || n.State != Queued || n.queueAt == nil {
+		return Work{}, false
+	}
+	g.queue.Remove(n.queueAt)
+	n.queueAt = nil
+	stage := nextStage(n)
+	g.serial++
+	n.State, n.queued, n.token = Running, false, g.serial
+	return Work{ID: id, Stage: stage, token: n.token, owner: g}, true
+}
+
+// Node returns detached metadata for one identity, without copying a whole
+// snapshot on every unit. It grants no current input or cache authority.
+func (g *Graph) Node(id string) (Record, bool) {
+	n := g.nodes[id]
+	if n == nil {
+		return Record{}, false
+	}
+	r := n.Record
+	r.Dependencies = append([]Dependency{}, r.Dependencies...)
+	return r, true
+}
+
+// Prioritize moves only already runnable work. It neither revives completed
+// work nor grants input/cache authority, and never traverses the rest of a Saga.
+func (g *Graph) Prioritize(id string) bool {
+	n := g.nodes[id]
+	if n == nil || n.queueAt == nil || !n.queued {
+		return false
+	}
+	g.queue.MoveToFront(n.queueAt)
+	return true
+}
+
+// LearnLazy retains references discovered from a verified prepared body. They
+// do not become mandatory render dependencies or delay this body's completion.
+func (g *Graph) LearnLazy(w Work, ids []string) error {
+	n, err := g.claimed(w, Prepare)
+	if err != nil {
+		return err
+	}
+	deps := append([]Dependency{}, n.Dependencies...)
+	for _, id := range ids {
+		deps = append(deps, Dependency{ID: id, Kind: Lazy})
+	}
+	edges, err := normalizedDependencies(deps, g.limits.Edges)
+	if err != nil {
+		return err
+	}
+	missing := 0
+	for _, d := range edges {
+		if g.nodes[d.ID] == nil {
+			missing++
+		}
+	}
+	if len(g.nodes)+missing > g.limits.Nodes || g.edges-len(n.Dependencies)+len(edges) > g.limits.Edges {
+		return ErrLimit
+	}
+	g.edges += len(edges) - len(n.Dependencies)
+	n.Dependencies = edges
+	for _, d := range edges {
+		_ = g.Add(d.ID)
+	}
+	return nil
 }
 
 func (g *Graph) claimed(w Work, stage Stage) (*node, error) {
@@ -399,16 +464,14 @@ func (g *Graph) Invalidate(id string) error {
 		sort.Strings(parents)
 		ids = append(ids, parents...)
 	}
-	// Remove old queued occurrences before appending rediscovery. Otherwise an
-	// old identity could claim its new state early and jump ahead of other work.
-	queue := g.queue[:0]
-	for _, queued := range g.queue {
-		if !seen[queued] {
-			queue = append(queue, queued)
+	// Remove only affected entries; unrelated queued work is never scanned.
+	for _, affected := range ids {
+		n := g.nodes[affected]
+		if n.queueAt != nil {
+			g.queue.Remove(n.queueAt)
+			n.queueAt = nil
 		}
 	}
-	clear(g.queue[len(queue):])
-	g.queue = queue
 	for _, affected := range ids {
 		n := g.nodes[affected]
 		for _, edge := range n.Dependencies {
@@ -436,7 +499,8 @@ func (g *Graph) Snapshot() Snapshot {
 	}
 	sort.Slice(s.Nodes, func(i, j int) bool { return s.Nodes[i].ID < s.Nodes[j].ID })
 	seen := map[string]bool{}
-	for _, id := range g.queue {
+	for at := g.queue.Front(); at != nil; at = at.Next() {
+		id := at.Value.(string)
 		n := g.nodes[id]
 		if !n.queued || seen[id] || n.State != Queued {
 			continue

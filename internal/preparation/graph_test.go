@@ -65,6 +65,31 @@ func TestClaimCannotCrossGraphOwnership(t *testing.T) {
 	must(t, a.Describe(aw, testInput, nil))
 }
 
+func TestClaimSpecificRunnableWorkPreservesTheRemainingFrontier(t *testing.T) {
+	g := newGraph(t, Limits{})
+	for _, id := range []string{"first", "demand", "last"} {
+		must(t, g.Add(id))
+	}
+	w, ok := g.ClaimID("demand")
+	if !ok || w.Stage != Discover {
+		t.Fatal("could not prioritize known demand")
+	}
+	must(t, g.Describe(w, testInput, nil))
+	w, ok = g.ClaimID("demand")
+	if !ok || w.Stage != Prepare {
+		t.Fatal("could not prepare the described page immediately")
+	}
+	must(t, g.Finish(w, testOutput))
+	if _, ok := g.ClaimID("demand"); ok {
+		t.Fatal("claimed completed work twice")
+	}
+	claim(t, g, "first", Discover)
+	claim(t, g, "last", Discover)
+	if _, ok := g.Claim(); ok {
+		t.Fatal("stale queue entry replayed already completed demand")
+	}
+}
+
 // A diamond models two fragments sharing a font; the lazy branch deliberately
 // fails. No recursive catalog needs to finish for the independently ready root.
 func TestLazyDiamondResumesWithoutRepeatedDiscoveryOrPreparation(t *testing.T) {
@@ -271,5 +296,31 @@ func TestManyIndependentRootsStayIncremental(t *testing.T) {
 	}
 	if count != 999*2 || record(t, g, "first").State != Complete {
 		t.Fatalf("prefix replay or missing work: %d", count)
+	}
+}
+
+func TestPreparedBodyLearnsLazyReferencesWithoutBlockingOrReplaying(t *testing.T) {
+	g := newGraph(t, Limits{Nodes: 4, Edges: 4})
+	must(t, g.Add("parent"))
+	must(t, g.Describe(claim(t, g, "parent", Discover), testInput, nil))
+	w := claim(t, g, "parent", Prepare)
+	if err := g.LearnLazy(w, []string{"child", "\x00bad"}); err == nil {
+		t.Fatal("accepted invalid late dependency")
+	}
+	if len(g.Snapshot().Nodes) != 1 {
+		t.Fatal("partial mutation after invalid dependency")
+	}
+	must(t, g.LearnLazy(w, []string{"child", "child", "later"}))
+	if !g.Prioritize("later") {
+		t.Fatal("could not prioritize exact child")
+	}
+	must(t, g.Finish(w, testOutput))
+	if g.Prioritize("parent") {
+		t.Fatal("priority revived completed body")
+	}
+	claim(t, g, "later", Discover)
+	claim(t, g, "child", Discover)
+	if record(t, g, "parent").State != Complete {
+		t.Fatal("lazy children blocked parent")
 	}
 }

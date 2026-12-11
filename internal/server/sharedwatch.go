@@ -541,6 +541,16 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					}
 				}
 			}
+			if native, ok := catalog.(*selectedNativeCatalog); ok && reconcile != nil {
+				if reconcile.frontier == nil {
+					frontier, err := loadNativeFrontier(ctx, store, key)
+					if err != nil {
+						return err
+					}
+					reconcile.frontier = frontier
+				}
+				native.frontier = reconcile.frontier
+			}
 			prepare := func(surface CatalogSurface, owner SurfaceProducer, described *SurfaceSpec, public bool) (unitErr error) {
 				unitPreparer := preparer
 				if owner != nil {
@@ -553,12 +563,20 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				ctx, unitEnd := prepdiag.Span(ctx, "due_check_and_prepare", string(id))
 				defer unitEnd()
 				local, origin := false, false
+				var prepared PrepareResult
+				defer func() {
+					if native, ok := catalog.(*selectedNativeCatalog); ok && native.frontier != nil {
+						unitErr = errors.Join(unitErr, native.frontier.completed(surface.Request, prepared, unitErr))
+					}
+				}()
 				if reconcile != nil {
 					var due bool
 					request := surface.Request
 					earlyHTML := request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" ||
 						request.Kind == SurfacePageShell && request.LogicalPath == "/" && request.Representation == RepresentationFull || sharedProductNavigationRequest(request)
-					if public && earlyHTML {
+					if native, ok := catalog.(*selectedNativeCatalog); ok && native.frontier != nil {
+						due, err = reconcile.dueQueued(string(id))
+					} else if public && earlyHTML {
 						due, err = reconcile.dueDelivery(string(id))
 					} else {
 						due, err = reconcile.due(string(id))
@@ -609,6 +627,7 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					return err
 				}
 				local = true
+				prepared = result
 				if err := publish(ctx, selected.View.Snapshot, *result.descriptor, result.Body); err != nil {
 					return err
 				}
@@ -632,6 +651,9 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 						return err
 					}
 					recordFailure(err)
+					if native.frontier != nil {
+						return err
+					}
 					return ctx.Err()
 				}
 			}
@@ -643,6 +665,9 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 					return err
 				}
 				recordFailure(err)
+				if native, ok := catalog.(*selectedNativeCatalog); ok && native.frontier != nil {
+					return err
+				}
 				return ctx.Err()
 			})
 		})

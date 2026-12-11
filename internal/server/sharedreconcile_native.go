@@ -464,6 +464,32 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			r = args.Page
 		}
 		switch r.Kind {
+		case SurfaceDeprecationRead:
+			args, ok := r.CanonicalArgs.(DeprecationReadArgs)
+			if !ok {
+				return fmt.Errorf("invalid retained deprecation selector")
+			}
+			_, err := c.ensureDeprecation(ctx, args)
+			return err
+		case surfacePlanTaskEssay:
+			a, ok := r.CanonicalArgs.(planTaskEssayArgs)
+			if !ok {
+				return fmt.Errorf("invalid retained Task essay selector")
+			}
+			for _, plan := range doc.Plans {
+				if plan.ID == a.Plan {
+					units, err := describePlanTaskEssays(ctx, plan)
+					if err != nil {
+						return err
+					}
+					for _, unit := range units {
+						if unit.Task == a.Task {
+							return c.registry.Register(unit.Spec, unit.Producer)
+						}
+					}
+				}
+			}
+			return fmt.Errorf("retained Task essay is absent")
 		case surfaceStaticNative:
 			expected, _ := nativeDeckRequest().canonical()
 			actual, err := r.canonical()

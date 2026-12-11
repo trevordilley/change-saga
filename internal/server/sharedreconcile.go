@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"sort"
 	"sync"
 	"time"
 
@@ -38,12 +39,13 @@ type sharedUnitProgress struct {
 // This is disposable current-selection bookkeeping, never a body queue or a
 // durable delivery receipt. Each retry still uses the conditional publisher.
 type sharedReconcileState struct {
-	mu      sync.Mutex
-	status  sharedReconcileStatus
-	key     fragmentcache.ContextKey
-	units   map[string]sharedUnitProgress
-	now     func() time.Time
-	current func() bool
+	frontier *nativeFrontier // worker-owned identities/checkpoints only; no callback handles
+	mu       sync.Mutex
+	status   sharedReconcileStatus
+	key      fragmentcache.ContextKey
+	units    map[string]sharedUnitProgress
+	now      func() time.Time
+	current  func() bool
 	// Worker-owned, lifetime-free observer coordination. No producer/source handles.
 	sameSelection     func() bool
 	acceptObservation func(string) bool
@@ -67,6 +69,7 @@ type sharedReconcileStatus struct {
 	HostedBasePath       string                   `json:"hosted_base_path,omitempty"`
 	MissingOwners        []string                 `json:"missing_owners,omitempty"`
 	SkippedHandoffs      uint32                   `json:"skipped_foreground_handoffs"`
+	Discovery            *nativeFrontierStatus    `json:"discovery,omitempty"`
 }
 
 type sharedReconcileContextKey struct{}
@@ -90,6 +93,8 @@ func (r *sharedReconcileState) begin(key fragmentcache.ContextKey) {
 	defer r.mu.Unlock()
 	if r.key != key {
 		r.key = key
+		r.frontier = nil
+		r.status.Discovery = nil
 		r.units = map[string]sharedUnitProgress{}
 		r.sweep = 1
 		r.status.HostedBasePath = ""
@@ -125,6 +130,18 @@ func (r *sharedReconcileState) dueDelivery(id string) (bool, error) {
 }
 
 func (r *sharedReconcileState) dueUnit(id string, retryDelivery bool) (bool, error) {
+	return r.dueScheduled(id, retryDelivery, false)
+}
+func (r *sharedReconcileState) dueQueued(id string) (bool, error) {
+	return r.dueScheduled(id, false, true)
+}
+func (r *sharedReconcileState) eligibleQueued(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, exists := r.units[id]
+	return !exists || !r.now().Before(u.next)
+}
+func (r *sharedReconcileState) dueScheduled(id string, retryDelivery, queued bool) (bool, error) {
 	if r.current != nil && !r.current() {
 		return false, errSharedReconcileYield
 	}
@@ -134,7 +151,7 @@ func (r *sharedReconcileState) dueUnit(id string, retryDelivery bool) (bool, err
 	if !exists && len(r.units) >= sharedReconcileLimit {
 		return false, errSharedReconcileYield
 	}
-	sameSweep := exists && u.sweep == r.sweep
+	sameSweep := !queued && exists && u.sweep == r.sweep
 	if retryDelivery && u.local && u.origin && !u.ready && u.failure == sharedSafeError(ErrSurfaceNotCompleted) {
 		sameSweep = false
 	}
@@ -219,14 +236,20 @@ func (r *sharedReconcileState) counts() {
 	}
 }
 func (r *sharedReconcileState) finish(err error) {
+	var discovery *nativeFrontierStatus
+	if r.frontier != nil {
+		state := r.frontier.status()
+		discovery = &state
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if !errors.Is(err, errSharedReconcileYield) && !errors.Is(err, errSharedReconcilePassBudget) {
 		r.sweep++
 	}
 	r.counts()
+	r.status.Discovery = discovery
 	r.status.Stage = "entries-ready"
-	if err != nil || r.status.Missing > 0 {
+	if err != nil || r.status.Missing > 0 || discovery != nil && (!discovery.Enumerated || discovery.Queued+discovery.Failed+discovery.Waiting > 0) {
 		r.status.Stage = "incomplete"
 	}
 	if err != nil && !r.captured {
@@ -362,4 +385,19 @@ func (r *sharedReconcileState) attemptCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.attempted
+}
+
+// Verification happens only after finite unfinished work has had its turn.
+// Saved local completion never grants perpetual authority over remote objects.
+func (r *sharedReconcileState) verificationIDs() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var ids []string
+	for id, u := range r.units {
+		if u.ready && !r.now().Before(u.next) {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
 }

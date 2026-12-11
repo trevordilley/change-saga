@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -457,6 +458,7 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	var missingRequests []SurfaceRequest
 	for _, key := range keys {
 		asset := selected[key]
 		owned, err := r.native.describeDeliveryAsset(ctx, asset.Request)
@@ -464,6 +466,10 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 			return nil, nil, nil, err
 		}
 		completed, err := r.completed(ctx, owned)
+		if errors.Is(err, ErrSurfaceNotCompleted) {
+			missingRequests = append(missingRequests, asset.Request)
+			continue
+		}
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -477,6 +483,14 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 		logical, _ := NativeStaticRequest(asset.Request)
 		logicalKey, _ := logical.Key()
 		delete(needed, logicalKey)
+	}
+	if len(missingRequests) != 0 {
+		if r.native.frontier != nil {
+			if err := r.native.frontier.awaitDelivery(spec.canonicalRequest, missingRequests); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+		return nil, nil, nil, ErrSurfaceNotCompleted
 	}
 	if len(needed) != 0 {
 		for key := range needed {

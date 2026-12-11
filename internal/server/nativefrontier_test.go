@@ -1,0 +1,221 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/preparation"
+)
+
+// Each pass owns a new extracted checkout/catalog. Only request identities and
+// verified digests survive. A small bound must reach new work without calling
+// the acquisition owner again for previously completed requests.
+func TestNativeFrontierResumesWithoutAcquiringCompletedPrefix(t *testing.T) {
+	a, _, _ := watchNarrativeFixture(t)
+	selection, err := resolveSelectedNativeSelection(t.Context(), watchObserved(t, a))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var frontier *nativeFrontier
+	completed := map[string]bool{}
+	acquisitions := map[string]int{}
+	for pass := 0; pass < 3; pass++ {
+		units := 0
+		err := ReadSelectedSnapshot(t.Context(), selection, func(ctx context.Context, selected SelectedSnapshot) error {
+			cache, err := fragmentcache.Default(selected.View.Owner)
+			if err != nil {
+				return err
+			}
+			ctx = context.WithValue(ctx, nativeAcquisitionCacheKey{}, cache)
+			facts, err := captureSelectedNativeFacts(ctx, selected)
+			if err != nil {
+				return err
+			}
+			if err = bindSelectedNativeFacts(&selected, &facts); err != nil {
+				return err
+			}
+			key, err := selected.View.Snapshot.Key()
+			if err != nil {
+				return err
+			}
+			if frontier == nil {
+				frontier, err = loadNativeFrontier(ctx, cache, key)
+				if err != nil {
+					return err
+				}
+			}
+			return withSelectedNativeCatalog(ctx, selected, facts, func(ctx context.Context, producer SurfaceProducer, catalog ReadSurfaceCatalog) error {
+				n := producer.(*selectedNativeCatalog)
+				n.frontier = frontier
+				acquire := n.acquireRequest
+				n.acquireRequest = func(ctx context.Context, request SurfaceRequest) error {
+					id, _ := request.canonical()
+					if completed[string(id)] {
+						return fmt.Errorf("completed prefix acquired again: %s", id)
+					}
+					acquisitions[string(id)]++
+					return acquire(ctx, request)
+				}
+				preparer := SurfacePreparer{Producer: producer, Store: cache}
+				return catalog.EnumerateReadSurfaces(ctx, selected.View, func(surface CatalogSurface) error {
+					if units == 4 {
+						return errSharedReconcileYield
+					}
+					spec, err := preparer.DescribeSurface(ctx, selected.View, surface.Request)
+					if err != nil {
+						return err
+					}
+					result, err := preparer.PrepareSurface(ctx, spec)
+					if err != nil {
+						return err
+					}
+					if err := frontier.completed(surface.Request, result, nil); err != nil {
+						return err
+					}
+					id, _ := surface.Request.canonical()
+					record, _ := frontier.graph.Node(string(id))
+					if record.State != preparation.Complete {
+						return fmt.Errorf("native body did not settle graph: %+v", record)
+					}
+					completed[string(id)] = true
+					units++
+					return nil
+				})
+			})
+		})
+		if !errors.Is(err, errSharedReconcileYield) || units != 4 {
+			t.Fatalf("pass %d: units=%d err=%v", pass, units, err)
+		}
+	}
+	if len(completed) != 12 {
+		t.Fatal("did not advance the retained frontier", len(completed))
+	}
+	// Every ID is rehydrated into its closed concrete arguments, including the
+	// declarations not yet acquired. Checkpoint bytes retain no live owner.
+	for _, node := range frontier.graph.Snapshot().Nodes {
+		if _, err := decodeSurfaceRequest(node.ID); err != nil {
+			t.Fatalf("%s: %v", node.ID, err)
+		}
+	}
+	t.Logf("12 native bodies in three new selected callbacks; %d distinct acquisition identities", len(acquisitions))
+}
+
+func TestNativeFrontierPublisherKeepsBoundAndUnvisitedTail(t *testing.T) {
+	a, _, _ := watchNarrativeFixture(t)
+	remote := newWatchS3()
+	seen := map[string]int{}
+	a.sharedWatch = &sharedWatchHooks{publish: remote.publish(a.shared), unitReady: func(_ context.Context, _ CapturedViewContext, spec SurfaceSpec, _ PrepareResult) error {
+		seen[spec.canonicalRequest]++
+		return nil
+	}}
+	now := time.Now()
+	r := &sharedReconcileState{now: func() time.Time { return now }}
+	ctx := context.WithValue(t.Context(), sharedReconcileContextKey{}, r)
+	selection := watchObserved(t, a)
+	for pass := 0; pass < 2; pass++ {
+		err := a.prepareSharedSelection(ctx, selection)
+		if err != nil && !errors.Is(err, errSharedReconcileYield) {
+			t.Fatal(err)
+		}
+		if r.attemptCount() > sharedReconcileUnits {
+			t.Fatal("native queue exceeded existing pass ceiling", r.attemptCount())
+		}
+		if r.frontier == nil {
+			t.Fatal("publisher did not install retained frontier")
+		}
+		r.finish(err)
+		now = now.Add(time.Hour)
+	}
+	if len(seen) < sharedReconcileUnits {
+		t.Fatalf("only %d native public units reached", len(seen))
+	}
+	for id, count := range seen {
+		if count != 1 {
+			t.Fatalf("revisited completed prefix %s %d times", id, count)
+		}
+	}
+}
+
+func TestNativeFrontierDeliveryWakeIsScopedToKnownPrerequisites(t *testing.T) {
+	store, err := fragmentcache.Open(t.TempDir(), fragmentcache.CacheOwner{SagaRoot: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := fragmentcache.ContextKey("context:v1:sha256:" + strings.Repeat("a", 64))
+	f, err := loadNativeFrontier(t.Context(), store, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := NarrativeSurfaceRequest("urn:change-saga:app:story:one")
+	unrelated := NarrativeSurfaceRequest("urn:change-saga:app:story:two")
+	child := assetRequest(SurfaceAsset, "/app.js", AssetArgs{Package: "native-shell", File: "app.js"})
+	input := fragmentcache.InputKey("input:v1:sha256:" + strings.Repeat("b", 64))
+	for _, req := range []SurfaceRequest{parent, unrelated} {
+		if err = f.enqueue(req); err != nil {
+			t.Fatal(err)
+		}
+		id, _ := req.canonical()
+		w, _ := f.graph.ClaimID(string(id))
+		if err = f.graph.Describe(w, input, nil); err != nil {
+			t.Fatal(err)
+		}
+		w, _ = f.graph.ClaimID(string(id))
+		if err = f.graph.Fail(w, "selected units awaiting retry"); err != nil {
+			t.Fatal(err)
+		}
+		f.retries[string(id)] = true
+	}
+	parentID, _ := parent.canonical()
+	if err = f.awaitDelivery(string(parentID), []SurfaceRequest{child}); err != nil {
+		t.Fatal(err)
+	}
+	w, ok := f.graph.Claim()
+	if !ok {
+		t.Fatal("missing required child")
+	}
+	if err = f.graph.Describe(w, input, nil); err != nil {
+		t.Fatal(err)
+	}
+	w, ok = f.graph.ClaimID(w.ID)
+	if !ok {
+		t.Fatal("missing prepared child")
+	}
+	f.active = w
+	if err = f.completed(child, PrepareResult{SurfaceResponse: SurfaceResponse{Completion: SurfaceCompleted}, OutputDigest: fragmentcache.DigestOutput([]byte("native child"))}, nil); err != nil {
+		t.Fatal(err)
+	}
+	w, ok = f.graph.Claim()
+	if !ok || w.ID != string(parentID) {
+		t.Fatal("exact waiting parent was not woken", w)
+	}
+	id, _ := unrelated.canonical()
+	record, _ := f.graph.Node(string(id))
+	if record.State != preparation.Failed {
+		t.Fatal("unrelated failure was retried")
+	}
+}
+
+func TestRetainedRequestCodecRejectsUnknownAndNoncanonicalInputs(t *testing.T) {
+	request := PageShellRequest(ProductPageRequest(ProductPageArgs{Kind: DirectoryCriterion, ID: "story", CriterionID: "media"}), RepresentationFull, PageStaticReadOnly)
+	encoded, err := request.canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := decodeSurfaceRequest(string(encoded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := decoded.CanonicalArgs.(PageShellArgs).Page.CanonicalArgs.(ProductPageArgs); !ok {
+		t.Fatal("lost native argument ownership")
+	}
+	for _, bad := range []string{" " + string(encoded), string(encoded) + " ", `{"Kind":"future","Representation":"native-full","LogicalPath":"/","Args":{}}`, `{"Kind":"page-shell","Representation":"native-full","LogicalPath":"/","Args":{"Page":null}}`} {
+		if _, err := decodeSurfaceRequest(bad); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+}
