@@ -295,5 +295,316 @@
     "origin_accepted": 421,
     "reason": "eight-minute total harness deadline after checkpoint restart",
     "convergence": false
+  },
+  "final_validation": {
+    "preparation_format": 2,
+    "engine_commit": "972080fbe71455b3c27f7f7d30ddc0ccbf5f995d",
+    "generated": {
+      "base": "/hosted/6b6bc5579676162ecbe1fe5fdf92f36ba5d8807b2be8f0e8827b4eaca6aa9499/views/486e024a5ed7a5cd44cca18ae10b541e851d65a49ea52579edc734295b98345e/",
+      "criteria": 72,
+      "elapsed_ms": 455549,
+      "first_ready": {
+        "/": 46774587625,
+        "/features/core": 46778412667,
+        "/requirements/generated-00": 46781588750,
+        "/requirements/generated-00/criteria/check-a": 46786444542,
+        "/requirements/generated-23/criteria/check-c": 98901601209
+      },
+      "native_facts": {
+        "capture": 1,
+        "reuse": 10
+      },
+      "passes": [
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 453,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 64,
+            "enumerated": false
+          },
+          "elapsed_ms": 46696,
+          "pass": 0,
+          "renders": 386
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 389,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 128,
+            "enumerated": false
+          },
+          "elapsed_ms": 52105,
+          "pass": 1,
+          "renders": 378
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 453,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 64,
+            "enumerated": false
+          },
+          "elapsed_ms": 37309,
+          "pass": 2,
+          "renders": 320
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 389,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 128,
+            "enumerated": false
+          },
+          "elapsed_ms": 36429,
+          "pass": 3,
+          "renders": 320
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 325,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 192,
+            "enumerated": false
+          },
+          "elapsed_ms": 34888,
+          "pass": 4,
+          "renders": 320
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 517,
+            "queued": 261,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 256,
+            "enumerated": false
+          },
+          "elapsed_ms": 33985,
+          "pass": 5,
+          "renders": 320
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 521,
+            "queued": 201,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 320,
+            "enumerated": false
+          },
+          "elapsed_ms": 37502,
+          "pass": 6,
+          "renders": 320
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 521,
+            "queued": 137,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 384,
+            "enumerated": false
+          },
+          "elapsed_ms": 41047,
+          "pass": 7,
+          "renders": 312
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 521,
+            "queued": 73,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 448,
+            "enumerated": false
+          },
+          "elapsed_ms": 47139,
+          "pass": 8,
+          "renders": 21
+        },
+        {
+          "attempts": 64,
+          "discovery": {
+            "discovered": 521,
+            "queued": 9,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 512,
+            "enumerated": false
+          },
+          "elapsed_ms": 53127,
+          "pass": 9,
+          "renders": 0
+        },
+        {
+          "attempts": 45,
+          "discovery": {
+            "discovered": 557,
+            "queued": 0,
+            "waiting": 0,
+            "failed": 0,
+            "completed": 557,
+            "enumerated": true
+          },
+          "elapsed_ms": 35206,
+          "pass": 10,
+          "renders": 194
+        }
+      ],
+      "renders": 2893,
+      "stories": 24
+    },
+    "deck": {
+      "base": "/hosted/32167b75ff8607fb1fbb7ebf7cddbbb8346e452e6ca38e017d82f24c2c173c72/views/c4865b4fea5bb3f9567ecacccdadab2d1d691bc359f689815d48b4d0810fa70e/",
+      "discovery": {
+        "discovered": 165,
+        "queued": 0,
+        "waiting": 0,
+        "failed": 0,
+        "completed": 165,
+        "enumerated": true
+      },
+      "elapsed_ms": 127346,
+      "first_ready": {
+        "base": "/hosted/32167b75ff8607fb1fbb7ebf7cddbbb8346e452e6ca38e017d82f24c2c173c72/views/c4865b4fea5bb3f9567ecacccdadab2d1d691bc359f689815d48b4d0810fa70e/",
+        "discovery": {
+          "discovered": 151,
+          "queued": 89,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 62,
+          "enumerated": false
+        },
+        "elapsed_ms": 50474,
+        "native_input": "input:v1:sha256:32f1363666c1c276ecda161865821c52c7d41efa76b87e52390ed69a2828a1c2",
+        "native_output": "sha256:e603c6a4f5d5ab0266b82b9790f7cd2534ecb9c1331c18526c67f9389056c259",
+        "passes": 1,
+        "target": "urn:change-saga:visual:slide:change"
+      },
+      "passes": 3,
+      "target": "urn:change-saga:visual:slide:change"
+    },
+    "browsers": {
+      "generated": [
+        {
+          "name": "real-origin-home",
+          "passed": true
+        },
+        {
+          "name": "native-feature-navigation",
+          "passed": true
+        },
+        {
+          "name": "native-story-and-criterion-navigation",
+          "passed": true
+        },
+        {
+          "name": "criterion-reload-and-late-branch",
+          "passed": true
+        }
+      ],
+      "deck": [
+        {
+          "name": "actual-native-SVG-frame",
+          "passed": true
+        },
+        {
+          "name": "native-slides-reload-without-pending",
+          "passed": true
+        }
+      ]
+    },
+    "cold_deck_stage_counts": {
+      "cache_hit": 1452,
+      "cache_miss": 843,
+      "catalog_traversal": 1,
+      "discovery_cache_hit": 2,
+      "discovery_capture": 2293,
+      "due": 166,
+      "frontier_describe": 167,
+      "native_facts_cache_hit": 2,
+      "native_facts_capture": 1,
+      "owner_capture": 27,
+      "product_sources_capture": 2,
+      "sdk_put_success": 1543,
+      "sdk_reuse": 5131,
+      "validation_ranges": 907
+    },
+    "cold_deck_metric_calls": {
+      "actual_render": 843,
+      "board_capture": 9,
+      "board_current_history": 9,
+      "cache_lookup": 2295,
+      "declaration": 167,
+      "delivery_closure": 165,
+      "delivery_owner_gate": 330,
+      "describe_peer_register": 167,
+      "due_check_and_prepare": 166,
+      "expected_inputs": 673,
+      "font_projection": 163,
+      "hosted_ready": 166,
+      "input_validation": 907,
+      "native_acquisition": 167,
+      "native_facts": 3,
+      "native_owner_capture": 27,
+      "packaging": 163,
+      "prepare": 2295,
+      "sdk_HEAD": 6674,
+      "sdk_PUT": 1543,
+      "sdk_record": 6674,
+      "selection_and_catalog": 3,
+      "store_persist": 3336,
+      "technical_capture": 3,
+      "whiteboard_history": 9
+    },
+    "cold_deck_exclusive_seconds": {
+      "actual_render": 0.913,
+      "board_capture": 0.0,
+      "board_current_history": 0.0,
+      "cache_lookup": 0.215,
+      "declaration": 0.361,
+      "delivery_closure": 0.434,
+      "delivery_owner_gate": 0.014,
+      "describe_peer_register": 0.771,
+      "due_check_and_prepare": 0.324,
+      "expected_inputs": 1.646,
+      "font_projection": 0.17,
+      "hosted_ready": 2.16,
+      "input_validation": 41.477,
+      "native_acquisition": 0.009,
+      "native_facts": 0.046,
+      "native_owner_capture": 0.071,
+      "packaging": 0.921,
+      "prepare": 0.177,
+      "sdk_HEAD": 8.595,
+      "sdk_PUT": 8.361,
+      "sdk_record": 0.125,
+      "selection_and_catalog": 1.886,
+      "store_persist": 58.616,
+      "technical_capture": 0.006,
+      "whiteboard_history": 0.0
+    },
+    "cold_deck_native_render_calls": 164,
+    "cold_deck_derived_render_calls": 679,
+    "scope": "Cold generated fixture and separate cold native SVG fixture; not full repository Saga convergence or a load-time SLA."
   }
 }

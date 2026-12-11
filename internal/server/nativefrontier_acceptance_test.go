@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
@@ -146,6 +147,16 @@ func TestNativeFrontierMinIODeckFirstUseAcceptance(t *testing.T) {
 	state := &sharedReconcileState{now: func() time.Time { return now }}
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
 	defer cancel()
+	// Separate native acquisition, discovery, render, persistence and SDK work
+	// in the cold SVG fixture; the generated-story convergence has its own scope.
+	t.Setenv("CHANGE_SAGA_PREP_DIAGNOSTIC", filepath.Join(out, "cold-deck"))
+	trace := prepdiag.NewFromEnv()
+	ctx = prepdiag.With(ctx, trace)
+	renderKinds := map[string]int{}
+	factEvents := map[string]int{}
+	ctx = context.WithValue(ctx, surfaceRenderObserverKey{}, func(e surfaceRenderEvent) { renderKinds[e.Kind]++ })
+	ctx = context.WithValue(ctx, nativeAcquisitionObserverKey{}, func(event string) { factEvents[event]++ })
+	defer func() { trace.SetLedger(state.diagnosticLedger()); trace.Write("fixture-complete") }()
 	var runtime *sharedHostedRuntime
 	var asset SharedHostedUnit
 	a.sharedWatch = &sharedWatchHooks{
@@ -177,6 +188,7 @@ func TestNativeFrontierMinIODeckFirstUseAcceptance(t *testing.T) {
 		call := context.WithValue(ctx, sharedReconcileContextKey{}, state)
 		err := a.prepareSharedSelection(call, selection)
 		state.finish(err)
+		hostedMinIOWrite(t, out, "deck-counts.json", map[string]any{"scope": "cold native SVG fixture across bounded passes", "render_kinds": renderKinds, "native_facts": factEvents})
 		if state.frontier != nil {
 			hostedMinIOWrite(t, out, "deck-progress.json", state.frontier.graph.Snapshot())
 		}

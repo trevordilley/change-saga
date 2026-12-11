@@ -32,12 +32,20 @@
       "end": 59,
       "digest": "sha256:944de037203dbe26c470b903055d127251158e3a4cf9e6afa901436783c9156d",
       "note": "Real existing MinIO/nginx, isolated cold native fixture, checkpoint restart and measured convergence."
+    },
+    {
+      "commit": "972080fbe71455b3c27f7f7d30ddc0ccbf5f995d",
+      "path": "internal/server/nativefrontier.go",
+      "start": 170,
+      "end": 190,
+      "digest": "sha256:0d27c935afff94ec0cfd72188d5e7bf5a3d1f0c3f401370f78e0680f806b2b77",
+      "note": "Retained initial Full-page breadth preserves every original native sibling representation."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "in_progress",
+  "state": "done",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }
