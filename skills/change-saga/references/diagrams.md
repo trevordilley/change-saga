@@ -103,8 +103,9 @@ supported whiteboard composition sources; use an element's `documentation` pin t
 
 Use `change-saga whiteboard publish --id ID --name TITLE --from board.json PATH`
 for the complete current document. Source adoption requires explicit reassessment;
-Git owns earlier board content. Use `whiteboard describe
---id ID [--focus PATH] --format json PATH`, `whiteboard get
+Git owns earlier board content. Use `whiteboard describe --id ID PATH` (an
+outline; drill in with `--level ID` or `--inside PATH`, and add `--format json`
+for structured output), `whiteboard get
 --id ID [--focus PATH] PATH` and `whiteboard check --id ID PATH`
 to inspect and validate it. `--id` always selects the document; `--focus` selects
 an element inside it. There is no kind selector or `diagram` command alias.

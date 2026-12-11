@@ -152,6 +152,24 @@ snapshot, a fresh request ID and its source checkout. This command needs an
 existing slide; it does not create one. Complete-source slide/board authoring and
 schema-aware direct edits remain supported.
 
+## Read a board progressively
+
+`whiteboard describe` reads a board as an outline: one entry per concept, with
+its representations across levels merged, nested under what contains it, and
+relationships listed where both ends meet. Read it the way a person zooms:
+
+```sh
+change-saga whiteboard describe --id checkout change.saga                     # opening level + counts per level
+change-saga whiteboard describe --id checkout --level detail change.saga      # one level
+change-saga whiteboard describe --id checkout --inside summary change.saga    # one element's whole inside
+change-saga whiteboard describe --id checkout --view outline --format json change.saga
+```
+
+Start with the default, then drill into the levels or elements the task needs.
+This is far cheaper than the SVG or `--view full` (the JSON default, which lists
+every representation with geometry); use those only when you need exact
+coordinates or edit the source.
+
 ## Inspect and export
 
 ```sh
