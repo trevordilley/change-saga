@@ -1,0 +1,40 @@
+{
+  "baseline_code": "a106826bb30bd385cde65da20b327c32d93b0eb3",
+  "first_cut_code": "0e365dcd7029f57f8fc8c704fe6f0c2193934d1d",
+  "final_code": "1f9a47fa672e2e8d6f464f9aa6638b58551d9302",
+  "baseline_commit_to_clean_browser_ms": 116887,
+  "first_cut_commit_to_clean_browser_ms": 46570,
+  "final_commit_to_clean_browser_ms": 124480,
+  "final_new_context_ms": 2611,
+  "final_initial_graph_ready_seconds_approx": 100.065,
+  "final_idle_control": {
+    "duration_ms": 70524,
+    "stage": "entries-ready",
+    "new_reconcile_log_lines": 0,
+    "same_context": true
+  },
+  "all_final_fixture_obligations": {
+    "discovered": 149,
+    "queued": 0,
+    "waiting": 0,
+    "failed": 0,
+    "completed": 149,
+    "enumerated": true
+  },
+  "final_browser_checks": 4,
+  "final_browser_gets": 240,
+  "final_browser_errors": [],
+  "speedup_claim": false,
+  "timing_limits": "Separate runs under variable host load against the existing loopback bucket; fresh local cache, not an empty bucket. Initial graph time comes from publisher stderr with one-second precision. The orchestration job was queued while startup completed. Not a large-Saga SLA.",
+  "operation_counts_proved": {
+    "successful_immutable_record_publications": 20,
+    "actual_HEAD_for_that_record": 1,
+    "actual_PUT_for_that_record": 1,
+    "native_facts_calls_per_committed_pass": 1,
+    "repeated_source_validation_calls_per_committed_pass": 0,
+    "selected_changed_narrative_renders": 1,
+    "selected_unchanged_narrative_renders": 0,
+    "completed_graph_replays_during_idle_control": 0
+  },
+  "operation_count_scope": "20-repeat SDK counts are unit fake-client trace assertions, not a live S3 traffic measurement. Native capture/render counts are focused fixture assertions; zero idle replay is measured from the actual CLI publisher log."
+}
