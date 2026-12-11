@@ -99,8 +99,10 @@
               {
                 "commit": "e3ecd3977dcb0123a42dd8e176bfcb7e7defd48a",
                 "path": "internal/server/sagafiles_full.go",
-                "digest": "sha256:4d865c7bfeeb8f3e52362a2936a4a41b8b871006e2925df93fc4a9e7d9a75f62",
-                "note": "Plan data-model pages share one complete validated Saga per full-file fingerprint, including coverage, claims and verifications; unchanged concurrent requests share the load."
+                "digest": "sha256:55fa9ff6923e830a64c23a9759019f262e937e241eb2d52da3e1375b7f3724bb",
+                "note": "Plan data-model pages share one complete validated Saga per full-file fingerprint, including coverage, claims and verifications; unchanged concurrent requests share the load.",
+                "start": 11,
+                "end": 46
               }
             ],
             "version": 2
