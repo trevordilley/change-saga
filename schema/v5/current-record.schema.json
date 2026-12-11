@@ -2868,12 +2868,12 @@
         "width": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 100000
+          "maximum": 10000000
         },
         "height": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 100000
+          "maximum": 10000000
         },
         "viewport": {
           "$ref": "#/$defs/resource_v5_diagram_schema_json/$defs/box",
@@ -2900,7 +2900,7 @@
         },
         "elements": {
           "type": "array",
-          "maxItems": 500,
+          "maxItems": 5000,
           "items": {
             "$ref": "#/$defs/resource_v5_diagram_schema_json/$defs/element"
           }
@@ -3049,12 +3049,12 @@
             "stroke_width": {
               "type": "number",
               "minimum": 0,
-              "maximum": 50
+              "maximum": 10000
             },
             "font_size": {
               "type": "number",
               "minimum": 8,
-              "maximum": 200
+              "maximum": 100000
             },
             "dash": {
               "type": "boolean"

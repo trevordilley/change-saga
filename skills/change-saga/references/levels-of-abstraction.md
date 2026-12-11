@@ -5,6 +5,29 @@ replacement, frame maps and selected-level SVG export. It is installed with the
 skill; no Change Saga source checkout or repository example directory is needed.
 Use the current executable's help and `spec --json` for the complete contract.
 
+## Design for depth
+
+Zooming in must reveal more useful detail where the reader is already looking.
+Detail placed beside its summary at the same size only moves off screen.
+
+- **Nest, don't scatter.** Draw each level's content inside the region of the
+  element it explains, and mark the replacement with `expands`. Zooming toward
+  a summary then reveals its parts in place.
+- **Draw the most concrete level at ordinary sizes**, such as font 20, stroke 2
+  and boxes a few hundred units wide. Draw each more abstract level larger by
+  its zoom ratio: with levels at zoom 1, 2, 4 and 8, the overview uses about 8×
+  the concrete sizes (font 160, stroke 16). Give each level its own named styles.
+- **Open on the overview.** Set `initial_level` to the first level so the
+  default camera fits the large overview and it reads at normal size.
+- **Keep the overview sparse.** It must read with the whole board on screen, so
+  it holds only a handful of large elements. Put substance in deeper levels.
+- **Use 2–4× between levels.** Smaller steps barely change what is legible;
+  larger ones make the reader zoom a long way between reveals.
+- **Size the canvas from the overview.** Its drawing at the largest scale sets
+  the canvas extent. A level's camera width must stay at least the canvas
+  extent ÷ 10,000; browsers cannot place content precisely deeper than that,
+  so split a board that needs more depth.
+
 ## Publish a complete example
 
 Work in the user's authorized project with an existing `change.saga`. If it has

@@ -30,14 +30,24 @@ const (
 	// Document with the same Renderer produces the same bytes.
 	Renderer = "change-saga-diagram/2"
 
-	MaxElements       = 500
+	// Deep levels of abstraction need room for every level's detail on one board.
+	MaxElements       = 5000
 	MaxFragmentBytes  = 64 << 10
 	MaxTotalFragments = 256 << 10
 	MaxLabelRunes     = 2000
 	MaxDescribeLimit  = 100
 	// Canvas extent is independent of drawing complexity and opening zoom.
-	// Whiteboards need space for readable sections beyond a single screen.
-	MaxCanvasDimension = 100000
+	// Deep whiteboards draw their most concrete level at ordinary sizes and
+	// each more abstract level larger, so the canvas grows with depth.
+	MaxCanvasDimension = 10000000
+	// MaxZoomDepth bounds how far a level may zoom relative to the canvas.
+	// Browsers stay sub-pixel accurate while a coordinate is at most about
+	// 10,000 times the visible camera width; beyond that, panning visibly jitters.
+	MaxZoomDepth = 10000
+	// Text and strokes scale with the level they belong to, so the overview of
+	// a deep board needs sizes far above the most concrete level's.
+	MaxFontSize    = 100000
+	MaxStrokeWidth = 10000
 	DefaultWidth       = 1280
 	DefaultHeight      = 720
 	defaultBackground  = "#fafaf8"
@@ -314,8 +324,8 @@ func (d Document) Validate() error {
 	for _, name := range styleNames {
 		style := d.Styles[name]
 		if !identifier.MatchString(name) || !validColor(style.Fill) || !validColor(style.Stroke) || !validColor(style.Ink) ||
-			!finite(style.FontSize) || style.FontSize < 8 || style.FontSize > 200 || !finite(style.StrokeWidth) || style.StrokeWidth < 0 || style.StrokeWidth > 50 {
-			add("style %s: needs a stable name, colors that are #rrggbb, none, or a colour token such as @diagram-primary-fill or @accent, font_size 8-200, and stroke_width 0-50", name)
+			!finite(style.FontSize) || style.FontSize < 8 || style.FontSize > MaxFontSize || !finite(style.StrokeWidth) || style.StrokeWidth < 0 || style.StrokeWidth > MaxStrokeWidth {
+			add("style %s: needs a stable name, colors that are #rrggbb, none, or a colour token such as @diagram-primary-fill or @accent, font_size 8-%d, and stroke_width 0-%d", name, MaxFontSize, MaxStrokeWidth)
 		}
 	}
 	fragmentBytes := 0

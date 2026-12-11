@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"sort"
 	"strings"
 )
@@ -153,8 +154,10 @@ func validateAbstraction(d Document, add func(string, ...any)) {
 		if i > 0 && positiveFinite(level.Zoom) && positiveFinite(a.Levels[i-1].Zoom) && d.AbstractionReferenceWidth()/level.Zoom >= d.AbstractionReferenceWidth()/a.Levels[i-1].Zoom {
 			add("%s.zoom: derived camera widths must strictly decrease; anchors are indistinguishable or reversed", field)
 		}
-		if !positiveFinite(d.AbstractionReferenceWidth() / level.Zoom) {
+		if width := d.AbstractionReferenceWidth() / level.Zoom; !positiveFinite(width) {
 			add("%s.zoom produces an unsafe nonfinite or zero camera width", field)
+		} else if extent := math.Max(d.Width, d.Height); width < extent/MaxZoomDepth {
+			add("%s.zoom: camera width %s is below %s (canvas extent ÷ %d); browsers cannot place content precisely that deep, so enlarge the more concrete levels' drawing or split the board", field, strconv.FormatFloat(width, 'g', 6, 64), strconv.FormatFloat(extent/MaxZoomDepth, 'g', 6, 64), MaxZoomDepth)
 		}
 	}
 	validateAbstractionGraph(d, add)

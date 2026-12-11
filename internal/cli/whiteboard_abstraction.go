@@ -69,6 +69,12 @@ func whiteboardAbstractionCommand(ctx context.Context, args []string, out io.Wri
 
 const abstractionAuthoringGuidance = `
 Levels of abstraction:
+  Design for depth: zooming in must reveal detail where the reader is looking.
+  Nest each level's content inside the element it explains (expands), draw the
+  most concrete level at ordinary sizes and each more abstract level larger by
+  its zoom ratio, open on the overview (initial_level), keep the overview
+  sparse, and step 2-4x between levels. A level's camera width must stay at
+  least the canvas extent / 10000; split boards that need more depth.
   Read the complete source with whiteboard get; inspect named levels, canonical
   paths, frozen/mapped sources and effective membership with whiteboard describe.
   Use the returned content_digest as --expected-content-digest for an atomic edit.
