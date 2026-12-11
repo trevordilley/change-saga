@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"net/http/httptest"
 	"os"
@@ -233,8 +234,8 @@ func TestNamedWhiteboardViewIsBuiltOncePerSnapshot(t *testing.T) {
 		t.Fatal("repeated reads must share one build but return separate views")
 	}
 	files := a.sagaFilesAt(a.sagaState(context.Background(), false))
-	if len(files.whiteboards) != 1 {
-		t.Fatalf("expected one cached board view, got %d", len(files.whiteboards))
+	if len(files.boards.views) != 1 {
+		t.Fatalf("expected one cached board view, got %d", len(files.boards.views))
 	}
 	// Republishing changes the snapshot, so the next read rebuilds.
 	revised := source.Document
@@ -245,5 +246,103 @@ func TestNamedWhiteboardViewIsBuiltOncePerSnapshot(t *testing.T) {
 	third := a.makeNamedWhiteboardView(inventory, "architecture", "")
 	if third == nil || third.Revision == first.Revision {
 		t.Fatal("a republished board must not be served from the previous snapshot")
+	}
+}
+
+// Every board read a page makes goes through the snapshot: each is read
+// once per state of the files, every caller gets its own copy, and an edit
+// to a board is read afresh.
+func TestWhiteboardReadsAreSharedPerSnapshot(t *testing.T) {
+	root, repo := termSaga(t)
+	if _, err := testfixture.WriteERDWhiteboardFixture(context.Background(), root, repo); err != nil {
+		t.Fatal(err)
+	}
+	source, err := requirements.LoadWhiteboard(root, "test", "data-model", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "architecture", "r1", "", "Shared board", source.Document); err != nil {
+		t.Fatal(err)
+	}
+	a := &app{root: root, sourceDir: repo}
+	files := a.sagaFiles(context.Background())
+
+	ids, err := files.boardIDs()
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("board IDs = %v, %v", ids, err)
+	}
+	again, _ := files.boardIDs()
+	if &ids[0] != &again[0] {
+		t.Fatal("the board list must be read once per snapshot")
+	}
+	metadata, err := files.boardMetadata("test")
+	if err != nil || metadata.Roles["erd"] != "data-model" {
+		t.Fatalf("metadata = %+v, %v", metadata, err)
+	}
+
+	first, err := files.board("test", "architecture", "")
+	if err != nil || first == nil {
+		t.Fatalf("board: %v", err)
+	}
+	second, _ := files.board("test", "architecture", "")
+	if first == second || &first.Document.Elements[0] != &second.Document.Elements[0] {
+		t.Fatal("a board must be read once per snapshot, and each caller gets its own copy")
+	}
+	digest := whiteboardContentDigest(*first)
+	exact, err := files.board("test", "architecture", digest)
+	if err != nil || exact == nil || &exact.Document.Elements[0] != &first.Document.Elements[0] {
+		t.Fatalf("the current content's digest must be served from the current read: %v", err)
+	}
+
+	resolved, err := files.resolvedBoard("test", "architecture", "")
+	if err != nil || resolved == nil {
+		t.Fatalf("resolved board: %v", err)
+	}
+	resolvedAgain, _ := files.resolvedBoard("test", "architecture", "")
+	if resolved == resolvedAgain || resolved.Composition != resolvedAgain.Composition {
+		t.Fatal("a board must be resolved once per snapshot, and each caller gets its own copy")
+	}
+
+	items, err := files.currentBoardItems("test")
+	if err != nil || len(items) == 0 {
+		t.Fatalf("current board items = %d, %v", len(items), err)
+	}
+	itemsAgain, _ := files.currentBoardItems("test")
+	if &items[0] != &itemsAgain[0] {
+		t.Fatal("the current boards' Items must be read once per snapshot")
+	}
+
+	// The ERD-role board is an ordinary shared read.
+	inventory, err := files.inventory("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	erd := a.makeWhiteboardView(inventory)
+	if erd == nil || erd.ID != "data-model" || len(files.boards.views) != 1 {
+		t.Fatalf("the ERD board must be built through the shared views: %+v", erd)
+	}
+
+	// An edit to a board makes a new snapshot, which reads it afresh.
+	revised := source.Document
+	revised.Width += 10
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "architecture", "r2", "r1", "Shared board", revised); err != nil {
+		t.Fatal(err)
+	}
+	edited := a.sagaFiles(context.Background())
+	if edited == files {
+		t.Fatal("editing a board must start a new snapshot")
+	}
+	next, err := edited.board("test", "architecture", "")
+	if err != nil || next == nil || next.Document.Width != revised.Width {
+		t.Fatalf("the edited board must be read afresh: %v", err)
+	}
+	nextResolved, err := edited.resolvedBoard("test", "architecture", "")
+	if err != nil || nextResolved == nil || nextResolved.Composition == resolved.Composition || bytes.Equal(nextResolved.SVG, resolved.SVG) {
+		t.Fatalf("the edited board must be resolved afresh: %v", err)
+	}
+	// The earlier content is still found by its digest, from Git or not at
+	// all, never as the edited content.
+	if old, err := edited.board("test", "architecture", digest); err == nil && old != nil && whiteboardContentDigest(*old) != digest {
+		t.Fatal("an earlier digest must never be served the edited content")
 	}
 }

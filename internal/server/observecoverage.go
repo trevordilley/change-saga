@@ -71,8 +71,8 @@ type documentedCode struct {
 
 // collectDocumentedCode gathers every code reference in the Saga: the
 // documentation tree's sections, explanations, and Items, test-case evidence,
-// and terms.
-func collectDocumentedCode(document *saga.Saga, records requirements.Document, tests quality.Document) []documentedCode {
+// and terms, and the current whiteboards' Items.
+func collectDocumentedCode(document *saga.Saga, records requirements.Document, tests quality.Document, boards []*saga.Item) []documentedCode {
 	var result []documentedCode
 	add := func(target string, files []saga.CodeFile) {
 		var references []coderef.Reference
@@ -88,8 +88,7 @@ func collectDocumentedCode(document *saga.Saga, records requirements.Document, t
 	for i, record := range result {
 		byTarget[record.target] = i
 	}
-	items, _ := requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
-	for _, item := range items {
+	for _, item := range boards {
 		var selected []coderef.Reference
 		for _, selection := range item.Selections {
 			selected = append(selected, selection.Code)
@@ -145,11 +144,12 @@ func (a *app) observeGraph(ctx context.Context) (*appGraph, []documentedCode, er
 	defer a.observed.mutex.Unlock()
 	// The key is taken before the Saga is read, so an edit made while it is
 	// read produces a miss on the next request, never a stale hit.
-	fingerprint, fingerprintErr := a.sagaState(ctx, true).filesKey()
+	state := a.sagaState(ctx, true)
+	fingerprint, fingerprintErr := state.filesKey()
 	if fingerprintErr == nil && a.observed.graph != nil && fingerprint == a.observed.fingerprint {
 		return a.observed.graph, a.observed.documented, nil
 	}
-	graph, documented, err := loadObserveGraph(a.root)
+	graph, documented, err := loadObserveGraph(a.sagaFilesAt(state))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -160,7 +160,10 @@ func (a *app) observeGraph(ctx context.Context) (*appGraph, []documentedCode, er
 	return graph, documented, nil
 }
 
-func loadObserveGraph(root string) (*appGraph, []documentedCode, error) {
+// loadObserveGraph reads the full Saga under files' root; its whiteboards are
+// read through files.
+func loadObserveGraph(files *sagaFiles) (*appGraph, []documentedCode, error) {
+	root := files.root
 	document, validation, err := saga.Load(root)
 	if err != nil || !validation.Valid {
 		return nil, nil, errors.New("The saga could not be loaded. Run change-saga validate for details.")
@@ -176,7 +179,10 @@ func loadObserveGraph(root string) (*appGraph, []documentedCode, error) {
 	if err != nil {
 		tests = quality.Document{SagaID: document.Manifest.ID}
 	}
-	return newAppGraph(document, records, tests), collectDocumentedCode(document, records, tests), nil
+	boards, _ := files.currentBoardItems(document.Manifest.ID)
+	graph := newAppGraph(document, records, tests)
+	graph.files = files
+	return graph, collectDocumentedCode(document, records, tests, boards), nil
 }
 
 func (a *app) observeCoverage(ctx context.Context, mode string) (*observeCoverageView, error) {

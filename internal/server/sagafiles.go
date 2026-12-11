@@ -66,16 +66,12 @@ type sagaFiles struct {
 	inventoryDoc  requirements.Inventory
 	inventoryErr  error
 
-	// whiteboards are named boards' page views, keyed by source head, Saga,
-	// board and revision; each is a pure function of these files and that head.
-	whiteboardMutex sync.Mutex
-	whiteboards     map[string]*cachedWhiteboard
+	// boards is every whiteboard read made from these files.
+	boards sagaBoards
 
 	whiteboardDocumentsOnce sync.Once
 	whiteboardDocumentViews []whiteboardDocumentView
 	whiteboardDocumentsErr  error
-	whiteboardOnce          sync.Once
-	whiteboardView          *whiteboardView
 
 	// slidesView is every embedded deck's slides as every page shows them,
 	// story links decorated, and slidesHTML the deck viewer rendered from
@@ -210,46 +206,9 @@ func (files *sagaFiles) slides(build func() (*sectionView, template.HTML, error)
 	return files.slidesView, files.slidesHTML, files.slidesErr
 }
 
-// whiteboard shares the immutable presentation used by the document and its
-// sidebar. Board revisions and source assets share this file fingerprint.
-func (files *sagaFiles) whiteboard(build func() *whiteboardView) *whiteboardView {
-	files.whiteboardOnce.Do(func() { files.whiteboardView = build() })
-	return files.whiteboardView
-}
-
 // contentDeprecations shares target health and lifecycle projections without
 // retaining any exact-code resolver or source-dependent result.
 func (files *sagaFiles) contentDeprecations(document requirements.Document) *deprecationview.ContentSnapshot {
 	files.deprecationsOnce.Do(func() { files.deprecationsView = deprecationview.NewContentSnapshot(document) })
 	return files.deprecationsView
-}
-
-type cachedWhiteboard struct {
-	once sync.Once
-	view *whiteboardView
-}
-
-// namedWhiteboard builds a board's page view once for this generation and key.
-// Concurrent requests for the same board wait for one build. Callers receive
-// their own copy of the view's fields.
-func (files *sagaFiles) namedWhiteboard(key string, build func() *whiteboardView) *whiteboardView {
-	if files.fingerprint == "" {
-		return build()
-	}
-	files.whiteboardMutex.Lock()
-	if files.whiteboards == nil {
-		files.whiteboards = map[string]*cachedWhiteboard{}
-	}
-	entry := files.whiteboards[key]
-	if entry == nil {
-		entry = &cachedWhiteboard{}
-		files.whiteboards[key] = entry
-	}
-	files.whiteboardMutex.Unlock()
-	entry.once.Do(func() { entry.view = build() })
-	if entry.view == nil {
-		return nil
-	}
-	view := *entry.view
-	return &view
 }

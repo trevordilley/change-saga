@@ -152,6 +152,18 @@ type technicalUsageIndex struct {
 	items     map[string]*saga.Item
 	// titles names every deck and slide by URN.
 	titles map[string]string
+	// files is the snapshot boards are read from; without one, each board
+	// is read afresh.
+	files *sagaFiles
+}
+
+// board is a board's current content, through the snapshot when there is one.
+func (usages technicalUsageIndex) board(sagaID, id string) (*requirements.WhiteboardRevision, error) {
+	files := usages.files
+	if files == nil {
+		files = &sagaFiles{root: usages.document.Root}
+	}
+	return files.board(sagaID, id, "")
 }
 
 func indexTechnicalUsages(document *saga.Saga, inventory requirements.Inventory) technicalUsageIndex {
@@ -232,7 +244,7 @@ func (usages technicalUsageIndex) usage(use inventoryview.Use) technicalUsage {
 		parts := strings.Split(use.Item, ":")
 		if len(parts) == 7 {
 			usage.Href = whiteboardHref(parts[4], "")
-			if revision, err := requirements.LoadWhiteboard(usages.document.Root, parts[2], parts[4], ""); err == nil && revision != nil {
+			if revision, err := usages.board(parts[2], parts[4]); err == nil && revision != nil {
 				usage.Href = whiteboardFocusHref(usage.Href, boardElementPath(revision.Document, parts[6]))
 			}
 		}
@@ -569,12 +581,13 @@ func technicalKindTitle(kind string) string {
 
 // technicalShell serves the pages' routes inside the app shell.
 func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route appRoute, query url.Values) (*technicalPageView, *technicalEntityView, error) {
-	inventory, err := a.sagaFiles(ctx).inventory(document.Manifest.ID)
+	files := a.sagaFiles(ctx)
+	inventory, err := files.inventory(document.Manifest.ID)
 	if err != nil {
 		return nil, nil, err
 	}
 	if route.kind == "whiteboard" {
-		ids, listErr := requirements.ListWhiteboardIDs(a.root)
+		ids, listErr := files.boardIDs()
 		if listErr != nil {
 			return nil, nil, listErr
 		}
@@ -589,7 +602,7 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 			return nil, nil, errTechnicalNotFound
 		}
 		if query.Get("content_digest") != "" {
-			if _, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, route.id, query.Get("content_digest")); err != nil {
+			if _, err := files.board(document.Manifest.ID, route.id, query.Get("content_digest")); err != nil {
 				return nil, nil, errTechnicalNotFound
 			}
 		}
@@ -619,12 +632,13 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 	}
 
 	usages := indexTechnicalUsages(document, inventory)
+	usages.files = files
 	newness := a.comparisonNewness(ctx, document.Manifest)
 	if route.kind == "technical-area" {
 		view := a.technicalPage(inventory, usages, newness, route.id, query.Get("q"))
 		if view.DataModel != nil {
 			if revision := query.Get("content_digest"); revision != "" {
-				if board, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, "data-model", revision); err != nil || board == nil {
+				if board, err := files.board(document.Manifest.ID, "data-model", revision); err != nil || board == nil {
 					return nil, nil, errTechnicalNotFound
 				}
 				view.DataModel.Whiteboard = a.makeNamedWhiteboardView(inventory, "data-model", revision)
@@ -656,7 +670,8 @@ func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid definition reference", http.StatusBadRequest)
 		return
 	}
-	inventory, err := requirements.LoadInventory(a.root, document.Manifest.ID)
+	files := a.sagaFiles(r.Context())
+	inventory, err := files.inventory(document.Manifest.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -665,8 +680,10 @@ func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The definition is missing.", http.StatusNotFound)
 		return
 	}
+	usages := indexTechnicalUsages(document, inventory)
+	usages.files = files
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "technical-usages", indexTechnicalUsages(document, inventory).view(target), "The usages could not be rendered.")
+	renderHTML(w, a.template, "technical-usages", usages.view(target), "The usages could not be rendered.")
 }
 
 const technicalTemplates = `

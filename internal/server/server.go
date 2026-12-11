@@ -1367,6 +1367,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		tests = quality.Document{SagaID: document.Manifest.ID}
 	}
 	graph := newAppGraph(document, requirementsDocument, tests)
+	graph.files = files
 	// A feature's chapters and explanations belong to its page, and the design
 	// system's to its own; the overview holds only the app's own.
 	appReport := *reportRoot
@@ -1458,7 +1459,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	}
 	data.TermsMode = data.Terms.Active
 	if len(requirementsDocument.Deprecations) > 0 || route.kind == "deprecations" {
-		metadata, _ := requirements.LoadWhiteboardMetadata(a.root, document.Manifest.ID)
+		metadata, _ := files.boardMetadata(document.Manifest.ID)
 		if route.kind == "deprecations" {
 			data.Deprecations = makeDeprecationDirectory(requirementsDocument, graph, metadata, r.URL.Query())
 		} else {
@@ -1555,20 +1556,22 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	var technicalRows []*navNodeView
 	var board *whiteboardView
 	if inventoryErr == nil {
-		board = files.whiteboard(func() *whiteboardView {
-			if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") == "" {
-				return data.Technical.DataModel.Whiteboard
-			}
-			return a.makeWhiteboardView(inventory)
-		})
+		// The ERD-role board is an ordinary shared read: the data-model page
+		// already holds its current view, and every other page reads it from
+		// the snapshot.
+		if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") == "" {
+			board = data.Technical.DataModel.Whiteboard
+		} else {
+			board = a.makeWhiteboardView(inventory)
+		}
 		technicalBoardPresentation(data.Technical, inventory, board)
 		navBoard := board
 		if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") != "" {
 			navBoard = data.Technical.DataModel.Whiteboard
 		}
 		technicalRows = technicalNav(inventory, document.OverviewPart(applayout.OverviewDataModel) != nil, navBoard)
-		named, namedErr := files.whiteboardDocuments(func() ([]whiteboardDocumentView, error) { return a.whiteboardDocuments(document.Manifest.ID) })
-		metadata, metadataErr := requirements.LoadWhiteboardMetadata(a.root, document.Manifest.ID)
+		named, namedErr := files.whiteboardDocuments(func() ([]whiteboardDocumentView, error) { return a.whiteboardDocuments(files, document.Manifest.ID) })
+		metadata, metadataErr := files.boardMetadata(document.Manifest.ID)
 		applyWhiteboardRoles(data.Technical, technicalRows, named, metadata)
 		if metadataErr != nil {
 			namedErr = metadataErr

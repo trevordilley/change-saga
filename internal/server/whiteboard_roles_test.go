@@ -42,7 +42,7 @@ func TestWhiteboardRolesUseExistingIdentityAndExactlyFourNavigationRows(t *testi
 		t.Fatalf("wrong role document: %+v", board)
 	}
 	rows := technicalNav(inventory, false, board)
-	documents, err := application.whiteboardDocuments("test")
+	documents, err := application.whiteboardDocuments(application.sagaFiles(context.Background()), "test")
 	if err != nil {
 		t.Fatal(err)
 	}

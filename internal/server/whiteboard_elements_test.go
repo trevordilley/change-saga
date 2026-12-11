@@ -68,8 +68,12 @@ func TestWhiteboardElementActionsStayPinnedAndCodeBecomesStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	boards, err := requirements.CurrentWhiteboardItems(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
 	found := false
-	for _, owned := range collectDocumentedCode(document, records, quality.Document{}) {
+	for _, owned := range collectDocumentedCode(document, records, quality.Document{}, boards) {
 		if owned.target == requirements.WhiteboardElementTarget("test", "architecture", "owner") {
 			found = true
 		}

@@ -132,7 +132,7 @@ func (a *app) documentationPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid documentation reference", 400)
 		return
 	}
-	inventory, err := requirements.LoadInventory(a.root, manifest.ID)
+	inventory, err := a.sagaFiles(r.Context()).inventory(manifest.ID)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
