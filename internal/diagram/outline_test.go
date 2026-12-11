@@ -101,7 +101,7 @@ func TestOutlineReadsOneLevelOrOneInside(t *testing.T) {
 	}
 	var text strings.Builder
 	overview.WriteText(&text, "board")
-	for _, want := range []string{`overview "Overview" (1)`, "- Checkout [node] card → section", "Turns a cart into an order.", "--level <id>"} {
+	for _, want := range []string{`overview "Overview" (1)`, "- Checkout [node] card → section", "Turns a cart into an order.", "▸ 4 more inside at sections, internals: --inside card", "Next: whiteboard describe --id board --level sections (3 concepts), or --inside card (4 inside)."} {
 		if !strings.Contains(text.String(), want) {
 			t.Errorf("text outline lacks %q:\n%s", want, text.String())
 		}

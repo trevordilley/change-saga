@@ -18,6 +18,8 @@ type Outline struct {
 	LevelCounts map[string]int     `json:"level_counts,omitempty"`
 	Concepts    []*OutlineConcept  `json:"concepts"`
 	Relations   []OutlineRelation  `json:"relations,omitempty"`
+	// Next suggests the reads that go deeper from here.
+	Next []string `json:"next,omitempty"`
 }
 
 type OutlineConcept struct {
@@ -36,6 +38,10 @@ type OutlineConcept struct {
 	Record        string             `json:"record,omitempty"`
 	Children      []*OutlineConcept  `json:"children,omitempty"`
 	Relations     []OutlineRelation  `json:"relations,omitempty"`
+	// MoreInside counts concepts within this one that the current read hides;
+	// DeeperLevels are the levels where they (or this concept) appear.
+	MoreInside   int      `json:"more_inside,omitempty"`
+	DeeperLevels []string `json:"deeper_levels,omitempty"`
 
 	reps   []Instance
 	first  int
@@ -292,6 +298,48 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 		}
 	}
 
+	// Navigation: tell each shown concept what the read hides inside it.
+	if options.Level != "" {
+		current := levelIndex[options.Level]
+		for _, concept := range order {
+			if !keep[concept] {
+				continue
+			}
+			deeper := map[string]bool{}
+			for _, l := range concept.Levels {
+				if levelIndex[l] > current {
+					deeper[l] = true
+				}
+			}
+			for _, other := range order {
+				if other == concept || keep[other] || !under(other, concept) {
+					continue
+				}
+				concept.MoreInside++
+				for _, l := range other.Levels {
+					if levelIndex[l] > current {
+						deeper[l] = true
+					}
+				}
+			}
+			for _, l := range out.Levels {
+				if deeper[l.ID] && concept.MoreInside > 0 {
+					concept.DeeperLevels = append(concept.DeeperLevels, l.ID)
+				}
+			}
+		}
+		if current+1 < len(out.Levels) {
+			next := out.Levels[current+1]
+			out.Next = append(out.Next, fmt.Sprintf("--level %s (%d concepts)", next.ID, out.LevelCounts[next.ID]))
+		}
+		for _, concept := range order {
+			if keep[concept] && concept.MoreInside > 0 && (insideRoot == nil || concept != insideRoot) {
+				out.Next = append(out.Next, fmt.Sprintf("--inside %s (%d inside)", concept.Paths[0], concept.MoreInside))
+				break
+			}
+		}
+	}
+
 	// Relations attach to the closest kept concept that contains both ends.
 	for _, r := range relations {
 		levels := membership(r)
@@ -454,6 +502,9 @@ func (o Outline) WriteText(w io.Writer, board string) {
 			if c.Record != "" {
 				fmt.Fprintf(w, "%s    record: %s\n", indent, c.Record)
 			}
+			if c.MoreInside > 0 {
+				fmt.Fprintf(w, "%s    ▸ %d more inside at %s: --inside %s\n", indent, c.MoreInside, strings.Join(c.DeeperLevels, ", "), c.Paths[0])
+			}
 			for _, r := range c.Relations {
 				writeRelation(w, indent+"    ", r, name)
 			}
@@ -464,8 +515,10 @@ func (o Outline) WriteText(w io.Writer, board string) {
 	for _, r := range o.Relations {
 		writeRelation(w, "", r, name)
 	}
-	if len(o.Levels) > 1 && o.Inside == "" && o.Level != "" {
-		fmt.Fprintf(w, "Read deeper: whiteboard describe --id %s --level <id>, or --inside <path> for one element's whole inside; --view full lists every representation.\n", board)
+	if len(o.Next) > 0 {
+		fmt.Fprintf(w, "Next: whiteboard describe --id %s %s.\n", board, strings.Join(o.Next, ", or "))
+	} else if len(o.Levels) > 1 && o.Level != "" {
+		fmt.Fprintf(w, "This is the deepest level; --view full lists every representation with geometry.\n")
 	}
 }
 

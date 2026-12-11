@@ -216,7 +216,7 @@ var commandUsage = map[string]string{
 	"whiteboard":                    "change-saga whiteboard <abstraction|export|publish|get|describe|check|list|rename|assign-role|unassign-role|archive|restore> [flags] <saga>",
 	"whiteboard publish":            "change-saga whiteboard publish --id ID --revision ID [--parent ID] [--name TITLE] [--repo PATH] --from FILE|- <saga>",
 	"whiteboard get":                "change-saga whiteboard get --id ID [--revision ID] [--focus PATH] <saga>",
-	"whiteboard describe":           "change-saga whiteboard describe --id ID [--revision ID] [--level ID] [--inside PATH] [--view outline|full] [--focus PATH] [--format text|json] <saga>",
+	"whiteboard describe":           "change-saga whiteboard describe --id ID [--level ID] [--inside PATH] [--view outline|full] [--focus PATH] [--format text|json] <saga>",
 	"whiteboard check":              "change-saga whiteboard check --id ID [--revision ID] [--focus PATH] [--json] <saga>",
 	"diagram":                       "change-saga diagram <describe|get|edit|icons|check> [flags] <saga>",
 	"diagram describe":              "change-saga diagram describe --slide TARGET [--review ID] [--offset N] [--limit N] [--format text|json] <saga>",
