@@ -44,8 +44,9 @@ test("@critical lists every feature and opens only the one being read", async ({
     "Architecture Diagram", "Interactive Demo", "Raster Preview",
     "Architecture"
   ]);
-  // The closed features show nothing of their places: one row each.
-  await expect(contents.getByRole("button", { name: /^Toggle (Stories|Prototypes|UX|UI|Technical|Quality)$/ })).toHaveCount(0);
+  // The closed features show nothing of their places: one row each. (Project
+  // Quality under Overview is not a feature place.)
+  await expect(page.locator("#nav-features").getByRole("button", { name: /^Toggle (Stories|Prototypes|UX|UI|Technical|Quality)$/ })).toHaveCount(0);
   // Decorative icons remain in the shared markup, but the outline suppresses them.
   const ordinaryRows = contents.locator(".doc-row > .doc-link");
   await expect(ordinaryRows.locator(":scope > svg.i")).toHaveCount(await ordinaryRows.count());

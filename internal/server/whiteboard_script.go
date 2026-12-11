@@ -620,11 +620,12 @@ const whiteboardJavaScript = `
         viewportRect=next;refreshFitWidth();
         // A zero-size first layout has no valid Home camera to preserve yet.
         // Later zero-size observations still leave an initialized camera intact.
-        // Fitting reserves space for the overlays, so an untouched opening
-        // camera or full-board Fit is recomputed when they (or the viewport)
-        // change size. A camera the reader moved keeps its world view.
-        if (pendingHome || atStart) {home();return;}
-        if (fitted) {fit();return;}
+        if (pendingHome) {home();return;}
+        // A viewport resize keeps the world zoom and center. Fitting reserves
+        // space for the overlays, so when only they change size (a wrapping
+        // toolbar or heading) an untouched opening camera or Fit is redone.
+        if (!resized && atStart) {home();return;}
+        if (!resized && fitted) {fit();return;}
         if (resized) {
           stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;
         }
