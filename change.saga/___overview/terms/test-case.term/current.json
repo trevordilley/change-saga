@@ -4,11 +4,11 @@
   "content": {
     "code": [
       {
-        "commit": "8b3036125e967a899e9fcc2dcda3e47e6acd81ee",
+        "commit": "3a562ec20fe9f540890452bd9c1cb0f1618d42fa",
         "path": "internal/quality/model.go",
-        "start": 82,
-        "end": 97,
-        "digest": "sha256:e30602aaefc2465eb2fda52bdfcd7a171d277398cb5d323d7cd5cf7481e8b848"
+        "start": 85,
+        "end": 101,
+        "digest": "sha256:9d6ad250580a5ea8e6d99933bc3bf46bdd18a6c7d67506a1367737027e3c92ea"
       },
       {
         "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
@@ -18,7 +18,7 @@
         "digest": "sha256:089052edc0011a473bcbe2ca1fb067a6cfd871dc12a7e8f8d5493a69ebe4449b"
       }
     ],
-    "definition": "A feature-owned current definition of how to verify an acceptance criterion: intent, coverage kinds, automation level, preconditions, ordered steps and expected result, together with current active/proposed state. Git records earlier definitions and state. Actual implementation evidence and recorded executions remain distinct facts; a definition is not an execution verdict.",
+    "definition": "A current definition of how to verify an acceptance criterion, kept in project Quality by default (legacy feature-owned cases remain readable): intent, coverage kinds, automation level, preconditions, ordered steps and expected result, together with current active/proposed state. Git records earlier definitions and state. Actual implementation evidence and recorded executions remain distinct facts; a definition is not an execution verdict.",
     "definition_maturity": "unknown",
     "implementation_evidence": "unknown",
     "name": "test case",
