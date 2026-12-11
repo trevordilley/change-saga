@@ -70,8 +70,8 @@ type whiteboardGeometry struct {
 
 // A missing board is optional; a broken board is explicit without removing
 // the ERD documents and entity directory that remain usable below it.
-func (a *app) makeWhiteboardView(inventory requirements.Inventory) *whiteboardView {
-	metadata, err := a.sagaFiles(context.Background()).boardMetadata(inventory.SagaID)
+func (a *app) makeWhiteboardView(ctx context.Context, inventory requirements.Inventory) *whiteboardView {
+	metadata, err := a.sagaFiles(ctx).boardMetadata(inventory.SagaID)
 	if err != nil {
 		return &whiteboardView{Note: "Whiteboard roles could not be opened: " + err.Error()}
 	}
@@ -79,15 +79,15 @@ func (a *app) makeWhiteboardView(inventory requirements.Inventory) *whiteboardVi
 	if id == "" {
 		return nil
 	}
-	return a.makeNamedWhiteboardView(inventory, id, "")
+	return a.makeNamedWhiteboardView(ctx, inventory, id, "")
 }
 
 // makeNamedWhiteboardView is a board's page view from the current Saga
 // snapshot. It is built once per snapshot, source head and revision, from the
 // snapshot's own inventory and boards, and reused until a Saga file or the
 // source head changes.
-func (a *app) makeNamedWhiteboardView(inventory requirements.Inventory, id, revision string) *whiteboardView {
-	state := a.sagaState(context.Background(), false)
+func (a *app) makeNamedWhiteboardView(ctx context.Context, inventory requirements.Inventory, id, revision string) *whiteboardView {
+	state := a.sagaState(ctx, false)
 	files := a.sagaFilesAt(state)
 	key := state.sourceHead + "\x00" + inventory.SagaID + "\x00" + id + "\x00" + revision
 	return files.boardView(key, func() *whiteboardView {

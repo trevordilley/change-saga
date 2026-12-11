@@ -109,7 +109,7 @@ func TestNamedWhiteboardSourceFocusPreservesDocumentAndRevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	board := (&app{root: root}).makeNamedWhiteboardView(inventory, "architecture", "")
+	board := (&app{root: root}).makeNamedWhiteboardView(context.Background(), inventory, "architecture", "")
 	if got := whiteboardSourceDestination(board, "postgres"); got != "/technical/whiteboards/architecture?focus=cloud%2Fpostgres" {
 		t.Fatal(got)
 	}
@@ -228,8 +228,8 @@ func TestNamedWhiteboardViewIsBuiltOncePerSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &app{root: root, sourceDir: repo}
-	first := a.makeNamedWhiteboardView(inventory, "architecture", "")
-	second := a.makeNamedWhiteboardView(inventory, "architecture", "")
+	first := a.makeNamedWhiteboardView(context.Background(), inventory, "architecture", "")
+	second := a.makeNamedWhiteboardView(context.Background(), inventory, "architecture", "")
 	if first == nil || second == nil || first == second || first.Visual != second.Visual || first.Revision != second.Revision {
 		t.Fatal("repeated reads must share one build but return separate views")
 	}
@@ -243,7 +243,7 @@ func TestNamedWhiteboardViewIsBuiltOncePerSnapshot(t *testing.T) {
 	if _, err := requirements.PublishWhiteboard(context.Background(), root, "test", "architecture", "r2", "r1", "Cached board", revised); err != nil {
 		t.Fatal(err)
 	}
-	third := a.makeNamedWhiteboardView(inventory, "architecture", "")
+	third := a.makeNamedWhiteboardView(context.Background(), inventory, "architecture", "")
 	if third == nil || third.Revision == first.Revision {
 		t.Fatal("a republished board must not be served from the previous snapshot")
 	}
@@ -317,7 +317,7 @@ func TestWhiteboardReadsAreSharedPerSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	erd := a.makeWhiteboardView(inventory)
+	erd := a.makeWhiteboardView(context.Background(), inventory)
 	if erd == nil || erd.ID != "data-model" || len(files.boards.views) != 1 {
 		t.Fatalf("the ERD board must be built through the shared views: %+v", erd)
 	}

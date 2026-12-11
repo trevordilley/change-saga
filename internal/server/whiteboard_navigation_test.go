@@ -102,7 +102,7 @@ func TestWhiteboardSectionsReplaceInventorySidebarOnlyWhenValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
-	board := a.makeWhiteboardView(inventory)
+	board := a.makeWhiteboardView(context.Background(), inventory)
 	if board == nil || board.Visual == "" || len(board.Sections) != 2 || len(board.Frames) != 3 {
 		t.Fatalf("section/frame view: %+v", board)
 	}

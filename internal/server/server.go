@@ -1562,7 +1562,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") == "" {
 			board = data.Technical.DataModel.Whiteboard
 		} else {
-			board = a.makeWhiteboardView(inventory)
+			board = a.makeWhiteboardView(r.Context(), inventory)
 		}
 		technicalBoardPresentation(data.Technical, inventory, board)
 		navBoard := board

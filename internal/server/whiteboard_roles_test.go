@@ -37,7 +37,7 @@ func TestWhiteboardRolesUseExistingIdentityAndExactlyFourNavigationRows(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	board := application.makeWhiteboardView(inventory)
+	board := application.makeWhiteboardView(context.Background(), inventory)
 	if board.ID != "existing-model" || board.Revision != currentServerBoardPin(t, root, "existing-model") {
 		t.Fatalf("wrong role document: %+v", board)
 	}

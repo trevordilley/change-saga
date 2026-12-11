@@ -368,7 +368,7 @@ func technicalLanding(_ requirements.Inventory) []technicalAreaView {
 	return areas
 }
 
-func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, segment, query string) *technicalPageView {
+func (a *app) technicalPage(ctx context.Context, inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, segment, query string) *technicalPageView {
 	view := &technicalPageView{Query: query, Newness: newness}
 	if segment == "" {
 		view.Areas = technicalLanding(inventory)
@@ -378,7 +378,7 @@ func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUs
 	var directory *directoryView
 	switch segment {
 	case "erd":
-		view.DataModel = a.technicalDataModel(inventory, usages, newness, query)
+		view.DataModel = a.technicalDataModel(ctx, inventory, usages, newness, query)
 		return view
 	case "systems":
 		view.Systems = technicalDirectory("technical-systems", "Systems", view.Area.Lede, "System", "Systems", "change-saga system add", view.Area.Href())
@@ -607,14 +607,14 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 				return nil, nil, errTechnicalNotFound
 			}
 		}
-		board := a.makeNamedWhiteboardView(inventory, route.id, query.Get("content_digest"))
+		board := a.makeNamedWhiteboardView(ctx, inventory, route.id, query.Get("content_digest"))
 		if board == nil {
 			return nil, nil, errTechnicalNotFound
 		}
 		return &technicalPageView{Whiteboard: board}, nil, nil
 	}
 	if route.kind == "technical" || route.kind == "technical-essay" {
-		view := a.technicalPage(inventory, technicalUsageIndex{}, nil, "", "")
+		view := a.technicalPage(ctx, inventory, technicalUsageIndex{}, nil, "", "")
 		pkg := applayout.OverviewTechnicalDesign
 		if route.kind == "technical-essay" {
 			pkg = "technical-design-" + route.id + ".fragment"
@@ -635,13 +635,13 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 	usages := indexTechnicalUsages(files, document, inventory)
 	newness := a.comparisonNewness(ctx, document.Manifest)
 	if route.kind == "technical-area" {
-		view := a.technicalPage(inventory, usages, newness, route.id, query.Get("q"))
+		view := a.technicalPage(ctx, inventory, usages, newness, route.id, query.Get("q"))
 		if view.DataModel != nil {
 			if revision := query.Get("content_digest"); revision != "" {
 				if board, err := files.board(document.Manifest.ID, "data-model", revision); err != nil || board == nil {
 					return nil, nil, errTechnicalNotFound
 				}
-				view.DataModel.Whiteboard = a.makeNamedWhiteboardView(inventory, "data-model", revision)
+				view.DataModel.Whiteboard = a.makeNamedWhiteboardView(ctx, inventory, "data-model", revision)
 			}
 			if fragment := document.OverviewPart(applayout.OverviewDataModel); fragment != nil {
 				view.DataModel.Overview = makeFragmentView(fragment, viewScope{})
