@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 
@@ -25,7 +26,7 @@ func (a *app) namedWhiteboardPage(w http.ResponseWriter, r *http.Request) {
 	if rejectLegacyContentSelector(w, r) {
 		return
 	}
-	metadata := a.whiteboardMetadata()
+	metadata := a.whiteboardMetadata(r.Context())
 	if r.PathValue("board") == "data-model" && (r.URL.Query().Get("revision") != "" || metadata.Roles["erd"] == "data-model") {
 		destination := whiteboardHref("data-model", "")
 		if r.URL.RawQuery != "" {
@@ -44,12 +45,12 @@ func (a *app) namedWhiteboardPage(w http.ResponseWriter, r *http.Request) {
 
 // Discovery reads document identities and titles, never renders all canvases or
 // reclassifies arbitrary diagrams as inventory definitions.
-func (a *app) whiteboardDocuments(sagaID string) ([]whiteboardDocumentView, error) {
-	ids, err := requirements.ListWhiteboardIDs(a.root)
+func (a *app) whiteboardDocuments(files *sagaFiles, sagaID string) ([]whiteboardDocumentView, error) {
+	ids, err := files.boardIDs()
 	if err != nil {
 		return nil, err
 	}
-	metadata, err := requirements.LoadWhiteboardMetadata(a.root, sagaID)
+	metadata, err := files.boardMetadata(sagaID)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +60,7 @@ func (a *app) whiteboardDocuments(sagaID string) ([]whiteboardDocumentView, erro
 			continue
 		}
 		row := whiteboardDocumentView{ID: id, Name: id, Role: metadata.Role(id), Href: whiteboardMetadataHref(metadata, id, "")}
-		revision, err := requirements.LoadWhiteboard(a.root, sagaID, id, "")
+		revision, err := files.board(sagaID, id, "")
 		if err != nil {
 			row.Note = "This whiteboard could not be opened."
 		} else if revision != nil {
@@ -96,12 +97,12 @@ func whiteboardMetadataHref(metadata requirements.WhiteboardMetadata, id, revisi
 	return href
 }
 
-func (a *app) whiteboardMetadata() requirements.WhiteboardMetadata {
+func (a *app) whiteboardMetadata(ctx context.Context) requirements.WhiteboardMetadata {
 	manifest, err := saga.ReadManifest(a.root)
 	if err != nil {
 		return requirements.WhiteboardMetadata{}
 	}
-	metadata, _ := requirements.LoadWhiteboardMetadata(a.root, manifest.ID)
+	metadata, _ := a.sagaFiles(ctx).boardMetadata(manifest.ID)
 	return metadata
 }
 

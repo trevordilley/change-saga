@@ -30,19 +30,19 @@
             "version": 2,
             "references": [
               {
-                "commit": "70268408533141abf81061a7772b65ca556c6c3c",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical.go",
-                "start": 333,
-                "end": 347,
-                "digest": "sha256:e554db92e45a5d17d63571fc72ae2396c50a597d071b649a0caae32703c75b7c",
+                "start": 363,
+                "end": 377,
+                "digest": "sha256:ba0e555f5551369ca465114e959387aa1b3b57a42515203612f68614a6f3c4a6",
                 "note": "The Technical Design page presents its approach Essay and ERD, Infrastructure, Data flows and Architecture roles. Supporting essays and unassigned boards are discoverable there."
               },
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical.go",
-                "start": 593,
-                "end": 618,
-                "digest": "sha256:cf08898c28ea825928553f0111f87e080b45ff9d6392123bbc23999c4855cb6a",
+                "start": 607,
+                "end": 632,
+                "digest": "sha256:80fa5486c6084606b84b9e8fd16c64377f75929272609e49f28d76fb72364c9d",
                 "note": "The Technical Design page presents its approach Essay and ERD, Infrastructure, Data flows and Architecture roles. Supporting essays and unassigned boards are discoverable there."
               }
             ]
@@ -96,11 +96,11 @@
                 "note": "New: one page view serves the landing page or a single area."
               },
               {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical.go",
-                "start": 396,
-                "end": 417,
-                "digest": "sha256:2f2644ee8c6d3248fd074768e6b5cb09db4ecddf948949dc6e2908784775df4b",
+                "start": 371,
+                "end": 392,
+                "digest": "sha256:10db1696172fcabd63147a36e410d859ead936238b1b569c6ad6c0cde6f1b97f",
                 "note": "New: an area page builds only its own directory, or the ERD page's data model."
               },
               {
@@ -225,11 +225,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical.go",
-                "start": 570,
-                "end": 645,
-                "digest": "sha256:c16bce5ba65f80599a829c076d58533d1b00decd53fc8aee17da95661f5f97da",
+                "start": 583,
+                "end": 659,
+                "digest": "sha256:6761741196a10cd07d93a046962a5ec0c5536e7e5d89faecef38373c5cbfc2a5",
                 "note": "Changed: the landing page counts records only; area and definition pages add usages and newness."
               }
             ]

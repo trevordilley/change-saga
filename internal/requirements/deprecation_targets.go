@@ -80,8 +80,37 @@ func isTechnicalDeprecationKind(kind string) bool { _, ok := technicalKindDir(ki
 // Missing and conflicted content remains readable through the assertion's pin.
 type DeprecationTargets struct {
 	Root, SagaID string
-	narrative    *saga.Saga
-	inventory    *Inventory
+	// Inventory, when set, reads the inventory technical targets resolve
+	// against instead of LoadInventory, such as from a server snapshot. What
+	// it returns is only read.
+	Inventory func() (Inventory, error)
+	// Board, when set, resolves a board's current content instead of
+	// LoadResolvedWhiteboard, such as from a server snapshot.
+	Board     func(id string) (*ResolvedWhiteboard, error)
+	narrative *saga.Saga
+	inventory *Inventory
+}
+
+func (r *DeprecationTargets) loadInventory() (*Inventory, error) {
+	if r.inventory == nil {
+		load := r.Inventory
+		if load == nil {
+			load = func() (Inventory, error) { return LoadInventory(r.Root, r.SagaID) }
+		}
+		inv, err := load()
+		if err != nil {
+			return nil, err
+		}
+		r.inventory = &inv
+	}
+	return r.inventory, nil
+}
+
+func (r *DeprecationTargets) currentBoard(id string) (*ResolvedWhiteboard, error) {
+	if r.Board != nil {
+		return r.Board(id)
+	}
+	return LoadResolvedWhiteboard(r.Root, r.SagaID, id, "")
 }
 
 type DeprecationTargetHealth struct {
@@ -113,7 +142,7 @@ func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHea
 		}
 		current.Revision = technicalPin(pin.Target, heads[0])
 		if pin.Element != "" {
-			board, e := LoadResolvedWhiteboard(r.Root, r.SagaID, id, "")
+			board, e := r.currentBoard(id)
 			if e != nil {
 				return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
 			}
@@ -122,14 +151,11 @@ func (r *DeprecationTargets) Observe(pin DeprecationTarget) DeprecationTargetHea
 			}
 		}
 	case isTechnicalDeprecationKind(kind):
-		if r.inventory == nil {
-			inv, e := LoadInventory(r.Root, r.SagaID)
-			if e != nil {
-				return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
-			}
-			r.inventory = &inv
+		inventory, e := r.loadInventory()
+		if e != nil {
+			return DeprecationTargetHealth{Status: "unresolved", Reason: e.Error()}
 		}
-		record := r.inventory.Find(pin.Target)
+		record := inventory.Find(pin.Target)
 		if record == nil {
 			return DeprecationTargetHealth{Status: "missing", Reason: "technical identity is missing"}
 		}
@@ -228,14 +254,11 @@ func (r *DeprecationTargets) RelatedCode(target string) ([]saga.CodeFile, error)
 		return nil, err
 	}
 	if isTechnicalDeprecationKind(kind) {
-		if r.inventory == nil {
-			inv, e := LoadInventory(r.Root, r.SagaID)
-			if e != nil {
-				return nil, e
-			}
-			r.inventory = &inv
+		inventory, e := r.loadInventory()
+		if e != nil {
+			return nil, e
 		}
-		record := r.inventory.Find(target)
+		record := inventory.Find(target)
 		if record == nil || record.CurrentRevision == nil {
 			return nil, nil
 		}

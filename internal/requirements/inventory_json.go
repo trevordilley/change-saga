@@ -3,9 +3,11 @@ package requirements
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"os"
+
+	"github.com/twentyideas/changesaga/internal/currentrecord"
 )
 
 // DecodeInventoryJSON enforces the closed, bounded technical-record contract.
@@ -14,54 +16,15 @@ func DecodeInventoryJSON(data []byte, value any) error {
 	if len(data) > MaxRecordBytes {
 		return fmt.Errorf("technical record exceeds one MiB")
 	}
-	tokens := json.NewDecoder(bytes.NewReader(data))
-	var walk func() error
-	walk = func() error {
-		token, err := tokens.Token()
-		if err != nil {
-			return err
+	if err := currentrecord.CheckStrictJSON(data); err != nil {
+		var duplicate currentrecord.DuplicateKeyError
+		if errors.As(err, &duplicate) {
+			return fmt.Errorf("duplicate JSON key %q", duplicate.Key)
 		}
-		delim, ok := token.(json.Delim)
-		if !ok {
-			return nil
+		if errors.Is(err, currentrecord.ErrNotOneValue) {
+			return fmt.Errorf("technical record must contain exactly one JSON value")
 		}
-		switch delim {
-		case '{':
-			seen := map[string]bool{}
-			for tokens.More() {
-				key, err := tokens.Token()
-				if err != nil {
-					return err
-				}
-				name, ok := key.(string)
-				if !ok {
-					return fmt.Errorf("invalid object key")
-				}
-				if seen[name] {
-					return fmt.Errorf("duplicate JSON key %q", name)
-				}
-				seen[name] = true
-				if err := walk(); err != nil {
-					return err
-				}
-			}
-		case '[':
-			for tokens.More() {
-				if err := walk(); err != nil {
-					return err
-				}
-			}
-		default:
-			return fmt.Errorf("unexpected delimiter")
-		}
-		_, err = tokens.Token()
 		return err
-	}
-	if err := walk(); err != nil {
-		return err
-	}
-	if _, err := tokens.Token(); err != io.EOF {
-		return fmt.Errorf("technical record must contain exactly one JSON value")
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()

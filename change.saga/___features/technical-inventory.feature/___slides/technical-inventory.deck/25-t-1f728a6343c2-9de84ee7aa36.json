@@ -146,11 +146,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical_selection.go",
                 "start": 42,
                 "end": 149,
-                "digest": "sha256:218f1f334922fc076a4d757255f669404a263f2fa6c0d41026e98edf26645e30",
+                "digest": "sha256:b94064239c73b93c1969e71363baba85ff2e28708c6f3ceab9ccf67d75c5df60",
                 "note": "Resolves the opening Item's saved selections along their declared paths."
               }
             ]
@@ -265,19 +265,19 @@
             "version": 2,
             "references": [
               {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/snapshot.go",
                 "start": 22,
-                "end": 23,
-                "digest": "sha256:5cb149e082d45385227ae47e36e185a2b4e308916b1e00674e0ab66265967d8e",
+                "end": 22,
+                "digest": "sha256:8712c6cf82f31cf90ac49eb35ce452af5006070c4b92969d76c4b7b1b7263ed5",
                 "note": "Reviewer coverage evaluates inherited selections as the CLI does; the derived snapshot format moves to v4."
               },
               {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/snapshot.go",
-                "start": 286,
-                "end": 293,
-                "digest": "sha256:23c8f5d83b454c314747e821058824a01107eb144ba3b8d40ce7fab0a7f6fd42",
+                "start": 285,
+                "end": 292,
+                "digest": "sha256:1044a3df728ba1e8ad759e258b7af35e5806f8bd10c83453b66104d97a591d82",
                 "note": "Reviewer coverage evaluates inherited selections as the CLI does; the derived snapshot format moves to v4."
               },
               {

@@ -34,12 +34,20 @@ func CurrentWhiteboardItems(root, sagaID string) ([]*saga.Item, error) {
 	if err != nil {
 		return nil, err
 	}
+	return CurrentWhiteboardItemsOf(sagaID, ids, metadata, func(id string) (*WhiteboardRevision, error) {
+		return LoadWhiteboard(root, sagaID, id, "")
+	}), nil
+}
+
+// CurrentWhiteboardItemsOf is CurrentWhiteboardItems over boards the caller has
+// already listed and reads through current, such as a server snapshot's.
+func CurrentWhiteboardItemsOf(sagaID string, ids []string, metadata WhiteboardMetadata, current func(id string) (*WhiteboardRevision, error)) []*saga.Item {
 	var items []*saga.Item
 	for _, id := range ids {
 		if metadata.Boards[id].Archived {
 			continue
 		}
-		revision, err := LoadWhiteboard(root, sagaID, id, "")
+		revision, err := current(id)
 		if err != nil {
 			// A broken board must not hide independently readable siblings. Full
 			// history validation reports the error; no replacement head is invented.
@@ -54,7 +62,7 @@ func CurrentWhiteboardItems(root, sagaID string) ([]*saga.Item, error) {
 			}
 		}
 	}
-	return items, nil
+	return items
 }
 
 func validateWhiteboardItems(sagaID string, doc diagram.Document) error {

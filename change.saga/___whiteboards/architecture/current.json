@@ -2345,11 +2345,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
               "path": "internal/requirements/whiteboard_items.go",
               "start": 27,
-              "end": 60,
-              "digest": "sha256:733b663224fb53f83212bbb022f9b11b0c21d44ec5a12dbf1f51e51c62bbbe46",
+              "end": 68,
+              "digest": "sha256:c61dc577a536731381db577877a0b4d7f2bc9f758a7258f4344d5333896baa7b",
               "note": "Only current nonarchived board heads project stable native element owners; old revisions remain inspectable."
             },
             {
@@ -2708,11 +2708,11 @@
               "note": "A native whiteboard element projects its own stable evidence and semantic links without creating a slide."
             },
             {
-              "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+              "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
               "path": "internal/server/whiteboard_elements.go",
               "start": 131,
               "end": 176,
-              "digest": "sha256:5d5e11f5b2720c427ab752d16b6d430762ae54279de8033be52e861126879880",
+              "digest": "sha256:9902bd9e6d20b74865883ddfc3fb80c1f122597a2a7acee430fffab370662a93",
               "note": "Current-page actions reject missing/invalid digests (400) and stale content (409); explicit saved views may read exact Git content, with unavailable content reported (404)."
             },
             {

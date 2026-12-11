@@ -442,12 +442,23 @@ func LoadResolvedWhiteboard(root, sagaID, boardID, revision string) (*ResolvedWh
 	return resolveWhiteboard(root, sagaID, *v)
 }
 
+// ResolveWhiteboard resolves a loaded board against an inventory the caller
+// already holds, such as a server snapshot's, instead of loading it again.
+// The inventory is only read.
+func ResolveWhiteboard(root string, v WhiteboardRevision, inventory *Inventory) (*ResolvedWhiteboard, error) {
+	return resolveWhiteboardWith(root, v, inventory)
+}
+
 func resolveWhiteboard(root, sagaID string, v WhiteboardRevision) (*ResolvedWhiteboard, error) {
 	inventory, err := LoadInventory(root, sagaID)
 	if err != nil {
 		return nil, err
 	}
-	composition, err := resolveInventoryComposition(root, &inventory, v.Document, nil)
+	return resolveWhiteboardWith(root, v, &inventory)
+}
+
+func resolveWhiteboardWith(root string, v WhiteboardRevision, inventory *Inventory) (*ResolvedWhiteboard, error) {
+	composition, err := resolveInventoryComposition(root, inventory, v.Document, nil)
 	if err != nil {
 		return nil, err
 	}

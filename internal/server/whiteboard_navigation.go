@@ -17,8 +17,8 @@ func (a *app) technicalDefinitionPage(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.PathValue("kind") == requirements.KindERD && r.URL.Query().Get("content_digest") == "" {
 		if document := a.outlineDocument(r.Context()); document != nil {
-			if inventory, err := requirements.LoadInventory(a.root, document.Manifest.ID); err == nil {
-				if destination := whiteboardSourceDestination(a.makeWhiteboardView(inventory), r.PathValue("id")); destination != "" {
+			if inventory, err := a.sagaFiles(r.Context()).inventory(document.Manifest.ID); err == nil {
+				if destination := whiteboardSourceDestination(a.makeWhiteboardView(r.Context(), inventory), r.PathValue("id")); destination != "" {
 					if r.Header.Get("HX-Boosted") == "true" {
 						w.Header().Set("HX-Location", destination)
 						w.WriteHeader(http.StatusNoContent)

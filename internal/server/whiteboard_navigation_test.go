@@ -102,7 +102,7 @@ func TestWhiteboardSectionsReplaceInventorySidebarOnlyWhenValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
-	board := a.makeWhiteboardView(inventory)
+	board := a.makeWhiteboardView(context.Background(), inventory)
 	if board == nil || board.Visual == "" || len(board.Sections) != 2 || len(board.Frames) != 3 {
 		t.Fatalf("section/frame view: %+v", board)
 	}
@@ -162,12 +162,24 @@ func TestWhiteboardSidebarCacheTracksBoardAndSourceFiles(t *testing.T) {
 		}
 		return body
 	}
+	// cachedERD is the ERD board's view as the current snapshot shares it.
+	cachedERD := func() *whiteboardView {
+		files := application.files.current
+		files.boards.mutex.Lock()
+		defer files.boards.mutex.Unlock()
+		for _, entry := range files.boards.views {
+			if entry.value != nil && entry.value.ID == "data-model" {
+				return entry.value
+			}
+		}
+		return nil
+	}
 	if body := open(); !strings.Contains(body, `data-technical-area="data-model"`) || !strings.Contains(body, `overview-part-count">Whiteboard</span>`) {
 		t.Fatal("landing page still presents a source catalog")
 	}
-	first := application.files.current.whiteboardView
+	first := cachedERD()
 	open()
-	if first == nil || first.Visual == "" || application.files.current.whiteboardView != first {
+	if first == nil || first.Visual == "" || cachedERD() != first {
 		t.Fatal("unchanged sidebar rebuilt its board")
 	}
 	resolved, err := requirements.LoadResolvedWhiteboard(root, "test", "data-model", "")
@@ -182,7 +194,7 @@ func TestWhiteboardSidebarCacheTracksBoardAndSourceFiles(t *testing.T) {
 	if body := open(); !strings.Contains(technicalSidebar(t, body), "Added section") {
 		t.Fatal("board edit served a stale outline")
 	}
-	second := application.files.current.whiteboardView
+	second := cachedERD()
 	if second == first {
 		t.Fatal("board edit reused presentation")
 	}
@@ -198,7 +210,7 @@ func TestWhiteboardSidebarCacheTracksBoardAndSourceFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	open()
-	third := application.files.current.whiteboardView
+	third := cachedERD()
 	if third == second || third.Visual == "" {
 		t.Fatalf("changed source presentation unavailable: %s", third.Note)
 	}

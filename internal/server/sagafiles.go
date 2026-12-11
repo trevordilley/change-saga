@@ -11,7 +11,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 // sagaFilesCache keeps what documentation pages read from the Saga's own
@@ -66,11 +65,12 @@ type sagaFiles struct {
 	inventoryDoc  requirements.Inventory
 	inventoryErr  error
 
+	// boards is every whiteboard read made from these files.
+	boards sagaBoards
+
 	whiteboardDocumentsOnce sync.Once
 	whiteboardDocumentViews []whiteboardDocumentView
 	whiteboardDocumentsErr  error
-	whiteboardOnce          sync.Once
-	whiteboardView          *whiteboardView
 
 	// slidesView is every embedded deck's slides as every page shows them,
 	// story links decorated, and slidesHTML the deck viewer rendered from
@@ -146,7 +146,7 @@ func (files *sagaFiles) projectedRecords(sagaID string) (requirements.Document, 
 			files.projectedErr = errors.New("the narrative could not be loaded")
 			return
 		}
-		files.projectedErr = semanticgraph.ProjectSlideCriterionLinks(document, &files.projectedDoc)
+		files.projectedErr = files.projectSlideLinks(document, &files.projectedDoc)
 	})
 	if files.projectedID != sagaID {
 		return files.project(sagaID)
@@ -167,7 +167,7 @@ func (files *sagaFiles) project(sagaID string) (requirements.Document, error) {
 	if narrative == nil {
 		return document, errors.New("the narrative could not be loaded")
 	}
-	return document, semanticgraph.ProjectSlideCriterionLinks(narrative, &document)
+	return document, files.projectSlideLinks(narrative, &document)
 }
 
 // mutation is the Saga's mutation index. Callers only read it.
@@ -205,16 +205,13 @@ func (files *sagaFiles) slides(build func() (*sectionView, template.HTML, error)
 	return files.slidesView, files.slidesHTML, files.slidesErr
 }
 
-// whiteboard shares the immutable presentation used by the document and its
-// sidebar. Board revisions and source assets share this file fingerprint.
-func (files *sagaFiles) whiteboard(build func() *whiteboardView) *whiteboardView {
-	files.whiteboardOnce.Do(func() { files.whiteboardView = build() })
-	return files.whiteboardView
-}
-
 // contentDeprecations shares target health and lifecycle projections without
 // retaining any exact-code resolver or source-dependent result.
 func (files *sagaFiles) contentDeprecations(document requirements.Document) *deprecationview.ContentSnapshot {
-	files.deprecationsOnce.Do(func() { files.deprecationsView = deprecationview.NewContentSnapshot(document) })
+	files.deprecationsOnce.Do(func() {
+		files.deprecationsView = deprecationview.NewContentSnapshotWith(document, func() *requirements.DeprecationTargets {
+			return files.deprecationTargets(document.Root, document.SagaID)
+		})
+	})
 	return files.deprecationsView
 }
