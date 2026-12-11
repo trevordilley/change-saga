@@ -5,7 +5,7 @@
   "rank": 30,
   "kind": "region",
   "label": "Feature-owned storage",
-  "description": "Policies and test-case packages live under the owning feature while app-wide IDs remain unique.",
+  "description": "Policies and test-case packages default to project Quality; legacy packages under an owning feature remain readable, and app-wide IDs stay unique across placements.",
   "selector": {
     "type": "element",
     "element_id": "feature-storage"

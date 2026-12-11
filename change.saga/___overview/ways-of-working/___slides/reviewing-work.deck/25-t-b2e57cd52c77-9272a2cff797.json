@@ -101,11 +101,11 @@
                 "note": "Review decisions do not make documentation approved."
               },
               {
-                "commit": "ebdeeb93828c29a5526e205b297354819be16577",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "README.md",
-                "start": 649,
-                "end": 655,
-                "digest": "sha256:9eb813618868e9822cb518b8555712c3a7f55659b41a1cbc4b21b200bd5b85ef",
+                "start": 689,
+                "end": 695,
+                "digest": "sha256:ca45113665f03853c469f8bea26b1563795fc4f1def142a539a2e58e4ffc48a4",
                 "note": "Review list exposes out-of-date decisions; withdraw is explicit."
               }
             ]

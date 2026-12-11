@@ -2877,11 +2877,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "9ffb9bec3505218593bfd28a54d796d829d0b3ac",
+              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
               "path": "internal/diagram/model.go",
               "start": 151,
-              "end": 167,
-              "digest": "sha256:ca0e65209333d5657d6ad67c72e4c6304d1c3f2c1d81dec97314e01d4e332e7c",
+              "end": 168,
+              "digest": "sha256:bd8856408b626aedca1c0bc7d4e3fd9f482a7ef23c91d0e6234cc381d31f421a",
               "note": "Evidence and semantic links are optional metadata; code is still literal code-block text and geometry stays authored."
             }
           ],

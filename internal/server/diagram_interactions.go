@@ -195,10 +195,14 @@ const diagramInteractionsJavaScript = `
       // Keep hover actions beside the point the reader is inspecting, rather
       // than a distant label or card corner. The strip stays put while entered.
       // Keyboard focus keeps the cached authored geometry; neither reads SVG.
+      // Keyboard placement keeps the strip's 160/180px reserve at the authored
+      // geometry, so a narrow strip does not slide once its actions load; only
+      // a wider strip (such as level membership) reserves its own width.
       const size=bar.getBoundingClientRect(), width=size.width||180, height=size.height||40;
+      const limit=innerWidth-(atPointer ? width+8 : Math.max(width+8,180)), anchor=Math.max(width,160);
       const flip = atPointer && pointer.clientX > innerWidth-width-8;
       bar.style.transform = '';
-      bar.style.left = Math.max(8,Math.min(innerWidth-width-8,atPointer ? pointer.clientX+(flip ? -width-4 : 4) : box.right-width))+'px';
+      bar.style.left = Math.max(8,Math.min(limit,atPointer ? pointer.clientX+(flip ? -width-4 : 4) : box.right-anchor))+'px';
       bar.style.top = Math.max(8,Math.min(innerHeight-height-8,atPointer ? pointer.clientY-14 : box.top+3))+'px';
       return true;
     }
