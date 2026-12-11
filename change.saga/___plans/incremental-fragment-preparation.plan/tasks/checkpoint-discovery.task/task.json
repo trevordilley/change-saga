@@ -24,12 +24,37 @@
       "end": 259,
       "digest": "sha256:f5f6a33257814b86049d26db44943eb8ca64b78e8265fe583b1389fa7ed0cece",
       "note": "Nonempty descriptor Dependencies are currently unsupported; do not silently change this format."
+    },
+    {
+      "commit": "8b2093a0bcd3c73769c8debcfef517e25f428981",
+      "path": "internal/preparation/checkpoint.go",
+      "start": 38,
+      "end": 97,
+      "digest": "sha256:23acd8017e32b1e75777dee1786bf23e9d3bb5d2dd31fd04bbd5e776eff1ba1b",
+      "note": "Bounded checksummed checkpoint save/load through the original-owner cache; a hit restores metadata, not readiness."
+    },
+    {
+      "commit": "8b2093a0bcd3c73769c8debcfef517e25f428981",
+      "path": "internal/preparation/restore.go",
+      "start": 15,
+      "end": 87,
+      "digest": "sha256:405ef2283e93b419d54856970431b3700659730fc798c4b514c96aacf2e283d5",
+      "note": "Interrupted work becomes runnable; current owner input/dependency and verified cache output confirmation precede restored completion."
+    },
+    {
+      "commit": "8b2093a0bcd3c73769c8debcfef517e25f428981",
+      "path": "internal/preparation/checkpoint_test.go",
+      "start": 140,
+      "end": 172,
+      "digest": "sha256:6094dc666eeb349d88a183c3205cddfdc4db50b1a024b31a08a5a8654bc6fd16",
+      "note": "Actual normal-cache collector evicts an unreferenced body despite a protected checkpoint; restoration schedules missing preparation."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Delivered normal-cache checkpoint storage and lazy validated restoration at 8b2093a0. Fourteen new tests plus existing graph/cache/store tests pass normally and under race with Go 1.26.6, including real collector eviction, concurrent writes, corrupt/context-mismatched records, preserved FIFO/interrupted work, and deep/wide 5000-node dependencies. Records never grant cache/publication authority or GC roots. Native acquisition and live reader/publisher adapters remain pending; no publisher upgrade or runtime speedup claimed.",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }
