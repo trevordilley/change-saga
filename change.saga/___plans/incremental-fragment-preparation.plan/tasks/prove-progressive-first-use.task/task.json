@@ -24,12 +24,20 @@
       "end": 85,
       "digest": "sha256:a27ab8857e7eb5186641aaa7db20f4819bccc77561e8e0dad80e3d5717df2bc8",
       "note": "Existing equivalent observation preservation regression."
+    },
+    {
+      "commit": "bb4c55220aefbf615187067dcc76ddd5ce2118d8",
+      "path": "internal/server/nativefrontier_acceptance_test.go",
+      "start": 19,
+      "end": 59,
+      "digest": "sha256:944de037203dbe26c470b903055d127251158e3a4cf9e6afa901436783c9156d",
+      "note": "Real existing MinIO/nginx, isolated cold native fixture, checkpoint restart and measured convergence."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "in_progress",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

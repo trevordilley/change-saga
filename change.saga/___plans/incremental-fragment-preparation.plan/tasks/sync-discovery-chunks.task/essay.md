@@ -20,3 +20,7 @@ Depends on reuse-commit-dependencies. The Plan's commit-identity and progressive
 Independent reader B imports A's partial graph and valid artifacts and demonstrably avoids corresponding discovery/rendering, continuing missing work. Test tampered/cross-context/incompatible records, interrupted publish, eviction and unconfigured local mode.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Implemented in 451e7346. Explicit configured background preparation publishes immutable content-addressed chunks, input associations and committed context/surface associations through the existing conditional SDK path. Independent empty reader B imports exact native bytes plus compatible discovery in four TLS GETs with zero corresponding rendering/discovery, persists normally, then works with shared reading disabled. Tampering, interrupted association, immutable conflict and incompatible records remain negative cases. Shared metadata does not authorize bodies or process claims.

@@ -1,0 +1,250 @@
+{
+  "scope": "Generated native acceptance fixtures through existing MinIO/nginx and native producers; not completion of the repository Saga or a full static export.",
+  "toolchain": "Go 1.26.6",
+  "bounds": {
+    "attempts_per_pass": 64,
+    "restart_after_passes": 2
+  },
+  "generated": {
+    "base": "/hosted/03449cae63aa1721a6e767720dae1aa04b45a08969a311472055edbfaf38fa30/views/9815bec45eec356d5a9f9cb9ab93edc64dabf06f333f9be02bdb8cb9e817d7ca/",
+    "criteria": 72,
+    "elapsed_ms": 356396,
+    "native_facts": {
+      "capture": 1,
+      "reuse": 10
+    },
+    "passes": [
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 453,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 64,
+          "enumerated": false
+        },
+        "elapsed_ms": 37097,
+        "pass": 0,
+        "renders": 347
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 389,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 128,
+          "enumerated": false
+        },
+        "elapsed_ms": 33539,
+        "pass": 1,
+        "renders": 336
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 453,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 64,
+          "enumerated": false
+        },
+        "elapsed_ms": 34160,
+        "pass": 2,
+        "renders": 336
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 389,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 128,
+          "enumerated": false
+        },
+        "elapsed_ms": 35403,
+        "pass": 3,
+        "renders": 336
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 325,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 192,
+          "enumerated": false
+        },
+        "elapsed_ms": 35723,
+        "pass": 4,
+        "renders": 336
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 517,
+          "queued": 261,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 256,
+          "enumerated": false
+        },
+        "elapsed_ms": 37707,
+        "pass": 5,
+        "renders": 336
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 521,
+          "queued": 201,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 320,
+          "enumerated": false
+        },
+        "elapsed_ms": 33538,
+        "pass": 6,
+        "renders": 329
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 521,
+          "queued": 137,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 384,
+          "enumerated": false
+        },
+        "elapsed_ms": 35238,
+        "pass": 7,
+        "renders": 320
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 521,
+          "queued": 73,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 448,
+          "enumerated": false
+        },
+        "elapsed_ms": 26801,
+        "pass": 8,
+        "renders": 21
+      },
+      {
+        "attempts": 64,
+        "discovery": {
+          "discovered": 521,
+          "queued": 9,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 512,
+          "enumerated": false
+        },
+        "elapsed_ms": 21339,
+        "pass": 9,
+        "renders": 0
+      },
+      {
+        "attempts": 45,
+        "discovery": {
+          "discovered": 557,
+          "queued": 0,
+          "waiting": 0,
+          "failed": 0,
+          "completed": 557,
+          "enumerated": true
+        },
+        "elapsed_ms": 25782,
+        "pass": 10,
+        "renders": 194
+      }
+    ],
+    "renders": 2903,
+    "stories": 24,
+    "first_observed_ready_seconds_after_completed_pass": {
+      "/": 37.123,
+      "/features/core": 37.126,
+      "/requirements/generated-00": 37.13,
+      "/requirements/generated-00/criteria/check-a": 37.134,
+      "/requirements/generated-23/criteria/check-c": 247.232
+    }
+  },
+  "generated_browser": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "real-origin-home",
+        "passed": true
+      },
+      {
+        "name": "native-feature-navigation",
+        "passed": true
+      },
+      {
+        "name": "native-story-and-criterion-navigation",
+        "passed": true
+      },
+      {
+        "name": "criterion-reload-and-late-branch",
+        "passed": true
+      }
+    ],
+    "requests": 137,
+    "page_errors": []
+  },
+  "deck": {
+    "base": "/hosted/32167b75ff8607fb1fbb7ebf7cddbbb8346e452e6ca38e017d82f24c2c173c72/views/7356cba8d9d1b59924ec972c874a806f8b95e14fe363ee3f21dc942b2f1f4144/",
+    "discovery": {
+      "discovered": 165,
+      "queued": 0,
+      "waiting": 0,
+      "failed": 0,
+      "completed": 165,
+      "enumerated": true
+    },
+    "elapsed_ms": 88697,
+    "first_ready": {
+      "base": "/hosted/32167b75ff8607fb1fbb7ebf7cddbbb8346e452e6ca38e017d82f24c2c173c72/views/7356cba8d9d1b59924ec972c874a806f8b95e14fe363ee3f21dc942b2f1f4144/",
+      "discovery": {
+        "discovered": 151,
+        "queued": 89,
+        "waiting": 0,
+        "failed": 0,
+        "completed": 62,
+        "enumerated": false
+      },
+      "elapsed_ms": 33146,
+      "native_input": "input:v1:sha256:32f1363666c1c276ecda161865821c52c7d41efa76b87e52390ed69a2828a1c2",
+      "native_output": "sha256:e603c6a4f5d5ab0266b82b9790f7cd2534ecb9c1331c18526c67f9389056c259",
+      "passes": 1,
+      "target": "urn:change-saga:visual:slide:change"
+    },
+    "passes": 3,
+    "target": "urn:change-saga:visual:slide:change"
+  },
+  "deck_browser": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "actual-native-SVG-frame",
+        "passed": true
+      },
+      {
+        "name": "native-slides-reload-without-pending",
+        "passed": true
+      }
+    ],
+    "requests": 135,
+    "page_errors": []
+  }
+}

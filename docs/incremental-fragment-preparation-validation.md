@@ -1,0 +1,42 @@
+# Incremental preparation validation
+
+Progressive bucket publication now retains typed pending identities in the normal original-owner fragment cache. It does not require full export or complete graph discovery before useful fragments can be published. Commit-selected native inputs, normal body verification, conditional publication, and object-before-Ready ordering remain authoritative.
+
+## Delivered boundaries
+
+- Callback-free discovery graph and checksummed bounded checkpoints. Restart preserves unfinished FIFO work, revokes old claims, and requires current owner/input/store rechecks.
+- Detached native metadata acquisition under fresh source/configuration/attribute/range guards. Callback-local native sources and relationship analysis are shared by sibling product selections; borrowed resolvers, producers and source trees do not survive the callback.
+- Runnable native requests are reacquired only when their frontier entry is eligible. New body reads extend the graph. Required delivery resources wake their actual waiting parents. Eight priority jumps per pass advance retries and owned first-presentation hints without increasing the 64-attempt ceiling.
+- Per-input, body-digest-bound discovery records use the normal cache. Foreground reads consult available local records; they do not wait for optional remote metadata. Optional persistence uses the existing response-after-flush background intake.
+- New commits start from current native roots. Fresh owner input identities reuse compatible bodies and discovery; old-context nodes are not copied wholesale, so removed roots do not retain obsolete work. This is not a new O(changed-files) invalidation engine: native owner capture still establishes compatibility.
+- Configured background transfer publishes content-addressed discovery chunks, immutable per-input associations, and committed-context/surface associations. Bounded compatible imports suggest typed work and never authorize native bytes. Independent reader B imports through normal descriptor/object verification and then works locally without shared reading.
+
+Graph format, acquisition projection format and discovery chunk format are independently versioned. Git commits own authored history. These derived records introduce no content revision IDs and are not artifact GC roots.
+
+## Concrete checks
+
+All runs used Go 1.26.6. Focused normal and race checks cover source/configuration/attributes/saved-range changes, cancellation, immutable conflicts, denied publication recovery, current competing owners, missing internal source refusal, queue fairness, checkpoint corruption/limits, cache eviction, and optional persistence saturation.
+
+Native resume test: three fresh selected callbacks prepare 12 different native bodies without reacquiring already completed requests. Publisher test: two unchanged 64-attempt passes reach 128 distinct public native units. A separate actual hosted-font test withholds the mandatory font, checks no parent Ready, persists the exact font, wakes the original parent, and publishes its Ready normally.
+
+Warm local discovery test adds no rendering or producer discovery after the first materialized record. A real two-commit native fixture changes one fragment: the changed input is captured/rendered again; the unaffected fragment reuses both body and discovery. Corrupt or incompatible metadata falls back to the normal owner.
+
+Independent reader B starts in a separate empty normal cache. Four TLS GETs import an exact native body and compatible discovery chunk, with zero corresponding renders/discovery calls; subsequent shared-disabled preparation reuses the local record. Interrupted associations, tampered chunks and immutable input-association conflicts remain negative cases. Foreground mode makes no extra discovery requests after good shared native bytes arrive.
+
+## Real bucket/browser evidence
+
+The checked-in [machine summary](evidence/incremental-fragment-preparation.json) records the measured scopes.
+
+The generated fixture has 24 current-record stories and 72 criteria. It starts with an isolated cold cache, publishes through the real existing loopback MinIO/nginx setup, drops process-local bookkeeping after two passes, and resumes from normal checkpoints. It settles all 557 discovered units in 11 bounded passes: 556 native units accepted and one native absence. No queued/waiting/failed graph nodes remain. Native facts are captured once and reused ten times. Measured preparation duration is 356.396 seconds; fixture construction is excluded.
+
+Home, first feature/story/criterion were first observed Ready after the first completed pass, around 37.1 seconds; the late criterion was observed around 247.2 seconds. These are coarse after-pass observations, not precise initial publication timestamps or paint/cold-load benchmarks. The 2,903 render observations include derived transport/package projections and are not a native-page count or a count of redundant renders.
+
+Actual Chrome makes native Home → feature → story → criterion clicks, reloads the criterion, then opens/reloads a late branch. All four checks pass with zero page errors and pending alerts. The screenshot was visually inspected.
+
+A separate actual native SVG fixture has its exact first-frame Ready in the first 64-attempt pass, observed at 33.146 seconds while 89 graph nodes remain queued. All 165 discovered units subsequently settle in three passes, 88.697 seconds total; 164 native units are accepted and one native absence is retained. Actual Chrome renders the native authored SVG in its opaque-origin frame, then reloads the slides with no pending/error alerts. Its screenshot was visually inspected. The fixture has an empty overview placeholder named Onboarding, so the probe uses the real native slides entry and authored thumbnail; the initial placeholder-click failure is retained in local evidence, not relabeled as success.
+
+The fixture runs do not establish a speedup ratio, an all-repository latency guarantee, complete repository-Saga publication, or full-export acceptance. Live repository verification is a separate final integration step.
+
+## Baseline exceptions
+
+Two older tests encode ordering assumptions that already fail on unmodified d07cf057, before the retained-frontier integration: TestSharedReconcileDecksHostedPendingResourceRetry expects no product capture before its lazy child; TestSharedReconcileLazyProductOwnerHeldAfterProseOriginAcceptance expects both prose units before the now-early navigation owner. Go overlay runs reproduced both baseline failures. They were not weakened or relabeled. The focused current tests above establish the retained publisher, current ownership boundaries, recovery, and real-browser outcomes.

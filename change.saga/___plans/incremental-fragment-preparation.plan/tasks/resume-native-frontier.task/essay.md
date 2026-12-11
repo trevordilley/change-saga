@@ -20,3 +20,7 @@ Depends on capture-scoped-inputs. The Plan's commit-identity and progressive-pri
 Repeated bounded passes through an actual native fixture must reach later feature/story/criteria roots without reacquiring completed prefixes. Test late dependency discovery, shared owners, cycle/failure diagnostics, supersession and the existing 64-unit ceiling.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Implemented in 5241ed7c and bb4c5522. Three fresh selected callbacks prepare 12 distinct native bodies without reacquiring completed prefixes; two normal 64-attempt publisher passes reach 128 distinct units. New body reads extend retained work, checkpoint restart rechecks current owners, and bounded priority preserves the untouched FIFO tail. Normal and race checks pass. Legacy finite/export enumeration remains separate.

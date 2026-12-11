@@ -26,12 +26,20 @@
       "end": 270,
       "digest": "sha256:ab814de82e06f62db78203ea7d141d7745fc803063e19c87a809a3c34362b2c2",
       "note": "Captured input fingerprints exclude implicit global freshness."
+    },
+    {
+      "commit": "bb4c55220aefbf615187067dcc76ddd5ce2118d8",
+      "path": "internal/server/surfacediscovery_test.go",
+      "start": 52,
+      "end": 92,
+      "digest": "sha256:04f6ec92447e959127791e46a9ee7e5c975238253319cbfea44a2fad353d020f",
+      "note": "Two actual commits change one fragment while an unaffected native input reuses body and discovery."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

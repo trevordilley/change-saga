@@ -20,3 +20,7 @@ Depends on capture-scoped-inputs. The Plan's commit-identity and progressive-pri
 Withhold a real required asset, complete it, and assert only its waiting parents are retried and Ready follows exact prerequisite bytes. Keep unknown URL-less refusal, failed upload, immutable conflict and cancellation negative cases.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Implemented in 5241ed7c and 451e7346, refined in bb4c5522. Exact missing current closure requests enter a bounded reverse delivery index. The actual hosted-font test withholds a real mandatory font, refuses parent Ready, persists that exact input/output and wakes the original parent through unchanged publication. Native local completion, origin acceptance and hosted Ready remain separate; unknown owners/internal sources do not get waived.

@@ -24,12 +24,20 @@
       "end": 299,
       "digest": "sha256:74032ad46ec43d023e9114e931bc37d41a9fc7a0007d6a7cb9d89a4062f9498b",
       "note": "Existing input fingerprint validation before cache hits/rendering."
+    },
+    {
+      "commit": "bb4c55220aefbf615187067dcc76ddd5ce2118d8",
+      "path": "internal/server/surfacediscovery.go",
+      "start": 95,
+      "end": 135,
+      "digest": "sha256:f6083d80826915ba362cd6aaf5424c94d395ad644215cfd1c9e550f1c4ce21fa",
+      "note": "Current native inputs/output bind reusable dependency records; foreground reads remain independent of optional remote metadata."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 1.5 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

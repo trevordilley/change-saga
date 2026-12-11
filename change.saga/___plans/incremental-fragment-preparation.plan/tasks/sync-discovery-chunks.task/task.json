@@ -24,12 +24,20 @@
       "end": 246,
       "digest": "sha256:c63151aad4f0f799feb141a6950641ba0a888a4d7bb9a96255381f8961ca935e",
       "note": "Existing conditional publication and prerequisite-first protocol."
+    },
+    {
+      "commit": "bb4c55220aefbf615187067dcc76ddd5ce2118d8",
+      "path": "internal/fragmentcache/shareddiscovery.go",
+      "start": 22,
+      "end": 62,
+      "digest": "sha256:63b55e5109813dd67707f93a813cfcef01dc26dee6681a7e11a8d71c18af8858",
+      "note": "Bounded content-addressed chunks and exact input/context associations through conditional shared transfer."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 2 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "done",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

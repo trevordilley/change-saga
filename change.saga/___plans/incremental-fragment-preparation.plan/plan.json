@@ -3,7 +3,6 @@
   "version": 5,
   "id": "incremental-fragment-preparation",
   "title": "Incremental fragment discovery and preparation",
-  "created_at": "2026-12-11T00:17:00.0226Z",
   "phases": [
     {
       "id": "graph",
@@ -26,7 +25,53 @@
             "id": "authority",
             "statement": "Corrupt, incompatible or missing cached data safely misses and still requires current input/store verification. No record grants publication authority."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-11T01:00:12.60719Z",
+          "by": "agent",
+          "agent": true,
+          "reason": "User explicitly authorized autonomous checkpoint validation and implementation. Core and checkpoint storage delivered in 5955fc50 and 8b2093a0; normal and race checks for preparation, fragmentcache and store pass. This checkpoint covers retained metadata and ownership boundaries, not live publisher performance or complete Saga reading.",
+          "to_come": [
+            {
+              "task": "capture-scoped-inputs",
+              "phase": "native"
+            },
+            {
+              "task": "resume-native-frontier",
+              "phase": "consumers"
+            },
+            {
+              "task": "reuse-reader-discovery",
+              "phase": "consumers"
+            },
+            {
+              "task": "wake-publication-parents",
+              "phase": "consumers"
+            },
+            {
+              "task": "reuse-commit-dependencies",
+              "phase": "changes"
+            },
+            {
+              "task": "sync-discovery-chunks",
+              "phase": "sharing"
+            },
+            {
+              "task": "prove-progressive-first-use",
+              "phase": "verification"
+            }
+          ],
+          "met": [
+            {
+              "expectation": "resume",
+              "how": "Restart, FIFO, stale claim, deep/wide dependency and partial-recheck tests pass; saved work receives explicit lazy rechecks."
+            },
+            {
+              "expectation": "authority",
+              "how": "Normal-store lookup and actual collector eviction tests prove metadata cannot authorize missing bytes; corruption/version/context/bounds tests safely miss. No upload or native Ready is restored."
+            }
+          ]
+        }
       }
     },
     {
@@ -54,7 +99,29 @@
             "id": "incremental",
             "statement": "Changed consumed inputs invalidate known affected mandatory dependents while unchanged results remain reusable. Current source/configuration/range guards remain enforced."
           }
-        ]
+        ],
+        "passed": {
+          "at": "2026-12-11T02:53:00Z",
+          "by": "agent",
+          "agent": true,
+          "reason": "User explicitly authorized autonomous implementation and checkpoint validation. Native fixtures, source guards, current delivery closure, two-commit reuse and actual MinIO/Chrome feature/story/criterion/SVG/reload checks pass. Exact scopes and timings are recorded in docs/incremental-fragment-preparation-validation.md; repository-Saga publication remains separately in verification.",
+          "met": [
+            {
+              "expectation": "native",
+              "how": "Bounded native queue tests and real MinIO/Chrome feature/story/criterion/SVG checks; foreground optional metadata never delays native body delivery."
+            },
+            {
+              "expectation": "incremental",
+              "how": "Two-commit fixture and graph mandatory invalidation tests; normal/race source/config/attrs/range/cancellation and immutable ownership negatives pass."
+            }
+          ],
+          "to_come": [
+            {
+              "task": "prove-progressive-first-use",
+              "phase": "verification"
+            }
+          ]
+        }
       }
     },
     {
@@ -82,53 +149,6 @@
       }
     }
   ],
-  "assumptions": {
-    "human_input": "User direction in this conversation: \"Main thing is avoiding repeated work. We can be progressive ... without calculating the entire tree\"; \"there should not be any revisions, it's all commits\"; \"Yes renderer version ... We'd version the data for sure\"; S3-style progressive upload is the normal use case, with GitHub Pages export a separate path. The user also requested sharing generated discovery through sync so coworkers benefit.",
-    "initial": [
-      {
-        "id": "commit-identity",
-        "title": "Commit-selected, versioned derived data",
-        "statement": "Identity is based on selected commits, with renderer version and other relevant inputs; the generated data is versioned.",
-        "check": "Store exact selected commit IDs and compatible schema/renderer/input identity. Reject mismatched records without changing authored content.",
-        "if_false": "Revisit compatible reuse identity before importing or using retained work.",
-        "status": "unverified"
-      },
-      {
-        "id": "progressive-primary",
-        "title": "Bucket publication is the normal workflow",
-        "statement": "Progressive S3-style upload is the primary workflow; a GitHub Pages static export is a separate delivery operation.",
-        "check": "Demonstrate usable independent fragments without invoking the complete-export command or requiring all-site closure.",
-        "if_false": "Revisit consumer boundaries rather than silently coupling progressive use to export.",
-        "status": "unverified"
-      }
-    ],
-    "outcome": [
-      {
-        "id": "avoid-repeated-work",
-        "title": "Preparation resumes instead of replaying",
-        "statement": "Avoid repeated work while processing progressively without calculating the entire tree first.",
-        "check": "Counters on a bounded synthetic graph show each valid node discovered/prepared once, shared prerequisites deduplicated, and the next pass starts from retained unfinished work.",
-        "if_false": "Fix traversal/checkpoint ownership before adding more per-route scheduling exceptions.",
-        "status": "unverified"
-      },
-      {
-        "id": "large-first-use",
-        "title": "A large Saga is productive from scratch",
-        "statement": "From scratch, generating fragments for a large Saga should feel useful and productive while preparation continues.",
-        "check": "Record cold time to a useful Home, feature/story/criterion and slide; compare retained-frontier versus baseline under the same inputs/toolchain. Report timings and scope without inventing a numerical SLA.",
-        "if_false": "Revisit up-front fact acquisition and runnable ordering; upload totals alone do not satisfy this expectation.",
-        "status": "unverified"
-      },
-      {
-        "id": "shared-reuse",
-        "title": "Coworkers reuse generated knowledge",
-        "statement": "Generate the discovery structure once and synchronize compatible versioned data so coworkers can benefit from the work.",
-        "check": "Independent reader B validates imported graph chunks and artifacts from A, avoids corresponding discovery/render work, and safely computes missing or incompatible nodes.",
-        "if_false": "Correct shared identity/import validation before claiming cross-machine reuse.",
-        "status": "unverified"
-      }
-    ]
-  },
   "data_model": {
     "summary": "Extend derived preparation state, outside authored Saga files. Git remains the only content history. Rendering descriptors and immutable publication retain their existing contracts.",
     "changes": [
@@ -174,10 +194,24 @@
           "stroke_width": 2,
           "font_size": 25
         },
-        "purple": {
-          "fill": "@diagram-purple-tint",
-          "stroke": "@diagram-purple-accent",
-          "ink": "@diagram-purple-ink",
+        "caption": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@muted",
+          "stroke_width": 0,
+          "font_size": 23
+        },
+        "edge": {
+          "fill": "none",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@ink",
+          "stroke_width": 2,
+          "font_size": 22
+        },
+        "gray": {
+          "fill": "@diagram-gray-tint",
+          "stroke": "@diagram-gray-accent",
+          "ink": "@diagram-gray-ink",
           "stroke_width": 2,
           "font_size": 25
         },
@@ -188,44 +222,12 @@
           "stroke_width": 2,
           "font_size": 25
         },
-        "yellow": {
-          "fill": "@diagram-yellow-tint",
-          "stroke": "@diagram-yellow-accent",
-          "ink": "@diagram-yellow-ink",
+        "purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
           "stroke_width": 2,
           "font_size": 25
-        },
-        "gray": {
-          "fill": "@diagram-gray-tint",
-          "stroke": "@diagram-gray-accent",
-          "ink": "@diagram-gray-ink",
-          "stroke_width": 2,
-          "font_size": 25
-        },
-        "title": {
-          "fill": "none",
-          "stroke": "none",
-          "ink": "@ink",
-          "font_size": 38
-        },
-        "text": {
-          "fill": "none",
-          "stroke": "none",
-          "ink": "@ink",
-          "font_size": 25
-        },
-        "caption": {
-          "fill": "none",
-          "stroke": "none",
-          "ink": "@muted",
-          "font_size": 23
-        },
-        "edge": {
-          "fill": "none",
-          "stroke": "@diagram-blue-accent",
-          "ink": "@ink",
-          "stroke_width": 2,
-          "font_size": 22
         },
         "relation": {
           "fill": "none",
@@ -233,6 +235,27 @@
           "ink": "@ink",
           "stroke_width": 2,
           "font_size": 22
+        },
+        "text": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "stroke_width": 0,
+          "font_size": 25
+        },
+        "title": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@ink",
+          "stroke_width": 0,
+          "font_size": 38
+        },
+        "yellow": {
+          "fill": "@diagram-yellow-tint",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 2,
+          "font_size": 25
         }
       },
       "elements": [
@@ -275,7 +298,7 @@
           "id": "edges",
           "kind": "node",
           "shape": "rect",
-          "label": "Typed dependency\nParent node → child node\nRequired or lazy; same context",
+          "label": "Typed dependency\nParent node \u2192 child node\nRequired or lazy; same context",
           "x": 50,
           "y": 630,
           "width": 620,
@@ -298,6 +321,10 @@
         {
           "id": "contains",
           "kind": "edge",
+          "label": "contains",
+          "x": 0,
+          "y": 0,
+          "style": "relation",
           "from": "context",
           "to": "work",
           "points": [
@@ -310,22 +337,24 @@
               "y": 270
             }
           ],
-          "label": "contains",
+          "head": "zero-or-many",
           "label_box": {
             "x": 700,
             "y": 175,
             "width": 200,
             "height": 75
           },
-          "head": "zero-or-many",
-          "tail": "only-one",
-          "style": "relation",
           "align": "middle",
-          "wrap": true
+          "wrap": true,
+          "tail": "only-one"
         },
         {
           "id": "records-edges",
           "kind": "edge",
+          "label": "records outgoing references",
+          "x": 0,
+          "y": 0,
+          "style": "relation",
           "from": "work",
           "to": "edges",
           "points": [
@@ -346,22 +375,24 @@
               "y": 630
             }
           ],
-          "label": "records outgoing references",
+          "head": "zero-or-many",
           "label_box": {
             "x": 490,
             "y": 510,
             "width": 400,
             "height": 75
           },
-          "head": "zero-or-many",
-          "tail": "only-one",
-          "style": "relation",
           "align": "middle",
-          "wrap": true
+          "wrap": true,
+          "tail": "only-one"
         },
         {
           "id": "cache-result",
           "kind": "edge",
+          "label": "identifies after verification",
+          "x": 0,
+          "y": 0,
+          "style": "relation",
           "from": "work",
           "to": "artifact",
           "points": [
@@ -374,23 +405,21 @@
               "y": 630
             }
           ],
-          "label": "identifies after verification",
+          "head": "zero-or-one",
           "label_box": {
             "x": 1270,
             "y": 430,
             "width": 250,
             "height": 110
           },
-          "head": "zero-or-one",
-          "tail": "zero-or-many",
-          "style": "relation",
           "align": "middle",
-          "wrap": true
+          "wrap": true,
+          "tail": "zero-or-many"
         },
         {
           "id": "model-note",
           "kind": "text",
-          "label": "One context can be only partly discovered. “Complete” here means verified locally; upload acceptance and hosted Ready remain separate consumer states. Reverse required edges are derived.",
+          "label": "One context can be only partly discovered. \u201cComplete\u201d here means verified locally; upload acceptance and hosted Ready remain separate consumer states. Reverse required edges are derived.",
           "x": 50,
           "y": 915,
           "width": 1500,
@@ -419,5 +448,57 @@
       }
     ]
   },
-  "checkpoint_passer": "person"
+  "assumptions": {
+    "human_input": "User direction in this conversation: \"Main thing is avoiding repeated work. We can be progressive ... without calculating the entire tree\"; \"there should not be any revisions, it's all commits\"; \"Yes renderer version ... We'd version the data for sure\"; S3-style progressive upload is the normal use case, with GitHub Pages export a separate path. The user also requested sharing generated discovery through sync so coworkers benefit.",
+    "initial": [
+      {
+        "id": "commit-identity",
+        "title": "Commit-selected, versioned derived data",
+        "statement": "Identity is based on selected commits, with renderer version and other relevant inputs; the generated data is versioned.",
+        "check": "Store exact selected commit IDs and compatible schema/renderer/input identity. Reject mismatched records without changing authored content.",
+        "if_false": "Revisit compatible reuse identity before importing or using retained work.",
+        "status": "supported",
+        "evidence": "Agent validation: current input/commit/schema boundaries, retained native resume, actual MinIO progressive publication and independent reader reuse are recorded in docs/incremental-fragment-preparation-validation.md. This does not assert full repository completion or a subjective first-use SLA."
+      },
+      {
+        "id": "progressive-primary",
+        "title": "Bucket publication is the normal workflow",
+        "statement": "Progressive S3-style upload is the primary workflow; a GitHub Pages static export is a separate delivery operation.",
+        "check": "Demonstrate usable independent fragments without invoking the complete-export command or requiring all-site closure.",
+        "if_false": "Revisit consumer boundaries rather than silently coupling progressive use to export.",
+        "status": "supported",
+        "evidence": "Agent validation: current input/commit/schema boundaries, retained native resume, actual MinIO progressive publication and independent reader reuse are recorded in docs/incremental-fragment-preparation-validation.md. This does not assert full repository completion or a subjective first-use SLA."
+      }
+    ],
+    "outcome": [
+      {
+        "id": "avoid-repeated-work",
+        "title": "Preparation resumes instead of replaying",
+        "statement": "Avoid repeated work while processing progressively without calculating the entire tree first.",
+        "check": "Counters on a bounded synthetic graph show each valid node discovered/prepared once, shared prerequisites deduplicated, and the next pass starts from retained unfinished work.",
+        "if_false": "Fix traversal/checkpoint ownership before adding more per-route scheduling exceptions.",
+        "status": "supported",
+        "evidence": "Agent validation: current input/commit/schema boundaries, retained native resume, actual MinIO progressive publication and independent reader reuse are recorded in docs/incremental-fragment-preparation-validation.md. This does not assert full repository completion or a subjective first-use SLA."
+      },
+      {
+        "id": "large-first-use",
+        "title": "A large Saga is productive from scratch",
+        "statement": "From scratch, generating fragments for a large Saga should feel useful and productive while preparation continues.",
+        "check": "Record cold time to a useful Home, feature/story/criterion and slide; compare retained-frontier versus baseline under the same inputs/toolchain. Report timings and scope without inventing a numerical SLA.",
+        "if_false": "Revisit up-front fact acquisition and runnable ordering; upload totals alone do not satisfy this expectation.",
+        "status": "unverified"
+      },
+      {
+        "id": "shared-reuse",
+        "title": "Coworkers reuse generated knowledge",
+        "statement": "Generate the discovery structure once and synchronize compatible versioned data so coworkers can benefit from the work.",
+        "check": "Independent reader B validates imported graph chunks and artifacts from A, avoids corresponding discovery/render work, and safely computes missing or incompatible nodes.",
+        "if_false": "Correct shared identity/import validation before claiming cross-machine reuse.",
+        "status": "supported",
+        "evidence": "Agent validation: current input/commit/schema boundaries, retained native resume, actual MinIO progressive publication and independent reader reuse are recorded in docs/incremental-fragment-preparation-validation.md. This does not assert full repository completion or a subjective first-use SLA."
+      }
+    ]
+  },
+  "checkpoint_passer": "agent",
+  "created_at": "2026-12-11T00:17:00.0226Z"
 }

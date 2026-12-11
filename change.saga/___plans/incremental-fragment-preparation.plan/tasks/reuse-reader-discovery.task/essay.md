@@ -20,3 +20,7 @@ Depends on capture-scoped-inputs. The Plan's commit-identity and progressive-pri
 Compare direct demand before/after for matching inputs with shared transfer disabled, changed inputs, slow storage and saturated optional handoff. Reuse must avoid discovery work as well as rendering; preserve foreground response behavior.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Implemented in 451e7346 and bb4c5522. Normal-cache records bind canonical typed reads to current native input, surface/renderer and verified body digest. Warm native demand reuses discovery; corruption and changed input fall back to the original owner. Optional foreground persistence is after flush through the existing bounded intake. Foreground shared body hits never wait for additional optional discovery HTTP. Normal and race checks include held locks, full intake and failed flush.

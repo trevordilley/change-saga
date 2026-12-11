@@ -24,12 +24,29 @@
       "end": 417,
       "digest": "sha256:588abc31bf68921ce90cfc41d24ed01d0b449cd3370dce5c00337d5d01cf6922",
       "note": "Selected context and equivalent-observation validation remain mandatory."
+    },
+    {
+      "commit": "d07cf057b557a64b4e88796abd4bce0b8aeb7cfd",
+      "path": "internal/server/nativeacquisition.go",
+      "start": 92,
+      "end": 185,
+      "digest": "sha256:09694cf7edc99e7c3cd30d3471bcaaf1a65c4657494b58c6d74068a249531966",
+      "note": "Exact committed/context, fresh attributes/ref/landing keyed owned input reuse; no callback handles or extracted paths survive."
+    },
+    {
+      "commit": "d07cf057b557a64b4e88796abd4bce0b8aeb7cfd",
+      "path": "internal/server/nativeacquisition_test.go",
+      "start": 21,
+      "end": 124,
+      "digest": "sha256:c34870bfc1ecd536a2cebb16c29a575fb4e1d46c995cdea8f2af47e5f7fd6169",
+      "note": "Real selected callbacks use fresh temporary trees and preserve native shell/declaration inputs while avoiding repeated capture."
     }
   ],
   "sizing": {
     "within_two_days": true,
     "reason": "About 2 human developer days for this bounded outcome using existing native producers, stores and transfer contracts; no alternative renderer or storage engine."
   },
-  "state": "planned",
+  "state": "done",
+  "summary": "Delivered detached native base acquisition reuse via the existing private snapshot-cache generations beneath the original fragment owner. Fresh refs, landing, selected ranges and source/config/attributes still gate every reuse. Real-Git normal/race tests prove one capture and two reuses across deleted/recreated selected trees, exact shell/declaration inputs, corruption fallback and strict changed-input refusal. No live publisher upgrade or cold speedup claim yet; retained frontier and family-specific acquisition remain next.",
   "created_at": "2026-12-11T00:17:00.0226Z"
 }

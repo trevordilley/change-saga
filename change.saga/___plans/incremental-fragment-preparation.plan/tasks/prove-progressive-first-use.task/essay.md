@@ -20,3 +20,7 @@ Depends on sync-discovery-chunks. The Plan's commit-identity and progressive-pri
 Record concrete useful progress under unchanged bounds; no stale prefix replay, silent link failures or phantom Ready. Complete discovered graph or report exact remaining typed obligations and reason. Full static-export and human checkpoint acceptance stay separate.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Fixture implementation and real bucket/browser evidence are recorded in docs/incremental-fragment-preparation-validation.md and its checked-in machine summary. The 24-story/72-criterion cold fixture settles 557 discovered units after a real checkpoint restart; actual feature/story/criterion navigation/reload passes. Separate SVG first useful Ready is observed during the first bounded pass and the complete 165-node deck fixture reloads with no pending alerts. Live repository publisher upgrade/verification remains the final integration step; no whole repository completion or speedup ratio is claimed.

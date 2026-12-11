@@ -20,3 +20,7 @@ Depends on resume-native-frontier, wake-publication-parents, reuse-reader-discov
 Two-commit fixture changes one shared input: affected dependents revalidate/rebuild, unaffected branches reuse, newly linked children discover, removed links stop retaining obsolete work. Include renderer/config changes and dirty local observations not advertised as commits.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered implementation
+
+Implemented through fresh current roots and compatible per-input records in 451e7346, rather than copying an old context wholesale. The real two-commit fixture changes one native fragment: that input is recaptured/rendered while the unaffected branch reuses body and discovery. Graph core tests cover mandatory ancestor invalidation and lazy-referrer independence; renderer/config/source/attribute/range mismatches retain current checks. This does not add an O(changed-files) reverse-file index or skip native owner compatibility capture.

@@ -20,3 +20,9 @@ Depends on checkpoint-discovery. The Plan's commit-identity and progressive-prim
 Use real-Git tests for unrelated ref changes, changed source/facts, followed saved ranges, attrs/config changes and cancellation. Counters must identify capture calls avoided, with unchanged native bytes for valid reuse. This Task does not declare a warm-only test a cold-start benchmark.
 
 A done Task reports implementation and checks; it does not satisfy the user outcome automatically. Update its summary with exact commands, scope and limitations.
+
+## Delivered native acquisition reuse
+
+The progressive worker now reuses detached shell/declaration and comparison fact projections through the existing versioned snapshot-cache generation mechanism beneath the normal original-owner fragment bucket. Input identity includes exact selected commits, renderer/schema, resolved review ranges, fresh comparison attributes/configuration, conservative refs observation and freshly computed native review landing. Cached projections contain no producer callbacks, borrowed resolvers or extracted root paths. A fresh shell owner binds them to the current callback; body owners still capture current native inputs normally. Whiteboard navigation projections are separate owned input parts.
+
+Normal and race real-Git checks pass, including legacy and current story records, review/checkpoint metadata, identical native shell and declaration inputs across three separately extracted/cleaned callbacks, one full capture plus two verified reuses, independent decoded ownership, conservative unused-ref recapture with stable fact receipt, corruption fallback, changed config/attributes refusal, followed-range/source rejection, and cancellation. This avoids repeated shared base acquisition under unchanged inputs; it does not claim every family-specific body acquisition is now cached or a measured cold-start speedup.
