@@ -21,6 +21,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/sagalineage"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // SelectedRange is an explicit source comparison. Exact preserves saved review
@@ -378,6 +380,9 @@ func selectedCommitResolver(ctx context.Context) func(string, string, string) (s
 // attributing newly computed native results to the earlier captured context.
 // OIDs stay fixed; this checks the external attributes/config Git consumes.
 func (snapshot SelectedSnapshot) ValidateSourceInputs(ctx context.Context) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "input_validation", "")
+	defer diagEnd()
+	prepdiag.Count(ctx, "validation_ranges", int64(1+len(snapshot.View.ReviewRanges)))
 	from, to := snapshot.View.SourceCommit, snapshot.View.SourceCommit
 	if comparison := snapshot.View.Snapshot.Comparison; comparison.Kind == fragmentcache.CommittedComparison {
 		from, to = comparison.Base, comparison.Head

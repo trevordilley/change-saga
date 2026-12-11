@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 type sharedHostedRuntime struct {
@@ -143,6 +145,8 @@ func (r *sharedHostedRuntime) declaration(ctx context.Context, request SurfaceRe
 }
 
 func (r *sharedHostedRuntime) selectSurface(ctx context.Context, _ CapturedViewContext, surface CatalogSurface) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "declaration", "")
+	defer diagEnd()
 	if !sharedHostedRuntimePublic(surface.Request) {
 		return ctx.Err()
 	}
@@ -177,6 +181,7 @@ func (r *sharedHostedRuntime) completed(ctx context.Context, spec SurfaceSpec) (
 	}
 	fragment, ok := r.preparer.Store.Lookup(spec.InputFingerprint, spec.Surface, spec.Renderer)
 	if !ok {
+		prepdiag.Block(ctx, spec.canonicalRequest, string(spec.InputFingerprint), "known_owner_normal_store_miss")
 		return PrepareResult{}, ErrSurfaceNotCompleted
 	}
 	descriptor := fragment.Descriptor
@@ -192,6 +197,8 @@ func (r *sharedHostedRuntime) completed(ctx context.Context, spec SurfaceSpec) (
 }
 
 func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewContext, spec SurfaceSpec, result PrepareResult) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "hosted_ready", "")
+	defer diagEnd()
 	if !sharedHostedRuntimePublic(spec.SurfaceRequest) {
 		return ctx.Err()
 	}
@@ -298,6 +305,8 @@ func (r *sharedHostedRuntime) unitReady(ctx context.Context, _ CapturedViewConte
 }
 
 func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpec, result PrepareResult) ([]SharedHostedUnit, *AssetInventory, []PrepareResult, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "delivery_closure", "")
+	defer diagEnd()
 	units := []SharedHostedUnit{{Spec: spec, Result: result}}
 	inventory := &AssetInventory{Assets: []CapturedAsset{}}
 	assets := []PrepareResult{}
@@ -470,6 +479,9 @@ func (r *sharedHostedRuntime) deliveryUnits(ctx context.Context, spec SurfaceSpe
 		delete(needed, logicalKey)
 	}
 	if len(needed) != 0 {
+		for key := range needed {
+			prepdiag.Block(ctx, key, "", "delivery_inventory_key_unresolved")
+		}
 		return nil, nil, nil, ErrSurfaceNotCompleted
 	}
 	return units, inventory, assets, nil

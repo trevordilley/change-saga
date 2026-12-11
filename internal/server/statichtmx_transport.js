@@ -126,7 +126,7 @@
       const host = target?.isConnected ? target : document.body;
       failures.get(host)?.remove();
       const box = document.createElement('div');
-      box.setAttribute('role','alert'); box.dataset.sagaStaticError = '';
+      box.setAttribute('role','alert'); box.tabIndex = -1; box.dataset.sagaStaticError = '';
       box.style.cssText = 'color:#1f2328;background:#fff;border:1px solid #8c959f;border-radius:6px;padding:12px 16px;margin:12px';
       const text = document.createElement('p'); text.textContent = 'This prepared view could not be loaded. ' + error.message;
       text.style.margin = '0 0 12px';
@@ -137,8 +137,15 @@
         const link = document.createElement('a'); link.href = fallback; link.setAttribute('hx-boost','false'); link.textContent = 'Open the full prepared page'; box.append(link);
         link.style.color = '#0969da';
       }
-      host.append(box);
+      // A refused boosted navigation leaves the current page on screen. Its
+      // explanation must be in view, not appended below a long native page.
+      host.prepend(box);
       failures.set(host,box);
+      requestAnimationFrame(()=>{
+        if(!box.isConnected||failures.get(host)!==box)return;
+        box.focus({preventScroll:true});
+        box.scrollIntoView({block:'center',behavior:'instant'});
+      });
       document.dispatchEvent(new CustomEvent('saga:staticRequestError',{detail:{error,logicalURL:url,fallback,target:host}}));
       return box;
     }
@@ -157,8 +164,23 @@
         preflights.add(continuation.controller);
         void error.prepare(continuation.controller.signal).then(()=>{
           if(continuations.get(detail.elt)===continuation&&!continuation.controller.signal.aborted) continuation.issueRequest(true);
-        }).catch(failure=>{
+        }).catch(async failure=>{
           if(continuation.controller.signal.aborted)return;
+          // Full and partial native publications are independent. A validated
+          // Full page can open normally while its replacement shell is pending.
+          // Never hide an invalid binding/object behind this fallback.
+          if(failure.name==='SharedHostedNotReady'&&detail.target?.id==='page') {
+            try {
+              const full=await requests.prepareRequest({url,representation:'native-full'},continuation.controller.signal);
+              if(continuation.controller.signal.aborted)return;
+              if(full.kind==='object'&&full.response.status===200&&/^text\/html(?:;|$)/i.test(full.response.media_type)) {
+                location.assign(documentURL(url));return;
+              }
+            } catch(fullError) {
+              if(continuation.controller.signal.aborted)return;
+              if(fullError.name!=='SharedHostedNotReady')failure=fullError;
+            }
+          }
           const box=showError(failure,url,detail.target);
           const retry=document.createElement('button');retry.type='button';retry.textContent='Retry this captured request';
           retry.onclick=()=>{box.remove();run();};box.append(retry);

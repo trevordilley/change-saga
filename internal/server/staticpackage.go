@@ -15,6 +15,8 @@ import (
 	"strings"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 const staticPackageNamespace = "_saga/static-packages/"
@@ -104,6 +106,8 @@ type StaticPackageProjection struct {
 // results and keys are unchanged; callers persist native and projected results
 // with their normal original-owner preparer's EnsurePersist.
 func (p SurfacePreparer) PrepareStaticPackages(ctx context.Context, inventory *AssetInventory, completed []PrepareResult, options StaticPackageOptions) (StaticPackageProjection, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "packaging", "")
+	defer diagEnd()
 	fail := func(err error) (StaticPackageProjection, error) { return StaticPackageProjection{}, err }
 	if err := ctx.Err(); err != nil {
 		return fail(err)

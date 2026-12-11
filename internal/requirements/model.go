@@ -5,6 +5,7 @@
 package requirements
 
 import (
+	"context"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
@@ -235,7 +236,9 @@ type StaleInputs struct {
 }
 
 type LoadOptions struct {
-	StaleInputs StaleInputs
+	// DiagnosticContext carries optional operator timing only; it grants no authority.
+	DiagnosticContext context.Context
+	StaleInputs       StaleInputs
 	// GitSource bounds historical evidence lookup for an extracted saved view.
 	GitSource *currentrecord.GitSource
 }

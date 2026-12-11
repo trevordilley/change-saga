@@ -17,6 +17,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/store"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 const WhiteboardDir = "___whiteboards"
@@ -301,7 +303,13 @@ func LoadWhiteboardWithOptions(root, sagaID, boardID, revision string, options L
 		return nil, fmt.Errorf("Saga revision selectors have been removed; inspect the record at a Git commit instead")
 	}
 
+	diagCtx := options.DiagnosticContext
+	if diagCtx == nil {
+		diagCtx = context.Background()
+	}
+	_, historyEnd := prepdiag.Span(diagCtx, "whiteboard_history", boardID)
 	revisions, heads, err := whiteboardHistory(root, sagaID, boardID)
+	historyEnd()
 	if err != nil {
 		return nil, err
 	}

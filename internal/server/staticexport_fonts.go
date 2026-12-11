@@ -6,6 +6,8 @@ import (
 	"mime"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // Entry aliases can have a different containment root from the same package's
@@ -14,6 +16,8 @@ import (
 // the accepted sealed receipts are then validated against the complete native
 // inventory by PrepareStaticPackages. No URL-alias inference happens here.
 func prepareStaticExportFonts(ctx context.Context, p SurfacePreparer, completed []PrepareResult, base string, boundaries map[string]StaticFontPackage) (StaticFontProjection, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "font_projection", "")
+	defer diagEnd()
 	projection := StaticFontProjection{Resources: []StaticFontResource{}}
 	var dependencies []PrepareResult
 	var sources []PrepareResult

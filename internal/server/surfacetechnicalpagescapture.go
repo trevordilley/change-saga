@@ -12,6 +12,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/inventoryview"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // TechnicalPageDataset owns finite per-page raw inputs. No selected-tree root,
@@ -38,6 +40,8 @@ type technicalCaptureSources struct {
 }
 
 func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapshot, comparison ...*technicalNewness) (*TechnicalPageDataset, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "technical_capture", "")
+	defer diagEnd()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -428,9 +432,15 @@ func (s *technicalCaptureSources) captureVisuals(inputs requirements.InventoryIn
 	return visuals, failures, nil
 }
 func (s *technicalCaptureSources) captureBoard(ctx context.Context, args TechnicalPageArgs) (*technicalBoardInputs, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "board_capture", args.ID)
+	defer diagEnd()
 	b := &technicalBoardInputs{ID: args.ID, Selector: args.ContentDigest}
 	options := requirements.LoadOptions{GitSource: &s.selected.View.SagaGitSource}
+	currentCtx, currentEnd := prepdiag.Span(ctx, "board_current_history", args.ID)
+	options.DiagnosticContext = currentCtx
 	current, err := requirements.LoadWhiteboardWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, args.ID, "", options)
+	currentEnd()
+	options.DiagnosticContext = ctx
 	if err == nil && current != nil {
 		b.CurrentDigest = whiteboardContentDigest(*current)
 	}
@@ -455,7 +465,10 @@ func (s *technicalCaptureSources) captureBoard(ctx context.Context, args Technic
 		b.Unresolved = true
 		return b, nil
 	}
+	compositionCtx, compositionEnd := prepdiag.Span(ctx, "board_composition_history_inventory", args.ID)
+	options.DiagnosticContext = compositionCtx
 	revision, composition, err := requirements.LoadWhiteboardCompositionWithOptions(s.selected.SagaRoot, s.document.Manifest.ID, args.ID, args.ContentDigest, options)
+	compositionEnd()
 	if err != nil {
 		b.Note = "The whiteboard could not be opened: " + s.diagnostic(err)
 		return b, nil

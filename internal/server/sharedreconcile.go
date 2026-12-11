@@ -38,15 +38,18 @@ type sharedUnitProgress struct {
 // This is disposable current-selection bookkeeping, never a body queue or a
 // durable delivery receipt. Each retry still uses the conditional publisher.
 type sharedReconcileState struct {
-	mu        sync.Mutex
-	status    sharedReconcileStatus
-	key       fragmentcache.ContextKey
-	units     map[string]sharedUnitProgress
-	now       func() time.Time
-	current   func() bool
-	attempted int
-	sweep     uint64
-	captured  bool
+	mu      sync.Mutex
+	status  sharedReconcileStatus
+	key     fragmentcache.ContextKey
+	units   map[string]sharedUnitProgress
+	now     func() time.Time
+	current func() bool
+	// Worker-owned, lifetime-free observer coordination. No producer/source handles.
+	sameSelection     func() bool
+	acceptObservation func(string) bool
+	attempted         int
+	sweep             uint64
+	captured          bool
 }
 
 type sharedReconcileStatus struct {
@@ -337,4 +340,26 @@ func (r *sharedReconcileState) captureFailed(id string, err error) {
 	if due, dueErr := r.due(id); due && dueErr == nil {
 		r.complete(id, false, false, err)
 	}
+}
+
+// diagnosticLedger copies bounded disposable state without exposing it publicly.
+func (r *sharedReconcileState) diagnosticLedger() map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	units := map[string]any{}
+	for id, u := range r.units {
+		if len(units) >= 2048 {
+			break
+		}
+		units[id] = map[string]any{"local": u.local, "origin": u.origin, "ready": u.ready, "reason": u.failure, "failures": u.failures, "next": u.next, "sweep": u.sweep}
+	}
+	return map[string]any{"context": r.key, "status": r.status, "attempted": r.attempted, "sweep": r.sweep, "units": units, "total_units": len(r.units)}
+}
+
+// attemptCount is observation only; the existing global pass bound still owns
+// admission. Navigation gets a small share without starving ordinary work.
+func (r *sharedReconcileState) attemptCount() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.attempted
 }

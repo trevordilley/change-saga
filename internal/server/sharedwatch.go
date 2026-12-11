@@ -4,19 +4,31 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"sync/atomic"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 const sharedWatchInterval = 5 * time.Second
 
 type sharedWatchSelection struct {
-	Selection SnapshotSelection
-	Identity  string
+	Selection   SnapshotSelection
+	Identity    string
+	Observation string
+}
+
+// Immutable versions are published by the observer; only the owning worker
+// may acknowledge a version after validating its selected inputs and facts.
+type sharedWatchVersion struct {
+	selection   SnapshotSelection
+	observation string
+	generation  uint64
 }
 
 // Instance-local seams keep tests independent of clocks, provider discovery and
@@ -59,6 +71,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		r.now = hooks.now
 	}
 	var generation atomic.Uint64
+	var version atomic.Pointer[sharedWatchVersion]
 	if hooks.prepare == nil {
 		hooks.prepare = func(ctx context.Context, selection SnapshotSelection) error {
 			return a.prepareSharedSelection(context.WithValue(ctx, sharedReconcileContextKey{}, r), selection)
@@ -88,25 +101,59 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
+		var coveredGeneration uint64
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case job := <-pending:
+				if job.generation <= coveredGeneration {
+					continue
+				}
 				if ctx.Err() != nil {
 					return
 				}
 				r.start()
-				r.current = func() bool { return generation.Load() == job.generation }
+				acceptedGeneration := job.generation
+				r.current = func() bool { v := version.Load(); return v != nil && v.generation == acceptedGeneration }
+				r.sameSelection = func() bool { v := version.Load(); return v != nil && reflect.DeepEqual(v.selection, job.selection) }
+				r.acceptObservation = func(observation string) bool {
+					v := version.Load()
+					if v == nil || v.observation != observation || !reflect.DeepEqual(v.selection, job.selection) {
+						return false
+					}
+					if acceptedGeneration == v.generation {
+						return true
+					}
+					acceptedGeneration = v.generation
+					prepdiag.Evidence("watch_version_validated", map[string]any{"generation": acceptedGeneration})
+					return true
+				}
 				runCtx, cancelRun := context.WithTimeoutCause(ctx, sharedReconcilePassBudget, errSharedReconcilePassBudget)
+				diagnostic := prepdiag.NewFromEnv()
+				runCtx = prepdiag.With(runCtx, diagnostic)
+				stopDeadline := context.AfterFunc(runCtx, func() {
+					if errors.Is(context.Cause(runCtx), errSharedReconcilePassBudget) {
+						diagnostic.Write("deadline")
+					}
+				})
 				err := hooks.prepare(runCtx, job.selection)
 				if errors.Is(context.Cause(runCtx), errSharedReconcilePassBudget) {
 					err = errors.Join(err, context.DeadlineExceeded, errSharedReconcilePassBudget)
 				}
+				stopDeadline()
 				cancelRun()
 				r.finish(err)
+				if diagnostic != nil {
+					diagnostic.SetLedger(r.diagnosticLedger())
+				}
+				diagnostic.Write("complete")
+				coveredGeneration = acceptedGeneration
 				select {
-				case completed <- completion{job.generation, err}:
+				case completed <- completion{acceptedGeneration, err}:
+					if diagnostic != nil {
+						return
+					}
 				case <-ctx.Done():
 					return
 				}
@@ -158,6 +205,8 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 			latest = selection
 			seen = true
 			generation.Add(1)
+			version.Store(&sharedWatchVersion{selection.Selection, selection.Observation, generation.Load()})
+			prepdiag.Evidence("watch_generation", map[string]any{"generation": generation.Load(), "saga": selection.Selection.SagaRevision, "source": selection.Selection.SourceRevision})
 			failures = 0
 			retryAt = time.Time{}
 		}
@@ -171,6 +220,9 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case result := <-completed:
+			if prepdiag.Enabled() {
+				return
+			}
 			err := result.err
 			// A newer pending selection may already be queued. Its ownership remains
 			// active; the completion here belongs to the previous generation.
@@ -201,6 +253,7 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 
 func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection, error) {
 	var sagaHead, sourceHead headReader
+	var previousSaga, previousSource gitexec.RefStateEvidence
 	return func(ctx context.Context) (sharedWatchSelection, error) {
 		ctx, end := gitexec.BeginDetached(ctx)
 		defer end()
@@ -244,15 +297,37 @@ func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection
 			}
 			selection.Comparison = &SelectedRange{Base: against, Head: sourceOID}
 		}
-		sagaRefs, ok := gitexec.RefsDigest(ctx, a.root)
+		readRefs := func(repo, role string, previous *gitexec.RefStateEvidence) (string, bool) {
+			if !prepdiag.Enabled() {
+				return gitexec.RefsDigest(ctx, repo)
+			}
+			actual, ok := gitexec.ReadRefStateEvidence(ctx, repo)
+			if ok && actual.Digest != previous.Digest {
+				changes := map[string]any{}
+				for path, value := range actual.Inputs {
+					if value != previous.Inputs[path] && len(changes) < 64 {
+						changes[path] = map[string]string{"before": previous.Inputs[path], "after": value}
+					}
+				}
+				for path, value := range previous.Inputs {
+					if _, exists := actual.Inputs[path]; !exists && len(changes) < 64 {
+						changes[path] = map[string]string{"before": value, "after": "removed"}
+					}
+				}
+				prepdiag.Evidence("ref_state", map[string]any{"role": role, "before": previous.Digest, "after": actual.Digest, "changes": changes, "input_count": len(actual.Inputs), "initial": previous.Digest == ""})
+				*previous = actual
+			}
+			return actual.Digest, ok
+		}
+		sagaRefs, ok := readRefs(a.root, "saga", &previousSaga)
 		if !ok {
 			return sharedWatchSelection{}, fmt.Errorf("shared Saga ref observation unavailable")
 		}
-		sourceRefs, ok := gitexec.RefsDigest(ctx, a.sourceDir)
+		sourceRefs, ok := readRefs(a.sourceDir, "source", &previousSource)
 		if !ok {
 			return sharedWatchSelection{}, fmt.Errorf("shared source ref observation unavailable")
 		}
-		return sharedWatchSelection{Selection: selection, Identity: sagaOID + "\x00" + sourceOID + "\x00" + against + "\x00" + sagaRefs + "\x00" + sourceRefs}, ctx.Err()
+		return sharedWatchSelection{Selection: selection, Identity: sagaOID + "\x00" + sourceOID + "\x00" + against + "\x00" + sagaRefs + "\x00" + sourceRefs, Observation: sagaRefs + "\x00" + sourceRefs}, ctx.Err()
 	}
 }
 
@@ -261,8 +336,11 @@ func (a *app) prepareSharedSelection(ctx context.Context, selection SnapshotSele
 }
 
 func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection SnapshotSelection, previous *fragmentcache.ContextKey) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "selection_and_catalog", "")
+	defer diagEnd()
 	// This accepted selection factor freezes independent saved review ranges as
 	// well as the opening comparison before native producers are acquired.
+	requestedSelection := selection
 	selection, err := resolveSelectedNativeSelection(ctx, selection)
 	if err != nil {
 		return err
@@ -282,6 +360,12 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 			return err
 		}
 		expectedReceipt := selected.View.Snapshot.FactsReceipt
+		reconcile := reconcileFrom(ctx)
+		confirmObservation := func() {
+			if reconcile != nil && reconcile.acceptObservation != nil {
+				reconcile.acceptObservation(observation)
+			}
+		}
 		validate := func(ctx context.Context) error {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -295,6 +379,7 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				return err
 			}
 			if current == observation {
+				confirmObservation()
 				return ctx.Err()
 			}
 			// Retain selected files/index and original settings/history while replacing
@@ -302,6 +387,17 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 			// not a global refs hash in every body's key.
 			fresh, end := gitexec.BeginDetached(ctx)
 			defer end()
+			// A followed saved review ref may have moved while opening commits stayed
+			// fixed. Re-resolve every originally requested range before retaining facts.
+			currentSelection, err := resolveSelectedNativeSelection(fresh, requestedSelection)
+			if err != nil {
+				cancelCapture()
+				return err
+			}
+			if !reflect.DeepEqual(currentSelection, selection) {
+				cancelCapture()
+				return fmt.Errorf("owned native observations changed during selected preparation: selected review ranges changed")
+			}
 			actual, err := captureSelectedNativeFacts(fresh, selected)
 			if err != nil {
 				return err
@@ -318,8 +414,29 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				cancelCapture()
 				return fmt.Errorf("owned native observations changed during selected preparation")
 			}
+			prepdiag.Evidence("native_facts_equivalent", map[string]any{"before": observation, "after": current, "receipt": receipt})
 			observation = current
+			confirmObservation()
 			return ctx.Err()
+		}
+		// This bridge is borrowed only by this callback. A changed observer version
+		// may continue only after the existing strict validator has acknowledged
+		// that exact version. A different requested selection still yields promptly.
+		if reconcile != nil && reconcile.current != nil && reconcile.sameSelection != nil {
+			originalCurrent := reconcile.current
+			reconcile.current = func() bool {
+				if originalCurrent() {
+					return true
+				}
+				if !reconcile.sameSelection() {
+					return false
+				}
+				if err := validate(ctx); err != nil {
+					return false
+				}
+				return originalCurrent()
+			}
+			defer func() { reconcile.current = originalCurrent }()
 		}
 		if err = validate(ctx); err != nil {
 			return err
@@ -337,7 +454,6 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				return nil
 			}
 		}
-		reconcile := reconcileFrom(ctx)
 		if reconcile != nil {
 			reconcile.begin(key)
 		}
@@ -433,12 +549,14 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 				if err != nil {
 					return err
 				}
+				ctx, unitEnd := prepdiag.Span(ctx, "due_check_and_prepare", string(id))
+				defer unitEnd()
 				local, origin := false, false
 				if reconcile != nil {
 					var due bool
 					request := surface.Request
 					earlyHTML := request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" ||
-						request.Kind == SurfacePageShell && request.LogicalPath == "/" && request.Representation == RepresentationFull
+						request.Kind == SurfacePageShell && request.LogicalPath == "/" && request.Representation == RepresentationFull || sharedProductNavigationRequest(request)
 					if public && earlyHTML {
 						due, err = reconcile.dueDelivery(string(id))
 					} else {
@@ -448,9 +566,14 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 						return err
 					}
 					if !due {
+						prepdiag.Count(ctx, "skipped", 1)
 						return nil
 					}
-					defer func() { reconcile.complete(string(id), local, origin, unitErr) }()
+					prepdiag.Count(ctx, "due", 1)
+					defer func() {
+						reconcile.complete(string(id), local, origin, unitErr)
+						prepdiag.Unit(ctx, string(id), local, origin, sharedSafeError(unitErr))
+					}()
 				}
 				var spec SurfaceSpec
 				if described != nil {
@@ -535,4 +658,18 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 		}
 		return errors.Join(err, ctx.Err())
 	})
+}
+
+// Independent navigation roots can retry hosted delivery after their normal
+// native bytes were accepted; they do not need an unrelated full sweep first.
+func sharedProductNavigationRequest(request SurfaceRequest) bool {
+	if request.Kind != SurfacePageShell {
+		return false
+	}
+	shell, ok := request.CanonicalArgs.(PageShellArgs)
+	if !ok || shell.Page.Kind != SurfaceProductPage {
+		return false
+	}
+	args, ok := shell.Page.CanonicalArgs.(ProductPageArgs)
+	return ok && (args.Kind == DirectoryFeature || args.Kind == DirectoryStory || args.Kind == DirectoryCriterion)
 }

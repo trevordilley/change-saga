@@ -18,6 +18,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/semanticgraph"
 	"github.com/twentyideas/changesaga/internal/theme"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // Resolve the selected document's independent native review ranges while the
@@ -37,6 +39,8 @@ func captureStaticExportNativeFacts(ctx context.Context, selected SelectedSnapsh
 // Native fact acquisition is shared by export and incremental server work;
 // shell callbacks capture DTOs only and perform no transport/package projection.
 func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) (StaticCaptureFacts, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "native_facts", "")
+	defer diagEnd()
 	doc, validation, err := saga.LoadNarrative(selected.SagaRoot)
 	if err != nil {
 		return StaticCaptureFacts{}, err

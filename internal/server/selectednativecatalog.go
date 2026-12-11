@@ -11,6 +11,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/requirements"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // selectedNativeCatalog borrows the existing native owners only for a selected
@@ -34,6 +36,7 @@ type selectedNativeCatalog struct {
 	selectSurface            func(context.Context, CapturedViewContext, CatalogSurface) error
 	observeAbsence           func(context.Context, SurfaceSpec) error
 	stages                   []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
+	navigationRoots          []SurfaceRequest
 	earlyStages              []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error
 }
 
@@ -61,6 +64,7 @@ func (n *selectedNativeCatalog) DiscoverReadDependencies(ctx context.Context, sp
 // discoverable reads. One failure is retained while other units keep progressing.
 // The seen set contains identities only, not bodies or speculative jobs.
 func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) error {
+	prepdiag.Count(ctx, "catalog_traversal", 1)
 	c := n.capture
 	var stopped error
 	var failures []error
@@ -163,6 +167,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			recordFailure(err)
 			return nil
 		}
+		preDueCtx := ctx
+		ctx, visitEnd := prepdiag.Span(ctx, "visit_pre_due", string(key))
+		defer visitEnd()
+		prepdiag.Count(ctx, "visited", 1)
 		alreadySeen := seen[string(key)]
 		if alreadySeen && producer == nil {
 			return nil
@@ -180,7 +188,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 			}
 		}
 		if n.acquireRequest != nil {
-			if err := n.acquireRequest(ctx, request); err != nil {
+			acquireCtx, acquireEnd := prepdiag.Span(ctx, "native_acquisition", string(key))
+			acquireErr := n.acquireRequest(acquireCtx, request)
+			acquireEnd()
+			if err := acquireErr; err != nil {
 				if r := reconcileFrom(ctx); r != nil {
 					r.captureFailed(string(key), err)
 				}
@@ -223,6 +234,9 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		if request.Kind == surfaceStaticNative && request.LogicalPath == "/decks" {
 			describer = c.registry
 		}
+		visitCtx := ctx
+		ctx, describeEnd := prepdiag.Span(ctx, "describe_peer_register", string(key))
+		defer describeEnd()
 		spec, err := describeStaticNative(ctx, c.selected.View, describer, request)
 		if err == nil {
 			spec, err = c.withPeerReads(ctx, spec)
@@ -242,6 +256,10 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 				spec, err = c.registry.DescribeSurface(ctx, c.selected.View, request)
 			}
 		}
+		describeEnd()
+		ctx = visitCtx
+		visitEnd()
+		ctx = preDueCtx
 		var reads []SurfaceRequest
 		if err == nil && !alreadySeen {
 			if stopped = yield(CatalogSurface{Request: request, Use: ReadSurfaceUtility}); stopped != nil {
@@ -252,7 +270,9 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 		// windows, and never parse HTML. The normal preparer also rechecks it with
 		// verified bytes on both hits and misses before completing the body.
 		if err == nil {
-			reads, err = n.DiscoverReadDependencies(ctx, spec, nil)
+			discoveryCtx, discoveryEnd := prepdiag.Span(ctx, "discovery", string(key))
+			reads, err = n.DiscoverReadDependencies(discoveryCtx, spec, nil)
+			discoveryEnd()
 		}
 		if err != nil {
 			if r := reconcileFrom(ctx); r != nil {
@@ -342,8 +362,34 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 	}
 	// Required resources still come first. Visible annotation reads must not
 	// wait for every deferred slide rendition or recursive history owner.
+	navigationReads := 0
 	for pass := 0; pass < 4; pass++ {
-		for _, read := range earlyReads {
+		// Native shell infrastructure is already prepared. A bounded share of
+		// ordinary attempts admits feature/story/criterion shells before unrelated
+		// renditions or recursive prose/history. Their lazy reads remain deferred.
+		if pass == 0 && len(n.navigationRoots) > 0 {
+			previousReads := earlyReads
+			earlyReads = nil
+			earlyReadKeys = map[string]bool{}
+			deferEarlyReads = true
+			reconcile := reconcileFrom(ctx)
+			navigationStart := 0
+			if reconcile != nil {
+				navigationStart = reconcile.attemptCount()
+			}
+			for _, request := range n.navigationRoots {
+				if reconcile != nil && reconcile.attemptCount()-navigationStart >= 8 {
+					break
+				}
+				if err := visit(request, nil); err != nil {
+					return err
+				}
+			}
+			deferEarlyReads = false
+			navigationReads = len(earlyReads)
+			earlyReads = append(earlyReads, previousReads...)
+		}
+		for index, read := range earlyReads {
 			readPass := 3
 			if read.Kind == SurfaceDeprecationRead {
 				readPass = 1
@@ -355,6 +401,9 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 						readPass = 0
 					}
 				}
+			}
+			if navigationReads > 0 && index < navigationReads {
+				readPass = 2
 			}
 			if readPass != pass {
 				continue
@@ -445,6 +494,8 @@ func (n *selectedNativeCatalog) EnumerateReadSurfaces(ctx context.Context, _ Cap
 // acquire every competing owner for non-reserved or unknown resource keys. This
 // hook is the same finite native inventory acquisition used by ordinary visits.
 func (n *selectedNativeCatalog) acquireDeliveryAssetInputs(ctx context.Context, needed map[string]bool) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "delivery_owner_gate", "")
+	defer diagEnd()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -508,6 +559,8 @@ func (n *selectedNativeCatalog) describeDeliveryAsset(ctx context.Context, reque
 // publication. This is the same registry collision check export uses; a generic
 // first-match asset/pin owner must not hide a competing captured expectation.
 func (n *selectedNativeCatalog) registerExpectedInputs(ctx context.Context, request SurfaceRequest, key string) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "expected_inputs", key)
+	defer diagEnd()
 	c := n.capture
 	register := func(producer SurfaceProducer) error {
 		spec, err := describeStaticNative(ctx, c.selected.View, producer, request)

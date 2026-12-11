@@ -14,6 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 const (
@@ -163,14 +165,19 @@ func sharedPublishSDKOptions(options *s3.Options) {
 }
 
 func (r sharedPublishRecord) publish(ctx context.Context, client SharedPublishS3Client, bucket, key string) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "sdk_record", "")
+	defer diagEnd()
 	sum := sha256.Sum256(r.body)
 	checksum := base64.StdEncoding.EncodeToString(sum[:])
 	for attempt := 0; attempt < sharedPublishAttempts; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		head, err := client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(key), ChecksumMode: types.ChecksumModeEnabled}, sharedPublishSDKOptions)
+		headCtx, headEnd := prepdiag.Span(ctx, "sdk_HEAD", "")
+		head, err := client.HeadObject(headCtx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(key), ChecksumMode: types.ChecksumModeEnabled}, sharedPublishSDKOptions)
+		headEnd()
 		if err == nil && head != nil && aws.ToString(head.ChecksumSHA256) == checksum && head.ContentLength != nil && *head.ContentLength == int64(len(r.body)) && aws.ToString(head.ContentType) == r.media {
+			prepdiag.Count(ctx, "sdk_reuse", 1)
 			return ctx.Err()
 		}
 		if err != nil && sharedPublishStatus(err) != 404 && sharedPublishStatus(err) != 409 {
@@ -180,12 +187,15 @@ func (r sharedPublishRecord) publish(ctx context.Context, client SharedPublishS3
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			_, err = client.PutObject(ctx, &s3.PutObjectInput{
+			putCtx, putEnd := prepdiag.Span(ctx, "sdk_PUT", "")
+			_, err = client.PutObject(putCtx, &s3.PutObjectInput{
 				Bucket: aws.String(bucket), Key: aws.String(key), Body: bytes.NewReader(r.body),
 				ContentLength: aws.Int64(int64(len(r.body))), ContentType: aws.String(r.media),
 				IfNoneMatch: aws.String("*"), ChecksumSHA256: aws.String(checksum), ChecksumAlgorithm: types.ChecksumAlgorithmSha256,
 			}, sharedPublishSDKOptions)
+			putEnd()
 			if err == nil {
+				prepdiag.Count(ctx, "sdk_put_success", 1)
 				return ctx.Err()
 			}
 			if sharedPublishStatus(err) == 412 {
@@ -211,6 +221,8 @@ func (r sharedPublishRecord) publish(ctx context.Context, client SharedPublishS3
 }
 
 func (r sharedPublishRecord) compare(ctx context.Context, client SharedPublishS3Client, bucket, key, checksum string) error {
+	ctx, diagEnd := prepdiag.Span(ctx, "sdk_GET_and_compare", "")
+	defer diagEnd()
 	if err := ctx.Err(); err != nil {
 		return err
 	}

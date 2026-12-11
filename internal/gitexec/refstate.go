@@ -415,6 +415,15 @@ func (location *repoLocation) digest(withRefs bool) (string, bool) {
 }
 
 func (location *repoLocation) inputDigest(withRefs, comparison bool) (string, bool) {
+	return location.inputDigestEvidence(withRefs, comparison, nil)
+}
+
+func (location *repoLocation) inputDigestEvidence(withRefs, comparison bool, evidence map[string]string) (string, bool) {
+	record := func(path, value string) {
+		if evidence != nil && len(evidence) < 4096 {
+			evidence[path] = value
+		}
+	}
 	// Missing directories would hash as absent files and hide every change.
 	if !sameDirectory(location.gitDir, location.gitDir) || !sameDirectory(location.commonDir, location.commonDir) {
 		return "", false
@@ -425,12 +434,17 @@ func (location *repoLocation) inputDigest(withRefs, comparison bool) (string, bo
 		data, err := os.ReadFile(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			hash.Write([]byte("absent\x00" + path + "\x00"))
+			record(path, "absent")
 			return true
 		}
 		if err != nil || len(data) > budget {
 			return false
 		}
 		budget -= len(data)
+		if evidence != nil {
+			sum := sha256.Sum256(data)
+			record(path, "file:"+hex.EncodeToString(sum[:]))
+		}
 		hash.Write([]byte("file\x00" + path + "\x00"))
 		hash.Write(data)
 		hash.Write([]byte{0})
@@ -441,6 +455,7 @@ func (location *repoLocation) inputDigest(withRefs, comparison bool) (string, bo
 		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 			if errors.Is(err, fs.ErrNotExist) && path == root {
 				hash.Write([]byte("absent\x00" + path + "\x00"))
+				record(path, "absent")
 				return nil
 			}
 			if err != nil {
@@ -448,6 +463,7 @@ func (location *repoLocation) inputDigest(withRefs, comparison bool) (string, bo
 			}
 			if entry.IsDir() {
 				hash.Write([]byte("dir\x00" + path + "\x00"))
+				record(path, "directory")
 				return nil
 			}
 			if !add(path) {
@@ -661,4 +677,21 @@ func FreshComparisonDigest(ctx context.Context, repo string) (string, bool) {
 		return "", false
 	}
 	return location.inputDigest(false, true)
+}
+
+// RefStateEvidence is a bounded operator snapshot of the exact inputs to
+// RefsDigest. Values are hashes, never configuration contents.
+type RefStateEvidence struct {
+	Digest string
+	Inputs map[string]string
+}
+
+func ReadRefStateEvidence(ctx context.Context, repo string) (RefStateEvidence, bool) {
+	location, err := locate(ctx, repo)
+	if err != nil {
+		return RefStateEvidence{}, false
+	}
+	inputs := map[string]string{}
+	digest, ok := location.inputDigestEvidence(true, false, inputs)
+	return RefStateEvidence{digest, inputs}, ok
 }

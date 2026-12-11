@@ -14,6 +14,8 @@ import (
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 	"github.com/twentyideas/changesaga/internal/gitattribution"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 type SurfaceKind string
@@ -236,6 +238,8 @@ func (p SurfacePreparer) DescribeSurface(ctx context.Context, view CapturedViewC
 }
 
 func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (PrepareResult, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "prepare", spec.canonicalRequest)
+	defer diagEnd()
 	if err := ctx.Err(); err != nil {
 		return PrepareResult{}, err
 	}
@@ -262,16 +266,22 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 	}
 	var response SurfaceResponse
 	var descriptor fragmentcache.Descriptor
-	if hit, ok := p.lookupPrepared(ctx, spec); ok {
+	lookupCtx, lookupEnd := prepdiag.Span(ctx, "cache_lookup", "")
+	hit, hitOK := p.lookupPrepared(lookupCtx, spec)
+	lookupEnd()
+	if hitOK {
+		prepdiag.Count(ctx, "cache_hit", 1)
 		descriptor = hit.Descriptor
 		response = SurfaceResponse{Completion: SurfaceCompleted, Body: hit.Body, MediaType: hit.ContentType, Status: descriptor.Status, Headers: descriptor.Headers}
 	}
 	var renderErr error
 	var preparedInputs []PrepareResult
 	if response.Completion == 0 {
+		prepdiag.Count(ctx, "cache_miss", 1)
 		if err := ctx.Err(); err != nil {
 			return PrepareResult{}, err
 		}
+		ctx, renderEnd := prepdiag.Span(ctx, "actual_render", "")
 		observeSurfaceRender(ctx, spec)
 		if composition, ok := spec.OwnedInputs.(surfaceInputComposer); ok && composition.preparesSurfaceInputs() {
 			renderContext, completedInputs := p.withSurfaceInputs(ctx)
@@ -284,6 +294,7 @@ func (p SurfacePreparer) PrepareSurface(ctx context.Context, spec SurfaceSpec) (
 		} else {
 			response, renderErr = p.Producer.RenderSurface(ctx, spec)
 		}
+		renderEnd()
 	}
 	if err := ctx.Err(); err != nil {
 		return PrepareResult{}, err
@@ -359,6 +370,8 @@ var ErrSurfaceNotCompleted = errors.New("surface is not completed")
 // same lookup/producer and publishes using the normal object->descriptor->entry
 // transaction. It creates no scheduler and never changes the store owner.
 func (p SurfacePreparer) EnsurePersist(ctx context.Context, contextKey fragmentcache.ContextKey, ready PrepareResult) (PrepareResult, error) {
+	ctx, diagEnd := prepdiag.Span(ctx, "store_persist", "")
+	defer diagEnd()
 	if err := ctx.Err(); err != nil {
 		return ready, err
 	}

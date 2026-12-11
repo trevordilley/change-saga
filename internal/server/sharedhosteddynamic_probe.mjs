@@ -52,8 +52,11 @@ try{
  await page.waitForFunction(()=>!!globalThis.htmx&&!!document.querySelector('body')?.['htmx-internal-data']);
  const original=await page.locator(`a[href="${origin+fixture.Base}plans/work"]`).first().getAttribute('href');
  phase('missing-selection-declaration');const first=evidence.requests.length;
- await page.locator('#page').evaluate(host=>{host.style.background='#111';host.style.color='#1f2328';});
+ await page.locator('#page').evaluate(host=>{host.style.background='#111';host.style.color='#1f2328';const tail=document.createElement('div');tail.dataset.longPendingPage='';tail.style.height='2200px';tail.textContent='Native page content below the navigation';host.append(tail);});
  await page.locator(`a[href="${original}"]`).first().click();await page.getByRole('button',{name:'Retry this captured request'}).waitFor();
+ await page.waitForFunction(()=>{const box=document.querySelector('[data-saga-static-error]');if(!box)return false;const r=box.getBoundingClientRect();return document.activeElement===box&&r.top>=0&&r.bottom<=innerHeight;});
+ const pendingVisibility=await page.locator('[data-saga-static-error]').last().evaluate(box=>({focused:document.activeElement===box,top:box.getBoundingClientRect().top,bottom:box.getBoundingClientRect().bottom,height:innerHeight}));
+ assert(pendingVisibility.focused&&pendingVisibility.top>=0&&pendingVisibility.bottom<=pendingVisibility.height,JSON.stringify(pendingVisibility));evidence.pendingVisibility=pendingVisibility;
  const alertContrast=await page.locator('[data-saga-static-error]').last().evaluate(box=>{
   const background=getComputedStyle(box).backgroundColor,foreground=getComputedStyle(box.querySelector('p')).color;
   const luminance=value=>value.match(/\d+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
@@ -76,6 +79,18 @@ try{
  assert.equal(await page.getByRole('button',{name:'Retry this captured request'}).count(),1);
  assert.equal(new URL(page.url()).pathname,fixture.Base+'plans');
  evidence.samples.push({case:'exact input binding exists while native body remains unadvertised'});
+ phase('independent-full-page');files=table(fixture.Final);const pendingHX=files.get(fixture.HeldReceipt);files.delete(fixture.HeldReceipt);
+ const fullOnlyPage=await browser.newPage();fullOnlyPage.on('pageerror',error=>evidence.errors.push(error.stack));
+ await fullOnlyPage.goto(origin+fixture.InitialURL);await fullOnlyPage.locator('#page').waitFor();
+ await fullOnlyPage.locator(`a[href="${original}"]`).first().click();await fullOnlyPage.waitForURL(u=>u.pathname===fixture.Base+'plans/work');
+ assert.match(await fullOnlyPage.locator('#page').innerText(),/Read the whole Plan/);
+ assert.equal(await fullOnlyPage.locator('[data-saga-static-error]').count(),0);await fullOnlyPage.close();
+ evidence.samples.push({case:'validated native Full page opens while HX replacement receipt remains absent; no fabricated partial response'});
+ const heldBinding=files.get(fixture.HeldBinding),foreign=JSON.parse(heldBinding.body);foreign.expected_input='input:v1:sha256:'+'b'.repeat(64);files.set(fixture.HeldBinding,{...heldBinding,body:Buffer.from(JSON.stringify(foreign))});
+ const invalidPage=await browser.newPage();await invalidPage.goto(origin+fixture.InitialURL);await invalidPage.locator('#page').waitFor();await invalidPage.locator(`a[href="${original}"]`).first().click();await invalidPage.locator('[data-saga-static-error]').waitFor();
+ assert.equal(new URL(invalidPage.url()).pathname,fixture.Base+'plans');assert.match(await invalidPage.locator('[data-saga-static-error]').innerText(),/binding differs|selector\/input\/renderer/);await invalidPage.close();files.set(fixture.HeldBinding,heldBinding);
+ evidence.samples.push({case:'invalid partial binding remains an error despite a valid Full receipt; fallback cannot bypass admission'});
+ files.set(fixture.HeldReceipt,pendingHX);
  phase('reconcile-original-link');files=table(fixture.Final);await page.getByRole('button',{name:'Retry this captured request'}).click();await page.waitForURL(url=>url.pathname===fixture.Base+'plans/work');
  assert.equal(page.url(),original);assert.match(await page.locator('#page').innerText(),/Read the whole Plan/);
  assert.equal(await page.evaluate(()=>JSON.stringify(__changeSagaStaticRequests)),immutableConfig,'reconciliation cannot mutate bootstrap/catalog');

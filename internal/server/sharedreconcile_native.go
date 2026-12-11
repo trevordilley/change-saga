@@ -9,6 +9,8 @@ import (
 
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/saga"
+
+	"github.com/twentyideas/changesaga/internal/prepdiag"
 )
 
 // Only callback-scoped native DTOs are retained. A selected owner is acquired
@@ -21,6 +23,9 @@ type sharedNativeOwner[T any] struct {
 
 func (o *sharedNativeOwner[T]) get(ctx context.Context, family string, capture func(context.Context) (T, error)) (T, error) {
 	if !o.loaded {
+		ctx, ownerEnd := prepdiag.Span(ctx, "native_owner_capture", family)
+		defer ownerEnd()
+		prepdiag.Count(ctx, "owner_capture", 1)
 		o.loaded = true
 		o.value, o.err = capture(ctx)
 		if o.err != nil {
@@ -544,6 +549,43 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
 			return yield(nativeDeckRequest(), nil)
 		},
+	}
+	// Structural selectors use the same captured metadata and ordinary lazy
+	// owners as the full product catalog. One story and its criteria accompany
+	// each feature; remaining stories follow without prose/dependency closure.
+	if owner := facts.declarations; owner != nil {
+		navigation, _, err := makeRequirementsSurfaceUsing(owner.records, requirementRoute{}, makeRequirementStoryFacts)
+		if err != nil {
+			return err
+		}
+		seen := map[ProductPageArgs]bool{}
+		add := func(args ProductPageArgs) {
+			if !seen[args] {
+				seen[args] = true
+				n.navigationRoots = append(n.navigationRoots, ProductPageRequest(args))
+			}
+		}
+		addStory := func(story *requirementStoryView) {
+			add(ProductPageArgs{Kind: DirectoryStory, ID: story.ID})
+			for _, criterion := range story.Criteria {
+				add(ProductPageArgs{Kind: DirectoryCriterion, ID: story.ID, CriterionID: criterion.ID})
+			}
+		}
+		for _, feature := range doc.Features {
+			add(ProductPageArgs{Kind: DirectoryFeature, ID: feature.ID})
+			for _, story := range navigation.Stories {
+				if story.Feature == feature.ID {
+					addStory(story)
+					break
+				}
+			}
+		}
+		for _, story := range navigation.Stories {
+			addStory(story)
+		}
+		if len(n.navigationRoots) > sharedReconcileLimit {
+			return fmt.Errorf("native product navigation exceeds finite bound")
+		}
 	}
 	n.stages = []func(context.Context, func(SurfaceRequest, SurfaceProducer) error) error{
 		func(ctx context.Context, yield func(SurfaceRequest, SurfaceProducer) error) error {
