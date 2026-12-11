@@ -121,6 +121,14 @@ const svgNamespace = "http://www.w3.org/2000/svg"
 var fragmentElements = map[string]bool{
 	"g": true, "path": true, "rect": true, "circle": true, "ellipse": true, "line": true,
 	"polyline": true, "polygon": true, "text": true, "tspan": true, "title": true, "desc": true,
+	"textPath": true, "defs": true, "symbol": true, "use": true, "marker": true,
+	"linearGradient": true, "radialGradient": true, "stop": true, "pattern": true,
+	"clipPath": true, "mask": true,
+	// Filter primitives that only transform the element's own pixels: nothing
+	// loads an image, a font or another document.
+	"filter": true, "feGaussianBlur": true, "feOffset": true, "feDropShadow": true,
+	"feFlood": true, "feComposite": true, "feBlend": true, "feColorMatrix": true,
+	"feMerge": true, "feMergeNode": true, "feMorphology": true,
 }
 
 // maxFragmentDepth bounds nesting so a small fragment cannot expand into an
@@ -131,7 +139,17 @@ var (
 	numberValue    = `[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?`
 	lengthValue    = regexp.MustCompile(`^` + numberValue + `(px|%)?$`)
 	numberList     = regexp.MustCompile(`^(\s*` + numberValue + `\s*,?)*$`)
-	colorValue     = regexp.MustCompile(`^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|none|currentColor|[a-z]{3,20})$`)
+	fragmentID     = `[A-Za-z][A-Za-z0-9-]{0,63}`
+	idValue        = regexp.MustCompile(`^` + fragmentID + `$`)
+	referenceValue = regexp.MustCompile(`^url\(#` + fragmentID + `\)$`)
+	hrefValue      = regexp.MustCompile(`^#` + fragmentID + `$`)
+	// A colour may also be a fragment-local paint server (a gradient or
+	// pattern) or a theme token, which follows light and dark mode.
+	colorValue = regexp.MustCompile(`^(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|none|currentColor|[a-z]{3,20}|` +
+		`(rgb|rgba|hsl|hsla)\(\s*` + numberValue + `%?(\s*[,/ ]\s*` + numberValue + `%?){2,3}\s*\)|` +
+		`url\(#` + fragmentID + `\)|@[a-z][a-z0-9-]{0,63})$`)
+	unitsValue  = enum("userSpaceOnUse", "objectBoundingBox")
+	filterInput = regexp.MustCompile(`^(SourceGraphic|SourceAlpha|` + fragmentID + `)$`)
 	transformValue = regexp.MustCompile(`^(\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\((\s*` + numberValue + `\s*,?)*\)\s*,?)*\s*$`)
 	dashValue      = regexp.MustCompile(`^(none|(\s*` + numberValue + `\s*,?)+)$`)
 )
@@ -153,11 +171,45 @@ var fragmentAttributes = map[string]*regexp.Regexp{
 	"stroke-linecap": enum("butt", "round", "square"), "stroke-linejoin": enum("miter", "round", "bevel"),
 	"fill-rule": enum("nonzero", "evenodd"), "font-weight": enum("normal", "bold", "[1-9]00"),
 	"text-anchor": enum("start", "middle", "end"), "dominant-baseline": enum("auto", "middle", "central", "hanging", "alphabetic", "text-top", "text-bottom"),
+	"font-style": enum("normal", "italic", "oblique"), "text-decoration": enum("none", "underline", "line-through", "overline"),
+	"letter-spacing": lengthValue, "stroke-miterlimit": lengthValue, "stroke-dashoffset": lengthValue,
+	"vector-effect": enum("none", "non-scaling-stroke"), "paint-order": regexp.MustCompile(`^(normal|((fill|stroke|markers)\s*){1,3})$`),
+	"visibility": enum("visible", "hidden"), "clip-rule": enum("nonzero", "evenodd"),
+	// Local references: every id is renamed per element when rendered and every
+	// reference must name an id defined in the same fragment.
+	"id": idValue, "href": hrefValue,
+	"clip-path": referenceValue, "mask": referenceValue, "filter": referenceValue,
+	"marker-start": referenceValue, "marker-mid": referenceValue, "marker-end": referenceValue,
+	"viewBox": numberList, "preserveAspectRatio": regexp.MustCompile(`^(none|x(Min|Mid|Max)Y(Min|Mid|Max)(\s+(meet|slice))?)$`),
+	"gradientUnits": unitsValue, "gradientTransform": transformValue, "spreadMethod": enum("pad", "reflect", "repeat"),
+	"fx": lengthValue, "fy": lengthValue, "fr": lengthValue, "offset": lengthValue,
+	"stop-color": colorValue, "stop-opacity": lengthValue,
+	"patternUnits": unitsValue, "patternContentUnits": unitsValue, "patternTransform": transformValue,
+	"clipPathUnits": unitsValue, "maskUnits": unitsValue, "maskContentUnits": unitsValue,
+	"markerWidth": lengthValue, "markerHeight": lengthValue, "refX": lengthValue, "refY": lengthValue,
+	"markerUnits": enum("strokeWidth", "userSpaceOnUse"), "orient": regexp.MustCompile(`^(auto|auto-start-reverse|` + numberValue + `)$`),
+	"startOffset": lengthValue, "side": enum("left", "right"),
+	"filterUnits": unitsValue, "primitiveUnits": unitsValue, "stdDeviation": numberList,
+	"in": filterInput, "in2": filterInput, "result": idValue,
+	"mode": enum("normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"),
+	"operator": enum("over", "in", "out", "atop", "xor", "lighter", "arithmetic", "erode", "dilate"),
+	"k1": lengthValue, "k2": lengthValue, "k3": lengthValue, "k4": lengthValue,
+	"type": enum("matrix", "saturate", "hueRotate", "luminanceToAlpha"), "values": numberList, "radius": numberList,
+	"flood-color": colorValue, "flood-opacity": lengthValue,
+	"color-interpolation-filters": enum("auto", "sRGB", "linearRGB"),
 }
 
+// FragmentElementAllowed and FragmentAttributeAllowed expose the graphic
+// allowlist, so pages that re-check rendered SVG accept exactly what the
+// renderer accepts from authors.
+func FragmentElementAllowed(name string) bool   { return fragmentElements[name] }
+func FragmentAttributeAllowed(name string) bool { return fragmentAttributes[name] != nil }
+
 // parseFragment accepts a bounded subset of SVG drawing markup. It refuses
-// scripts, links, styles, IDs, external references, and anything unlisted,
-// so a graphic can never import behavior or collide with Item selectors.
+// scripts, external links, styles, images, external references, and anything
+// unlisted, so a graphic can never import behavior. IDs and url(#id)/href
+// references stay inside the fragment; the renderer renames them per element
+// so they never collide with element IDs or Item selectors.
 func parseFragment(fragment string) ([]*node, error) {
 	_, children, err := parseMarkup("<fragment>" + fragment + "</fragment>")
 	return children, err
@@ -173,6 +225,7 @@ func parseMarkup(markup string) ([]xml.Attr, []*node, error) {
 	var rootAttrs []xml.Attr
 	stack := []*node{root}
 	wrapperOpen := false
+	ids, references := map[string]bool{}, map[string]bool{}
 	for {
 		token, err := decoder.Token()
 		if err == io.EOF {
@@ -208,6 +261,21 @@ func parseMarkup(markup string) ([]xml.Attr, []*node, error) {
 				if !grammar.MatchString(value) {
 					return nil, nil, fmt.Errorf("fragment attribute %s has an unsupported value %q", attr.Name.Local, attr.Value)
 				}
+				if attr.Name.Local == "id" {
+					if ids[value] {
+						return nil, nil, fmt.Errorf("fragment id %s is repeated", value)
+					}
+					ids[value] = true
+				} else if strings.HasPrefix(value, "url(#") {
+					references[value[5:len(value)-1]] = true
+				} else if attr.Name.Local == "href" {
+					references[value[1:]] = true
+				}
+				if strings.HasPrefix(value, "@") {
+					if _, ok := colorToken(value); !ok {
+						return nil, nil, fmt.Errorf("fragment attribute %s names unknown colour token %s", attr.Name.Local, value)
+					}
+				}
 				child.attrs = append(child.attrs, [2]string{attr.Name.Local, value})
 			}
 			parent := stack[len(stack)-1]
@@ -233,6 +301,11 @@ func parseMarkup(markup string) ([]xml.Attr, []*node, error) {
 			}
 		case xml.Comment, xml.ProcInst, xml.Directive:
 			return nil, nil, fmt.Errorf("fragment may not contain comments, processing instructions, or directives")
+		}
+	}
+	for reference := range references {
+		if !ids[reference] {
+			return nil, nil, fmt.Errorf("fragment reference #%s names no id in the same fragment", reference)
 		}
 	}
 	return rootAttrs, root.children, nil

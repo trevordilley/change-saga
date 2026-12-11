@@ -149,6 +149,9 @@ func validateCompositionElement(e Element, fail func(string, ...any)) {
 	if e.DetailScale != 0 && e.Kind != "frame" {
 		fail("detail_scale applies only to frames")
 	}
+	if e.ViewportWidth != 0 && e.Kind != "prototype" {
+		fail("viewport_width applies only to prototypes")
+	}
 	if e.Kind == "frame" {
 		if e.Decorative {
 			fail("frame sources must remain semantic; decorative frames are not supported")
@@ -176,8 +179,8 @@ func validateCompositionElement(e Element, fail func(string, ...any)) {
 		if len(e.Points) > 0 || e.Path != "" || e.Shape != "" {
 			fail("connection uses optional bends, not points, path, or shape")
 		}
-		if e.HeadSize < 0 || e.HeadSize > 100 {
-			fail("head_size must be 0-100")
+		if e.HeadSize < 0 || e.HeadSize > MaxFontSize {
+			fail("head_size must be 0-%d", MaxFontSize)
 		}
 		if e.Label != "" && e.LabelBox == nil {
 			fail("connection label requires label_box")

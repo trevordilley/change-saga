@@ -7,26 +7,64 @@ Use the current executable's help and `spec --json` for the complete contract.
 
 ## Design for depth
 
-Zooming in must reveal more useful detail where the reader is already looking.
-Detail placed beside its summary at the same size only moves off screen.
+Each deeper level must show a **new picture**: the inside of what the reader
+zoomed into, drawn as its own workflow, structure or system with new shapes and
+connections. Zooming in should feel like opening the thing, not reading more
+about it.
 
-- **Nest, don't scatter.** Draw each level's content inside the region of the
-  element it explains, and mark the replacement with `expands`. Zooming toward
-  a summary then reveals its parts in place.
-- **Draw the most concrete level at ordinary sizes**, such as font 20, stroke 2
-  and boxes a few hundred units wide. Draw each more abstract level larger by
-  its zoom ratio: with levels at zoom 1, 2, 4 and 8, the overview uses about 8×
-  the concrete sizes (font 160, stroke 16). Give each level its own named styles.
-- **Open on the overview.** Set `initial_level` to the first level so the
-  default camera fits the large overview and it reads at normal size.
-- **Keep the overview sparse.** It must read with the whole board on screen, so
-  it holds only a handful of large elements. Put substance in deeper levels.
-- **Use 2–4× between levels.** Smaller steps barely change what is legible;
+**Decide what each level shows**
+
+- **A level adds structure, not text.** If the only thing a deeper level would
+  add is words about an element above it, those words belong to that element:
+  in its label, its `description` (shown on hover) or its `note` (a callout).
+  Do not create a level for it.
+- **Only expand what has an inside.** An element expands when it is made of
+  parts, steps or actors worth drawing. Elements with nothing to open stay as
+  they are; not every element needs a deeper level.
+- **Draw the inside as its own diagram.** Steps of a process become a flow of
+  boxes and arrows; parts of a system become boxes and their relationships;
+  states become a state graph. Use the same vocabulary you would use for a
+  standalone diagram of that thing.
+- **Keep each level's text short.** A level carries names on shapes and labels
+  on arrows. Move explanations at any level into notes or descriptions.
+- **Stop when there is no new structure.** A board with three honest levels is
+  better than five where the last two only reveal text.
+
+**Lay it out so zooming reveals it in place**
+
+- **Nest each level inside what it explains** and mark the replacement with
+  `expands`. The parts should fill the parent's region, so the reader finds
+  them wherever they zoom within it, not in one corner.
+- **Author top-down and start big.** Draw the overview at about 64× ordinary
+  sizes, such as font 1280 and stroke 128 (ordinary is font 20, stroke 2), on a
+  canvas around 100,000 units. That leaves room for six more levels at 2× or
+  three at 4×. Unused headroom only leaves the deepest level a little larger.
+- **Halve sizes per 2× step.** A level with zoom twice its parent's draws its
+  shapes, text and strokes at half the parent's sizes. Give each level its own
+  named styles.
+- **Open on a sparse overview.** Set `initial_level` to the first level. The
+  overview must read with the whole board on screen, so it holds only a
+  handful of large elements.
+- **Step 2–4× between levels.** Smaller steps barely change what is legible;
   larger ones make the reader zoom a long way between reveals.
-- **Size the canvas from the overview.** Its drawing at the largest scale sets
-  the canvas extent. A level's camera width must stay at least the canvas
-  extent ÷ 10,000; browsers cannot place content precisely deeper than that,
-  so split a board that needs more depth.
+- **Out of room? Scale up.** `{"op":"scale","value":4}` multiplies every length
+  on the board (canvas, viewport, geometry, routes, fragments and styles) and
+  keeps level zooms, so each level still opens on the same content. Apply it
+  with `whiteboard abstraction` before adding the deeper level.
+- **Stay within the precision limit.** A level's camera width must be at least
+  the canvas extent ÷ 10,000; browsers cannot place content precisely deeper
+  than that, so split a board that needs more depth.
+- **Give prototypes a viewport width.** An embedded HTML prototype lays out at
+  its box's board width unless `viewport_width` says otherwise, so on a board
+  drawn at large sizes set it to the device you designed for (390 for a phone,
+  1280 for a desktop). The page then lays out normally and scales to its box.
+  `scale` fills it in for prototypes that had none.
+- **Keep entities at concrete levels.** Entity field rows have a fixed height
+  that does not grow with the font, so large entities show undersized rows.
+
+**Check before publishing:** zoom into each expanded element. If what appears
+is mostly text, move that text into a note or description, and either draw the
+element's real inside or leave it unexpanded.
 
 ## Publish a complete example
 

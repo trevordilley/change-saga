@@ -235,6 +235,8 @@ func (r *renderer) element(e Element, into *node) error {
 		if err != nil {
 			return err
 		}
+		// Element IDs cannot contain "_", so prefixed fragment IDs are unique.
+		namespaceSVG(&node{children: children}, e.ID+"_")
 		g.set("color", firstColor(style.Stroke, style.Ink))
 		g.children = append(g.children, children...)
 		return nil

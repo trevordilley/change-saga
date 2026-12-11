@@ -265,6 +265,15 @@ diagram icons`.
   plus explicit `points` or `path`), `text`, `group`, `graphic`
   (allowlisted SVG drawing markup), `sticky`, `annotation` (below), and `code`
   (literal API or library usage examples).
+- A `graphic` draws its own SVG: shapes, text and `textPath`; `defs`, `symbol`
+  and `use`; linear and radial gradients, patterns, clip paths, masks and
+  markers; and filters (blur, offset, drop shadow, flood, composite, blend,
+  colour matrix, merge, morphology). Colours may be hex (3, 4, 6 or 8 digits),
+  `rgb()`/`hsl()`, `currentColor`, a theme token such as `@diagram-blue-accent`
+  (follows light and dark mode), or `url(#id)` naming a gradient or pattern.
+  `id` values and `url(#id)`/`href="#id"` references stay inside the fragment;
+  each element's IDs are renamed when rendered, so two graphics may reuse an id.
+  Scripts, `style`, images, `foreignObject` and external references are refused.
 - Use a `code` element when the reviewer needs to see how an API or library is
   invoked. Supply literal `code`, an optional `language` display label,
   `line_numbers`, and `highlight_lines` (unique 1-based line numbers). Keep the
@@ -426,7 +435,8 @@ Revise a published diagram with `change-saga diagram edit --slide TARGET
 `add` (optionally `before` an ID), `update` (`set` fields; `null` removes one,
 so `{"op": "update", "id": "miss", "set": {"note": null}}` clears a note),
 `move` (`dx`, `dy`), `remove` (`cascade` for dependents), `style`, `align`,
-`distribute`, and `canvas`. The edit republishes through `apply-slide` with
+`distribute`, `canvas`, and `scale` (`value` multiplies every length: canvas,
+viewport, geometry, routes, fragments and the styles the diagram uses). The edit republishes through `apply-slide` with
 the slide's Items, evidence, and criterion links unchanged, so stale evidence
 or criteria still refuse it. Name a review slide by its URN or with
 `--review ID`. Use `change-saga diagram get` for one element's

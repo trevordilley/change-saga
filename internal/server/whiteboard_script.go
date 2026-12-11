@@ -98,10 +98,14 @@ const whiteboardJavaScript = `
             continue;
           }
           state.visible = true; panel.hidden = false;
-          panel.style.width = box.width+'px'; panel.style.height = box.height+'px';
+          // The page lays out at its authored viewport width (or the box's board
+          // width) and the panel scales to the box, so a large board never asks
+          // a page to lay out thousands of pixels wide.
+          const layout = Number(panel.dataset.prototypeViewportWidth) || box.width, fit = box.width/layout;
+          panel.style.width = layout+'px'; panel.style.height = box.height/fit+'px';
           const x = (rect.width-view.width*scale)/2+(box.x-view.x)*scale;
           const y = (rect.height-view.height*scale)/2+(box.y-view.y)*scale;
-          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale+')';
+          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale*fit+')';
           mount(state);
         }
       },

@@ -69,12 +69,19 @@ func whiteboardAbstractionCommand(ctx context.Context, args []string, out io.Wri
 
 const abstractionAuthoringGuidance = `
 Levels of abstraction:
-  Design for depth: zooming in must reveal detail where the reader is looking.
-  Nest each level's content inside the element it explains (expands), draw the
-  most concrete level at ordinary sizes and each more abstract level larger by
-  its zoom ratio, open on the overview (initial_level), keep the overview
-  sparse, and step 2-4x between levels. A level's camera width must stay at
-  least the canvas extent / 10000; split boards that need more depth.
+  Design for depth: each deeper level shows a new picture - the inside of what
+  the reader zoomed into, drawn as its own flow, structure or system. Text about
+  an element belongs to that element (label, description hover, note callout),
+  never on a deeper level. Expand only elements with parts worth drawing; stop
+  when no new structure remains. Nest parts inside the element they explain
+  (expands) and fill its region. Author top-down and start big: overview at
+  about 64x ordinary sizes (font 1280, stroke 128), opened via initial_level and
+  kept sparse; halve sizes per 2x step; step 2-4x between levels. Out of room?
+    {"op":"scale","value":4}
+  multiplies every length and keeps level zooms. Give prototypes on large boards
+  a viewport_width (390 phone, 1280 desktop) so their page lays out normally.
+  A level's camera width must
+  stay at least the canvas extent / 10000; split boards that need more depth.
   Read the complete source with whiteboard get; inspect named levels, canonical
   paths, frozen/mapped sources and effective membership with whiteboard describe.
   Use the returned content_digest as --expected-content-digest for an atomic edit.
@@ -93,8 +100,10 @@ Levels of abstraction:
   level-map-clear freezes the child opening level. A map includes every child
   level once in increasing host order, starting at the frame's first active level.
   --dry-run resolves and validates without writes; stale digests fail unchanged.
-  Existing element IDs, geometry and exact pins are preserved by abstraction edits.
-  This focused command rejects move/remove/update and other general diagram edits.
+  Existing element IDs, geometry and exact pins are preserved by abstraction edits;
+  scale changes only lengths.
+  This focused command rejects move/remove/update and other general diagram edits
+  (scale is accepted).
   level-move without before appends to the end, including a zoom-only change.
   To retain a middle position, specify before with its next stable level ID.
   range-set replaces both bounds; omitted bounds become unbounded. Include both

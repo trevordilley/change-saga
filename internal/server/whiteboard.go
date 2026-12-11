@@ -192,7 +192,7 @@ func inlineWhiteboardSVG(data []byte) (string, error) {
 	return inlineDiagramSVG(data, "whiteboard-")
 }
 
-var diagramPaintStyle = regexp.MustCompile(`^(?:(?:fill|stroke|flood-color|color):var\(--[a-z][a-z0-9-]*,#[0-9a-fA-F]{6}\)|display:none)(?:;(?:fill|stroke|flood-color|color):var\(--[a-z][a-z0-9-]*,#[0-9a-fA-F]{6}\))*$`)
+var diagramPaintStyle = regexp.MustCompile(`^(?:(?:fill|stroke|flood-color|stop-color|color):var\(--[a-z][a-z0-9-]*,#[0-9a-fA-F]{6}\)|display:none)(?:;(?:fill|stroke|flood-color|stop-color|color):var\(--[a-z][a-z0-9-]*,#[0-9a-fA-F]{6}\))*$`)
 
 var diagramMetadata = func() map[string]bool {
 	result := map[string]bool{}
@@ -233,7 +233,7 @@ func inlineDiagramSVG(data []byte, prefix string) (string, error) {
 			if t.Name.Space != "" && t.Name.Space != "http://www.w3.org/2000/svg" {
 				return "", fmt.Errorf("drawing uses a foreign namespace")
 			}
-			if !svgElements[t.Name.Local] && t.Name.Local != "image" && t.Name.Local != "filter" && t.Name.Local != "feDropShadow" && t.Name.Local != "metadata" {
+			if !svgElements[t.Name.Local] && !diagram.FragmentElementAllowed(t.Name.Local) && t.Name.Local != "image" && t.Name.Local != "metadata" {
 				return "", fmt.Errorf("unsupported drawing element %s", t.Name.Local)
 			}
 			inMetadata = t.Name.Local == "metadata"
@@ -260,7 +260,7 @@ func inlineDiagramSVG(data []byte, prefix string) (string, error) {
 						return "", fmt.Errorf("unsupported drawing class")
 					}
 				default:
-					if !svgAttributes[name] && !diagramMetadata[name] {
+					if !svgAttributes[name] && !diagramMetadata[name] && !diagram.FragmentAttributeAllowed(name) {
 						return "", fmt.Errorf("unsupported drawing attribute %s", name)
 					}
 				}
@@ -328,7 +328,7 @@ const whiteboardTemplates = `
 {{define "whiteboard-start"}}
 <section class="whiteboard whiteboard-canvas" data-whiteboard-view data-whiteboard-id="{{.ID}}" data-whiteboard-url="{{.Href}}" data-whiteboard-content-digest="{{.Revision}}"{{if .Historical}} data-whiteboard-historical="true"{{end}} data-technical-page="{{if eq .Role "erd"}}erd{{else}}whiteboard{{end}}"{{if eq .Role "erd"}} data-technical-data-model{{end}} aria-label="{{.Name}} whiteboard">
 <div hidden data-whiteboard-metadata="{{.Metadata}}" data-whiteboard-opening="{{.Viewport}}"{{if .Abstraction}} data-whiteboard-abstraction="{{.Abstraction}}"{{end}}>{{range .Sections}}<span data-whiteboard-section="{{.Path}}"></span>{{end}}{{range .Notes}}<template data-diagram-note-template="{{.Path}}">{{template "element-note-popover" .Popover}}</template>{{end}}</div>
-<div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}" aria-label="{{.Title}} prototype" hidden>
+<div class="whiteboard-viewport" data-whiteboard-viewport tabindex="0" role="region" aria-label="Whiteboard. Scroll or drag to pan, Control or Command plus scroll to zoom. Plus and minus zoom, zero fits the board, arrow keys pan.">{{.Visual}}<div class="whiteboard-prototype-layer">{{range .Prototypes}}<section class="whiteboard-prototype" data-whiteboard-prototype="{{.Path}}" data-prototype-frame-url="{{.FrameURL}}" data-prototype-content-digest="{{.Digest}}"{{if .ViewportWidth}} data-prototype-viewport-width="{{.ViewportWidth}}"{{end}} aria-label="{{.Title}} prototype" hidden>
 <header><strong>{{.Title}}</strong><div class="whiteboard-prototype-actions"><button type="button" data-prototype-focus>Focus</button><a href="{{.Href}}" target="_blank" rel="noopener" data-open-prototype>Open prototype ↗</a></div></header>
 {{if .Notice}}<p class="whiteboard-prototype-notice" role="status">{{.Notice}}</p>{{end}}
 <div class="whiteboard-prototype-body" data-prototype-body><p>{{.Summary}}</p><p class="whiteboard-prototype-hint">{{if .FrameURL}}Loading the saved prototype automatically…{{else}}Use Open prototype to inspect this saved reference.{{end}}</p></div>
