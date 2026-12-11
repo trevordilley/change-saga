@@ -702,7 +702,7 @@ func TestSharedWatchNativeCatalogSurfaceFailureAndYieldStop(t *testing.T) {
 	}
 }
 
-func TestSharedWatchRejectsChangedNativeFactsBeforePublish(t *testing.T) {
+func TestSharedWatchRetainsCapturedNativeFactsAfterLiveRefMoves(t *testing.T) {
 	f := newServerReviewFixture(t)
 	addServerPlan(t, f.root, "first")
 	addServerTask(t, f.root, "first", "work", "urn:change-saga:app:story:missing")
@@ -728,7 +728,14 @@ func TestSharedWatchRejectsChangedNativeFactsBeforePublish(t *testing.T) {
 		}
 	})
 	planPublications := 0
-	a.sharedWatch = &sharedWatchHooks{publish: func(_ context.Context, _ fragmentcache.SnapshotContext, d fragmentcache.Descriptor, _ []byte) error {
+	var beforeReceipt string
+	a.sharedWatch = &sharedWatchHooks{selectionReady: func(_ context.Context, view CapturedViewContext) error {
+		beforeReceipt = view.Snapshot.FactsReceipt
+		return nil
+	}, publish: func(_ context.Context, captured fragmentcache.SnapshotContext, d fragmentcache.Descriptor, _ []byte) error {
+		if beforeReceipt == "" || captured.FactsReceipt != beforeReceipt {
+			return fmt.Errorf("job changed captured native facts")
+		}
 		if strings.Contains(d.Surface.Target, `"Kind":"plan-page"`) {
 			planPublications++
 		}
@@ -739,7 +746,7 @@ func TestSharedWatchRejectsChangedNativeFactsBeforePublish(t *testing.T) {
 		t.Fatal("native Plan producer did not run")
 	}
 
-	if err == nil || !strings.Contains(err.Error(), "owned native observations changed") || planPublications != 0 {
-		t.Fatal("changed native facts published under old context", err, planPublications)
+	if err != nil || planPublications == 0 {
+		t.Fatal("live ref move discarded committed native work", err, planPublications)
 	}
 }

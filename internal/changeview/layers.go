@@ -362,6 +362,12 @@ func loadSnapshot(ctx context.Context, root string, document *saga.Saga, sources
 // Non-nil checks opts into the settled raw inventory/deferred native check
 // boundary. Metadata stays callback-scoped; checks own all consumed visuals.
 func loadSnapshotWithChecks(ctx context.Context, root string, document *saga.Saga, checks *[]requirements.InventoryVisualInputs, sources ...currentrecord.GitSource) (*snapshot, error) {
+	sources = append([]currentrecord.GitSource{}, sources...)
+	for i := range sources {
+		if gitexec.IsCommittedReadTree(ctx, sources[i].Repository) {
+			sources[i] = sources[i].WithReadContext(ctx)
+		}
+	}
 	if document == nil {
 		loaded, validation, err := saga.Load(root)
 		if err != nil {

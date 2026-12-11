@@ -60,6 +60,8 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 	if a.shared.UploadBucket == "" {
 		return
 	}
+	ctx, endPublication := fragmentcache.BeginPublicationSession(ctx)
+	defer endPublication()
 	hooks := sharedWatchHooks{}
 	if a.sharedWatch != nil {
 		hooks = *a.sharedWatch
@@ -260,7 +262,6 @@ func (a *app) watchSharedCommits(ctx context.Context) {
 
 func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection, error) {
 	var sagaHead, sourceHead headReader
-	var previousSaga, previousSource gitexec.RefStateEvidence
 	return func(ctx context.Context) (sharedWatchSelection, error) {
 		ctx, end := gitexec.BeginDetached(ctx)
 		defer end()
@@ -304,37 +305,10 @@ func (a *app) sharedCommitObserver() func(context.Context) (sharedWatchSelection
 			}
 			selection.Comparison = &SelectedRange{Base: against, Head: sourceOID}
 		}
-		readRefs := func(repo, role string, previous *gitexec.RefStateEvidence) (string, bool) {
-			if !prepdiag.Enabled() {
-				return gitexec.RefsDigest(ctx, repo)
-			}
-			actual, ok := gitexec.ReadRefStateEvidence(ctx, repo)
-			if ok && actual.Digest != previous.Digest {
-				changes := map[string]any{}
-				for path, value := range actual.Inputs {
-					if value != previous.Inputs[path] && len(changes) < 64 {
-						changes[path] = map[string]string{"before": previous.Inputs[path], "after": value}
-					}
-				}
-				for path, value := range previous.Inputs {
-					if _, exists := actual.Inputs[path]; !exists && len(changes) < 64 {
-						changes[path] = map[string]string{"before": value, "after": "removed"}
-					}
-				}
-				prepdiag.Evidence("ref_state", map[string]any{"role": role, "before": previous.Digest, "after": actual.Digest, "changes": changes, "input_count": len(actual.Inputs), "initial": previous.Digest == ""})
-				*previous = actual
-			}
-			return actual.Digest, ok
-		}
-		sagaRefs, ok := readRefs(a.root, "saga", &previousSaga)
-		if !ok {
-			return sharedWatchSelection{}, fmt.Errorf("shared Saga ref observation unavailable")
-		}
-		sourceRefs, ok := readRefs(a.sourceDir, "source", &previousSource)
-		if !ok {
-			return sharedWatchSelection{}, fmt.Errorf("shared source ref observation unavailable")
-		}
-		return sharedWatchSelection{Selection: selection, Identity: sagaOID + "\x00" + sourceOID + "\x00" + against + "\x00" + sagaRefs + "\x00" + sourceRefs, Observation: sagaRefs + "\x00" + sourceRefs}, ctx.Err()
+		// Publication follows selected commits. Unrelated refs, dirty files and
+		// host Git settings do not invalidate a committed rendering job.
+		identity := sagaOID + "\x00" + sourceOID + "\x00" + against
+		return sharedWatchSelection{Selection: selection, Identity: identity, Observation: identity}, ctx.Err()
 	}
 }
 
@@ -345,20 +319,18 @@ func (a *app) prepareSharedSelection(ctx context.Context, selection SnapshotSele
 func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection SnapshotSelection, previous *fragmentcache.ContextKey) error {
 	ctx, diagEnd := prepdiag.Span(ctx, "selection_and_catalog", "")
 	defer diagEnd()
+	ctx, endPublication := fragmentcache.BeginPublicationSession(ctx)
+	defer endPublication()
+	ctx = context.WithValue(fragmentcache.WithDisposableWrites(ctx), publicationSnapshotKey{}, true)
 	// This accepted selection factor freezes independent saved review ranges as
 	// well as the opening comparison before native producers are acquired.
-	requestedSelection := selection
 	selection, err := resolveSelectedNativeSelection(ctx, selection)
 	if err != nil {
 		return err
 	}
-	return ReadSelectedSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
+	return ReadPublicationSnapshot(ctx, selection, func(ctx context.Context, selected SelectedSnapshot) error {
 		ctx, cancelCapture := context.WithCancel(ctx)
 		defer cancelCapture()
-		observation, err := selectedNativeObservation(ctx, selected)
-		if err != nil {
-			return err
-		}
 		store, err := fragmentcache.Default(selected.View.Owner)
 		if err != nil {
 			return err
@@ -371,87 +343,14 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 		if err = bindSelectedNativeFacts(&selected, &facts); err != nil {
 			return err
 		}
-		expectedReceipt := selected.View.Snapshot.FactsReceipt
 		reconcile := reconcileFrom(ctx)
-		confirmObservation := func() {
-			if reconcile != nil && reconcile.acceptObservation != nil {
-				reconcile.acceptObservation(observation)
-			}
-		}
-		validate := func(ctx context.Context) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if err := selected.ValidateSourceInputs(ctx); err != nil {
-				cancelCapture()
-				return err
-			}
-			current, err := selectedNativeObservation(ctx, selected)
-			if err != nil {
-				return err
-			}
-			if current == observation {
-				confirmObservation()
-				return ctx.Err()
-			}
-			// Retain selected files/index and original settings/history while replacing
-			// only the memoized Git read session. Compare actual consumed native facts,
-			// not a global refs hash in every body's key.
-			fresh, end := gitexec.BeginDetached(ctx)
-			defer end()
-			// A followed saved review ref may have moved while opening commits stayed
-			// fixed. Re-resolve every originally requested range before retaining facts.
-			currentSelection, err := resolveSelectedNativeSelection(fresh, requestedSelection)
-			if err != nil {
-				cancelCapture()
-				return err
-			}
-			if !reflect.DeepEqual(currentSelection, selection) {
-				cancelCapture()
-				return fmt.Errorf("owned native observations changed during selected preparation: selected review ranges changed")
-			}
-			actual, err := captureSelectedNativeFacts(fresh, selected)
-			if err != nil {
-				return err
-			}
-			receipt, err := selectedNativeFactsReceipt(selected, actual)
-			if err != nil {
-				return err
-			}
-			after, err := selectedNativeObservation(ctx, selected)
-			if err != nil {
-				return err
-			}
-			if after != current || receipt != expectedReceipt {
-				cancelCapture()
-				return fmt.Errorf("owned native observations changed during selected preparation")
-			}
-			prepdiag.Evidence("native_facts_equivalent", map[string]any{"before": observation, "after": current, "receipt": receipt})
-			observation = current
-			confirmObservation()
-			return ctx.Err()
-		}
-		// This bridge is borrowed only by this callback. A changed observer version
-		// may continue only after the existing strict validator has acknowledged
-		// that exact version. A different requested selection still yields promptly.
-		if reconcile != nil && reconcile.current != nil && reconcile.sameSelection != nil {
+		validate := func(ctx context.Context) error { return ctx.Err() }
+		// These objects/settings are fixed for this job. A newer observation is
+		// a queued job, not evidence that the current commit became invalid.
+		if reconcile != nil && reconcile.current != nil {
 			originalCurrent := reconcile.current
-			reconcile.current = func() bool {
-				if originalCurrent() {
-					return true
-				}
-				if !reconcile.sameSelection() {
-					return false
-				}
-				if err := validate(ctx); err != nil {
-					return false
-				}
-				return originalCurrent()
-			}
+			reconcile.current = func() bool { return ctx.Err() == nil }
 			defer func() { reconcile.current = originalCurrent }()
-		}
-		if err = validate(ctx); err != nil {
-			return err
 		}
 		key, err := selected.View.Snapshot.Key()
 		if err != nil {

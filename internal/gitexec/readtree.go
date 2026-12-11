@@ -3,7 +3,6 @@ package gitexec
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -12,7 +11,10 @@ import (
 // A readTree keeps original Git configuration/HEAD/includeIf/history context
 // while borrowing committed files and index from a disposable detached tree.
 // It is process-local, never a portable identity or a change to repository config.
-type readTree struct{ original, gitDir, commonDir, root, index, attributesFile string }
+type readTree struct {
+	original, gitDir, commonDir, root, index, attributesFile string
+	committed                                                *committedGit
+}
 type readTreeKey struct{}
 
 // BeginReadTree starts an isolated, owned session for native Git reads at root.
@@ -54,6 +56,9 @@ func BeginReadTree(ctx context.Context, original, root string) (context.Context,
 }
 
 func readTreeAt(ctx context.Context, dir string) (readTree, bool) {
+	if tree, ok := committedTreeAt(ctx, dir); ok {
+		return tree, true
+	}
 	tree, ok := ctx.Value(readTreeKey{}).(readTree)
 	if !ok {
 		return readTree{}, false
@@ -96,19 +101,33 @@ func command(ctx context.Context, args ...string) *exec.Cmd {
 		}
 		owned := append([]string{}, args...)
 		owned[index+1] = tree.root
+		if tree.committed != nil {
+			owned[index+1] = committedWorkingDirectory(tree, args[index+1])
+		}
 		prefix := []string{"--git-dir=" + tree.gitDir, "--work-tree=" + tree.root}
 		if tree.attributesFile != "" {
 			prefix = append(prefix, "-c", "core.attributesFile="+tree.attributesFile)
 		}
 		owned = append(prefix, owned...)
-		cmd := exec.Command("git", owned...)
-		for _, entry := range os.Environ() {
+		executable := "git"
+		if tree.committed != nil {
+			executable = tree.committed.executable
+		}
+		cmd := exec.Command(executable, owned...)
+		for _, entry := range RenderEnvironment(ctx, args[index+1]) {
 			if strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
 				continue
 			}
 			cmd.Env = append(cmd.Env, entry)
 		}
 		cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+tree.index)
+		return cmd
+	}
+	trees, _ := ctx.Value(committedTreesKey{}).([]readTree)
+	if len(trees) > 0 {
+		fixed := trees[len(trees)-1].committed
+		cmd := exec.Command(fixed.executable, args...)
+		cmd.Env = append([]string{}, fixed.env...)
 		return cmd
 	}
 	return exec.Command("git", args...)
@@ -122,10 +141,13 @@ func commandWithCancellation(ctx context.Context, cmd *exec.Cmd) *exec.Cmd {
 	return cancellable
 }
 
-// SettingsRepository is the original settings locator behind a committed read
-// tree. Identity readers use it to avoid hashing generated command overrides.
+// SettingsRepository is the native settings locator: the original repository
+// for borrowed live settings, or the private fixed-policy view for publication.
 func SettingsRepository(ctx context.Context, dir string) string {
 	if tree, ok := readTreeAt(ctx, dir); ok {
+		if tree.committed != nil {
+			return tree.root
+		}
 		return tree.original
 	}
 	return dir

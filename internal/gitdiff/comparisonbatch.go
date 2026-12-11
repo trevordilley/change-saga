@@ -88,7 +88,7 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 	if err != nil {
 		return nil, err
 	}
-	replacements, err := run("for-each-ref", "--format=%(refname) %(objectname)", replacementRefBase())
+	replacements, err := run("for-each-ref", "--format=%(refname) %(objectname)", replacementRefBaseFor(ctx, repo))
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func ComparisonIdentities(ctx context.Context, repo string, pairs []ComparisonPa
 	}
 	var environment []string
 	selectedIndex := gitexec.UsesReadTree(ctx, repo)
-	for _, entry := range os.Environ() {
+	for _, entry := range gitexec.ComparisonEnvironment(ctx, repo) {
 		if selectedIndex && strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
 			continue
 		}

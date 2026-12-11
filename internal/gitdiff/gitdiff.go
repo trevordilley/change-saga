@@ -535,6 +535,10 @@ func resolveMergeBase(ctx context.Context, repo, base, head string) (string, err
 func VerifyRepository(ctx context.Context, repo, declared string) error {
 	// A selected read tree borrows original settings and repository identity;
 	// its temporary files/index are only the native comparison I/O root.
+	identityRepo := gitexec.SettingsRepository(ctx, repo)
+	if gitexec.IsCommittedReadTree(ctx, repo) {
+		identityRepo = gitexec.CacheRepository(ctx, repo)
+	}
 	repo = gitexec.SettingsRepository(ctx, repo)
 	declaredURL, _ := url.Parse(declared)
 	if declaredURL.Scheme == "file" {
@@ -546,7 +550,7 @@ func VerifyRepository(ctx context.Context, repo, declared string) error {
 		if err != nil {
 			return fmt.Errorf("verify declared file repository: %w", err)
 		}
-		actualPath, err := filepath.EvalSymlinks(repo)
+		actualPath, err := filepath.EvalSymlinks(identityRepo)
 		if err != nil {
 			return fmt.Errorf("verify source checkout: %w", err)
 		}
@@ -559,7 +563,7 @@ func VerifyRepository(ctx context.Context, repo, declared string) error {
 	if err != nil || strings.TrimSpace(string(remoteOutput)) == "" {
 		return fmt.Errorf("source checkout has no origin and cannot be verified against declared repository %q (use the explicit repository-mismatch override only when this checkout is known to be equivalent)", declared)
 	}
-	actual, err := normalizeRemote(strings.TrimSpace(string(remoteOutput)), repo)
+	actual, err := normalizeRemote(strings.TrimSpace(string(remoteOutput)), identityRepo)
 	if err != nil {
 		return fmt.Errorf("canonicalize source checkout origin: %w", err)
 	}

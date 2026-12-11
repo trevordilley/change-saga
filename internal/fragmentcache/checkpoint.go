@@ -41,7 +41,7 @@ func (s *Store) WritePreparationCheckpoint(ctx context.Context, key ContextKey, 
 		}
 		// Persist the child directory's name as well as the file that WriteFile
 		// will sync inside it, including the first checkpoint in a fresh bucket.
-		if err := store.SyncDir(s.root); err != nil {
+		if err := syncCacheRoot(ctx, s.root); err != nil {
 			return err
 		}
 		path := s.checkpointPath(key)
@@ -53,7 +53,7 @@ func (s *Store) WritePreparationCheckpoint(ctx context.Context, key ContextKey, 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		return store.WriteFile(path, data, 0o600, false)
+		return cacheWrite(ctx, path, data, 0o600, false)
 	})
 }
 

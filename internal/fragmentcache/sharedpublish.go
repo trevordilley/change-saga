@@ -137,7 +137,7 @@ func publishSharedRecords(ctx context.Context, options SharedOptions, client Sha
 		return ErrSharedUploadDisabled
 	}
 	if client == nil {
-		client, err = factory(ctx, options)
+		client, err = publicationClient(ctx, options, client, factory)
 		if err != nil {
 			return err
 		}
@@ -150,7 +150,7 @@ func publishSharedRecords(ctx context.Context, options SharedOptions, client Sha
 		if options.UploadPrefix != "" {
 			key = options.UploadPrefix + "/" + key
 		}
-		if err := record.publish(ctx, client, options.UploadBucket, key); err != nil {
+		if err := record.publishSession(ctx, options, client, key); err != nil {
 			return fmt.Errorf("shared publication %s: %w", stages[n], err)
 		}
 	}

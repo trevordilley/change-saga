@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/sagalineage"
 )
 
@@ -25,6 +26,14 @@ type GitContent struct {
 // Commit bounds lookup to that view's ancestors; an empty Commit means HEAD.
 type GitSource struct {
 	Repository, SagaPath, Commit string
+	readContext                  context.Context
+}
+
+// WithReadContext binds historical reads to an owned Git view without changing
+// the logical repository identity. The source must not outlive that view.
+func (source GitSource) WithReadContext(ctx context.Context) GitSource {
+	source.readContext = ctx
+	return source
 }
 
 func FindGitContent(root, packagePath, digest string) (GitContent, error) {
@@ -43,11 +52,15 @@ func FindGitContentAt(source GitSource, packagePath, digest string) (GitContent,
 	if !ValidDigest(digest) {
 		return GitContent{}, fmt.Errorf("historical content requires a SHA-256 digest")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	parent := source.readContext
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
 	gitDir := source.Repository
 	run := func(args ...string) ([]byte, error) {
-		data, err := exec.CommandContext(ctx, "git", append([]string{"-C", gitDir}, args...)...).Output()
+		data, err := gitexec.CommandContext(ctx, append([]string{"-C", gitDir}, args...)...).Output()
 		if len(data) > 32<<20 {
 			return nil, fmt.Errorf("Git history result exceeds 32 MiB")
 		}

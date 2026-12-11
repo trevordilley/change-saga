@@ -44,6 +44,22 @@ type cachedAnswer struct {
 // process. Without a session it computes the answer and remembers nothing.
 // Failures are never remembered.
 func Stable(ctx context.Context, repo string, objects []string, key []string, compute func() ([]byte, error)) ([]byte, error) {
+	if tree, ok := committedTreeAt(ctx, repo); ok && NamesObjects(objects...) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		// This policy has no replacement refs, grafts or mutable attributes.
+		// A successful answer needs no object-existence/history rescan on reuse.
+		joined := strings.Join(append([]string{tree.original, tree.committed.state}, key...), "\x00")
+		if value, found := stable.get(joined); found {
+			return value, nil
+		}
+		value, err := compute()
+		if err == nil && ctx.Err() == nil {
+			stable.put(joined, value)
+		}
+		return value, err
+	}
 	if sessionFrom(ctx) == nil || !NamesObjects(objects...) || rewritesHistory(ctx, repo) {
 		return compute()
 	}
@@ -69,6 +85,9 @@ func Stable(ctx context.Context, repo string, objects []string, key []string, co
 // covers them; so a long-running process, whose requests may outlive an
 // edit to one, remembers a diff only for the session that asked.
 func StableDiff(ctx context.Context, repo string, objects []string, key []string, compute func() ([]byte, error)) ([]byte, error) {
+	if IsCommittedReadTree(ctx, repo) {
+		return Stable(ctx, repo, objects, key, compute)
+	}
 	if remembers(ctx) {
 		return Stable(ctx, repo, objects, key, compute)
 	}
@@ -112,6 +131,9 @@ func rewritesHistory(ctx context.Context, repo string) bool {
 
 // rewritesHistoryNow is rewritesHistory read from the repository now.
 func rewritesHistoryNow(ctx context.Context, repo string) bool {
+	if IsCommittedReadTree(ctx, repo) {
+		return false
+	}
 	location, err := locate(ctx, repo)
 	if err != nil || location.commonDir == "" || os.Getenv("GIT_REPLACE_REF_BASE") != "" {
 		return true

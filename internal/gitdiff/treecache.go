@@ -108,7 +108,7 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 	if !gitexec.IsObjectName(from) || !gitexec.IsObjectName(to) {
 		return snapshotcache.Key{}, false
 	}
-	absolute, err := filepath.Abs(repo)
+	absolute, err := filepath.Abs(gitexec.CacheRepository(ctx, repo))
 	if err != nil {
 		return snapshotcache.Key{}, false
 	}
@@ -129,7 +129,7 @@ func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.K
 	}
 	var environment []string
 	selectedIndex := gitexec.UsesReadTree(ctx, repo)
-	for _, entry := range os.Environ() {
+	for _, entry := range gitexec.ComparisonEnvironment(ctx, repo) {
 		if selectedIndex && strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
 			continue
 		}
@@ -246,7 +246,7 @@ func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, err
 	if err != nil {
 		return "", err
 	}
-	replacements, err := run("for-each-ref", "--format=%(refname) %(objectname)", replacementRefBase())
+	replacements, err := run("for-each-ref", "--format=%(refname) %(objectname)", replacementRefBaseFor(ctx, repo))
 	if err != nil {
 		return "", err
 	}
@@ -268,7 +268,7 @@ func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, err
 	}
 	var environment []string
 	selectedIndex := gitexec.UsesReadTree(ctx, repo)
-	for _, entry := range os.Environ() {
+	for _, entry := range gitexec.ComparisonEnvironment(ctx, repo) {
 		if selectedIndex && strings.HasPrefix(entry, "GIT_INDEX_FILE=") {
 			continue
 		}
@@ -292,6 +292,15 @@ func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, err
 func replacementRefBase() string {
 	if base, ok := os.LookupEnv("GIT_REPLACE_REF_BASE"); ok {
 		return base
+	}
+	return "refs/replace"
+}
+
+func replacementRefBaseFor(ctx context.Context, repo string) string {
+	for _, entry := range gitexec.ComparisonEnvironment(ctx, repo) {
+		if value, ok := strings.CutPrefix(entry, "GIT_REPLACE_REF_BASE="); ok {
+			return value
+		}
 	}
 	return "refs/replace"
 }

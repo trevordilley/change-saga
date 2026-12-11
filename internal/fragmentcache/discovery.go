@@ -72,10 +72,10 @@ func (s *Store) WriteDiscovery(ctx context.Context, input InputKey, data []byte)
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err = store.SyncDir(s.root); err != nil {
+		if err = syncCacheRoot(ctx, s.root); err != nil {
 			return err
 		}
-		return store.WriteFile(path, data, 0600, false)
+		return cacheWrite(ctx, path, data, 0600, false)
 	})
 }
 func (s *Store) pruneDiscovery(ctx context.Context) error {

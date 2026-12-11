@@ -366,7 +366,13 @@ func (resolver *Resolver) readObject(ctx context.Context, name string) (string, 
 		return objectType, content, nil
 	}
 	if resolver.objects == nil {
-		objects, err := startCatFile(resolver.repo)
+		var objects *catFile
+		var err error
+		if gitexec.IsCommittedReadTree(ctx, resolver.repo) {
+			objects, err = startCatFileCommand(gitexec.CommandContext(ctx, "-C", resolver.repo, "cat-file", "--batch"))
+		} else {
+			objects, err = startCatFile(resolver.repo)
+		}
 		if err != nil {
 			return "", nil, err
 		}
@@ -387,7 +393,9 @@ type catFile struct {
 }
 
 func startCatFile(repo string) (*catFile, error) {
-	cmd := exec.Command("git", "-C", repo, "cat-file", "--batch")
+	return startCatFileCommand(exec.Command("git", "-C", repo, "cat-file", "--batch"))
+}
+func startCatFileCommand(cmd *exec.Cmd) (*catFile, error) {
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err

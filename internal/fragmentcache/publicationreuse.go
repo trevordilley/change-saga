@@ -16,8 +16,8 @@ import (
 )
 
 // All publication helpers require the bucket's in-process and directory writer
-// locks. Exact visible bytes are not evidence of a successful earlier fsync:
-// reuse must sync the existing inode AND its name before publishing dependents.
+// locks. Durable callers resync verified records before publishing dependents.
+// Committed preparation opts into disposable cache writes without those barriers.
 func (s *Store) publishObjectContext(ctx context.Context, digest OutputDigest, body []byte) error {
 	path := s.objectPath(digest)
 	if reused, err := reusePublication(ctx, path, body, 0, false); err != nil || reused {
@@ -26,7 +26,7 @@ func (s *Store) publishObjectContext(ctx context.Context, digest OutputDigest, b
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := store.WriteFile(path, body, 0o600, true); err != nil {
+	if err := cacheWrite(ctx, path, body, 0o600, true); err != nil {
 		if !errors.Is(err, os.ErrExist) {
 			return err
 		}
@@ -35,6 +35,9 @@ func (s *Store) publishObjectContext(ctx context.Context, digest OutputDigest, b
 		if reused, err := reusePublication(ctx, path, body, 0, false); err != nil {
 			return err
 		} else if !reused {
+			if disposableWrites(ctx) {
+				return cacheWrite(ctx, path, body, 0o600, false)
+			}
 			return fmt.Errorf("existing fragment object is corrupt")
 		}
 	}
@@ -54,7 +57,7 @@ func writePublicationJSON(ctx context.Context, path string, value any, refresh b
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return store.WriteFile(path, data, 0o644, false)
+	return cacheWrite(ctx, path, data, 0o644, false)
 }
 
 // A missing or different value uses the existing atomic writer. Nonregular
@@ -120,6 +123,9 @@ func syncPublicationFile(ctx context.Context, path string, file *os.File, refres
 		if err := os.Chtimes(path, now, now); err != nil {
 			return err
 		}
+	}
+	if disposableWrites(ctx) {
+		return ctx.Err()
 	}
 	if err := file.Sync(); err != nil {
 		return err

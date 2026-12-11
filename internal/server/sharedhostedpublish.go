@@ -231,11 +231,9 @@ func (p *SharedHostedPublication) Publish(ctx context.Context, options fragmentc
 			return fragmentcache.ErrSharedPublishRecord
 		}
 	}
-	if client == nil {
-		client, err = fragmentcache.NewBackgroundS3Client(ctx, normalized)
-		if err != nil {
-			return err
-		}
+	client, err = fragmentcache.PublicationClient(ctx, normalized, client)
+	if err != nil {
+		return err
 	}
 	for _, record := range p.records {
 		if err = record.record.Publish(ctx, normalized, client); err != nil {

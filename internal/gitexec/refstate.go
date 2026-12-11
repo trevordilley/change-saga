@@ -52,6 +52,9 @@ var locations sync.Map // gitEnvironment + absolute directory -> *repoLocation
 // directories above it, and the repository's own directory are unchanged.
 // A failure is Git's message and is never remembered.
 func TopLevel(ctx context.Context, dir string) (string, error) {
+	if root, ok := committedLogicalRoot(ctx, dir); ok {
+		return root, ctx.Err()
+	}
 	location, err := locate(ctx, dir)
 	if err != nil {
 		return "", err
@@ -289,6 +292,9 @@ var refAnswers sync.Map // repository key + query -> refAnswer
 // it only for queries answered by those alone, such as a remote's URL or
 // what HEAD names. Failures are never remembered.
 func RepoOutput(ctx context.Context, repo string, args ...string) ([]byte, error) {
+	if IsCommittedReadTree(ctx, repo) {
+		return Output(ctx, append([]string{"-C", repo}, args...)...)
+	}
 	return rememberRefs(ctx, repo, true, append([]string{"output"}, args...), func() ([]byte, error) {
 		return spawnGit(ctx, false, append([]string{"-C", repo}, args...))
 	})
@@ -297,6 +303,9 @@ func RepoOutput(ctx context.Context, repo string, args ...string) ([]byte, error
 // ConfigOutput is RepoOutput for queries answered by configuration alone,
 // such as a remote's URL, so moving a ref does not make them ask again.
 func ConfigOutput(ctx context.Context, repo string, args ...string) ([]byte, error) {
+	if IsCommittedReadTree(ctx, repo) {
+		return Output(ctx, append([]string{"-C", repo}, args...)...)
+	}
 	return rememberRefs(ctx, repo, false, append([]string{"config"}, args...), func() ([]byte, error) {
 		return spawnGit(ctx, false, append([]string{"-C", repo}, args...))
 	})
@@ -659,6 +668,9 @@ func includedConfigFiles(file string, data []byte) ([]string, bool) {
 // derived from refs on it. It reports false when the state cannot be read
 // in full.
 func RefsDigest(ctx context.Context, repo string) (string, bool) {
+	if t, ok := committedTreeAt(ctx, repo); ok {
+		return t.committed.state, true
+	}
 	location, err := locate(ctx, repo)
 	if err != nil {
 		return "", false
@@ -672,6 +684,9 @@ func RefsDigest(ctx context.Context, repo string) (string, bool) {
 // validation itself expensive in repositories with many agent branches.
 // Persistent results check this digest before and after building.
 func FreshComparisonDigest(ctx context.Context, repo string) (string, bool) {
+	if t, ok := committedTreeAt(ctx, repo); ok {
+		return t.committed.state, true
+	}
 	location, err := locate(ctx, repo)
 	if err != nil {
 		return "", false

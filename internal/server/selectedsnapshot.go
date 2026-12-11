@@ -210,27 +210,44 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 		}
 		err = errors.Join(err, os.RemoveAll(parent))
 	}()
-	_, addErr := selectedGit(ctx, sourceRepo, "-c", "core.hooksPath="+os.DevNull, "worktree", "add", "--detach", sourceRoot, sourceOID)
-	registered = addErr == nil
-	if addErr != nil {
-		// Git can finish registration before checkout fails or is canceled. Its
-		// own .git file is the registration milestone in this newly allocated tree.
-		// A failure before that point needs only parent-directory cleanup.
-		if info, statErr := os.Lstat(filepath.Join(sourceRoot, ".git")); statErr == nil && info.Mode().IsRegular() {
-			registered = true
+	var readCtx context.Context
+	var end func()
+	if publicationSnapshot(ctx) {
+		readCtx, end, err = gitexec.BeginCommittedReadTree(ctx, sourceRepo, sourceRoot, sourceOID)
+	} else {
+		_, addErr := selectedGit(ctx, sourceRepo, "-c", "core.hooksPath="+os.DevNull, "worktree", "add", "--detach", sourceRoot, sourceOID)
+		registered = addErr == nil
+		if addErr != nil {
+			// Git can finish registration before checkout fails or is canceled. Its
+			// own .git file is the registration milestone in this newly allocated tree.
+			// A failure before that point needs only parent-directory cleanup.
+			if info, statErr := os.Lstat(filepath.Join(sourceRoot, ".git")); statErr == nil && info.Mode().IsRegular() {
+				registered = true
+			}
+			return addErr
 		}
-		return addErr
+		// Give temporary-tree Git readers their own session, closed before worktree
+		// removal (also required on platforms that keep child working directories open).
+		readCtx, end, err = gitexec.BeginReadTree(ctx, sourceRepo, sourceRoot)
 	}
-	// Give temporary-tree Git readers their own session, closed before worktree
-	// removal (also required on platforms that keep child working directories open).
-	readCtx, end, err := gitexec.BeginReadTree(ctx, sourceRepo, sourceRoot)
 	if err != nil {
 		return err
 	}
 	ctx = readCtx
 	defer end()
+	if publicationSnapshot(ctx) && !sameRepo {
+		var closeSaga func()
+		ctx, closeSaga, err = gitexec.BeginCommittedReadTree(ctx, location.Repo, filepath.Join(parent, "saga-tree"), sagaOID)
+		if err != nil {
+			return err
+		}
+		defer closeSaga()
+	}
 	ctx, closePaths := gitdiff.BeginComparisonPathCapture(ctx, sourceRoot)
 	defer closePaths()
+	if publicationSnapshot(ctx) {
+		view.SagaGitSource = view.SagaGitSource.WithReadContext(ctx)
+	}
 	comparison := view.Snapshot.Comparison
 	from, to := sourceOID, sourceOID
 	if comparison.Kind == fragmentcache.CommittedComparison {
@@ -249,7 +266,13 @@ func ReadSelectedSnapshot(ctx context.Context, selection SnapshotSelection, visi
 	for index := range view.ReviewRanges {
 		view.ReviewRanges[index].AttributesIdentity = identities[index+1]
 	}
-	return changeview.ReadSnapshot(ctx, root, changeview.SagaSide{Source: changeview.SideGit, Commit: sagaOID}, func(sagaRoot string) error {
+	readRoot := root
+	if publicationSnapshot(ctx) {
+		// The selected path was resolved before opening the fixed Git view.
+		// Do not rediscover a newer checkout's move from this older job's HEAD.
+		readRoot = filepath.Join(location.Repo, filepath.FromSlash(selectedPath))
+	}
+	return changeview.ReadSnapshot(ctx, readRoot, changeview.SagaSide{Source: changeview.SideGit, Commit: sagaOID}, func(sagaRoot string) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -282,7 +305,7 @@ func selectedCommit(ctx context.Context, repo, ref, label string) (string, error
 }
 
 func selectedGit(ctx context.Context, repo string, args ...string) ([]byte, error) {
-	command := exec.CommandContext(ctx, "git", append([]string{"-C", repo}, args...)...)
+	command := gitexec.CommandContext(ctx, append([]string{"-C", repo}, args...)...)
 	data, err := command.Output()
 	if err != nil {
 		if ctx.Err() != nil {
@@ -381,6 +404,9 @@ func selectedCommitResolver(ctx context.Context) func(string, string, string) (s
 // attributing newly computed native results to the earlier captured context.
 // OIDs stay fixed; this checks the external attributes/config Git consumes.
 func (snapshot SelectedSnapshot) ValidateSourceInputs(ctx context.Context) error {
+	if gitexec.IsCommittedReadTree(ctx, snapshot.SourceRoot) {
+		return ctx.Err()
+	}
 	ctx, diagEnd := prepdiag.Span(ctx, "input_validation", "")
 	defer diagEnd()
 	prepdiag.Count(ctx, "validation_ranges", int64(1+len(snapshot.View.ReviewRanges)))
@@ -464,4 +490,18 @@ func resolveSelectedNativeSelection(ctx context.Context, selection SnapshotSelec
 		return ctx.Err()
 	})
 	return selection, err
+}
+
+type publicationSnapshotKey struct{}
+
+func publicationSnapshot(ctx context.Context) bool {
+	v, _ := ctx.Value(publicationSnapshotKey{}).(bool)
+	return v
+}
+
+// ReadPublicationSnapshot seals an immutable rendering job. Ordinary live and
+// export snapshot readers keep their existing native-environment semantics.
+func ReadPublicationSnapshot(ctx context.Context, selection SnapshotSelection, visit func(context.Context, SelectedSnapshot) error) error {
+	ctx = context.WithValue(fragmentcache.WithDisposableWrites(ctx), publicationSnapshotKey{}, true)
+	return ReadSelectedSnapshot(ctx, selection, visit)
 }

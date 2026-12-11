@@ -47,7 +47,11 @@ func NewSelectedComparisonCapture(ctx context.Context, selected SelectedSnapshot
 	if err != nil {
 		return nil, ComparisonSurfaceProducer{}, nil, err
 	}
-	if !gitexec.UsesReadTree(ctx, root) || view.OriginalSourceRepository == "" || gitexec.SettingsRepository(ctx, root) != view.OriginalSourceRepository {
+	original := gitexec.SettingsRepository(ctx, root)
+	if gitexec.IsCommittedReadTree(ctx, root) {
+		original = gitexec.CacheRepository(ctx, root)
+	}
+	if !gitexec.UsesReadTree(ctx, root) || view.OriginalSourceRepository == "" || original != view.OriginalSourceRepository {
 		return nil, ComparisonSurfaceProducer{}, nil, fmt.Errorf("selected comparison capture requires paired native callback context and source root")
 	}
 	if err := gitdiff.VerifyRepository(ctx, view.OriginalSourceRepository, document.Manifest.Source.Repository); err != nil {

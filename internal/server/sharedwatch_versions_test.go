@@ -70,7 +70,10 @@ func TestSharedWatchValidatedVersionDoesNotRecaptureQueuedWork(t *testing.T) {
 	}
 }
 
-func TestSharedWatchContinuationRequiresEquivalentSelectedInputs(t *testing.T) {
+// Once selected, a committed job finishes its bounded work without repeatedly
+// comparing the live checkout/ref/settings state. A changed selection queues
+// the next job; it does not invalidate content from the earlier commit.
+func TestSharedWatchCommittedJobContinuesAfterLiveInputsChange(t *testing.T) {
 	for _, change := range []string{"unused-ref", "source", "config", "attributes", "review-range"} {
 		t.Run(change, func(t *testing.T) {
 			var a *app
@@ -105,6 +108,9 @@ func TestSharedWatchContinuationRequiresEquivalentSelectedInputs(t *testing.T) {
 				observed <- struct{}{}
 				return s, err
 			}, publish: func(ctx context.Context, c fragmentcache.SnapshotContext, d fragmentcache.Descriptor, b []byte) error {
+				if c.Source == nil || c.Source.Snapshot.Commit != head {
+					return fmt.Errorf("old job switched source commits")
+				}
 				publications++
 				return remote.publish(a.shared)(ctx, c, d, b)
 			}, selectionReady: func(ctx context.Context, _ CapturedViewContext) error {
@@ -154,15 +160,14 @@ func TestSharedWatchContinuationRequiresEquivalentSelectedInputs(t *testing.T) {
 			if err = json.Unmarshal(b, &report); err != nil {
 				t.Fatal(err)
 			}
-			if change == "unused-ref" {
-				if publications == 0 || report.Counts["due"] == 0 || len(remote.objects) == 0 {
-					t.Fatalf("equivalent observation discarded useful work: publications=%d counts=%v", publications, report.Counts)
-				}
-				if report.Metrics["native_facts"].Calls != 2 {
-					t.Fatalf("expected initial capture plus strict equivalence proof, got %v", report.Metrics)
-				}
-			} else if publications != 0 {
-				t.Fatalf("changed %s published %d stale units", change, publications)
+			if publications == 0 || report.Counts["due"] == 0 || len(remote.objects) == 0 {
+				t.Fatalf("live %s change discarded committed work: publications=%d counts=%v", change, publications, report.Counts)
+			}
+			if report.Metrics["native_facts"].Calls != 1 {
+				t.Fatalf("repeated native capture for an immutable job: %v", report.Metrics)
+			}
+			if report.Metrics["input_validation"].Calls != 0 {
+				t.Fatalf("revalidated fixed source inputs: %v", report.Metrics)
 			}
 		})
 	}

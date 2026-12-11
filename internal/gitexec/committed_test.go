@@ -1,0 +1,140 @@
+package gitexec
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCommittedTreeIgnoresAmbientStateAndLeavesOriginalAlone(t *testing.T) {
+	repo, commits := history(t)
+	var err error
+	repo, err = filepath.EvalSymlinks(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(repo, "a.go"), "stable committed source\n")
+	write(t, filepath.Join(repo, ".gitattributes"), "*.go check=committed\n")
+	git(t, repo, "add", ".")
+	git(t, repo, "commit", "-qm", "committed render policy")
+	head := git(t, repo, "rev-parse", "HEAD")
+	git(t, repo, "remote", "add", "origin", "https://example.test/original.git")
+	attrs := filepath.Join(t.TempDir(), "global-attributes")
+	write(t, attrs, "*.go check=global\n")
+	git(t, repo, "config", "core.attributesFile", attrs)
+	write(t, filepath.Join(repo, ".git", "info", "attributes"), "*.go check=info\n")
+	write(t, filepath.Join(repo, ".gitattributes"), "*.go check=dirty\n")
+	git(t, repo, "replace", head, commits[0])
+	beforeWorktrees := git(t, repo, "worktree", "list", "--porcelain")
+	root := filepath.Join(t.TempDir(), "selected")
+	ctx, end, err := BeginCommittedReadTree(context.Background(), repo, root, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed := false
+	defer func() {
+		if !closed {
+			end()
+		}
+	}()
+	read := func(args ...string) string {
+		t.Helper()
+		b, e := CommandContext(ctx, append([]string{"-C", root}, args...)...).Output()
+		if e != nil {
+			t.Fatal(e)
+		}
+		return strings.TrimSpace(string(b))
+	}
+	if got := read("show", head+":a.go"); got != "stable committed source" {
+		t.Fatalf("replacement/checkout leaked: %q", got)
+	}
+	if got := read("check-attr", "check", "--", "a.go"); got != "a.go: check: committed" {
+		t.Fatalf("uncommitted attributes leaked: %q", got)
+	}
+	before, _ := FreshComparisonDigest(ctx, root)
+	git(t, repo, "config", "diff.algorithm", "patience")
+	git(t, repo, "remote", "set-url", "origin", "https://example.test/new.git")
+	write(t, attrs, "*.go check=changed\n")
+	git(t, repo, "update-ref", "refs/heads/main", commits[1], head)
+	t.Setenv("GIT_DIFF_OPTS", "--unified=99")
+	if got := read("check-attr", "check", "--", "a.go"); got != "a.go: check: committed" {
+		t.Fatal(got)
+	}
+	if got := read("rev-parse", "HEAD"); got != head {
+		t.Fatal("job HEAD moved", got)
+	}
+	if got := read("remote", "get-url", "origin"); got != "https://example.test/original.git" {
+		t.Fatal("job locator moved", got)
+	}
+	if after, _ := FreshComparisonDigest(ctx, root); after != before {
+		t.Fatal("immutable digest follows host settings")
+	}
+	if got, err := TopLevel(ctx, repo); err != nil || got != repo {
+		t.Fatalf("lost logical owner: %q %v", got, err)
+	}
+	if got, err := TopLevel(ctx, filepath.Join(repo, "app.saga")); err != nil || got != repo {
+		t.Fatalf("lost logical subdirectory: %q %v", got, err)
+	}
+	if original := git(t, repo, "worktree", "list", "--porcelain"); strings.Count(original, "worktree ") != strings.Count(beforeWorktrees, "worktree ") {
+		t.Fatal("registered a worktree in the live repository")
+	}
+	end()
+	closed = true
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatal("private job tree was not released")
+	}
+	if got := git(t, repo, "rev-parse", "HEAD"); got != commits[1] {
+		t.Fatal("job cleanup changed original HEAD")
+	}
+}
+
+func TestCommittedTreeMissingCommitAndCancellation(t *testing.T) {
+	repo, _ := history(t)
+	root := filepath.Join(t.TempDir(), "selected")
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, _, err := BeginCommittedReadTree(ctx, repo, root, strings.Repeat("a", 40)); err == nil {
+		t.Fatal("canceled job opened")
+	}
+	if _, _, err := BeginCommittedReadTree(t.Context(), repo, root, strings.Repeat("a", 40)); err == nil {
+		t.Fatal("absent commit opened")
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatal("failed setup leaked a job tree")
+	}
+}
+
+func TestCommittedTreeKeepsNestedRepositoryScopesDistinct(t *testing.T) {
+	outer, commits := history(t)
+	outer, err := filepath.EvalSymlinks(outer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner := filepath.Join(outer, "separate-source")
+	git(t, outer, "clone", "--quiet", outer, inner)
+	git(t, inner, "config", "user.name", "Nested source")
+	git(t, inner, "config", "user.email", "nested@example.test")
+	write(t, filepath.Join(inner, "nested.txt"), "Independent repository\n")
+	git(t, inner, "add", "nested.txt")
+	git(t, inner, "commit", "-qm", "Separate source")
+	head := git(t, inner, "rev-parse", "HEAD")
+	ctx, closeInner, err := BeginCommittedReadTree(t.Context(), inner, filepath.Join(t.TempDir(), "source"), head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeInner()
+	ctx, closeOuter, err := BeginCommittedReadTree(ctx, outer, filepath.Join(t.TempDir(), "saga"), commits[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeOuter()
+	output, err := CommandContext(ctx, "-C", inner, "show", head+":nested.txt").Output()
+	if err != nil || string(output) != "Independent repository\n" {
+		t.Fatalf("outer repository shadowed nested source: %s %v", output, err)
+	}
+	if root, err := TopLevel(ctx, filepath.Join(inner, "app.saga")); err != nil || root != inner {
+		t.Fatalf("nested logical identity changed: %s %v", root, err)
+	}
+}

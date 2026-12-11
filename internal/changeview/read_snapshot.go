@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+
+	"github.com/twentyideas/changesaga/internal/gitexec"
 )
 
 // ReadSnapshot visits exactly the Saga side selected by Open. Committed sides
@@ -19,6 +21,9 @@ func ReadSnapshot(ctx context.Context, root string, side SagaSide, visit func(st
 	location, err := Locate(ctx, root)
 	if err != nil {
 		return err
+	}
+	if gitexec.IsCommittedReadTree(ctx, location.Repo) {
+		location.historyHead = side.Commit
 	}
 	temp, err := os.MkdirTemp("", "change-saga-snapshot-")
 	if err != nil {
