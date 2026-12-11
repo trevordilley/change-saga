@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "code_commit": "963426d12224bd62a2d8fa9021044d7a6e336f76",
+  "delivery_branch": "perf/efficient-native-cache",
+  "workspace_head_preserved": "5f5181bb5f1f07d559ddf15e642777125b9bb682",
+  "tests": {
+    "normal": {
+      "command": [
+        "go",
+        "test",
+        "-gcflags=github.com/twentyideas/changesaga/internal/server=-l",
+        "-exec=env GOMEMLIMIT=512MiB",
+        "./internal/gitdiff",
+        "./internal/currentrecord",
+        "./internal/coderesolve",
+        "./internal/coverage",
+        "./internal/server",
+        "-run",
+        "^(TestCommittedAttribute|TestCommittedComparisonAttributes|TestComparisonIdentities|TestSettledResolver|TestRecordReadCache|TestRawDigestCache|TestPreparedResolver|TestPreparingReferences|TestSelectedInputs|TestResolvedPublicationSnapshot|TestRelatedTargets|TestNativeAcquisition|TestPublicationSnapshot|TestSharedWatchCommittedJob|TestSharedWatchSameGeneration)",
+        "-timeout",
+        "4m",
+        "-count=1"
+      ],
+      "elapsed_seconds": 48.971527541056275,
+      "exit_code": 0
+    },
+    "race": {
+      "command": [
+        "go",
+        "test",
+        "-gcflags=github.com/twentyideas/changesaga/internal/server=-l",
+        "-race",
+        "-exec=env GOMEMLIMIT=512MiB",
+        "./internal/gitdiff",
+        "./internal/currentrecord",
+        "./internal/coderesolve",
+        "./internal/coverage",
+        "./internal/server",
+        "-run",
+        "^(TestCommittedAttribute|TestCommittedComparisonAttributes|TestComparisonIdentities|TestSettledResolver|TestRecordReadCache|TestRawDigestCache|TestPreparedResolver|TestPreparingReferences|TestSelectedInputs|TestResolvedPublicationSnapshot|TestRelatedTargets|TestNativeAcquisitionReusesDetachedMetadata)",
+        "-timeout",
+        "4m",
+        "-count=1"
+      ],
+      "elapsed_seconds": 57.695426833000965,
+      "exit_code": 0
+    }
+  },
+  "literal_cache_construction": {
+    "result": {
+      "exit_code": 0,
+      "elapsed_seconds": 36.666276333038695,
+      "normal_resumed": true
+    },
+    "context_seconds": 33.881510042,
+    "scope": "Isolated real Saga native cache construction, server test package inlining disabled; no SDK/publication; not production latency or speedup ratio"
+  },
+  "production_cold": {
+    "first_context_seconds": 288.0271170139313,
+    "elapsed_seconds": 300.0023829936981,
+    "runtime": {
+      "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+      "stage": "preparing",
+      "local_ready": 0,
+      "origin_accepted": 0,
+      "missing": 0,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/",
+      "skipped_foreground_handoffs": 0
+    },
+    "context_acquired": true,
+    "complete_saga": false,
+    "limit_reached": true,
+    "normal_resumed": true
+  },
+  "production_trace": "/tmp/static-saga-efficient-cache/cold-963426d1/trace.complete.json",
+  "limits": [
+    "No full-Saga convergence or five-minute completion proof",
+    "Isolated/full-server timing gap unresolved",
+    "Fresh generated cache, shared OS and Git object caches",
+    "No production before/after speedup ratio"
+  ],
+  "artifacts": "/tmp/static-saga-efficient-cache",
+  "upgrade": {
+    "service_id": "16315bf3-8a00-4850-ac2b-fcf1c40e905d",
+    "pid": 50038,
+    "original_context_preserved": true,
+    "cache_and_bucket_preserved": true,
+    "preview_http_status": 200,
+    "preview_sha256_unchanged": true,
+    "initial_runtime": {
+      "cache": "absent",
+      "ok": true,
+      "shared": {
+        "context": "context:v1:sha256:a4650eaff8d2e4f6a9ea7ec9e29a5f8f2b5e163ee0dbf07e31efd94c29ea724a",
+        "stage": "preparing",
+        "local_ready": 0,
+        "origin_accepted": 0,
+        "missing": 0,
+        "read_source_visibility": "unobserved",
+        "credential_failures": 0,
+        "upload_failures": 0,
+        "publication_conflicts": 0,
+        "hosted_base_path": "/hosted/b878c015899c86dcbdd43d3b6d269c8b7f4537bfe414c0f936909eca935510ea/views/3c244f252325c86c73e8cfed59f6e7a5f732c83b41f03da45101a5b38b7ce3e5/",
+        "skipped_foreground_handoffs": 0
+      }
+    }
+  }
+}
