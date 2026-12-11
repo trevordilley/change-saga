@@ -20,7 +20,7 @@ var whiteboardCommands = []Command{
 	{
 		Name: "whiteboard get", Status: StatusImplemented,
 		Usage:   "change-saga whiteboard get --id ID [--focus PATH] <saga>",
-		Summary: "return complete whiteboard diagram source or describe one focused appearance with source pins and connection context",
+		Summary: "return complete whiteboard diagram source for editing, or one focused appearance; to read a board, prefer whiteboard describe",
 		Flags: []Flag{
 			required("id", "ID", "whiteboard document identity"),
 			optional("focus", "PATH", "element instance path"),

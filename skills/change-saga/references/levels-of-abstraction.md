@@ -165,7 +165,14 @@ change-saga whiteboard describe --id checkout --inside summary change.saga    # 
 change-saga whiteboard describe --id checkout --view outline --format json change.saga
 ```
 
+`diagram describe --slide TARGET` reads a slide's diagram the same way when it
+has levels, after the slide's Items, and takes the same `--level`, `--inside`
+and `--view outline|full` flags.
+
 Start with the default, then drill into the levels or elements the task needs.
+Each concept the current read hides inside another is counted on that concept
+(`▸ N more inside at LEVELS: --inside PATH`), and the `Next:` line names the
+next level and an example drill-in.
 This is far cheaper than the SVG or `--view full` (the JSON default, which lists
 every representation with geometry); use those only when you need exact
 coordinates or edit the source.

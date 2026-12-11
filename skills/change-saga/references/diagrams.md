@@ -431,6 +431,13 @@ diagram icons`.
   `diagram describe` prints `Reveal: fade in N steps` and each element's
   `step=N`; check that order reads as intended.
 
+Read a slide with `change-saga diagram describe --slide TARGET PATH`: the
+takeaway, Items in reading order, and the diagram. A diagram with levels of
+abstraction reads as an outline that opens at its first level and marks what
+each concept hides; drill in with `--level ID` or `--inside PATH`, and choose
+with `--view outline|full`. Use `diagram get` only for one element's exact
+properties before editing it.
+
 Revise a published diagram with `change-saga diagram edit --slide TARGET
 --expected SNAPSHOT --request-id ID --from OPS.json <saga>`. Operations are
 `add` (optionally `before` an ID), `update` (`set` fields; `null` removes one,

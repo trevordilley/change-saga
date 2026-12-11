@@ -157,7 +157,7 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 		if _, err := fmt.Fprintf(out, "Whiteboard %s: %s (content %s)\n", *boardID, displayName, digest); err != nil {
 			return err
 		}
-		result.WriteText(out, *boardID)
+		result.WriteText(out, "whiteboard describe --id "+*boardID)
 		return nil
 	}
 	description, err := value.Composition.Describe(*focus)

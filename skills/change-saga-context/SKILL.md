@@ -47,7 +47,17 @@ ordinary context gathering does not require installation or repair.
 
 Use the installed CLI's help and `change-saga query schema <operation>` to
 discover supported flags and response paths. `query`, `diagram describe` and
-`whiteboard describe --id ID` provide useful semantic views. You may also open,
+`whiteboard describe --id ID` provide useful semantic views.
+
+Read diagrams and whiteboards progressively, the way a person zooms. Describe
+returns an outline: one entry per concept, nested by what contains it, with
+notes, fields, source pins and relationships. A diagram with levels of
+abstraction opens at its top level and marks what each concept hides
+(`▸ N more inside … --inside PATH`); follow the `Next:` line, `--level ID` or
+`--inside PATH` only into the parts your question needs. This costs a small
+fraction of the SVG, `whiteboard get` or `--view full`; use those only when you
+need exact geometry or are about to edit the source. Add `--format json` (with
+`--view outline` for whiteboards) when a tool needs structure. You may also open,
 search and inspect raw metadata with ordinary file tools. Use `spec --json`, the
 record's `$schema`, matching JSON schemas and `SPEC.md` to understand storage;
 query schema describes query responses rather than persisted records.
@@ -68,8 +78,8 @@ authoring boundary; use the schema, Git and judgment, then validate and render.
 | What is the exact intent behind one story? | `change-saga query context --saga PATH --feature ID --expand STORY_ID` |
 | What behavior is required, and for whom? | `query requirements` and `query personas` for the relevant identities |
 | What does this term or component mean? | `query terms` or `query inventory` |
-| How does this part work? | `change-saga diagram describe --slide TARGET PATH`, or `query fragment` for design prose |
-| How does this technical design fit together? | Read the technical-design approach essay and supporting pages, then `change-saga whiteboard describe --id ID --format json PATH` for `data-model`, `infrastructure`, and `data-flows`; add `--focus INSTANCE_PATH` for a section and use `query history --node URN` or a real Git commit view for saved history |
+| How does this part work? | `change-saga diagram describe --slide TARGET PATH` (then `--inside PATH` for one element), or `query fragment` for design prose |
+| How does this technical design fit together? | Read the technical-design approach essay and supporting pages, then `change-saga whiteboard describe --id ID PATH` for `data-model`, `infrastructure`, `data-flows` and `architecture`; drill in with `--level ID` or `--inside PATH` as its `Next:` line suggests, use `--focus INSTANCE_PATH` inside an embedded frame, and `query history --node URN` or a real Git commit view for saved history |
 | What stories and cases relate to this source location? | `story list --ref COMMIT:PATH#L42 --json PATH` or `quality list --ref ...`; bank-aware recorded ownership, provenance and gaps |
 | What design and narrative evidence relate to this code? | `query traceability --ref LOCATION`; a separate projection that does not include every Quality bank path |
 | Which cases and runnable instructions relate to a diff/story? | `quality list --against BASE --head HEAD --json PATH` or `--story ID`; `quality exec` interpolates the bank-owned template and emits instructions, never executes them |

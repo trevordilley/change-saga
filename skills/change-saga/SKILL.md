@@ -279,8 +279,10 @@ These rules apply to every Change Saga task:
   understand the data, including when a command does not expose the needed edit.
   See [direct editing and merging](references/raw-data.md).
 - Queries, `diagram describe` and `whiteboard describe` are useful semantic views.
-  `whiteboard describe` is an outline: start with its default, then drill in with
-  `--level ID` or `--inside PATH` rather than reading every representation;
+  Both read a diagram as an outline when it has levels (whiteboards always):
+  start with the default, then drill in with `--level ID` or `--inside PATH` as
+  its `Next:` line suggests, rather than reading every representation, the SVG
+  or `whiteboard get`;
   raw file inspection is also supported. When using paginated queries, read every
   page and retain one snapshot across a multi-query read, restarting if it changes.
 - After direct edits or merges, validate the affected data, render it in the reader,

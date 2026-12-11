@@ -29,6 +29,7 @@ type OutlineConcept struct {
 	Shape         string             `json:"shape,omitempty"`
 	Label         string             `json:"label,omitempty"`
 	Levels        []string           `json:"levels,omitempty"`
+	Detail        string             `json:"detail,omitempty"`
 	Description   string             `json:"description,omitempty"`
 	Note          string             `json:"note,omitempty"`
 	Summary       string             `json:"summary,omitempty"`
@@ -81,7 +82,7 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 	}
 	if options.Level != "" {
 		if _, ok := levelIndex[options.Level]; !ok {
-			return out, fmt.Errorf("unknown level %q; the board's levels are %s", options.Level, levelNames(out.Levels))
+			return out, fmt.Errorf("unknown level %q; this diagram's levels are %s", options.Level, levelNames(out.Levels))
 		}
 	}
 	all := make([]string, len(out.Levels))
@@ -228,6 +229,7 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 		}
 		for _, r := range concept.reps {
 			f := r.Element
+			concept.Detail = firstNonBlank(concept.Detail, f.Detail)
 			concept.Description = firstNonBlank(concept.Description, f.Description)
 			concept.Note = firstNonBlank(concept.Note, f.Note)
 			concept.Summary = firstNonBlank(concept.Summary, f.Summary)
@@ -438,8 +440,9 @@ func levelNames(levels []AbstractionLevel) string {
 }
 
 // WriteText renders the outline as an indented reading, with drill-down hints
-// when only part of the board is shown.
-func (o Outline) WriteText(w io.Writer, board string) {
+// when only part of the board is shown. command is the read to extend in
+// those hints, such as "whiteboard describe --id ID".
+func (o Outline) WriteText(w io.Writer, command string) {
 	labels := map[string]string{}
 	var collect func([]*OutlineConcept)
 	collect = func(list []*OutlineConcept) {
@@ -487,7 +490,7 @@ func (o Outline) WriteText(w io.Writer, board string) {
 				line += " @" + levelSpan(c.Levels)
 			}
 			fmt.Fprintln(w, line)
-			for _, text := range []string{c.Description, c.Summary, NoteText(c.Note)} {
+			for _, text := range []string{c.Detail, c.Description, c.Summary, NoteText(c.Note)} {
 				writeProse(w, indent+"    ", text)
 			}
 			if c.Fields != "" {
@@ -516,7 +519,7 @@ func (o Outline) WriteText(w io.Writer, board string) {
 		writeRelation(w, "", r, name)
 	}
 	if len(o.Next) > 0 {
-		fmt.Fprintf(w, "Next: whiteboard describe --id %s %s.\n", board, strings.Join(o.Next, ", or "))
+		fmt.Fprintf(w, "Next: %s %s.\n", command, strings.Join(o.Next, ", or "))
 	} else if len(o.Levels) > 1 && o.Level != "" {
 		fmt.Fprintf(w, "This is the deepest level; --view full lists every representation with geometry.\n")
 	}
