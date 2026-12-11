@@ -105,7 +105,17 @@ type Index struct {
 }
 
 func Build(document *saga.Saga, inventory *requirements.Inventory) *Index {
-	ix := &Index{Inventory: inventory, byTarget: map[string][]incoming{}, records: map[string]*requirements.TechnicalRecord{}}
+	var boards []*saga.Item
+	if document != nil {
+		boards, _ = requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
+	}
+	return BuildWith(document, inventory, boards)
+}
+
+// BuildWith is Build with the current whiteboards' Items the caller has
+// already read, such as a server snapshot's. They are only read.
+func BuildWith(document *saga.Saga, inventory *requirements.Inventory, boards []*saga.Item) *Index {
+	ix :=&Index{Inventory: inventory, byTarget: map[string][]incoming{}, records: map[string]*requirements.TechnicalRecord{}}
 	if inventory == nil {
 		inventory = &requirements.Inventory{}
 		ix.Inventory = inventory
@@ -125,7 +135,7 @@ func Build(document *saga.Saga, inventory *requirements.Inventory) *Index {
 				})
 			}
 		}
-		items, _ := requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
+		items := boards
 		for _, item := range items {
 			if item.Documentation != nil {
 				add(Use{Role: RoleWhiteboardElement, Item: item.Target, ItemID: item.ID, Label: item.Label, Pin: *item.Documentation})

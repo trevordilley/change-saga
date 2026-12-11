@@ -152,22 +152,23 @@ type technicalUsageIndex struct {
 	items     map[string]*saga.Item
 	// titles names every deck and slide by URN.
 	titles map[string]string
-	// files is the snapshot boards are read from; without one, each board
-	// is read afresh.
+	// files is the snapshot boards are read from.
 	files *sagaFiles
 }
 
-// board is a board's current content, through the snapshot when there is one.
+// board is a board's current content, read through the snapshot.
 func (usages technicalUsageIndex) board(sagaID, id string) (*requirements.WhiteboardRevision, error) {
-	files := usages.files
-	if files == nil {
-		files = &sagaFiles{root: usages.document.Root}
-	}
-	return files.board(sagaID, id, "")
+	return usages.files.board(sagaID, id, "")
 }
 
-func indexTechnicalUsages(document *saga.Saga, inventory requirements.Inventory) technicalUsageIndex {
-	usages := technicalUsageIndex{index: inventoryview.Build(document, &inventory), inventory: inventory, document: document, locations: indexManifestTargets(document), items: map[string]*saga.Item{}, titles: map[string]string{}}
+// indexTechnicalUsages indexes the uses of inventory's definitions, reading
+// boards through files. With no files, each board is read afresh.
+func indexTechnicalUsages(files *sagaFiles, document *saga.Saga, inventory requirements.Inventory) technicalUsageIndex {
+	if files == nil {
+		files = &sagaFiles{root: document.Root}
+	}
+	boards, _ := files.currentBoardItems(document.Manifest.ID)
+	usages := technicalUsageIndex{index: inventoryview.BuildWith(document, &inventory, boards), inventory: inventory, document: document, locations: indexManifestTargets(document), items: map[string]*saga.Item{}, titles: map[string]string{}, files: files}
 	var decks []*saga.Deck
 	decks = append(decks, document.Decks...)
 	for _, review := range document.Reviews {
@@ -631,8 +632,7 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 		return view, nil, nil
 	}
 
-	usages := indexTechnicalUsages(document, inventory)
-	usages.files = files
+	usages := indexTechnicalUsages(files, document, inventory)
 	newness := a.comparisonNewness(ctx, document.Manifest)
 	if route.kind == "technical-area" {
 		view := a.technicalPage(inventory, usages, newness, route.id, query.Get("q"))
@@ -680,8 +680,7 @@ func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The definition is missing.", http.StatusNotFound)
 		return
 	}
-	usages := indexTechnicalUsages(document, inventory)
-	usages.files = files
+	usages := indexTechnicalUsages(files, document, inventory)
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")
 	renderHTML(w, a.template, "technical-usages", usages.view(target), "The usages could not be rendered.")
 }

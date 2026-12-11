@@ -35,7 +35,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
 	"github.com/twentyideas/changesaga/internal/store"
 )
@@ -789,7 +788,8 @@ func (a *app) sectionBody(w http.ResponseWriter, r *http.Request) {
 // separate lazy surface: reading prose must never start or wait for a source
 // comparison or coverage build.
 func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
-	document := a.narrativeDocument(r.Context())
+	files := a.sagaFiles(r.Context())
+	document := files.narrative()
 	if document == nil {
 		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
 		return
@@ -807,7 +807,7 @@ func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Story links could not be loaded.", http.StatusInternalServerError)
 			return
 		}
-		if err := decorateFragmentStories(document, records, view); err != nil {
+		if err := decorateFragmentStories(files, document, records, view); err != nil {
 			http.Error(w, "Story links could not be resolved.", http.StatusInternalServerError)
 			return
 		}
@@ -1357,7 +1357,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	if narrated {
 		requirementsDocument, err = files.projectedRecords(document.Manifest.ID)
 	} else {
-		err = semanticgraph.ProjectSlideCriterionLinks(document, &requirementsDocument)
+		err = files.projectSlideLinks(document, &requirementsDocument)
 	}
 	if err != nil {
 		return nil, errors.New("The complete-slide criterion links could not be loaded. Run change-saga validate for details.")

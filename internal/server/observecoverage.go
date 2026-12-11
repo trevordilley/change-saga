@@ -16,7 +16,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/qualityid"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 // Observing has no change, so its Coverage is the documented code itself:
@@ -172,7 +171,7 @@ func loadObserveGraph(files *sagaFiles) (*appGraph, []documentedCode, error) {
 	if err != nil {
 		return nil, nil, errors.New("The requirements could not be loaded. Run change-saga validate for details.")
 	}
-	if err := semanticgraph.ProjectSlideCriterionLinks(document, &records); err != nil {
+	if err := files.projectSlideLinks(document, &records); err != nil {
 		return nil, nil, errors.New("The complete-slide criterion links could not be loaded. Run change-saga validate for details.")
 	}
 	tests, err := quality.Load(root)

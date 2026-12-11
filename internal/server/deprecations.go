@@ -127,7 +127,7 @@ func (a *app) deprecations(w http.ResponseWriter, r *http.Request) {
 		prefix := "urn:change-saga:" + manifest.ID + ":whiteboard:"
 		if strings.HasPrefix(target, prefix) {
 			revision := q.Get("content_digest")
-			if board, e := a.sagaFiles(r.Context()).resolvedBoard(manifest.ID, strings.TrimPrefix(target, prefix), revision); e == nil && board != nil {
+			if board, e := files.resolvedBoard(manifest.ID, strings.TrimPrefix(target, prefix), revision); e == nil && board != nil {
 				if description, e := board.Composition.Describe(""); e == nil {
 					for _, instance := range append(description.Elements, description.Connections...) {
 						if instance.Source != nil {
@@ -143,7 +143,7 @@ func (a *app) deprecations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if panel.Code || q.Get("deprecation") != "" {
-		panel.Records = deprecationview.Records(r.Context(), doc, head, evidenceResolver, filter)
+		panel.Records = deprecationview.RecordsAgainst(r.Context(), doc, files.deprecationTargets(doc.Root, doc.SagaID), head, evidenceResolver, filter)
 	} else {
 		panel.Records = files.contentDeprecations(doc).Records(r.Context(), selected)
 	}

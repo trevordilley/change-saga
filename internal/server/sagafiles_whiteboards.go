@@ -6,6 +6,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/currentrecord"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
+	"github.com/twentyideas/changesaga/internal/semanticgraph"
 )
 
 // sagaBoards is every whiteboard read the server makes from one fingerprint
@@ -158,6 +159,27 @@ func (files *sagaFiles) currentBoardItems(sagaID string) ([]*saga.Item, error) {
 			return files.board(sagaID, id, "")
 		}), nil
 	})
+}
+
+// projectSlideLinks projects document's complete-slide and whiteboard
+// criterion links into records, reading the boards through this snapshot.
+func (files *sagaFiles) projectSlideLinks(document *saga.Saga, records *requirements.Document) error {
+	if document == nil {
+		return semanticgraph.ProjectSlideCriterionLinks(document, records)
+	}
+	return semanticgraph.ProjectSlideCriterionLinksWith(document, records, func() ([]*saga.Item, error) {
+		return files.currentBoardItems(document.Manifest.ID)
+	})
+}
+
+// deprecationTargets observes deprecation targets under root against this
+// snapshot's inventory and boards. Each call is a new value, for one
+// observation.
+func (files *sagaFiles) deprecationTargets(root, sagaID string) *requirements.DeprecationTargets {
+	return &requirements.DeprecationTargets{Root: root, SagaID: sagaID,
+		Inventory: func() (requirements.Inventory, error) { return files.inventory(sagaID) },
+		Board:     func(id string) (*requirements.ResolvedWhiteboard, error) { return files.resolvedBoard(sagaID, id, "") },
+	}
 }
 
 // boardView builds a board's page view once for this snapshot and key.

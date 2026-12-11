@@ -382,7 +382,7 @@ func TestOnlyActiveUnambiguousSingleERDIsInlined(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	usages := indexTechnicalUsages(document, inventory)
+	usages := indexTechnicalUsages(nil, document, inventory)
 	record := inventory.Find("urn:change-saga:test:erd:application")
 	app := &app{root: root}
 	active := record.CurrentLifecycle
