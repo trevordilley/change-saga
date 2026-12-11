@@ -18,12 +18,12 @@
     "width": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 100000
+      "maximum": 10000000
     },
     "height": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 100000
+      "maximum": 10000000
     },
     "viewport": {
       "$ref": "#/$defs/box",
@@ -50,7 +50,7 @@
     },
     "elements": {
       "type": "array",
-      "maxItems": 500,
+      "maxItems": 5000,
       "items": {
         "$ref": "#/$defs/element"
       }
@@ -202,12 +202,12 @@
         "stroke_width": {
           "type": "number",
           "minimum": 0,
-          "maximum": 50
+          "maximum": 10000
         },
         "font_size": {
           "type": "number",
           "minimum": 8,
-          "maximum": 200
+          "maximum": 100000
         },
         "dash": {
           "type": "boolean"
@@ -354,7 +354,7 @@
         "icon_size": {
           "type": "number",
           "minimum": 0,
-          "maximum": 256
+          "maximum": 100000
         },
         "from": {
           "$ref": "#/$defs/instancePath"
@@ -379,7 +379,7 @@
         "head_size": {
           "type": "number",
           "minimum": 0,
-          "maximum": 100
+          "maximum": 100000
         },
         "label_box": {
           "$ref": "#/$defs/box",
@@ -398,7 +398,7 @@
         "fragment": {
           "type": "string",
           "maxLength": 65536,
-          "description": "Allowlisted SVG drawing markup for a graphic; currentColor follows its style's stroke."
+          "description": "Allowlisted SVG for a graphic: shapes, text, defs/use, gradients, patterns, clip paths, masks, markers and filters with fragment-local ids; currentColor follows its style's stroke."
         },
         "decorative": {
           "type": "boolean",
@@ -741,6 +741,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Frame detail threshold in screen pixels per child unit; zero or omitted uses 0.6."
+        },
+        "viewport_width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4000,
+          "description": "Prototype only: CSS width (200-4000) the page lays out at; the panel scales to the element's box. Zero or omitted uses the box width."
         },
         "bends": {
           "type": "array",

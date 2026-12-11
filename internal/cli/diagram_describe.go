@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -72,12 +73,25 @@ type SlideDescription struct {
 	// CodeQuery lists every Item's code references when some are not listed.
 	CodeQuery string               `json:"code_query,omitempty"`
 	Diagram   *diagram.Description `json:"diagram"`
-	Omitted   []string             `json:"omitted"`
+	// Outline replaces the paged element list with the concept tree when the
+	// diagram has levels of abstraction or an outline read was requested.
+	Outline *diagram.Outline `json:"outline,omitempty"`
+	Omitted []string         `json:"omitted"`
+	// readCommand is the describe invocation the outline's hints extend.
+	readCommand string
+}
+
+// slideOutline selects how a slide's diagram is read: the paged element list,
+// or the outline (by default for diagrams with several levels).
+type slideOutline struct {
+	view, level, inside string
+	// json keeps the paged element list as the JSON default, as on whiteboards.
+	json bool
 }
 
 // describeSlide reads slide. base is the review's base commit, which marks
 // old-side references, or empty; sagaPath names the Saga in CodeQuery.
-func describeSlide(slide *saga.Slide, base, sagaPath string, offset, limit int) (SlideDescription, error) {
+func describeSlide(slide *saga.Slide, base, sagaPath string, offset, limit int, outline ...slideOutline) (SlideDescription, error) {
 	value := SlideDescription{
 		Target: slide.Target, Title: slide.Title, Snapshot: slide.AuthoringSnapshot, Takeaway: slide.Takeaway, Intent: slide.Intent,
 		Layout: slide.Layout, Source: "asset", MediaType: slide.MediaType, Items: []SlideDescriptionItem{},
@@ -133,8 +147,34 @@ func describeSlide(slide *saga.Slide, base, sagaPath string, offset, limit int) 
 	if err != nil {
 		return value, fmt.Errorf("diagram source: %w", err)
 	}
+	value.Source = "diagram"
+	read := slideOutline{}
+	if len(outline) > 0 {
+		read = outline[0]
+	}
+	leveled := source.Abstraction != nil && len(source.Abstraction.Levels) > 1
+	if read.view == "outline" || read.level != "" || read.inside != "" || (read.view == "" && leveled && !read.json) {
+		options := diagram.OutlineOptions{Level: read.level, Inside: read.inside}
+		if leveled && options.Level == "" && options.Inside == "" && read.view == "" {
+			options.Level = source.Abstraction.InitialLevel
+			if options.Level == "" {
+				options.Level = source.Abstraction.Levels[0].ID
+			}
+		}
+		composition, err := diagram.ResolveComposition(source, nil)
+		if err != nil {
+			return value, fmt.Errorf("diagram source: %w", err)
+		}
+		result, err := composition.Outline(options)
+		if err != nil {
+			return value, err
+		}
+		value.Outline = &result
+		value.Omitted = append(value.Omitted, diagram.Omitted...)
+		return value, nil
+	}
 	description := diagram.Describe(source, offset, limit)
-	value.Source, value.Diagram = "diagram", &description
+	value.Diagram = &description
 	value.Omitted = append(value.Omitted, diagram.Omitted...)
 	return value, nil
 }
@@ -224,6 +264,10 @@ func (v SlideDescription) writeText(out io.Writer) error {
 		}
 		writeCode(&b, item, v.CodeQuery)
 	}
+	if v.Outline != nil {
+		b.WriteString("\nDiagram outline:\n")
+		v.Outline.WriteText(&b, firstNonEmpty(v.readCommand, "diagram describe --slide "+v.Target))
+	}
 	if v.Diagram != nil {
 		v.Diagram.WriteText(&b)
 	}
@@ -239,6 +283,9 @@ func diagramDescribe(ctx context.Context, args []string, out io.Writer) error {
 	format := flags.String("format", "text", "text or json")
 	offset := flags.Int("offset", 0, "first diagram element to include")
 	limit := flags.Int("limit", 60, "diagram elements per page, 1-100")
+	level := flags.String("level", "", "outline only what the diagram paints at this abstraction level")
+	inside := flags.String("inside", "", "outline one diagram element's whole inside across every level")
+	view := flags.String("view", "", "outline (default for diagrams with levels) or full (the paged element list)")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err
 	}
@@ -267,9 +314,24 @@ func diagramDescribe(ctx context.Context, args []string, out io.Writer) error {
 			base = rng.BaseOID
 		}
 	}
-	value, err := describeSlide(slide, base, flags.Arg(0), *offset, *limit)
+	if *view != "" && *view != "outline" && *view != "full" {
+		return fmt.Errorf("--view must be outline or full")
+	}
+	if (*level != "" || *inside != "") && *view == "full" {
+		return fmt.Errorf("--level and --inside read the outline; drop --view full")
+	}
+	paged := false
+	flags.Visit(func(f *flag.Flag) { paged = paged || f.Name == "offset" || f.Name == "limit" })
+	if paged && (*view == "outline" || *level != "" || *inside != "") {
+		return fmt.Errorf("--offset and --limit page the full element list; drop them or use --view full")
+	}
+	value, err := describeSlide(slide, base, flags.Arg(0), *offset, *limit, slideOutline{view: *view, level: *level, inside: *inside, json: *format == "json"})
 	if err != nil {
 		return err
+	}
+	value.readCommand = "diagram describe --slide " + slide.Target
+	if owner != "" {
+		value.readCommand += " --review " + owner
 	}
 	if *format == "json" {
 		return writeJSON(out, value)

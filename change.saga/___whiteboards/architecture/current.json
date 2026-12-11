@@ -4,663 +4,2699 @@
   "content": {
     "document": {
       "version": 1,
-      "width": 1640,
-      "height": 3760,
-      "viewport": {
-        "x": 0,
-        "y": 0,
-        "width": 1640,
-        "height": 1020
-      },
+      "width": 102400,
+      "height": 64000,
       "styles": {
-        "blue-node": {
+        "l2-arrow": {
+          "fill": "none",
+          "stroke": "@diagram-primary-stroke",
+          "ink": "@diagram-primary-ink",
+          "stroke_width": 64,
+          "font_size": 576
+        },
+        "l2-blue": {
           "fill": "@diagram-blue-tint",
           "stroke": "@diagram-blue-accent",
           "ink": "@diagram-blue-ink",
-          "stroke_width": 2,
-          "font_size": 25
+          "stroke_width": 64,
+          "font_size": 704
         },
-        "body": {
+        "l2-frame-blue": {
           "fill": "none",
-          "stroke": "none",
-          "ink": "@diagram-normal-ink",
-          "stroke_width": 1,
-          "font_size": 26
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 64,
+          "font_size": 704,
+          "dash": true
         },
-        "green-node": {
+        "l2-frame-green": {
+          "fill": "none",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 64,
+          "font_size": 704,
+          "dash": true
+        },
+        "l2-frame-purple": {
+          "fill": "none",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 64,
+          "font_size": 704,
+          "dash": true
+        },
+        "l2-frame-yellow": {
+          "fill": "none",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 64,
+          "font_size": 704,
+          "dash": true
+        },
+        "l2-green": {
           "fill": "@diagram-green-tint",
           "stroke": "@diagram-green-accent",
           "ink": "@diagram-green-ink",
-          "stroke_width": 2,
-          "font_size": 25
+          "stroke_width": 64,
+          "font_size": 704
         },
-        "normal": {
-          "fill": "@diagram-normal-fill",
-          "stroke": "@diagram-normal-stroke",
-          "ink": "@diagram-normal-ink",
-          "stroke_width": 2,
-          "font_size": 25
-        },
-        "purple-node": {
+        "l2-purple": {
           "fill": "@diagram-purple-tint",
           "stroke": "@diagram-purple-accent",
           "ink": "@diagram-purple-ink",
-          "stroke_width": 2,
-          "font_size": 25
+          "stroke_width": 64,
+          "font_size": 704
         },
-        "small": {
+        "l2-text": {
           "fill": "none",
           "stroke": "none",
-          "ink": "@diagram-secondary-ink",
-          "stroke_width": 1,
-          "font_size": 23
+          "ink": "@diagram-title-ink",
+          "stroke_width": 32,
+          "font_size": 704
         },
-        "yellow-node": {
+        "l2-yellow": {
           "fill": "@diagram-yellow-tint",
           "stroke": "@diagram-yellow-accent",
           "ink": "@diagram-yellow-ink",
-          "stroke_width": 2,
-          "font_size": 25
+          "stroke_width": 64,
+          "font_size": 704
+        },
+        "l3-arrow": {
+          "fill": "none",
+          "stroke": "@diagram-primary-stroke",
+          "ink": "@diagram-primary-ink",
+          "stroke_width": 32,
+          "font_size": 256
+        },
+        "l3-blue": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 32,
+          "font_size": 288
+        },
+        "l3-frame-blue": {
+          "fill": "none",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 32,
+          "font_size": 288,
+          "dash": true
+        },
+        "l3-frame-green": {
+          "fill": "none",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 32,
+          "font_size": 288,
+          "dash": true
+        },
+        "l3-frame-purple": {
+          "fill": "none",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 32,
+          "font_size": 288,
+          "dash": true
+        },
+        "l3-frame-yellow": {
+          "fill": "none",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 32,
+          "font_size": 288,
+          "dash": true
+        },
+        "l3-green": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 32,
+          "font_size": 288
+        },
+        "l3-purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 32,
+          "font_size": 288
+        },
+        "l3-yellow": {
+          "fill": "@diagram-yellow-tint",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 32,
+          "font_size": 288
+        },
+        "ov-blue": {
+          "fill": "@diagram-blue-tint",
+          "stroke": "@diagram-blue-accent",
+          "ink": "@diagram-blue-ink",
+          "stroke_width": 128,
+          "font_size": 1792
+        },
+        "ov-green": {
+          "fill": "@diagram-green-tint",
+          "stroke": "@diagram-green-accent",
+          "ink": "@diagram-green-ink",
+          "stroke_width": 128,
+          "font_size": 1792
+        },
+        "ov-purple": {
+          "fill": "@diagram-purple-tint",
+          "stroke": "@diagram-purple-accent",
+          "ink": "@diagram-purple-ink",
+          "stroke_width": 128,
+          "font_size": 1792
+        },
+        "ov-title": {
+          "fill": "none",
+          "stroke": "none",
+          "ink": "@diagram-title-ink",
+          "stroke_width": 64,
+          "font_size": 2176
+        },
+        "ov-yellow": {
+          "fill": "@diagram-yellow-tint",
+          "stroke": "@diagram-yellow-accent",
+          "ink": "@diagram-yellow-ink",
+          "stroke_width": 128,
+          "font_size": 1792
         }
       },
       "elements": [
         {
-          "id": "codebase",
-          "kind": "group",
-          "shape": "section",
+          "id": "title",
+          "kind": "text",
+          "label": "How Change Saga fits together",
+          "x": 3840,
+          "y": 1280,
+          "width": 94720,
+          "height": 4480,
+          "style": "ov-title",
+          "wrap": true,
+          "abstraction": {
+            "through": "overview"
+          }
+        },
+        {
+          "id": "codebase-card",
+          "kind": "node",
+          "shape": "rect",
+          "label": "01 / One durable model, several ways to read it\nGo domain libraries own meaning; the CLI and HTTP reader compose them.",
+          "x": 3840,
+          "y": 7680,
+          "width": 46080,
+          "height": 25600,
+          "style": "ov-blue",
+          "wrap": true,
+          "abstraction": {
+            "through": "overview"
+          }
+        },
+        {
+          "id": "codebase-frame",
+          "kind": "node",
+          "shape": "rect",
           "label": "01 / One durable model, several ways to read it",
-          "x": 30,
-          "y": 25,
-          "width": 1580,
-          "height": 840,
-          "style": "boundary",
-          "color": "blue"
+          "note": "Go domain libraries own meaning; the CLI and HTTP reader compose them.\n\nFollow dependency arrows downward. Blue = entry points · purple = semantics · green = durable boundary. Focus the next sections for mergeability, caching and presentation.",
+          "x": 3840,
+          "y": 7680,
+          "width": 46080,
+          "height": 25600,
+          "style": "l2-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "expands": "codebase-card"
+          }
         },
         {
-          "id": "codebase-thesis",
-          "kind": "text",
-          "label": "Go domain libraries own meaning; the CLI and HTTP reader compose them.",
-          "x": 35,
-          "y": 45,
-          "width": 1480,
-          "height": 65,
-          "parent": "codebase",
-          "style": "title",
-          "wrap": true
-        },
-        {
-          "id": "codebase-guide",
-          "kind": "text",
-          "label": "Follow dependency arrows downward. Blue = entry points · purple = semantics · green = durable boundary. Focus the next sections for mergeability, caching and presentation.",
-          "x": 35,
-          "y": 120,
-          "width": 1480,
-          "height": 90,
-          "parent": "codebase",
-          "style": "body",
-          "wrap": true
-        },
-        {
-          "id": "codebase-cli",
+          "id": "codebase-cli-l2",
           "kind": "node",
           "shape": "rect",
-          "label": "CLI authoring + query\nTyped requests, validation and bounded JSON",
-          "x": 40,
-          "y": 235,
-          "width": 660,
-          "height": 130,
-          "parent": "codebase",
-          "style": "blue-node",
-          "wrap": true
+          "label": "CLI authoring + query",
+          "note": "Typed requests, validation and bounded JSON",
+          "x": 5120,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "codebase-http",
+          "id": "codebase-cli-l3",
           "kind": "node",
           "shape": "rect",
-          "label": "Loopback HTTP reader\nHTML pages, review actions and evidence endpoints",
-          "x": 850,
-          "y": 235,
-          "width": 660,
-          "height": 130,
-          "parent": "codebase",
-          "style": "blue-node",
-          "wrap": true
+          "label": "CLI authoring + query",
+          "note": "Typed requests, validation and bounded JSON",
+          "x": 5120,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "codebase-cli-l2"
+          }
         },
         {
-          "id": "codebase-domain",
+          "id": "codebase-cli-p0",
           "kind": "node",
           "shape": "rect",
-          "label": "Domain libraries\nrequirements · quality · saga · semanticgraph · coverage",
-          "x": 320,
-          "y": 435,
-          "width": 930,
-          "height": 130,
-          "parent": "codebase",
-          "style": "purple-node",
-          "wrap": true
+          "label": "Flags or JSON",
+          "x": 5760,
+          "y": 12320,
+          "width": 1749.3333333333333,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "codebase-persistence",
+          "id": "codebase-cli-p1",
           "kind": "node",
           "shape": "rect",
-          "label": "Publication boundary\nstore locks + atomic file/directory publication",
-          "x": 40,
-          "y": 640,
-          "width": 660,
-          "height": 130,
-          "parent": "codebase",
-          "style": "green-node",
-          "wrap": true
+          "label": "Typed request",
+          "x": 8309.333333333332,
+          "y": 12320,
+          "width": 1749.3333333333333,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "codebase-source",
+          "id": "codebase-cli-p2",
           "kind": "node",
           "shape": "rect",
-          "label": "Source interpretation\ngitexec / gitdiff + coderesolve",
-          "x": 850,
-          "y": 640,
-          "width": 660,
-          "height": 130,
-          "parent": "codebase",
-          "style": "green-node",
-          "wrap": true
+          "label": "Validate",
+          "x": 10858.666666666666,
+          "y": 12320,
+          "width": 1749.3333333333333,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "cli-domain",
+          "id": "codebase-cli-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Domain operation",
+          "x": 13408,
+          "y": 12320,
+          "width": 1749.3333333333333,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-cli-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Bounded JSON",
+          "x": 15957.333333333332,
+          "y": 12320,
+          "width": 1749.3333333333333,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-cli-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-cli-p0",
+          "to": "codebase-cli-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-cli-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-cli-p1",
+          "to": "codebase-cli-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-cli-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-cli-p2",
+          "to": "codebase-cli-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-cli-p3-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-cli-p3",
+          "to": "codebase-cli-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Loopback HTTP reader",
+          "note": "HTML pages, review actions and evidence endpoints",
+          "x": 20266.666666666664,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "codebase-http-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Loopback HTTP reader",
+          "note": "HTML pages, review actions and evidence endpoints",
+          "x": 20266.666666666664,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "codebase-http-l2"
+          }
+        },
+        {
+          "id": "codebase-http-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Request",
+          "x": 20906.666666666664,
+          "y": 12320,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "In-memory snapshot",
+          "x": 24093.333333333332,
+          "y": 12320,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "html/template page",
+          "x": 27279.999999999996,
+          "y": 12320,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "htmx region swap",
+          "x": 30466.666666666664,
+          "y": 12320,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Review action",
+          "x": 20906.666666666664,
+          "y": 16320,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p5",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Write-through to Saga",
+          "x": 27279.999999999996,
+          "y": 16320,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-http-p0",
+          "to": "codebase-http-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-http-p1",
+          "to": "codebase-http-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-http-p2",
+          "to": "codebase-http-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-http-p4-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-http-p4",
+          "to": "codebase-http-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-domain-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Domain libraries",
+          "note": "requirements · quality · saga · semanticgraph · coverage",
+          "x": 35413.33333333333,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "codebase-domain-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Domain libraries",
+          "note": "requirements · quality · saga · semanticgraph · coverage",
+          "x": 35413.33333333333,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "codebase-domain-l2"
+          }
+        },
+        {
+          "id": "codebase-domain-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "requirements",
+          "x": 36053.33333333333,
+          "y": 12320,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-domain-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "quality",
+          "x": 40302.22222222222,
+          "y": 12320,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-domain-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "saga",
+          "x": 44551.11111111111,
+          "y": 12320,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-domain-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "semanticgraph",
+          "x": 36053.33333333333,
+          "y": 16320,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-domain-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "coverage",
+          "x": 42426.666666666664,
+          "y": 16320,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Publication boundary",
+          "note": "store locks + atomic file/directory publication",
+          "x": 5120,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "codebase-persistence-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Publication boundary",
+          "note": "store locks + atomic file/directory publication",
+          "x": 5120,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "codebase-persistence-l2"
+          }
+        },
+        {
+          "id": "codebase-persistence-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Acquire store lock",
+          "x": 5760,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Stage files",
+          "x": 8946.666666666666,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Atomic rename",
+          "x": 12133.333333333332,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Release lock",
+          "x": 15320,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-persistence-p0",
+          "to": "codebase-persistence-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-persistence-p1",
+          "to": "codebase-persistence-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-persistence-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-persistence-p2",
+          "to": "codebase-persistence-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Source interpretation",
+          "note": "gitexec / gitdiff + coderesolve",
+          "x": 20266.666666666664,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "codebase-source-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Source interpretation",
+          "note": "gitexec / gitdiff + coderesolve",
+          "x": 20266.666666666664,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "codebase-source-l2"
+          }
+        },
+        {
+          "id": "codebase-source-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "gitexec session",
+          "x": 20906.666666666664,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "gitdiff",
+          "x": 24093.333333333332,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "coderesolve",
+          "x": 27279.999999999996,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Pinned source",
+          "x": 30466.666666666664,
+          "y": 23200,
+          "width": 2386.6666666666665,
+          "height": 7200,
+          "style": "l3-blue",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-source-p0",
+          "to": "codebase-source-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-source-p1",
+          "to": "codebase-source-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "codebase-source-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "codebase-source-p2",
+          "to": "codebase-source-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cli-domain-l2",
           "kind": "connection",
           "label": "calls typed operations",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "codebase/codebase-cli",
-          "to": "codebase/codebase-domain",
+          "style": "l2-arrow",
+          "from": "codebase-cli-l2",
+          "to": "codebase-domain-l2",
           "head": "arrow",
           "label_box": {
-            "x": 467.5,
-            "y": 403,
-            "width": 280,
-            "height": 44
+            "x": 22719.999999999996,
+            "y": 15104,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "http-domain",
+          "id": "cli-domain-l3",
+          "kind": "connection",
+          "note": "calls typed operations",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "codebase-cli-l3",
+          "to": "codebase-domain-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "http-domain-l2",
           "kind": "connection",
           "label": "builds reading projections",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "codebase/codebase-http",
-          "to": "codebase/codebase-domain",
+          "style": "l2-arrow",
+          "from": "codebase-http-l2",
+          "to": "codebase-domain-l2",
           "head": "arrow",
           "label_box": {
-            "x": 872.5,
-            "y": 403,
-            "width": 280,
-            "height": 44
+            "x": 30293.33333333333,
+            "y": 15104,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "domain-store",
+          "id": "http-domain-l3",
+          "kind": "connection",
+          "note": "builds reading projections",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "codebase-http-l3",
+          "to": "codebase-domain-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "domain-store-l2",
           "kind": "connection",
           "label": "publishes authored records",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "codebase/codebase-domain",
-          "to": "codebase/codebase-persistence",
+          "style": "l2-arrow",
+          "from": "codebase-domain-l2",
+          "to": "codebase-persistence-l2",
           "head": "arrow",
           "label_box": {
-            "x": 467.5,
-            "y": 605.5,
-            "width": 280,
-            "height": 44
+            "x": 22720,
+            "y": 20544,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "domain-source",
+          "id": "domain-store-l3",
+          "kind": "connection",
+          "note": "publishes authored records",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "codebase-domain-l3",
+          "to": "codebase-persistence-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "domain-source-l2",
           "kind": "connection",
           "label": "resolves pinned code",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "codebase/codebase-domain",
-          "to": "codebase/codebase-source",
+          "style": "l2-arrow",
+          "from": "codebase-domain-l2",
+          "to": "codebase-source-l2",
           "head": "arrow",
           "label_box": {
-            "x": 872.5,
-            "y": 605.5,
-            "width": 280,
-            "height": 44
+            "x": 30293.33333333333,
+            "y": 20544,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "locator",
-          "kind": "text",
-          "label": "Start here, then focus: 02 Mergeable history · 03 Cache validity · 04 Shared presentation. Technology choices and supporting evidence are in the linked Architecture notes.",
-          "x": 55,
-          "y": 900,
-          "width": 1500,
-          "height": 95,
-          "style": "small",
-          "wrap": true
+          "id": "domain-source-l3",
+          "kind": "connection",
+          "note": "resolves pinned code",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "codebase-domain-l3",
+          "to": "codebase-source-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "mergeability",
-          "kind": "group",
-          "shape": "section",
+          "id": "mergeability-card",
+          "kind": "node",
+          "shape": "rect",
+          "label": "02 / Keep parallel edits small; keep disagreement visible\nIndependent records merge; competing definitions still require a decision.",
+          "x": 52480,
+          "y": 7680,
+          "width": 46080,
+          "height": 25600,
+          "style": "ov-green",
+          "wrap": true,
+          "abstraction": {
+            "through": "overview"
+          }
+        },
+        {
+          "id": "mergeability-frame",
+          "kind": "node",
+          "shape": "rect",
           "label": "02 / Keep parallel edits small; keep disagreement visible",
-          "x": 30,
-          "y": 1040,
-          "width": 1580,
-          "height": 840,
-          "style": "boundary",
-          "color": "green"
+          "note": "Independent records merge; competing definitions still require a decision.\n\nStable identities connect references across moves. Current content and state are editable records. Git owns earlier versions; actual review decisions remain separate facts.\n\nMerge-friendly is not conflict-free. The reader does not silently choose the newest timestamp. A deliberate revision reconciles the observed parents.\n\nCooperating local writers take locks. File publication is atomic; multi-file batches attempt rollback and are not crash-atomic. Git merging is a separate boundary.",
+          "x": 52480,
+          "y": 7680,
+          "width": 46080,
+          "height": 25600,
+          "style": "l2-frame-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "expands": "mergeability-card"
+          }
         },
         {
-          "id": "mergeability-thesis",
-          "kind": "text",
-          "label": "Independent records merge; competing definitions still require a decision.",
-          "x": 35,
-          "y": 45,
-          "width": 1480,
-          "height": 65,
-          "parent": "mergeability",
-          "style": "title",
-          "wrap": true
-        },
-        {
-          "id": "mergeability-context",
-          "kind": "text",
-          "label": "Stable identities connect references across moves. Current content and state are editable records. Git owns earlier versions; actual review decisions remain separate facts.",
-          "x": 35,
-          "y": 120,
-          "width": 1480,
-          "height": 85,
-          "parent": "mergeability",
-          "style": "body",
-          "wrap": true
-        },
-        {
-          "id": "mergeability-base",
+          "id": "mergeability-base-l2",
           "kind": "node",
           "shape": "rect",
-          "label": "Shared story identity\nDefinition r1 is the common parent",
-          "x": 70,
-          "y": 245,
-          "width": 410,
-          "height": 130,
-          "parent": "mergeability",
-          "style": "green-node",
-          "wrap": true
+          "label": "Shared story identity",
+          "note": "Definition r1 is the common parent",
+          "x": 53760,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "mergeability-author-a",
+          "id": "mergeability-base-l3",
           "kind": "node",
           "shape": "rect",
-          "label": "Author A\nNew definition r2 → parent r1",
-          "x": 620,
-          "y": 225,
-          "width": 410,
-          "height": 130,
-          "parent": "mergeability",
-          "style": "blue-node",
-          "wrap": true
+          "label": "Shared story identity",
+          "note": "Definition r1 is the common parent",
+          "x": 53760,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "mergeability-base-l2"
+          }
         },
         {
-          "id": "mergeability-author-b",
+          "id": "mergeability-base-p0",
           "kind": "node",
           "shape": "rect",
-          "label": "Author B\nNew definition r3 → parent r1",
-          "x": 620,
-          "y": 470,
-          "width": 410,
-          "height": 130,
-          "parent": "mergeability",
-          "style": "purple-node",
-          "wrap": true
+          "label": "Story identity",
+          "x": 54400,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "mergeability-read",
+          "id": "mergeability-base-p1",
           "kind": "node",
           "shape": "rect",
-          "label": "After Git combines the files\nTwo definition heads remain visible",
-          "x": 1140,
-          "y": 345,
-          "width": 370,
-          "height": 190,
-          "parent": "mergeability",
-          "style": "yellow-node",
-          "wrap": true
+          "label": "Definition r1",
+          "x": 60773.333333333336,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "branch-a",
+          "id": "mergeability-base-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "mergeability-base-p0",
+          "to": "mergeability-base-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-a-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Author A",
+          "note": "New definition r2 → parent r1",
+          "x": 68906.66666666666,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "mergeability-author-a-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Author A",
+          "note": "New definition r2 → parent r1",
+          "x": 68906.66666666666,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "mergeability-author-a-l2"
+          }
+        },
+        {
+          "id": "mergeability-author-a-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Definition r2",
+          "x": 69546.66666666666,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-a-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Parent r1",
+          "x": 75919.99999999999,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-a-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "mergeability-author-a-p0",
+          "to": "mergeability-author-a-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-b-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Author B",
+          "note": "New definition r3 → parent r1",
+          "x": 84053.33333333333,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "mergeability-author-b-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Author B",
+          "note": "New definition r3 → parent r1",
+          "x": 84053.33333333333,
+          "y": 11200,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "mergeability-author-b-l2"
+          }
+        },
+        {
+          "id": "mergeability-author-b-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Definition r3",
+          "x": 84693.33333333333,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-b-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Parent r1",
+          "x": 91066.66666666666,
+          "y": 12320,
+          "width": 5573.333333333333,
+          "height": 7200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-author-b-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "mergeability-author-b-p0",
+          "to": "mergeability-author-b-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-read-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "After Git combines the files",
+          "note": "Two definition heads remain visible",
+          "x": 53760,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "mergeability-read-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "After Git combines the files",
+          "note": "Two definition heads remain visible",
+          "x": 53760,
+          "y": 22080,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "mergeability-read-l2"
+          }
+        },
+        {
+          "id": "mergeability-read-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Head r2",
+          "x": 54400,
+          "y": 23200,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-read-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Head r3",
+          "x": 60773.333333333336,
+          "y": 23200,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-read-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Common parent r1",
+          "x": 54400,
+          "y": 27200,
+          "width": 11946.666666666666,
+          "height": 3200,
+          "style": "l3-green",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-read-p0-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "mergeability-read-p0",
+          "to": "mergeability-read-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "mergeability-read-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "mergeability-read-p1",
+          "to": "mergeability-read-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "branch-a-l2",
           "kind": "connection",
           "label": "new file",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "mergeability/mergeability-base",
-          "to": "mergeability/mergeability-author-a",
+          "style": "l2-arrow",
+          "from": "mergeability-base-l2",
+          "to": "mergeability-author-a-l2",
           "head": "arrow",
           "label_box": {
-            "x": 440,
-            "y": 1318,
-            "width": 280,
-            "height": 44
+            "x": 63786.66666666667,
+            "y": 15104,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "branch-b",
+          "id": "branch-a-l3",
+          "kind": "connection",
+          "note": "new file",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "mergeability-base-l3",
+          "to": "mergeability-author-a-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "branch-b-l2",
           "kind": "connection",
           "label": "new file",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "mergeability/mergeability-base",
-          "to": "mergeability/mergeability-author-b",
+          "style": "l2-arrow",
+          "from": "mergeability-base-l2",
+          "to": "mergeability-author-b-l2",
           "head": "arrow",
           "label_box": {
-            "x": 440,
-            "y": 1440.5,
-            "width": 280,
-            "height": 44
+            "x": 71360,
+            "y": 15104,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "merge-a",
+          "id": "branch-b-l3",
+          "kind": "connection",
+          "note": "new file",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "mergeability-base-l3",
+          "to": "mergeability-author-b-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "merge-a-l2",
           "kind": "connection",
           "label": "r2",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "mergeability/mergeability-author-a",
-          "to": "mergeability/mergeability-read",
+          "style": "l2-arrow",
+          "from": "mergeability-author-a-l2",
+          "to": "mergeability-read-l2",
           "head": "arrow",
           "label_box": {
-            "x": 965,
-            "y": 1383,
-            "width": 280,
-            "height": 44
+            "x": 63786.66666666666,
+            "y": 20544,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "merge-b",
+          "id": "merge-a-l3",
+          "kind": "connection",
+          "note": "r2",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "mergeability-author-a-l3",
+          "to": "mergeability-read-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "merge-b-l2",
           "kind": "connection",
           "label": "r3",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "mergeability/mergeability-author-b",
-          "to": "mergeability/mergeability-read",
+          "style": "l2-arrow",
+          "from": "mergeability-author-b-l2",
+          "to": "mergeability-read-l2",
           "head": "arrow",
           "label_box": {
-            "x": 965,
-            "y": 1505.5,
-            "width": 280,
-            "height": 44
+            "x": 71360,
+            "y": 20544,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "mergeability-limit",
-          "kind": "text",
-          "label": "Merge-friendly is not conflict-free. The reader does not silently choose the newest timestamp. A deliberate revision reconciles the observed parents.",
-          "x": 45,
-          "y": 670,
-          "width": 1460,
-          "height": 65,
-          "parent": "mergeability",
-          "style": "body",
-          "wrap": true
+          "id": "merge-b-l3",
+          "kind": "connection",
+          "note": "r3",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "mergeability-author-b-l3",
+          "to": "mergeability-read-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "mergeability-write-limit",
-          "kind": "text",
-          "label": "Cooperating local writers take locks. File publication is atomic; multi-file batches attempt rollback and are not crash-atomic. Git merging is a separate boundary.",
-          "x": 45,
-          "y": 755,
-          "width": 1460,
-          "height": 65,
-          "parent": "mergeability",
-          "style": "small",
-          "wrap": true
+          "id": "cache-validity-card",
+          "kind": "node",
+          "shape": "rect",
+          "label": "03 / Reuse only the work whose inputs still match\nDifferent questions need different cache keys—not one global TTL.",
+          "x": 3840,
+          "y": 35840,
+          "width": 46080,
+          "height": 25600,
+          "style": "ov-purple",
+          "wrap": true,
+          "abstraction": {
+            "through": "overview"
+          }
         },
         {
-          "id": "cache-validity",
-          "kind": "group",
-          "shape": "section",
+          "id": "cache-validity-frame",
+          "kind": "node",
+          "shape": "rect",
           "label": "03 / Reuse only the work whose inputs still match",
-          "x": 30,
-          "y": 1960,
-          "width": 1580,
-          "height": 840,
-          "style": "boundary",
-          "color": "yellow"
+          "note": "Different questions need different cache keys—not one global TTL.\n\nOne freshness check feeds several projections. Derived generations live outside the Saga, so rebuilding does not create authored Git changes.\n\nChanged inputs → new key → rebuild. Unpinnable WORKTREE input is excluded from persistent reuse; failed/provisional coverage is not retained as a stable answer.\n\nBrowser work has another boundary: /decks loads only when opened. First open still renders all deck markup; deferred work reduces ordinary navigation cost, not every cost.",
+          "x": 3840,
+          "y": 35840,
+          "width": 46080,
+          "height": 25600,
+          "style": "l2-frame-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "expands": "cache-validity-card"
+          }
         },
         {
-          "id": "cache-validity-thesis",
-          "kind": "text",
-          "label": "Different questions need different cache keys—not one global TTL.",
-          "x": 35,
-          "y": 45,
-          "width": 1480,
-          "height": 65,
-          "parent": "cache-validity",
-          "style": "title",
-          "wrap": true
-        },
-        {
-          "id": "cache-validity-context",
-          "kind": "text",
-          "label": "One freshness check feeds several projections. Derived generations live outside the Saga, so rebuilding does not create authored Git changes.",
-          "x": 35,
-          "y": 120,
-          "width": 1480,
-          "height": 85,
-          "parent": "cache-validity",
-          "style": "body",
-          "wrap": true
-        },
-        {
-          "id": "cache-validity-freshness",
+          "id": "cache-validity-freshness-l2",
           "kind": "node",
           "shape": "rect",
-          "label": "Freshness check\nSaga fingerprints + source context",
-          "x": 490,
-          "y": 230,
-          "width": 600,
-          "height": 120,
-          "parent": "cache-validity",
-          "style": "blue-node",
-          "wrap": true
+          "label": "Freshness check",
+          "note": "Saga fingerprints + source context",
+          "x": 5120,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "cache-validity-docs",
+          "id": "cache-validity-freshness-l3",
           "kind": "node",
           "shape": "rect",
-          "label": "Documentation generation\nKey: documentation fingerprint\nLazy parts built with sync.Once",
-          "x": 35,
-          "y": 465,
-          "width": 470,
-          "height": 165,
-          "parent": "cache-validity",
-          "style": "green-node",
-          "wrap": true
+          "label": "Freshness check",
+          "note": "Saga fingerprints + source context",
+          "x": 5120,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "cache-validity-freshness-l2"
+          }
         },
         {
-          "id": "cache-validity-review",
+          "id": "cache-validity-freshness-p0",
           "kind": "node",
           "shape": "rect",
-          "label": "Review coverage\nKey: commit range + repository +\nGit attributes + Item evidence",
-          "x": 555,
-          "y": 465,
-          "width": 470,
-          "height": 165,
-          "parent": "cache-validity",
-          "style": "purple-node",
-          "wrap": true
+          "label": "Saga fingerprints",
+          "x": 5760,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "cache-validity-disk",
+          "id": "cache-validity-freshness-p1",
           "kind": "node",
           "shape": "rect",
-          "label": "Persistent derived generation\nKey: Saga location + tree + source\nStage, then publish by rename",
-          "x": 1075,
-          "y": 465,
-          "width": 470,
-          "height": 165,
-          "parent": "cache-validity",
-          "style": "yellow-node",
-          "wrap": true
+          "label": "Source context",
+          "x": 12133.333333333332,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "docs-key",
+          "id": "cache-validity-freshness-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Fresh or stale",
+          "x": 5760,
+          "y": 44480,
+          "width": 11946.666666666666,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-freshness-p0-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-freshness-p0",
+          "to": "cache-validity-freshness-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-freshness-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-freshness-p1",
+          "to": "cache-validity-freshness-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Documentation generation",
+          "note": "Key: documentation fingerprint; Lazy parts built with sync.Once",
+          "x": 20266.666666666664,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "cache-validity-docs-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Documentation generation",
+          "note": "Key: documentation fingerprint; Lazy parts built with sync.Once",
+          "x": 20266.666666666664,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "cache-validity-docs-l2"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Documentation fingerprint",
+          "x": 20906.666666666664,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Cache hit?",
+          "x": 27279.999999999996,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Reuse",
+          "x": 20906.666666666664,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Build lazy parts once",
+          "x": 27279.999999999996,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-docs-p0",
+          "to": "cache-validity-docs-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p1-to-2",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-docs-p1",
+          "to": "cache-validity-docs-p2",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-docs-p1-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-docs-p1",
+          "to": "cache-validity-docs-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Review coverage",
+          "note": "Key: commit range + repository +; Git attributes + Item evidence",
+          "x": 35413.33333333333,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "cache-validity-review-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Review coverage",
+          "note": "Key: commit range + repository +; Git attributes + Item evidence",
+          "x": 35413.33333333333,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "cache-validity-review-l2"
+          }
+        },
+        {
+          "id": "cache-validity-review-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Commit range",
+          "x": 36053.33333333333,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Repository",
+          "x": 39239.99999999999,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Git attributes",
+          "x": 42426.666666666664,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Item evidence",
+          "x": 45613.33333333333,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Coverage key",
+          "x": 36053.33333333333,
+          "y": 44480,
+          "width": 11946.666666666666,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p0-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-review-p0",
+          "to": "cache-validity-review-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p1-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-review-p1",
+          "to": "cache-validity-review-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p2-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-review-p2",
+          "to": "cache-validity-review-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-review-p3-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-review-p3",
+          "to": "cache-validity-review-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Persistent derived generation",
+          "note": "Key: Saga location + tree + source; Stage, then publish by rename",
+          "x": 5120,
+          "y": 50240,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "cache-validity-disk-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Persistent derived generation",
+          "note": "Key: Saga location + tree + source; Stage, then publish by rename",
+          "x": 5120,
+          "y": 50240,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "cache-validity-disk-l2"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Saga location",
+          "x": 5760,
+          "y": 51360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Tree",
+          "x": 10008.888888888889,
+          "y": 51360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Source",
+          "x": 14257.777777777777,
+          "y": 51360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Key",
+          "x": 5760,
+          "y": 55360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Stage",
+          "x": 10008.888888888889,
+          "y": 55360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p5",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Publish by rename",
+          "x": 14257.777777777777,
+          "y": 55360,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-purple",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p0-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-disk-p0",
+          "to": "cache-validity-disk-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p1-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-disk-p1",
+          "to": "cache-validity-disk-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-disk-p2",
+          "to": "cache-validity-disk-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p3-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-disk-p3",
+          "to": "cache-validity-disk-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "cache-validity-disk-p4-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "cache-validity-disk-p4",
+          "to": "cache-validity-disk-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "docs-key-l2",
           "kind": "connection",
           "label": "same documentation",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "cache-validity/cache-validity-freshness",
-          "to": "cache-validity/cache-validity-docs",
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l2",
+          "to": "cache-validity-docs-l2",
           "head": "arrow",
           "label_box": {
-            "x": 420,
-            "y": 2356.75,
-            "width": 280,
-            "height": 44
+            "x": 15146.666666666664,
+            "y": 43264,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "review-key",
+          "id": "docs-key-l3",
+          "kind": "connection",
+          "note": "same documentation",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l3",
+          "to": "cache-validity-docs-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "review-key-l2",
           "kind": "connection",
           "label": "same coverage inputs",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "cache-validity/cache-validity-freshness",
-          "to": "cache-validity/cache-validity-review",
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l2",
+          "to": "cache-validity-review-l2",
           "head": "arrow",
           "label_box": {
-            "x": 680,
-            "y": 2356.75,
-            "width": 280,
-            "height": 44
+            "x": 22719.999999999996,
+            "y": 43264,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "disk-key",
+          "id": "review-key-l3",
+          "kind": "connection",
+          "note": "same coverage inputs",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l3",
+          "to": "cache-validity-review-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "disk-key-l2",
           "kind": "connection",
           "label": "exact source identity",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "cache-validity/cache-validity-freshness",
-          "to": "cache-validity/cache-validity-disk",
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l2",
+          "to": "cache-validity-disk-l2",
           "head": "arrow",
           "label_box": {
-            "x": 940,
-            "y": 2356.75,
-            "width": 280,
-            "height": 44
+            "x": 7573.333333333332,
+            "y": 48704,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "cache-validity-invalid",
-          "kind": "text",
-          "label": "Changed inputs → new key → rebuild. Unpinnable WORKTREE input is excluded from persistent reuse; failed/provisional coverage is not retained as a stable answer.",
-          "x": 45,
-          "y": 675,
-          "width": 1470,
-          "height": 65,
-          "parent": "cache-validity",
-          "style": "body",
-          "wrap": true
+          "id": "disk-key-l3",
+          "kind": "connection",
+          "note": "exact source identity",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "cache-validity-freshness-l3",
+          "to": "cache-validity-disk-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
         },
         {
-          "id": "cache-validity-cost",
-          "kind": "text",
-          "label": "Browser work has another boundary: /decks loads only when opened. First open still renders all deck markup; deferred work reduces ordinary navigation cost, not every cost.",
-          "x": 45,
-          "y": 755,
-          "width": 1470,
-          "height": 65,
-          "parent": "cache-validity",
-          "style": "small",
-          "wrap": true
+          "id": "presentation-card",
+          "kind": "node",
+          "shape": "rect",
+          "label": "04 / Share rendering mechanisms; retain different meanings\nThree presentation families share primitives without sharing ownership rules.",
+          "x": 52480,
+          "y": 35840,
+          "width": 46080,
+          "height": 25600,
+          "style": "ov-yellow",
+          "wrap": true,
+          "abstraction": {
+            "through": "overview"
+          }
         },
         {
-          "id": "presentation",
-          "kind": "group",
-          "shape": "section",
+          "id": "presentation-frame",
+          "kind": "node",
+          "shape": "rect",
           "label": "04 / Share rendering mechanisms; retain different meanings",
-          "x": 30,
-          "y": 2880,
-          "width": 1580,
-          "height": 840,
-          "style": "boundary",
-          "color": "purple"
+          "note": "Three presentation families share primitives without sharing ownership rules.\n\nStories and acceptance criteria use Essay framing. Slides own stable Items and code evidence. Whiteboards provide spatial context and independent revisions.\n\nThe server owns rendered HTML. htmx swaps the page inside a persistent shell; plain JavaScript owns viewer interaction. URL state and page-scoped cleanup keep navigation coherent.\n\nElement evidence contributes living documented-code coverage. Imported source pins retain their original ownership; a review deck independently explains its change.",
+          "x": 52480,
+          "y": 35840,
+          "width": 46080,
+          "height": 25600,
+          "style": "l2-frame-yellow",
+          "wrap": true,
+          "evidence": [
+            {
+              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "path": "internal/requirements/whiteboard_items.go",
+              "start": 27,
+              "end": 60,
+              "digest": "sha256:733b663224fb53f83212bbb022f9b11b0c21d44ec5a12dbf1f51e51c62bbbe46",
+              "note": "Only current nonarchived board heads project stable native element owners; old revisions remain inspectable."
+            },
+            {
+              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "path": "internal/coverage/coverage.go",
+              "start": 356,
+              "end": 362,
+              "digest": "sha256:57856f39e8426f9a9513fc4c91826df4cbcf26fd3a6f1ba0b383754ef9c8d30b",
+              "note": "The shared documented-code walker visits native whiteboard evidence."
+            },
+            {
+              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "path": "internal/cli/references.go",
+              "start": 45,
+              "end": 63,
+              "digest": "sha256:af96a99fa8bf92af45390c4d5de39325f6dde467107c5fa136b16d5f49f1de01",
+              "note": "The shared reference inventory includes native direct evidence and exact selected code with element ownership."
+            },
+            {
+              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "path": "internal/livingapp/whiteboard_evidence.go",
+              "start": 9,
+              "end": 34,
+              "digest": "sha256:55dc7ea160cba3e1e161a942db87cf27ba45716e4af0a9a348ee775a625a864a",
+              "note": "Story-to-code and reverse-code queries include current native evidence and selected ranges without creating a slide identity."
+            }
+          ],
+          "criterion_links": [
+            {
+              "id": "wb-evidence-coverage-20261102",
+              "criterion": "urn:change-saga:change-saga:story:whiteboard-element-evidence:criterion:coverage",
+              "story_revision": "sha256:334806517d80b7139f2de7b61a49fbebdf39f5f7802d281fa366dd7daadf119a",
+              "rationale": "This boundary attributes direct and eligible selected code only to the active native element; imported bare definitions and historical Git content add no inherited review coverage."
+            }
+          ],
+          "abstraction": {
+            "from": "sections",
+            "expands": "presentation-card"
+          }
         },
         {
-          "id": "presentation-thesis",
-          "kind": "text",
-          "label": "Three presentation families share primitives without sharing ownership rules.",
-          "x": 35,
-          "y": 45,
-          "width": 1480,
-          "height": 65,
-          "parent": "presentation",
-          "style": "title",
-          "wrap": true
-        },
-        {
-          "id": "presentation-context",
-          "kind": "text",
-          "label": "Stories and acceptance criteria use Essay framing. Slides own stable Items and code evidence. Whiteboards provide spatial context and independent revisions.",
-          "x": 35,
-          "y": 120,
-          "width": 1480,
-          "height": 85,
-          "parent": "presentation",
-          "style": "body",
-          "wrap": true
-        },
-        {
-          "id": "presentation-essays",
+          "id": "presentation-essays-l2",
           "kind": "node",
           "shape": "rect",
-          "label": "Essays\nTitle · subtext · abstract · body\nShared safe Markdown engine",
-          "x": 35,
-          "y": 250,
-          "width": 470,
-          "height": 150,
-          "parent": "presentation",
-          "style": "blue-node",
-          "wrap": true
+          "label": "Essays",
+          "note": "Title · subtext · abstract · body; Shared safe Markdown engine",
+          "x": 53760,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "presentation-slides",
+          "id": "presentation-essays-l3",
           "kind": "node",
           "shape": "rect",
-          "label": "Slide decks\nFront + visual + stable Items\nFeature or review ownership",
-          "x": 555,
-          "y": 250,
-          "width": 470,
-          "height": 150,
-          "parent": "presentation",
-          "style": "purple-node",
-          "wrap": true
+          "label": "Essays",
+          "note": "Title · subtext · abstract · body; Shared safe Markdown engine",
+          "x": 53760,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "presentation-essays-l2"
+          }
         },
         {
-          "id": "presentation-boards",
+          "id": "presentation-essays-p0",
           "kind": "node",
           "shape": "rect",
-          "label": "Whiteboards\nNested sections + focus paths\nCurrent documents + Git history",
-          "note": "Native elements own exact code evidence and optional criterion, record and documentation links. Current-page actions require the observed content digest; a stale page returns a conflict. An explicitly opened saved Git view can inspect its original evidence. Reassess changed meaning and publish the complete current document; Git retains earlier committed content and pins.",
-          "x": 1075,
-          "y": 250,
-          "width": 470,
-          "height": 150,
-          "parent": "presentation",
-          "style": "green-node",
+          "label": "Title",
+          "x": 54400,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Subtext",
+          "x": 57586.666666666664,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Abstract",
+          "x": 60773.333333333336,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Body",
+          "x": 63960,
+          "y": 40480,
+          "width": 2386.6666666666665,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Safe Markdown engine",
+          "x": 54400,
+          "y": 44480,
+          "width": 11946.666666666666,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p0-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-essays-p0",
+          "to": "presentation-essays-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p1-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-essays-p1",
+          "to": "presentation-essays-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p2-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-essays-p2",
+          "to": "presentation-essays-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-essays-p3-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-essays-p3",
+          "to": "presentation-essays-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Slide decks",
+          "note": "Front + visual + stable Items; Feature or review ownership",
+          "x": 68906.66666666666,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
+        },
+        {
+          "id": "presentation-slides-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Slide decks",
+          "note": "Front + visual + stable Items; Feature or review ownership",
+          "x": 68906.66666666666,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "presentation-slides-l2"
+          }
+        },
+        {
+          "id": "presentation-slides-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Front",
+          "x": 69546.66666666666,
+          "y": 40480,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Visual",
+          "x": 73795.55555555555,
+          "y": 40480,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Stable Items",
+          "x": 78044.44444444444,
+          "y": 40480,
+          "width": 3448.8888888888887,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Feature owner",
+          "x": 69546.66666666666,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Review owner",
+          "x": 75919.99999999999,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-slides-p2",
+          "to": "presentation-slides-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-slides-p2-to-4",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-slides-p2",
+          "to": "presentation-slides-p4",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Whiteboards",
+          "note": "Nested sections + focus paths; Current documents + Git history",
+          "x": 84053.33333333333,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-yellow",
           "wrap": true,
           "evidence": [
             {
@@ -718,66 +2754,372 @@
               "rationale": "The current reader exposes changed native evidence and requires explicit reassessment of current explanation and exact pins; Git retains committed earlier content."
             }
           ],
-          "record": "urn:change-saga:change-saga:feature:visual-implementation"
+          "record": "urn:change-saga:change-saga:feature:visual-implementation",
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "presentation-diagram",
+          "id": "presentation-boards-l3",
           "kind": "node",
           "shape": "rect",
-          "label": "Shared diagram grammar + deterministic SVG renderer\nGroups, geometry, semantic color, connections and notes",
-          "x": 555,
-          "y": 505,
-          "width": 990,
-          "height": 120,
-          "parent": "presentation",
-          "style": "purple-node",
+          "label": "Whiteboards",
+          "note": "Nested sections + focus paths; Current documents + Git history",
+          "x": 84053.33333333333,
+          "y": 39360,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "presentation-boards-l2"
+          }
+        },
+        {
+          "id": "presentation-boards-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Nested sections",
+          "x": 84693.33333333333,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Focus paths",
+          "x": 91066.66666666666,
+          "y": 40480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Current document",
+          "x": 84693.33333333333,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Git history",
+          "x": 91066.66666666666,
+          "y": 44480,
+          "width": 5573.333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-p0-to-1",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-boards-p0",
+          "to": "presentation-boards-p1",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-boards-p2-to-3",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-boards-p2",
+          "to": "presentation-boards-p3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-l2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Shared diagram grammar + deterministic SVG renderer",
+          "note": "Groups, geometry, semantic color, connections and notes",
+          "x": 53760,
+          "y": 50240,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l2-yellow",
           "wrap": true,
           "evidence": [
             {
-              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
+              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
               "path": "internal/diagram/model.go",
-              "start": 151,
-              "end": 168,
-              "digest": "sha256:bd8856408b626aedca1c0bc7d4e3fd9f482a7ef23c91d0e6234cc381d31f421a",
+              "start": 162,
+              "end": 183,
+              "digest": "sha256:1a172c56e98a77847206944901a1ab5dd1e8cc2925bdb857e11b811f2670130d",
               "note": "Evidence and semantic links are optional metadata; code is still literal code-block text and geometry stays authored."
             }
-          ]
+          ],
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
+          }
         },
         {
-          "id": "slides-render",
+          "id": "presentation-diagram-l3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Shared diagram grammar + deterministic SVG renderer",
+          "note": "Groups, geometry, semantic color, connections and notes",
+          "x": 53760,
+          "y": 50240,
+          "width": 13226.666666666666,
+          "height": 8960,
+          "style": "l3-frame-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals",
+            "expands": "presentation-diagram-l2"
+          }
+        },
+        {
+          "id": "presentation-diagram-p0",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Groups",
+          "x": 54400,
+          "y": 51360,
+          "width": 1749.3333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p1",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Geometry",
+          "x": 56949.333333333336,
+          "y": 51360,
+          "width": 1749.3333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p2",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Semantic color",
+          "x": 59498.666666666664,
+          "y": 51360,
+          "width": 1749.3333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p3",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Connections",
+          "x": 62048,
+          "y": 51360,
+          "width": 1749.3333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p4",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Notes",
+          "x": 64597.33333333333,
+          "y": 51360,
+          "width": 1749.3333333333333,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p5",
+          "kind": "node",
+          "shape": "rect",
+          "label": "Deterministic SVG",
+          "x": 54400,
+          "y": 55360,
+          "width": 11946.666666666666,
+          "height": 3200,
+          "style": "l3-yellow",
+          "wrap": true,
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p0-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-diagram-p0",
+          "to": "presentation-diagram-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p1-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-diagram-p1",
+          "to": "presentation-diagram-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p2-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-diagram-p2",
+          "to": "presentation-diagram-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p3-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-diagram-p3",
+          "to": "presentation-diagram-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "presentation-diagram-p4-to-5",
+          "kind": "connection",
+          "x": 0,
+          "y": 0,
+          "style": "l3-arrow",
+          "from": "presentation-diagram-p4",
+          "to": "presentation-diagram-p5",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "slides-render-l2",
           "kind": "connection",
           "label": "structured visual",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "presentation/presentation-slides",
-          "to": "presentation/presentation-diagram",
+          "style": "l2-arrow",
+          "from": "presentation-slides-l2",
+          "to": "presentation-diagram-l2",
           "head": "arrow",
           "label_box": {
-            "x": 810,
-            "y": 3303,
-            "width": 280,
-            "height": 44
+            "x": 63786.66666666666,
+            "y": 48704,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
-          "id": "boards-render",
+          "id": "slides-render-l3",
+          "kind": "connection",
+          "note": "structured visual",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "presentation-slides-l3",
+          "to": "presentation-diagram-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+        },
+        {
+          "id": "boards-render-l2",
           "kind": "connection",
           "label": "same grammar",
           "x": 0,
           "y": 0,
-          "style": "primary",
-          "from": "presentation/presentation-boards",
-          "to": "presentation/presentation-diagram",
+          "style": "l2-arrow",
+          "from": "presentation-boards-l2",
+          "to": "presentation-diagram-l2",
           "head": "arrow",
           "label_box": {
-            "x": 1070,
-            "y": 3303,
-            "width": 280,
-            "height": 44
+            "x": 71360,
+            "y": 48704,
+            "width": 8320,
+            "height": 1152
+          },
+          "abstraction": {
+            "from": "sections",
+            "through": "sections"
           }
         },
         {
+<<<<<<< HEAD
           "id": "presentation-state",
           "kind": "text",
           "label": "The server owns rendered HTML. htmx swaps the page inside a persistent shell; plain JavaScript owns viewer interaction. URL state and page-scoped cleanup keep navigation coherent.",
@@ -842,8 +3184,43 @@
               "rationale": "This boundary attributes direct and eligible selected code only to the active native element; imported bare definitions and historical Git content add no inherited review coverage."
             }
           ]
+=======
+          "id": "boards-render-l3",
+          "kind": "connection",
+          "note": "same grammar",
+          "x": 0,
+          "y": 0,
+          "style": "l2-arrow",
+          "from": "presentation-boards-l3",
+          "to": "presentation-diagram-l3",
+          "head": "arrow",
+          "abstraction": {
+            "from": "internals"
+          }
+>>>>>>> origin/main
         }
-      ]
+      ],
+      "abstraction": {
+        "version": 1,
+        "levels": [
+          {
+            "id": "overview",
+            "name": "Overview",
+            "zoom": 1
+          },
+          {
+            "id": "sections",
+            "name": "Sections",
+            "zoom": 2
+          },
+          {
+            "id": "internals",
+            "name": "Internals",
+            "zoom": 4
+          }
+        ],
+        "initial_level": "overview"
+      }
     },
     "name": "How Change Saga fits together"
   }

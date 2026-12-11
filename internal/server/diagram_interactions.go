@@ -4,8 +4,7 @@ package server
 // Items or interpreting arbitrary artwork as entity/evidence metadata.
 const diagramInteractionsJavaScript = `
   const diagramNoteTemplates = new WeakMap();
-  const diagramMemberships = new WeakMap();
-  function prepareDiagramInteractions(root, {interactionRoot = root, signal, affordance, templates, membership} = {}) {
+  function prepareDiagramInteractions(root, {interactionRoot = root, signal, affordance, templates, cameraFollow = false} = {}) {
     if (!root || signal?.aborted) return;
     const controls = new Set();
     const notes = [];
@@ -16,11 +15,9 @@ const diagramInteractionsJavaScript = `
       // Only the shared grammar promises that a direct desc is an authored
       // note. Opaque source SVG descriptions are not silently reclassified.
       const authored = templates?.get(node.dataset.instancePath);
-      const member = membership?.get(node.dataset.instancePath);
       const text = !templates && node.hasAttribute('data-diagram-kind') ? q(':scope > desc', node)?.textContent?.trim() : '';
-      if (!bound && !node.hasAttribute('data-whiteboard-element') && !text && !authored && !member) continue;
+      if (!bound && !node.hasAttribute('data-whiteboard-element') && !text && !authored) continue;
       controls.add(node);
-      if (member) diagramMemberships.set(node,member);
       node.classList.add('diagram-interaction');
       if (authored) { diagramNoteTemplates.set(node,authored); notes.push(node); continue; }
       if (!text) continue;
@@ -93,7 +90,7 @@ const diagramInteractionsJavaScript = `
         if (focused) affordance?.resume(focused);
       },100);
     };
-    if (membership) interactionRoot.addEventListener('whiteboard:paint',cameraPaint);
+    if (cameraFollow) interactionRoot.addEventListener('whiteboard:paint',cameraPaint);
     const observer = new MutationObserver(() => {
       if (paused()) clear();
       else {
@@ -108,7 +105,7 @@ const diagramInteractionsJavaScript = `
       clear(); observer.disconnect();
       clearTimeout(cameraTimer);interactionRoot.removeEventListener('whiteboard:paint',cameraPaint);
       for (const [type, handler] of listeners) root.removeEventListener(type, handler);
-      for (const node of controls) { node.classList.remove('diagram-interaction', 'diagram-interaction-active'); diagramMemberships.delete(node); }
+      for (const node of controls) { node.classList.remove('diagram-interaction', 'diagram-interaction-active'); }
       for (const node of notes) { diagramNoteTemplates.delete(node); delete node.dataset.noteDismissed; }
       signal?.removeEventListener('abort', cleanup);
     };
@@ -120,7 +117,6 @@ const diagramInteractionsJavaScript = `
   // used by implementation slides. No camera loop calls this helper.
   const diagramAffordanceOwners = new WeakMap();
   const diagramAffordanceLifetimes = new WeakMap();
-  let diagramAffordanceSerial=0;
   function diagramAffordanceActionIsCurrent(node) {
     const bar = node?.closest?.('[data-diagram-affordance]');
     if (!bar) return () => true;
@@ -143,8 +139,6 @@ const diagramInteractionsJavaScript = `
     document.body.append(bar);
     const cache = new Map(), inflight = new Map();
     let owner = null, hideTimer = 0, pending = 0, touch = false, quietFocus = false, dismissed = null;
-    const membershipID='diagram-membership-'+(++diagramAffordanceSerial);
-    let describedBy=null;
     const viewport = root.closest('[data-whiteboard-viewport]');
     const inside = target => target instanceof Node && (owner?.contains(target) || bar.contains(target) || notePopover?.contains(target));
     function clear(focusTarget = null) {
@@ -152,10 +146,6 @@ const diagramInteractionsJavaScript = `
       const ownsNote = noteOwner && bar.contains(noteOwner);
       const losesFocus = bar.contains(document.activeElement) || (ownsNote && notePopover?.contains(document.activeElement));
       if (ownsNote) hideNote();
-      if (owner&&describedBy!==null) {
-        if (describedBy) owner.setAttribute('aria-describedby',describedBy);else owner.removeAttribute('aria-describedby');
-      }
-      describedBy=null;
       bar.hidden = true; bar.replaceChildren(); owner = null;
       diagramAffordanceOwners.delete(bar); diagramAffordanceLifetimes.delete(bar);
       const destination = focusTarget || (losesFocus ? viewport : null);
@@ -229,14 +219,6 @@ const diagramInteractionsJavaScript = `
       clear(); owner = node; const request = ++pending;
       diagramAffordanceOwners.set(bar,node); diagramAffordanceLifetimes.set(bar,{});
       bar.setAttribute('aria-label','Actions for '+(node.getAttribute('aria-label') || 'element'));
-      const membership=diagramMemberships.get(node);
-      if (membership) {
-        const body=document.createElement('div');body.className='diagram-level-membership';body.dataset.abstractionMembershipInfo='';
-        body.id=membershipID;describedBy=node.getAttribute('aria-describedby')||'';
-        node.setAttribute('aria-describedby',[describedBy,membershipID].filter(Boolean).join(' '));
-        for (const [i,line] of membership.entries()) { const part=document.createElement(i===0?'strong':'p');part.textContent=line;body.append(part); }
-        bar.append(body);
-      }
       addNote(node);
       bar.hidden = false;
       place(node,pointer);

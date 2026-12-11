@@ -4,8 +4,8 @@
   "id": "current-and-selected-level",
   "prototype": "urn:change-saga:change-saga:prototype:levels-of-abstraction-depth",
   "target": "urn:change-saga:change-saga:story:see-and-select-abstraction-level",
-  "rationale": "The named level stops and moving indicator show the current level as zoom changes depth. The prototype lets the reader drag this slider; the production reader keeps the gauge read-only and selects a level through the separate Go to level control.",
-  "story_revision": "sha256:e1caa26f005bedd29ce7bcd8b12bf9ac10d25e48b8b6caeab019d43ff1912497",
+  "rationale": "The named level stops and moving indicator show the current level as zoom changes depth, and dragging the prototype's slider changes the level by hand. Production keeps both: the level follows zoom by default, and gauge marks, Option/Alt + scroll and [ ] change it by hand instead of a slider.",
+  "story_revision": "sha256:6530ae98d24dd9e8f792296f59e9362712ce77830e3658410c4ba724e8904e3e",
   "prototype_content_digest": "sha256:819b8cb884dcdb536385db55b25fa124fe389122ab2fdc0a0d22a2c16ae6b7a6",
   "selector": {
     "kind": "element",

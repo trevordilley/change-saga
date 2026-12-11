@@ -20,7 +20,7 @@ var whiteboardCommands = []Command{
 	{
 		Name: "whiteboard get", Status: StatusImplemented,
 		Usage:   "change-saga whiteboard get --id ID [--focus PATH] <saga>",
-		Summary: "return complete whiteboard diagram source or describe one focused appearance with source pins and connection context",
+		Summary: "return complete whiteboard diagram source for editing, or one focused appearance; to read a board, prefer whiteboard describe",
 		Flags: []Flag{
 			required("id", "ID", "whiteboard document identity"),
 			optional("focus", "PATH", "element instance path"),
@@ -29,10 +29,13 @@ var whiteboardCommands = []Command{
 	},
 	{
 		Name: "whiteboard describe", Status: StatusImplemented,
-		Usage:   "change-saga whiteboard describe --id ID [--focus PATH] [--format text|json] <saga>",
-		Summary: "describe a whiteboard or focused appearance with transformed geometry, source pins and connection context",
+		Usage:   "change-saga whiteboard describe --id ID [--level ID] [--inside PATH] [--view outline|full] [--focus PATH] [--format text|json] <saga>",
+		Summary: "read a whiteboard as a progressive outline of concepts across levels (open, then drill in with --level or --inside), or every representation with --view full",
 		Flags: []Flag{
 			required("id", "ID", "whiteboard document identity"),
+			optional("level", "ID", "outline only what is painted at this abstraction level"),
+			optional("inside", "PATH", "outline one element's whole inside across every level"),
+			optional("view", "outline|full", "outline (text default) or full (JSON default, every representation with geometry)"),
 			optional("focus", "PATH", "element instance path"), optional("format", "text|json", "output format; defaults to text"),
 		},
 		Positionals: sagaOnly,

@@ -30,17 +30,28 @@ const (
 	// Document with the same Renderer produces the same bytes.
 	Renderer = "change-saga-diagram/2"
 
-	MaxElements       = 500
+	// Deep levels of abstraction need room for every level's detail on one board.
+	MaxElements       = 5000
 	MaxFragmentBytes  = 64 << 10
 	MaxTotalFragments = 256 << 10
 	MaxLabelRunes     = 2000
 	MaxDescribeLimit  = 100
 	// Canvas extent is independent of drawing complexity and opening zoom.
-	// Whiteboards need space for readable sections beyond a single screen.
-	MaxCanvasDimension = 100000
-	DefaultWidth       = 1280
-	DefaultHeight      = 720
-	defaultBackground  = "#fafaf8"
+	// Deep whiteboards draw their most concrete level at ordinary sizes and
+	// each more abstract level larger, so the canvas grows with depth.
+	MaxCanvasDimension = 10000000
+	// MaxZoomDepth is how far a level may zoom relative to the canvas before
+	// whiteboard check warns (AbstractionPrecisionWarnings).
+	// Browsers stay sub-pixel accurate while a coordinate is at most about
+	// 10,000 times the visible camera width; beyond that, panning visibly jitters.
+	MaxZoomDepth = 10000
+	// Text, strokes, icons and arrowheads scale with the level they belong to,
+	// so the overview of a deep board needs sizes far above the concrete level's.
+	MaxFontSize       = 100000
+	MaxStrokeWidth    = 10000
+	DefaultWidth      = 1280
+	DefaultHeight     = 720
+	defaultBackground = "#fafaf8"
 )
 
 var (
@@ -161,8 +172,12 @@ type Element struct {
 	Summary           string              `json:"summary,omitempty"`
 	Visibility        string              `json:"visibility,omitempty"`
 	DetailScale       float64             `json:"detail_scale,omitempty"`
-	Bends             []Point             `json:"bends,omitempty"`
-	Abstraction       *ElementAbstraction `json:"abstraction,omitempty"`
+	// ViewportWidth is the CSS width a prototype's page lays out at; the panel
+	// keeps the element's proportions and scales to its board box. Zero lays
+	// out at the box's own width in board units.
+	ViewportWidth float64             `json:"viewport_width,omitempty"`
+	Bends         []Point             `json:"bends,omitempty"`
+	Abstraction   *ElementAbstraction `json:"abstraction,omitempty"`
 }
 
 // Document is the complete diagram source. Elements are ordered: that order
@@ -280,7 +295,11 @@ func Encode(d Document) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
-func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) && math.Abs(n) < 1e7 }
+// finite also bounds magnitude well above the canvas limit, so a canvas or
+// coordinate at exactly MaxCanvasDimension is accepted.
+func finite(n float64) bool {
+	return !math.IsNaN(n) && !math.IsInf(n, 0) && math.Abs(n) <= 10*MaxCanvasDimension
+}
 
 // Validate reports every structural problem at once, so an author can repair
 // a whole batch instead of discovering violations one per attempt.
@@ -314,8 +333,8 @@ func (d Document) Validate() error {
 	for _, name := range styleNames {
 		style := d.Styles[name]
 		if !identifier.MatchString(name) || !validColor(style.Fill) || !validColor(style.Stroke) || !validColor(style.Ink) ||
-			!finite(style.FontSize) || style.FontSize < 8 || style.FontSize > 200 || !finite(style.StrokeWidth) || style.StrokeWidth < 0 || style.StrokeWidth > 50 {
-			add("style %s: needs a stable name, colors that are #rrggbb, none, or a colour token such as @diagram-primary-fill or @accent, font_size 8-200, and stroke_width 0-50", name)
+			!finite(style.FontSize) || style.FontSize < 8 || style.FontSize > MaxFontSize || !finite(style.StrokeWidth) || style.StrokeWidth < 0 || style.StrokeWidth > MaxStrokeWidth {
+			add("style %s: needs a stable name, colors that are #rrggbb, none, or a colour token such as @diagram-primary-fill or @accent, font_size 8-%d, and stroke_width 0-%d", name, MaxFontSize, MaxStrokeWidth)
 		}
 	}
 	fragmentBytes := 0
@@ -389,8 +408,8 @@ func (d Document) Validate() error {
 			if !IconExists(e.Icon) {
 				fail("unknown icon %q; list bundled icons with `change-saga diagram icons`", e.Icon)
 			}
-			if e.IconSize < 0 || e.IconSize > 256 {
-				fail("icon_size must be 0-256")
+			if e.IconSize < 0 || e.IconSize > MaxFontSize {
+				fail("icon_size must be 0-%d", MaxFontSize)
 			}
 		}
 		if e.LabelBox != nil {
@@ -446,8 +465,8 @@ func (d Document) Validate() error {
 			if e.Path != "" && !validPathData(e.Path) {
 				fail("edge path must contain only SVG path commands and numbers")
 			}
-			if e.HeadSize < 0 || e.HeadSize > 100 {
-				fail("head_size must be 0-100")
+			if e.HeadSize < 0 || e.HeadSize > MaxFontSize {
+				fail("head_size must be 0-%d", MaxFontSize)
 			}
 			if e.Label != "" && e.LabelBox == nil {
 				fail("an edge label needs an explicit label_box")
@@ -545,7 +564,7 @@ func Contract() map[string]any {
 		"default_styles":       styles,
 		"colors":               "a style colour, and the background, is #rrggbb, none, or a colour token from change-saga spec's theme written @name (such as @diagram-primary-fill or @accent); a token follows light and dark mode and a theme, a hex colour stays as authored; the default styles, palette, and the default background (#fafaf8) paint with diagram tokens",
 		"color_tokens":         colorTokenNames(),
-		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "bends", "abstraction"},
+		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "viewport_width", "bends", "abstraction"},
 		"abstraction":          abstractionContract(),
 		"reveal_modes":         RevealModes(),
 		"terminators":          TerminatorNames(),
@@ -575,7 +594,7 @@ func Contract() map[string]any {
 			"a framed group draws its frame and parents its contents",
 			"decorative elements are hidden from describe and assistive technology and may not contain semantic ones",
 			"a note is optional depth on demand: describe prints it, the SVG carries it as plain text in the element's desc, and the reviewer shows it rendered on hover or focus",
-			"graphics accept allowlisted drawing markup; currentColor follows the style's stroke",
+			"graphics accept allowlisted SVG: shapes, text, textPath, defs, symbol, use, gradients, patterns, clip paths, masks, markers and filters (blur, offset, drop shadow, flood, composite, blend, colour matrix, merge, morphology); colours are hex, rgb()/hsl(), currentColor, @tokens or url(#id); ids and #id references stay inside the fragment and are renamed per element; no scripts, style, images, foreignObject or external references; currentColor follows the style's stroke",
 			"triangle, hexagon, parallelogram, document, cloud, actor, queue, circle, and star center their icon, label, and detail in a text area inside the outline and default to align middle; a circle needs equal width and height",
 			"describe omits purely geometric shapes (triangle, hexagon, parallelogram, circle, star): a reader follows relationships, not outlines",
 			"a section is a group with shape section: a palette-tinted frame with its label in a title tab; sections nest like any group",

@@ -98,10 +98,14 @@ const whiteboardJavaScript = `
             continue;
           }
           state.visible = true; panel.hidden = false;
-          panel.style.width = box.width+'px'; panel.style.height = box.height+'px';
+          // The page lays out at its authored viewport width (or the box's board
+          // width) and the panel scales to the box, so a large board never asks
+          // a page to lay out thousands of pixels wide.
+          const layout = Number(panel.dataset.prototypeViewportWidth) || box.width, fit = box.width/layout;
+          panel.style.width = layout+'px'; panel.style.height = box.height/fit+'px';
           const x = (rect.width-view.width*scale)/2+(box.x-view.x)*scale;
           const y = (rect.height-view.height*scale)/2+(box.y-view.y)*scale;
-          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale+')';
+          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale*fit+')';
           mount(state);
         }
       },
@@ -125,15 +129,6 @@ const whiteboardJavaScript = `
       const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
       const scene=prepareAbstractionScene(board,svg,abstractionData);
       prepareAbstractionGauge(board,abstractionData,pageScope.signal);
-      // Host labels expose membership without taking input away from the app.
-      for (const panel of qa('[data-whiteboard-prototype]',board)) if (scene?.membership.has(panel.dataset.whiteboardPrototype)) {
-        const label=q('header strong',panel);label.dataset.instancePath=panel.dataset.whiteboardPrototype;
-        label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Inspect '+label.textContent);
-        label.addEventListener('keydown',event=>{
-          if (event.key!=='Enter'&&event.key!==' ') return;
-          event.preventDefault();event.stopPropagation();label.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-        },{signal:pageScope.signal});
-      }
       const A=ChangeSagaAbstraction;
       let view = {...bounds}, focused = '', fitted = false, pendingHome = true, atStart = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
@@ -449,6 +444,8 @@ const whiteboardJavaScript = `
         const insets=cameraInsets();refreshFitWidth(insets);
         const destination = A.homeCamera(cameraDocument,viewportRect.width,viewportRect.height,insets);
         pendingHome = !destination; atStart = true; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
+        // Home also returns an independent level to the opening level.
+        if (scene && scene.locked !== null && scene.levelCount > 1) animateDepth(scene.initialIndex);
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:''}}));
       }
       function focus(path, fitAll = false) {
@@ -470,7 +467,56 @@ const whiteboardJavaScript = `
         paint();
       }
       const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
+      const lockButton=q('[data-abstraction-lock]',board);
+      // on = the level stays put while zooming (the default); off = it follows zoom.
+      function setAbstractionLock(on) {
+        if (!scene||!lockButton) return;
+        scene.lock(on ? scene.depth : null);
+        attribute(lockButton,'aria-pressed',!on);
+        text(lockButton,on ? 'Follow zoom' : 'Following zoom');
+        attribute(board,'data-abstraction-locked',on);
+        const announcement=q('[data-abstraction-announcement]',board);
+        if (announcement) announcement.textContent=on ? 'Level of abstraction stays put while zooming' : 'Level of abstraction follows zoom';
+        board.dispatchEvent(new CustomEvent('whiteboard:level-mode'));
+        paint();
+      }
+      if (lockButton && scene) attribute(board,'data-abstraction-locked',scene.locked!==null);
+      lockButton?.addEventListener('click',()=>setAbstractionLock(scene?.locked===null),{signal:pageScope.signal});
+      // The level can move independently of the camera: Option/Alt + scroll and
+      // [ / ] step it, cross-fading between levels. Doing so detaches the level
+      // from zoom (the lock); L or the lock button re-attaches it.
+      let depthMotion=0, lastDepthStep=-Infinity, depthWheel=0;
+      pageScope.signal.addEventListener('abort',()=>cancelAnimationFrame(depthMotion),{once:true});
+      function animateDepth(target) {
+        if (!scene) return;
+        cancelAnimationFrame(depthMotion); depthMotion=0;
+        const start=scene.locked ?? scene.depth;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || start===target) { scene.lock(target); paint(); return; }
+        const started=performance.now();
+        const step=now=>{
+          const progress=Math.min(1,(now-started)/220), eased=1-Math.pow(1-progress,3);
+          scene.lock(start+(target-start)*eased,true); renderScene();
+          depthMotion=progress<1?requestAnimationFrame(step):0;
+          if (!depthMotion) scene.lock(target);
+        };
+        depthMotion=requestAnimationFrame(step);
+      }
+      function stepLevel(direction) {
+        if (!scene||!lockButton||scene.levelCount<2) return false;
+        const current=Math.round(scene.locked ?? scene.depth);
+        const target=Math.max(0,Math.min(scene.levelCount-1,current+direction));
+        if (scene.locked===null) setAbstractionLock(true);
+        animateDepth(target);
+        return true;
+      }
       board.addEventListener('whiteboard:level-request',event=>{
+        // A gauge mark changes the level by hand, like [ / ], and stops following zoom.
+        if (event.detail?.byHand && scene && lockButton && scene.locked===null) setAbstractionLock(true);
+        if (scene && scene.locked!==null) {
+          const index=scene.levelIndex(event.detail?.id);
+          if (index>=0) animateDepth(index);
+          return;
+        }
         const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
         if (!destination)return;stopMotion();pendingHome=atStart=false;fitted=false;view=destination;paint();
       },{signal:pageScope.signal});
@@ -485,11 +531,19 @@ const whiteboardJavaScript = `
       qa('[data-whiteboard-zoom]', board).forEach(button => button.addEventListener('click', () => zoom(button.dataset.whiteboardZoom === '1' ? .8 : 1.25)));
       select.addEventListener('change', () => focus(select.value));
       qa('[data-whiteboard-focus-frame]', board).forEach(button => button.addEventListener('click', () => { focus(button.dataset.whiteboardFocusFrame); viewport.focus({preventScroll:true}); }));
+      // Level shortcuts also work while a board element inside the viewport has focus.
+      viewport.addEventListener('keydown', event => {
+        if (event.target === viewport || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input,textarea,select,[contenteditable]')) return;
+        if (event.key === ']' || event.key === '[') { if (stepLevel(event.key === ']' ? 1 : -1)) event.preventDefault(); }
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) { setAbstractionLock(scene?.locked===null); event.preventDefault(); }
+      });
       viewport.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target !== viewport) return;
         if (event.key === '+' || event.key === '=') zoom(.8);
         else if (event.key === '-' || event.key === '_') zoom(1.25);
         else if (event.key === '0' || event.key === 'Escape') fit();
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) setAbstractionLock(scene?.locked===null);
+        else if (event.key === ']' || event.key === '[') { if (!stepLevel(event.key === ']' ? 1 : -1)) return; }
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
           fitted = false; pendingHome = atStart = false;
@@ -499,6 +553,8 @@ const whiteboardJavaScript = `
         } else return;
         event.preventDefault();
       });
+      // The gauge lights up under the pointer but never blocks board scrolling.
+      q('[data-abstraction-gauge]',board)?.addEventListener('wheel',event=>{event.preventDefault();viewport.dispatchEvent(new WheelEvent('wheel',event));},{passive:false,signal:pageScope.signal});
       viewport.addEventListener('wheel', event => {
         if (event.target.closest('.whiteboard-prototype')) return;
         event.preventDefault();
@@ -506,6 +562,17 @@ const whiteboardJavaScript = `
         const unitX = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.width : 1;
         const unitY = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.height : 1;
         let dx = event.deltaX * unitX, dy = event.deltaY * unitY;
+        // Option/Alt + scroll (or pinch) moves the level, not the camera: one
+        // level per deliberate scroll, ignoring trackpad momentum in between.
+        if (event.altKey && scene && lockButton && scene.levelCount > 1) {
+          depthWheel += dy || dx;
+          const now = performance.now();
+          if (Math.abs(depthWheel) >= 40 && now - lastDepthStep > 280) {
+            stepLevel(depthWheel < 0 ? 1 : -1); lastDepthStep = now; depthWheel = 0;
+          }
+          if (now - lastDepthStep <= 280) depthWheel = 0;
+          return;
+        }
         if (event.ctrlKey || event.metaKey) { if (gestures.wheel(event)) zoom(Math.exp(dy * .002), event.clientX, event.clientY); }
         else {
           stopMotion(); fitted = false; pendingHome = atStart = false;
@@ -563,9 +630,9 @@ const whiteboardJavaScript = `
           const bounds = measured.get(node);
           if (!bounds || !(bounds.width > 0 || bounds.height > 0)) continue;
         }
-        if (!scene?.membership.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
+        if (!scene?.members.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
         node.dataset.whiteboardSelectable = 'true';
-        const control = scene?.membership.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
+        const control = scene?.members.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
         if (!control) continue;
         if (control !== node) node.setAttribute('role','group');
         control.setAttribute('tabindex','0'); control.setAttribute('role','button');
@@ -609,7 +676,7 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
+      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, cameraFollow:true});
       const resize = new ResizeObserver(() => {
         const next=viewport.getBoundingClientRect();
         if (!(next.width>0&&next.height>0)) {viewportAvailable=false;prototypeView.dispose();return;}

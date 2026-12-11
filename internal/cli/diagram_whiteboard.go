@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -50,6 +51,9 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	from := flags.String("from", "", "complete diagram.Document JSON file, or - for stdin")
 	title := flags.String("name", "Whiteboard", "whiteboard title")
 	format := flags.String("format", "text", "text or json (describe)")
+	level := flags.String("level", "", "describe: only what is painted at this abstraction level")
+	inside := flags.String("inside", "", "describe: one element's whole inside, every level (any of its paths)")
+	view := flags.String("view", "", "describe: outline (compact concept tree; default for text) or full (every representation; default for json)")
 	jsonOutput := flags.Bool("json", false, "machine-readable result")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err
@@ -124,6 +128,41 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	if err != nil {
 		return err
 	}
+	if *view != "" && *view != "outline" && *view != "full" {
+		return fmt.Errorf("--view must be outline or full")
+	}
+	if op != "describe" && (*level != "" || *inside != "" || *view != "") {
+		return fmt.Errorf("--level, --inside and --view apply only to whiteboard describe")
+	}
+	if op == "describe" && (*level != "" || *inside != "") && *view == "full" {
+		return fmt.Errorf("--level and --inside read the outline; drop --view full")
+	}
+	outline := op == "describe" && *focus == "" && (*view == "outline" || *level != "" || *inside != "" || (*view == "" && *format == "text"))
+	if outline {
+		options := diagram.OutlineOptions{Level: *level, Inside: *inside}
+		// A leveled board opens progressively: the opening level first.
+		if a := value.Revision.Document.Abstraction; options.Level == "" && options.Inside == "" && *view == "" && a != nil && len(a.Levels) > 1 {
+			options.Level = a.InitialLevel
+			if options.Level == "" {
+				options.Level = a.Levels[0].ID
+			}
+		}
+		result, err := value.Composition.Outline(options)
+		if err != nil {
+			return err
+		}
+		if *format == "json" {
+			// Agents parse the outline rather than read it, so it is compact.
+			encoder := json.NewEncoder(out)
+			encoder.SetEscapeHTML(false)
+			return encoder.Encode(map[string]any{"whiteboard": *boardID, "name": displayName, "content_digest": digest, "outline": result})
+		}
+		if _, err := fmt.Fprintf(out, "Whiteboard %s: %s (content %s)\n", *boardID, displayName, digest); err != nil {
+			return err
+		}
+		result.WriteText(out, "whiteboard describe --id "+*boardID)
+		return nil
+	}
 	description, err := value.Composition.Describe(*focus)
 	if err != nil {
 		return err
@@ -132,6 +171,9 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
 		for _, d := range description.AbstractionDiagnostics {
 			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
+		}
+		for _, message := range value.Revision.Document.AbstractionPrecisionWarnings() {
+			warnings = append(warnings, whiteboardWarning{Code: "abstraction_precision", Message: message})
 		}
 		if *jsonOutput || *format == "json" {
 			return writeJSON(out, map[string]any{"whiteboard": *boardID, "content_digest": digest, "valid": true, "warnings": warnings})
