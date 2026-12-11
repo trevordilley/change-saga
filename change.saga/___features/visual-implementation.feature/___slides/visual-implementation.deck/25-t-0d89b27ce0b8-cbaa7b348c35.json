@@ -102,7 +102,7 @@
                 "digest": "sha256:55fa9ff6923e830a64c23a9759019f262e937e241eb2d52da3e1375b7f3724bb",
                 "note": "Plan data-model pages share one complete validated Saga per full-file fingerprint, including coverage, claims and verifications; unchanged concurrent requests share the load.",
                 "start": 11,
-                "end": 46
+                "end": 45
               }
             ],
             "version": 2
