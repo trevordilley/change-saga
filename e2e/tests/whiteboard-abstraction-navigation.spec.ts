@@ -81,7 +81,8 @@ test('camera initializes Home after a zero-size first layout and preserves later
     const expected=await board.evaluate(board=>{const r=board.querySelector('[data-whiteboard-viewport]')!.getBoundingClientRect(),h=board.querySelector('.whiteboard-description > summary')!.getBoundingClientRect(),t=board.querySelector('[data-whiteboard-toolbar]')!.getBoundingClientRect();return Math.max(1000*r.width/(r.width-40),800*r.width/(r.height-Math.max(20,h.bottom-r.top+24)-Math.max(20,r.bottom-t.top+20)))});
     await expect.poll(async()=>(await camera(page)).width).toBeCloseTo(expected,3);
    }
-   await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();const before=await camera(page);
+   const home=await camera(page);await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();
+   await expect.poll(async()=>(await camera(page)).width).toBeCloseTo(home.width*.8,3);const before=await camera(page);
    await viewport.evaluate(n=>n.style.display='none');await expect(viewport).toBeHidden();await viewport.evaluate(n=>n.style.removeProperty('display'));await expect(viewport).toBeVisible();
    await expect.poll(async()=>(await camera(page)).width).toBeCloseTo(before.width,3);const after=await camera(page);expect(after.x+after.width/2).toBeCloseTo(before.x+before.width/2,3);expect(after.y+after.height/2).toBeCloseTo(before.y+before.height/2,3);
   }

@@ -242,6 +242,8 @@ test('abstraction interaction transfers focus at the midpoint, announces each le
     const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]'),svg=viewport.locator(':scope > svg');
     const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]'),status=board.locator('[data-abstraction-announcement]');
     await expect(node('mapped/rich-detail')).toHaveAttribute('inert','');await expect(node('mapped/rich-detail')).toHaveAttribute('tabindex','-1');
+    // Focus must start on the outgoing representation to exercise its transfer.
+    await node('mapped/child-summary').focus();await expect(node('mapped/child-summary')).toBeFocused();
     await status.evaluate(n=>{(window as any).levelAnnouncements=[];new MutationObserver(()=>{(window as any).levelAnnouncements.push(n.textContent)}).observe(n,{childList:true,subtree:true,characterData:true})});
     const wheelToDepth=async(delta:number)=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width*.45,r.y+r.height*.3);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*delta/.002);await page.keyboard.up('Control')};
     await wheelToDepth(.505);await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('inert','');await expect(viewport).toBeFocused();
