@@ -10,10 +10,10 @@ const themeBoot = `(()=>{const r=document.documentElement,k='change-saga-theme';
 let stored=null;try{stored=localStorage.getItem(k)}catch{}
 if(stored==='dark'||stored==='light')r.dataset.theme=stored;
 const dark=()=>r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-const sync=b=>{if(b){b.setAttribute('aria-pressed',String(dark()));b.title=dark()?'Switch to light mode':'Switch to dark mode'}};
-addEventListener('DOMContentLoaded',()=>sync(document.querySelector('[data-theme-toggle]')));
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-theme-toggle]');if(!b)return;
-const next=dark()?'light':'dark';r.dataset.theme=next;try{localStorage.setItem(k,next)}catch{}sync(b)})})()`
+const sync=()=>{for(const b of document.querySelectorAll('[data-theme-toggle],[data-theme-switch]')){b.setAttribute('aria-pressed',String(dark()));b.title=dark()?'Switch to light mode':'Switch to dark mode';b.dataset.themeNext=dark()?'light':'dark'}};
+addEventListener('DOMContentLoaded',sync);document.addEventListener('htmx:afterSettle',sync);
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-theme-toggle],[data-theme-switch]');if(!b)return;
+const next=dark()?'light':'dark';r.dataset.theme=next;try{localStorage.setItem(k,next)}catch{}sync()})})()`
 
 // pageTemplate renders the whole reviewer surface. Chrome text stays in the
 // reviewer's vocabulary: chapters, files, changes, comments. Storage and format
@@ -26,7 +26,7 @@ var pageTemplate = deckSectionTemplates + sideLinksTemplate + deckOverviewTempla
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{template "title" .}}</title>
 <meta name="htmx-config" content='` + htmxConfig + `'><link rel="stylesheet" href="{{asset "app.css"}}"><link rel="stylesheet" href="/theme.css"><script src="{{asset "theme.js"}}"></script><script src="{{asset "htmx.min.js"}}" defer></script><script src="{{asset "app.js"}}" defer></script></head><body data-saga-id="{{.Saga.Manifest.ID}}" hx-boost="true" hx-target="#page" hx-swap="innerHTML" hx-history="false">` + iconSprite + `
-<header class="topbar"><div class="brand">{{template "icon" "book"}}<span>change-saga</span></div><span class="opening-badge {{if .Comparing}}compare{{else}}observe{{end}}" data-opening="{{if .Comparing}}compare{{else}}observe{{end}}" title="{{if .Comparing}}The living Saga is read-only here; approvals happen in the pull request's review{{else}}Observing the app at one commit{{end}}">{{.Opening}}</span>{{template "page-tabs" (oob . false)}}<button type="button" class="icon-button theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Toggle dark mode" title="Switch to dark mode">{{template "icon" "half"}}</button></header>
+<header class="topbar"><div class="brand">{{template "icon" "book"}}<span>change-saga</span></div><span class="opening-badge {{if .Comparing}}compare{{else}}observe{{end}}" data-opening="{{if .Comparing}}compare{{else}}observe{{end}}" title="{{if .Comparing}}The living Saga is read-only here; approvals happen in the pull request's review{{else}}Observing the app at one commit{{end}}">{{.Opening}}</span>{{template "page-tabs" (oob . false)}}<button type="button" class="icon-button theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Toggle dark mode" title="Switch to dark mode">{{template "theme-icons"}}</button></header>
 <div class="shell{{if .ReviewDeck}} slide-mode review-deck-shell{{end}}" data-shell{{if .ReviewDeck}} data-review-deck-shell{{end}}>{{template "sidebar" (oob . false)}}
 <main class="content"><div id="page" hx-history-elt>{{template "page-content" .}}</div>{{template "deck-view" (oob . false)}}</main></div>
 {{template "page-surfaces" (oob . false)}}
@@ -63,6 +63,7 @@ content in place of the old, and the rest swapped in out of band. */}}
 
 {{define "page-surfaces"}}<div class="page-surfaces" id="page-surfaces"{{if .OOB}} hx-swap-oob="true"{{end}}>{{if and .Comparing .ReviewSide}}<main class="change-view view" id="view-change" role="tabpanel" aria-labelledby="view-tab-change" data-view="change" data-review-surface="change" data-surface-href="/api/change"><div class="surface-placeholder" role="status" aria-live="polite" data-surface-status><span class="surface-spinner" aria-hidden="true"></span><strong>The change loads when you open it.</strong><span>Changed, Affected, and Code appear together.</span></div></main>{{end}}{{if or .ReviewCoverageHref (not .ReviewSide)}}<main class="manifest-view view" id="view-manifest" role="tabpanel" aria-labelledby="view-tab-manifest" data-view="manifest" data-review-surface="manifest" data-surface-href="{{if .ReviewSide}}{{.ReviewCoverageHref}}{{else}}/api/coverage?scope=documented{{end}}"><div class="surface-placeholder" role="status" aria-live="polite" data-surface-status><span class="surface-spinner" aria-hidden="true"></span><strong>{{if .ReviewSide}}Coverage{{else}}Documented code{{end}} loads when you open it.</strong><span>Files appear automatically as they are ready.</span></div></main>{{end}}</div>{{end}}
 
+{{define "theme-icons"}}<span class="theme-icon-moon">{{template "icon" "moon"}}</span><span class="theme-icon-sun">{{template "icon" "sun"}}</span>{{end}}
 {{define "icon"}}<svg class="i" aria-hidden="true" focusable="false"><use href="#i-{{.}}"></use></svg>{{end}}
 {{define "ficon"}}<svg class="ficon" aria-hidden="true" focusable="false"><use href="#{{fileIcon .}}"></use></svg>{{end}}
 

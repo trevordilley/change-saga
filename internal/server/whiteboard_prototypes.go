@@ -13,6 +13,7 @@ import (
 
 type whiteboardPrototypeView struct {
 	Path, Title, Summary, Href, Digest, FrameURL, Notice, Status string
+	ViewportWidth                                                float64
 }
 
 func (a *app) whiteboardPrototypes(sagaID string, resolved *requirements.ResolvedWhiteboard) []whiteboardPrototypeView {
@@ -29,7 +30,7 @@ func (a *app) whiteboardPrototypes(sagaID string, resolved *requirements.Resolve
 			continue
 		}
 		e := item.Element
-		view := whiteboardPrototypeView{Path: item.Path, Title: e.Label, Summary: e.Summary, Digest: e.Source.Revision, Status: "Unavailable"}
+		view := whiteboardPrototypeView{Path: item.Path, Title: e.Label, Summary: e.Summary, Digest: e.Source.Revision, Status: "Unavailable", ViewportWidth: e.ViewportWidth}
 		id := strings.TrimPrefix(e.Source.Target, "urn:change-saga:"+sagaID+":prototype:")
 		view.Href = prototypeHref(id) + "?" + url.Values{"content_digest": {e.Source.Revision}}.Encode()
 		if !loaded {

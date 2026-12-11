@@ -5,6 +5,120 @@ replacement, frame maps and selected-level SVG export. It is installed with the
 skill; no Change Saga source checkout or repository example directory is needed.
 Use the current executable's help and `spec --json` for the complete contract.
 
+## Design for depth
+
+Each deeper level must show a **new picture**: the inside of what the reader
+is looking at, drawn as its own workflow, structure or system with new shapes
+and connections. Stepping to a deeper level should feel like opening the thing,
+not reading more about it.
+
+**Know how readers move between levels**
+
+A board opens at its opening level with **Follow zoom** on: the level follows
+the camera, so zooming toward an element passes its level's zoom anchor and
+reveals what is inside it, and Go to level moves the camera to that anchor.
+
+Readers can also change the level by hand with Option/Alt + scroll, `[` / `]`
+or the gauge's level marks. The whole visible area then changes level at once
+and Follow zoom turns off, so zooming only changes scale until they turn it
+back on (L or the gauge button). Home returns to the opening level.
+
+Design for both: drawn as nested detail, a board rewards zooming into one
+area; and every level must still make sense from wherever the reader is
+looking when they change it by hand, including the opening view.
+
+**Keep one narrative across levels**
+
+Levels are not separate diagrams. They are one story told at different depths,
+and a reader moving down the ladder must never lose their place: at every level
+they should be able to say where each element came from and how it relates to
+what they saw a moment ago.
+
+- **Persist what persists.** An element present at several levels keeps its
+  position, name, shape and colour. Readers navigate by these landmarks.
+- **Expand in place.** An element that opens up is replaced in its own region
+  by its parts (`expands`), so the parts appear where the reader was already
+  looking. Keep the parent's frame and name visible around its parts.
+- **Carry relationships down.** A connection between A and B at one level should
+  reappear at the next between A and B, or between the specific parts of A and B
+  that realise it. Do not silently drop, reverse or redirect a relationship.
+- **Echo the parent.** Parts share their parent's colour family, and their names
+  should read as pieces of it, so the lineage is visible without a legend.
+- **Move things locally, not globally.** Rearranging parts inside the element
+  being expanded is fine. Reflowing the whole board between levels, moving
+  unrelated elements or swapping sides breaks comprehension even when every
+  individual level is correct.
+- **Split rather than reshuffle.** If a deeper level genuinely needs a different
+  arrangement, it is a different picture: give it its own board or frame and
+  link to it from the element it details, instead of rearranging this one.
+
+**Decide what each level shows**
+
+- **A level adds structure, not text.** If the only thing a deeper level would
+  add is words about an element above it, those words belong to that element:
+  in its label, its `description` (shown on hover) or its `note` (a callout).
+  Do not create a level for it.
+- **Only expand what has an inside.** An element expands when it is made of
+  parts, steps or actors worth drawing. Elements with nothing to open stay as
+  they are; not every element needs a deeper level.
+- **Draw the inside as its own diagram.** Steps of a process become a flow of
+  boxes and arrows; parts of a system become boxes and their relationships;
+  states become a state graph. Use the same vocabulary you would use for a
+  standalone diagram of that thing.
+- **Keep each level's text short.** A level carries names on shapes and labels
+  on arrows. Move explanations at any level into notes or descriptions.
+- **Stop when there is no new structure.** A board with three honest levels is
+  better than five where the last two only reveal text.
+
+**Lay it out so both ways reveal it in place**
+
+- **Nest each level inside what it explains** and mark the replacement with
+  `expands`. The parts should fill the parent's region, so the reader finds
+  them wherever they zoom within it, not in one corner; a reader switching
+  levels sees each summary give way to its parts in the same place.
+- **Keep each level legible where it will be read.** Readers may change levels
+  by hand from the opening view, so a level should at least show its structure there.
+  Detail drawn small inside its parent reads once the reader zooms to it,
+  which suits boards with many areas; a board with few areas can draw deeper
+  levels at sizes legible from the opening view and let them redraw their
+  parent's region rather than shrink into it.
+- **Author top-down and start big.** Draw the overview at about 64× ordinary
+  sizes, such as font 1280 and stroke 128 (ordinary is font 20, stroke 2), on a
+  canvas around 100,000 units. That leaves room for six more levels at 2× or
+  three at 4×. Unused headroom only leaves the deepest level a little larger.
+- **Halve sizes per 2× step.** A level with zoom twice its parent's draws its
+  shapes, text and strokes at half the parent's sizes. Give each level its own
+  named styles.
+- **Open on a sparse overview.** Set `initial_level` to the first level. The
+  overview must read with the whole board on screen, so it holds only a
+  handful of large elements.
+- **Step 2–4× between levels.** Smaller steps barely change what is legible;
+  larger ones make the reader zoom a long way between reveals.
+- **Out of room? Scale up.** `{"op":"scale","value":4}` multiplies every length
+  on the board (canvas, viewport, geometry, routes, fragments and styles) and
+  keeps level zooms, so each level still opens on the same content. Apply it
+  with `whiteboard abstraction` before adding the deeper level.
+- **Stay within the precision limit.** Keep each level's camera width at least
+  the canvas extent ÷ 10,000. Browsers cannot place content precisely deeper
+  than that, so panning jitters; `whiteboard check` warns, and a board that
+  needs more depth should be split.
+- **Give prototypes a viewport width.** An embedded HTML prototype lays out at
+  its box's board width unless `viewport_width` says otherwise, so on a board
+  drawn at large sizes set it to the device you designed for (390 for a phone,
+  1280 for a desktop). The page then lays out normally and scales to its box.
+  `scale` fills it in for prototypes that had none.
+- **Keep entities at concrete levels.** Entity field rows have a fixed height
+  that does not grow with the font, so large entities show undersized rows.
+
+**Check before publishing:** zoom into each expanded element, then press Home
+and step through every level by hand with `]` from the opening view. At
+each step, ask whether a newcomer could point to where every new element came
+from and which earlier relationship every arrow continues. If landmarks moved,
+relationships vanished or the whole layout jumped, fix it before publishing. If what appears is mostly
+text, move it into a note or description, and either draw the element's real
+inside or leave it unexpanded. If a level makes no sense when switched in
+place, because its parts are scattered away from what they explain, re-nest it.
+
 ## Publish a complete example
 
 Work in the user's authorized project with an existing `change.saga`. If it has
@@ -91,6 +205,31 @@ snapshot, a fresh request ID and its source checkout. This command needs an
 existing slide; it does not create one. Complete-source slide/board authoring and
 schema-aware direct edits remain supported.
 
+## Read a board progressively
+
+`whiteboard describe` reads a board as an outline: one entry per concept, with
+its representations across levels merged, nested under what contains it, and
+relationships listed where both ends meet. Read it the way a person zooms:
+
+```sh
+change-saga whiteboard describe --id checkout change.saga                     # opening level + counts per level
+change-saga whiteboard describe --id checkout --level detail change.saga      # one level
+change-saga whiteboard describe --id checkout --inside summary change.saga    # one element's whole inside
+change-saga whiteboard describe --id checkout --view outline --format json change.saga
+```
+
+`diagram describe --slide TARGET` reads a slide's diagram the same way when it
+has levels, after the slide's Items, and takes the same `--level`, `--inside`
+and `--view outline|full` flags.
+
+Start with the default, then drill into the levels or elements the task needs.
+Each concept the current read hides inside another is counted on that concept
+(`▸ N more inside at LEVELS: --inside PATH`), and the `Next:` line names the
+next level and an example drill-in.
+This is far cheaper than the SVG or `--view full` (the JSON default, which lists
+every representation with geometry); use those only when you need exact
+coordinates or edit the source.
+
 ## Inspect and export
 
 ```sh
@@ -170,8 +309,14 @@ Physical camera zoom is separate from semantic depth. Home uses the exact
 initial anchor and opening center, Fit fits complete bounds, and resize preserves
 world center and width. Physical zoom continues within supported camera limits
 on ordinary, one-level and multi-level boards, including at semantic endpoints.
-The small abstract-to-concrete gauge is read-only: no slider or draggable stops.
-Go to level is separate from Focus section and preserves camera center/focus.
+The small abstract-to-concrete gauge stays faint until hovered, focused or in
+use. It marks every level; hovering a mark names it and clicking goes to that
+level. By default the level follows zoom, and Go to level moves the camera to
+the level's anchor. Option/Alt + scroll, `[` / `]` or a mark change the level by
+hand and turn Follow zoom off, so zooming then only changes scale; L or the
+Follow zoom button turns it back on, and Home returns to the opening level. Go to level is separate from
+Focus section and preserves camera center/focus. Hovering an element no longer
+shows its level membership; `whiteboard describe` reports levels instead.
 Hover/focus/touch inspection shows named membership on plain and nested instances
 without requiring evidence metadata. An active embedded app owns input over its
 surface; Navigate canvas transfers that surface to board navigation.

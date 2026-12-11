@@ -332,11 +332,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
+              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
               "path": "internal/diagram/model.go",
-              "start": 104,
-              "end": 181,
-              "digest": "sha256:91be6e10a1db379c8b846ed01dca06e4bf2043508b2adcf52b5fc244253d77bd",
+              "start": 115,
+              "end": 196,
+              "digest": "sha256:69af3b4b1db1762a8036ad55b3646e7dad1133cc739876800d4f0bb2ceffe629",
               "note": "Drawing fields, now including the optional abstraction level registry (Document.Abstraction) and per-element ranges (Element.Abstraction)."
             }
           ]
@@ -380,27 +380,27 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
+              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
               "path": "internal/server/whiteboard_script.go",
-              "start": 464,
-              "end": 519,
-              "digest": "sha256:c88777e9fa8bec5d6cd3e85044578119448926c0df1ed63927f26ad9bf84c72a",
+              "start": 461,
+              "end": 586,
+              "digest": "sha256:9024703195b0bbba54ee7d2ca9a3c5de54b437734ce8aedf2b90476ed2988bd0",
               "note": "Existing camera/input path to reconcile."
             },
             {
-              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
+              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
               "path": "internal/server/whiteboard_script.go",
-              "start": 411,
-              "end": 463,
-              "digest": "sha256:bf71f95442f0fb2e432bd22a5e527456ac8c023c4b654ff3244514f2959a20e5",
+              "start": 406,
+              "end": 460,
+              "digest": "sha256:a049b98c998a1b0f52a8d1c426c81940509190b9c7d5c5283c46a1e7fd5a8cb0",
               "note": "Home and Fit compute through A.homeCamera and A.fitCamera, honoring abstraction anchors and overlay insets."
             },
             {
-              "commit": "1f92b3f22a435011a2df7303e5db4a14ea35a80a",
+              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
               "path": "internal/server/whiteboard_script.go",
-              "start": 611,
-              "end": 639,
-              "digest": "sha256:90ea8413747a47e8d9809e3605ca69f67225b566d6981b51440c0ed941c09482",
+              "start": 678,
+              "end": 706,
+              "digest": "sha256:722b5f057e4ff002cc62632bbe9851183790d97fdec2652ef6b9c661eb4e388b",
               "note": "A viewport resize keeps the world camera; an untouched Home or Fit is redone only when overlays alone change size."
             }
           ]

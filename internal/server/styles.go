@@ -145,7 +145,11 @@ it. The top-bar view tabs belong to whichever side is open. */
 .review-coverage-surface .review-coverage{margin-top:8px}
 .top-meta{margin-left:auto;color:var(--faint);font:11px var(--mono)}
 .top-meta[hidden]{display:none}
-.theme-toggle{margin-left:8px}
+.theme-toggle{margin-left:8px;width:30px;height:30px;border-radius:8px}
+.theme-toggle:hover{background:var(--panel, rgba(127,127,127,.12));color:var(--ink)}
+.theme-toggle .i{width:18px;height:18px}
+.theme-toggle>span{display:inline-grid}
+.theme-toggle[data-theme-next="light"] .theme-icon-moon,.theme-toggle:not([data-theme-next="light"]) .theme-icon-sun{display:none}
 
 /* Shell ------------------------------------------------------------------ */
 .shell{display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr);min-height:calc(100vh - var(--top))}

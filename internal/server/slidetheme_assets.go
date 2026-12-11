@@ -28,5 +28,5 @@ if(el.dataset.landmarkBase)el.dataset.landmarkBase=point(el.dataset.landmarkBase
 const all=()=>document.querySelectorAll('[data-slide-visual]').forEach(sync);
 new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes){if(node.nodeType!==1)continue;
 if(node.matches('[data-slide-visual]'))sync(node);node.querySelectorAll('[data-slide-visual]').forEach(sync)}}).observe(r,{childList:true,subtree:true});
-document.addEventListener('click',e=>{if(e.target.closest?.('[data-theme-toggle]'))all()});
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-theme-toggle],[data-theme-switch]'))all()});
 os.addEventListener('change',all)})()`

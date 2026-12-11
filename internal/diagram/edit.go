@@ -28,7 +28,7 @@ type Operation struct {
 }
 
 // OperationNames lists supported operations for discovery.
-var OperationNames = append([]string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas"}, abstractionOperationNames...)
+var OperationNames = append([]string{"add", "update", "move", "remove", "style", "align", "distribute", "canvas", "scale"}, abstractionOperationNames...)
 
 // DecodeOperations strictly reads a JSON array of operations.
 func DecodeOperations(data []byte) ([]Operation, error) {
@@ -204,6 +204,18 @@ func Edit(d Document, operations []Operation) (Document, []string, error) {
 			}
 			for _, id := range op.IDs {
 				changed[id] = true
+			}
+		case "scale":
+			// Scaling makes room for deeper levels of abstraction: every length
+			// is multiplied, so every element may render differently.
+			if op.Value == nil {
+				return fail("value must be the positive scale factor")
+			}
+			if err := ScaleDocument(&d, *op.Value); err != nil {
+				return fail("%v", err)
+			}
+			for _, e := range d.Elements {
+				changed[e.ID] = true
 			}
 		case "canvas":
 			var settings struct {
