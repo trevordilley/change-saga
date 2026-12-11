@@ -40,7 +40,8 @@ const (
 	// Deep whiteboards draw their most concrete level at ordinary sizes and
 	// each more abstract level larger, so the canvas grows with depth.
 	MaxCanvasDimension = 10000000
-	// MaxZoomDepth bounds how far a level may zoom relative to the canvas.
+	// MaxZoomDepth is how far a level may zoom relative to the canvas before
+	// whiteboard check warns (AbstractionPrecisionWarnings).
 	// Browsers stay sub-pixel accurate while a coordinate is at most about
 	// 10,000 times the visible camera width; beyond that, panning visibly jitters.
 	MaxZoomDepth = 10000
@@ -294,7 +295,11 @@ func Encode(d Document) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
-func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) && math.Abs(n) < 1e7 }
+// finite also bounds magnitude well above the canvas limit, so a canvas or
+// coordinate at exactly MaxCanvasDimension is accepted.
+func finite(n float64) bool {
+	return !math.IsNaN(n) && !math.IsInf(n, 0) && math.Abs(n) <= 10*MaxCanvasDimension
+}
 
 // Validate reports every structural problem at once, so an author can repair
 // a whole batch instead of discovering violations one per attempt.

@@ -510,6 +510,8 @@ const whiteboardJavaScript = `
         return true;
       }
       board.addEventListener('whiteboard:level-request',event=>{
+        // A gauge mark changes the level by hand, like [ / ], and stops following zoom.
+        if (event.detail?.byHand && scene && lockButton && scene.locked===null) setAbstractionLock(true);
         if (scene && scene.locked!==null) {
           const index=scene.levelIndex(event.detail?.id);
           if (index>=0) animateDepth(index);
@@ -529,6 +531,12 @@ const whiteboardJavaScript = `
       qa('[data-whiteboard-zoom]', board).forEach(button => button.addEventListener('click', () => zoom(button.dataset.whiteboardZoom === '1' ? .8 : 1.25)));
       select.addEventListener('change', () => focus(select.value));
       qa('[data-whiteboard-focus-frame]', board).forEach(button => button.addEventListener('click', () => { focus(button.dataset.whiteboardFocusFrame); viewport.focus({preventScroll:true}); }));
+      // Level shortcuts also work while a board element inside the viewport has focus.
+      viewport.addEventListener('keydown', event => {
+        if (event.target === viewport || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input,textarea,select,[contenteditable]')) return;
+        if (event.key === ']' || event.key === '[') { if (stepLevel(event.key === ']' ? 1 : -1)) event.preventDefault(); }
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) { setAbstractionLock(scene?.locked===null); event.preventDefault(); }
+      });
       viewport.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target !== viewport) return;
         if (event.key === '+' || event.key === '=') zoom(.8);

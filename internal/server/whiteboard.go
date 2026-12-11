@@ -362,7 +362,7 @@ const whiteboardTemplates = `
 <button type="button" data-whiteboard-fields aria-pressed="false" title="Fields and original authored detail appear automatically on focus or zoom. Click to show or hide them explicitly.">Details</button>
 <button type="button" data-whiteboard-auto-details hidden title="Let focus and zoom control field visibility again">Automatic details</button>
 <button type="button" data-whiteboard-fit title="Fit board (0)">Fit board</button>
-<button type="button" class="icon-button theme-toggle whiteboard-theme-toggle" data-theme-switch aria-pressed="false" aria-label="Switch colour theme" title="Switch to dark mode">{{template "theme-icons"}}</button>
+<button type="button" class="icon-button theme-toggle whiteboard-theme-toggle" data-theme-switch aria-pressed="false" aria-label="Switch colour theme" title="Switch to dark mode"><span class="theme-icon-moon"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></span><span class="theme-icon-sun"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></span></button>
 {{if .Levels}}<label>Go to level <select data-abstraction-level-request>{{range .Levels}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label><button type="button" data-abstraction-level-go title="Go to the shown level at the current camera center">Go</button>{{end}}
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
@@ -386,7 +386,8 @@ const whiteboardStyles = `
 .whiteboard-abstraction-gauge{top:80px;right:20px;width:124px;padding:10px;font-size:11px;line-height:1.4;transition:background-color .2s,border-color .2s,box-shadow .2s}
 .whiteboard-abstraction-gauge>*{transition:opacity .2s}
 .whiteboard-abstraction-gauge:not(:hover):not(:focus-within):not(.is-active){background:transparent;border-color:transparent;box-shadow:none}
-.whiteboard-abstraction-gauge:not(:hover):not(:focus-within):not(.is-active)>*{opacity:.4}
+.whiteboard-abstraction-gauge:not(:hover):not(:focus-within):not(.is-active) .abstraction-track,.whiteboard-abstraction-gauge:not(:hover):not(:focus-within):not(.is-active) .abstraction-lock{opacity:.45}
+.whiteboard-abstraction-gauge:not(:hover):not(:focus-within):not(.is-active) .abstraction-lock{background:transparent}
 .whiteboard-abstraction-gauge strong{display:block;font-size:12px}
 .whiteboard-abstraction-gauge [data-abstraction-level-name]{display:block;margin:7px 0 0;overflow-wrap:anywhere;font-weight:600}
 .whiteboard-abstraction-gauge>span,.abstraction-axis>span{color:var(--muted)}

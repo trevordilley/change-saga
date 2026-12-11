@@ -131,6 +131,9 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	if *view != "" && *view != "outline" && *view != "full" {
 		return fmt.Errorf("--view must be outline or full")
 	}
+	if op != "describe" && (*level != "" || *inside != "" || *view != "") {
+		return fmt.Errorf("--level, --inside and --view apply only to whiteboard describe")
+	}
 	if op == "describe" && (*level != "" || *inside != "") && *view == "full" {
 		return fmt.Errorf("--level and --inside read the outline; drop --view full")
 	}
@@ -168,6 +171,9 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
 		for _, d := range description.AbstractionDiagnostics {
 			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
+		}
+		for _, message := range value.Revision.Document.AbstractionPrecisionWarnings() {
+			warnings = append(warnings, whiteboardWarning{Code: "abstraction_precision", Message: message})
 		}
 		if *jsonOutput || *format == "json" {
 			return writeJSON(out, map[string]any{"whiteboard": *boardID, "content_digest": digest, "valid": true, "warnings": warnings})

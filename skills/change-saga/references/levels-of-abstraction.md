@@ -98,9 +98,10 @@ what they saw a moment ago.
   on the board (canvas, viewport, geometry, routes, fragments and styles) and
   keeps level zooms, so each level still opens on the same content. Apply it
   with `whiteboard abstraction` before adding the deeper level.
-- **Stay within the precision limit.** A level's camera width must be at least
-  the canvas extent ÷ 10,000; browsers cannot place content precisely deeper
-  than that, so split a board that needs more depth.
+- **Stay within the precision limit.** Keep each level's camera width at least
+  the canvas extent ÷ 10,000. Browsers cannot place content precisely deeper
+  than that, so panning jitters; `whiteboard check` warns, and a board that
+  needs more depth should be split.
 - **Give prototypes a viewport width.** An embedded HTML prototype lays out at
   its box's board width unless `viewport_width` says otherwise, so on a board
   drawn at large sizes set it to the device you designed for (390 for a phone,

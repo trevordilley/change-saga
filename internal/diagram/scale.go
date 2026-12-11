@@ -3,9 +3,16 @@ package diagram
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 )
+
+// scaleWrapper matches the wrapper a previous scale added around a fragment.
+var scaleWrapper = regexp.MustCompile(`(?s)^<g transform="scale\(([^)]+)\)">(.*)</g>$`)
+
+// defaultIconSize is the renderer's icon size when icon_size is omitted.
+const defaultIconSize = 24
 
 // ScaleDocument multiplies every authored length in d by factor about the
 // origin: the canvas, opening viewport, element geometry, connector routes,
@@ -16,6 +23,17 @@ import (
 func ScaleDocument(d *Document, factor float64) error {
 	if !positiveFinite(factor) {
 		return fmt.Errorf("scale factor must be positive and finite")
+	}
+	// Default icon sizes are fixed (entities use the smaller of 24 and their
+	// font), so make them explicit from the unscaled styles first.
+	for i := range d.Elements {
+		e := &d.Elements[i]
+		if e.Icon != "" && e.IconSize == 0 {
+			e.IconSize = defaultIconSize
+			if style, ok := d.Style(e.Style); ok && e.Shape == "entity" {
+				e.IconSize = math.Min(defaultIconSize, style.FontSize)
+			}
+		}
 	}
 	// Materialize each referenced default style so it scales with the board
 	// instead of staying at the shared default size.
@@ -40,9 +58,10 @@ func ScaleDocument(d *Document, factor float64) error {
 	scaleBox(d.Viewport, factor)
 	for i := range d.Elements {
 		e := &d.Elements[i]
-		// A prototype page keeps laying out at the width it had before.
+		// A prototype page keeps laying out at the width it had before,
+		// within the supported viewport range.
 		if e.Kind == "prototype" && e.ViewportWidth == 0 {
-			e.ViewportWidth = e.Width
+			e.ViewportWidth = math.Max(MinPrototypeViewport, math.Min(MaxPrototypeViewport, e.Width))
 		}
 		e.X *= factor
 		e.Y *= factor
@@ -75,6 +94,13 @@ func ScaleDocument(d *Document, factor float64) error {
 		// Fragment coordinates are local to the element; one wrapper scales
 		// them without rewriting arbitrary SVG.
 		if e.Fragment != "" {
+			// Repeated scaling folds into the existing wrapper rather than nesting.
+			if m := scaleWrapper.FindStringSubmatch(e.Fragment); m != nil {
+				if previous, err := strconv.ParseFloat(m[1], 64); err == nil && positiveFinite(previous*factor) {
+					e.Fragment = `<g transform="scale(` + exact(previous*factor) + `)">` + m[2] + `</g>`
+					continue
+				}
+			}
 			e.Fragment = `<g transform="scale(` + exact(factor) + `)">` + e.Fragment + `</g>`
 		}
 	}

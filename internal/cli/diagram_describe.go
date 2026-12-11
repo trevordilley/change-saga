@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -84,6 +85,8 @@ type SlideDescription struct {
 // or the outline (by default for diagrams with several levels).
 type slideOutline struct {
 	view, level, inside string
+	// json keeps the paged element list as the JSON default, as on whiteboards.
+	json bool
 }
 
 // describeSlide reads slide. base is the review's base commit, which marks
@@ -150,7 +153,7 @@ func describeSlide(slide *saga.Slide, base, sagaPath string, offset, limit int, 
 		read = outline[0]
 	}
 	leveled := source.Abstraction != nil && len(source.Abstraction.Levels) > 1
-	if read.view == "outline" || read.level != "" || read.inside != "" || (read.view == "" && leveled) {
+	if read.view == "outline" || read.level != "" || read.inside != "" || (read.view == "" && leveled && !read.json) {
 		options := diagram.OutlineOptions{Level: read.level, Inside: read.inside}
 		if leveled && options.Level == "" && options.Inside == "" && read.view == "" {
 			options.Level = source.Abstraction.InitialLevel
@@ -317,7 +320,12 @@ func diagramDescribe(ctx context.Context, args []string, out io.Writer) error {
 	if (*level != "" || *inside != "") && *view == "full" {
 		return fmt.Errorf("--level and --inside read the outline; drop --view full")
 	}
-	value, err := describeSlide(slide, base, flags.Arg(0), *offset, *limit, slideOutline{view: *view, level: *level, inside: *inside})
+	paged := false
+	flags.Visit(func(f *flag.Flag) { paged = paged || f.Name == "offset" || f.Name == "limit" })
+	if paged && (*view == "outline" || *level != "" || *inside != "") {
+		return fmt.Errorf("--offset and --limit page the full element list; drop them or use --view full")
+	}
+	value, err := describeSlide(slide, base, flags.Arg(0), *offset, *limit, slideOutline{view: *view, level: *level, inside: *inside, json: *format == "json"})
 	if err != nil {
 		return err
 	}

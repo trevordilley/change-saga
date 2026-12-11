@@ -101,6 +101,10 @@ func TestFragmentAllowlist(t *testing.T) {
 		`<rect fill="url(http://x/y.svg#g)"/>`, `<use href="http://x/y.svg#g"/>`, `<use href="#missing"/>`,
 		`<rect filter="url(#f)"/>`, `<filter id="f"><feImage href="x.png"/></filter>`,
 		`<foreignObject><div/></foreignObject>`, `<rect fill="@not-a-token"/>`,
+		// Reference chains may not multiply.
+		`<defs><g id="a"><rect width="1" height="1"/></g><g id="b"><use href="#a"/><use href="#a"/></g></defs><use href="#b"/>`,
+		`<defs><pattern id="p" width="1" height="1"><rect width="1" height="1"/></pattern><pattern id="q" width="2" height="2"><rect width="2" height="2" fill="url(#p)"/></pattern></defs>`,
+		`<defs><rect id="r" width="1" height="1"/></defs>` + strings.Repeat(`<use href="#r"/>`, 65),
 	} {
 		if _, err := parseFragment(fragment); err == nil {
 			t.Errorf("fragment accepted: %s", fragment)
@@ -292,7 +296,7 @@ func TestReviewRegressions(t *testing.T) {
 		"url in transform":    `<g transform="translate(url(#x))"><rect/></g>`,
 		"duplicate attribute": `<rect x="1" x="2" width="3" height="4"/>`,
 		"mixed content":       `<text>a<tspan>b</tspan>c</text>`,
-		"named color call":    `<rect fill="rgb(1,2,3)" width="1" height="1"/>`,
+		"external color call": `<rect fill="url(https://x/y#z)" width="1" height="1"/>`,
 	} {
 		if _, err := parseFragment(fragment); err == nil {
 			t.Errorf("%s accepted: %s", name, fragment)

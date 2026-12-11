@@ -308,5 +308,90 @@ func parseMarkup(markup string) ([]xml.Attr, []*node, error) {
 			return nil, nil, fmt.Errorf("fragment reference #%s names no id in the same fragment", reference)
 		}
 	}
+	if err := boundReferenceExpansion(root); err != nil {
+		return nil, nil, err
+	}
 	return rootAttrs, root.children, nil
+}
+
+// maxFragmentUses bounds <use> clones so a small fragment cannot expand into
+// an enormous rendering.
+const maxFragmentUses = 64
+
+// boundReferenceExpansion stops reference chains from multiplying: a <use>
+// may not clone anything that itself contains a <use>, and a pattern may not
+// paint with another pattern. Together with maxFragmentUses this keeps the
+// rendered size proportional to the fragment.
+func boundReferenceExpansion(root *node) error {
+	byID := map[string]*node{}
+	uses := 0
+	var index func(*node)
+	index = func(n *node) {
+		if n.tag == "use" {
+			uses++
+		}
+		for _, a := range n.attrs {
+			if a[0] == "id" {
+				byID[a[1]] = n
+			}
+		}
+		for _, c := range n.children {
+			index(c)
+		}
+	}
+	index(root)
+	if uses > maxFragmentUses {
+		return fmt.Errorf("fragment has %d <use> elements; at most %d are allowed", uses, maxFragmentUses)
+	}
+	contains := func(n *node, match func(*node) bool) bool {
+		var walk func(*node) bool
+		walk = func(m *node) bool {
+			if match(m) {
+				return true
+			}
+			for _, c := range m.children {
+				if walk(c) {
+					return true
+				}
+			}
+			return false
+		}
+		return walk(n)
+	}
+	paintsWithPattern := func(m *node) bool {
+		for _, a := range m.attrs {
+			if strings.HasPrefix(a[1], "url(#") {
+				if target := byID[a[1][5:len(a[1])-1]]; target != nil && target.tag == "pattern" {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var check func(*node) error
+	check = func(n *node) error {
+		if n.tag == "use" {
+			for _, a := range n.attrs {
+				if a[0] == "href" {
+					if target := byID[a[1][1:]]; target != nil && contains(target, func(m *node) bool { return m.tag == "use" }) {
+						return fmt.Errorf("fragment <use> may not clone an element that contains another <use>")
+					}
+				}
+			}
+		}
+		if n.tag == "pattern" {
+			for _, c := range n.children {
+				if contains(c, paintsWithPattern) {
+					return fmt.Errorf("fragment pattern may not paint with another pattern")
+				}
+			}
+		}
+		for _, c := range n.children {
+			if err := check(c); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return check(root)
 }

@@ -255,8 +255,8 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 		out.LevelCounts = nil
 	}
 
-	// Filtering: a level keeps concepts painted there (their ancestors stay
-	// as context); inside keeps one subtree.
+	// Filtering: a level keeps concepts painted there, nesting each under its
+	// closest kept ancestor; inside keeps one subtree.
 	keep := map[*OutlineConcept]bool{}
 	var insideRoot *OutlineConcept
 	if options.Inside != "" {
@@ -317,11 +317,14 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 				if other == concept || keep[other] || !under(other, concept) {
 					continue
 				}
-				concept.MoreInside++
+				deeperHere := false
 				for _, l := range other.Levels {
 					if levelIndex[l] > current {
-						deeper[l] = true
+						deeper[l], deeperHere = true, true
 					}
+				}
+				if deeperHere {
+					concept.MoreInside++
 				}
 			}
 			for _, l := range out.Levels {

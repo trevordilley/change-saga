@@ -85,8 +85,8 @@ Levels of abstraction:
     {"op":"scale","value":4}
   multiplies every length and keeps level zooms. Give prototypes on large boards
   a viewport_width (390 phone, 1280 desktop) so their page lays out normally.
-  A level's camera width must
-  stay at least the canvas extent / 10000; split boards that need more depth.
+  Keep each level's camera width at least the canvas extent / 10000; whiteboard
+  check warns past that, where panning jitters. Split boards that need more depth.
   Read the complete source with whiteboard get; inspect named levels, canonical
   paths, frozen/mapped sources and effective membership with whiteboard describe.
   Use the returned content_digest as --expected-content-digest for an atomic edit.

@@ -154,10 +154,8 @@ func validateAbstraction(d Document, add func(string, ...any)) {
 		if i > 0 && positiveFinite(level.Zoom) && positiveFinite(a.Levels[i-1].Zoom) && d.AbstractionReferenceWidth()/level.Zoom >= d.AbstractionReferenceWidth()/a.Levels[i-1].Zoom {
 			add("%s.zoom: derived camera widths must strictly decrease; anchors are indistinguishable or reversed", field)
 		}
-		if width := d.AbstractionReferenceWidth() / level.Zoom; !positiveFinite(width) {
+		if !positiveFinite(d.AbstractionReferenceWidth() / level.Zoom) {
 			add("%s.zoom produces an unsafe nonfinite or zero camera width", field)
-		} else if extent := math.Max(d.Width, d.Height); width < extent/MaxZoomDepth {
-			add("%s.zoom: camera width %s is below %s (canvas extent ÷ %d); browsers cannot place content precisely that deep, so enlarge the more concrete levels' drawing or split the board", field, strconv.FormatFloat(width, 'g', 6, 64), strconv.FormatFloat(extent/MaxZoomDepth, 'g', 6, 64), MaxZoomDepth)
 		}
 	}
 	validateAbstractionGraph(d, add)
@@ -178,4 +176,23 @@ func abstractionContract() map[string]any {
 		"level_operations": []string{"level-add id [before] set:{name,zoom}", "level-rename id set:{name}", "level-move id [before] [set:{zoom}]; omitted before appends to the end, including zoom-only edits", "level-remove id"},
 		"compatibility":    "drawing version 1 and Saga version 5 unchanged; absent metadata is never injected; unsupported metadata versions fail; exact source pins are never refreshed by adoption",
 	}
+}
+
+// AbstractionPrecisionWarnings reports levels whose camera is narrower than the
+// canvas extent ÷ MaxZoomDepth. Browsers stop placing content precisely at
+// that depth, so panning visibly jitters. It is report-only: such boards stay
+// valid, and authors can enlarge the concrete levels' drawing or split the board.
+func (d Document) AbstractionPrecisionWarnings() []string {
+	if d.Abstraction == nil {
+		return nil
+	}
+	var out []string
+	extent := math.Max(d.Width, d.Height)
+	for i, level := range d.Abstraction.Levels {
+		if width := d.AbstractionReferenceWidth() / level.Zoom; positiveFinite(width) && width < extent/MaxZoomDepth {
+			out = append(out, fmt.Sprintf("abstraction.levels[%d] %s: camera width %s is below %s (canvas extent ÷ %d); browsers cannot place content precisely that deep, so panning may jitter. Enlarge the more concrete levels' drawing or split the board.",
+				i, level.ID, strconv.FormatFloat(width, 'g', 6, 64), strconv.FormatFloat(extent/MaxZoomDepth, 'g', 6, 64), MaxZoomDepth))
+		}
+	}
+	return out
 }

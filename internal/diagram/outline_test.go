@@ -19,7 +19,7 @@ func outlineFixture(t *testing.T) *Composition {
 		{ID: "api", Kind: "node", Shape: "rect", Label: "API", X: 100, Y: 200, Width: 800, Height: 600, Style: "normal", Abstraction: &ElementAbstraction{From: "sections", Through: "sections"}},
 		{ID: "api-inside", Kind: "node", Shape: "rect", Label: "API", X: 100, Y: 200, Width: 800, Height: 600, Style: "normal", Abstraction: &ElementAbstraction{From: "internals", Expands: "api"}},
 		{ID: "store", Kind: "node", Shape: "rect", Label: "Order store", X: 1100, Y: 200, Width: 800, Height: 600, Style: "normal", Abstraction: &ElementAbstraction{From: "sections"}},
-		{ID: "api-store", Kind: "edge", From: "api", To: "store", Label: "writes", Points: []Point{{X: 900, Y: 500}, {X: 1100, Y: 500}}, Style: "normal", Abstraction: &ElementAbstraction{From: "sections", Through: "sections"}},
+		{ID: "api-store", Kind: "edge", From: "api", To: "store", Label: "writes", LabelBox: &Box{X: 940, Y: 460, Width: 120, Height: 30}, Points: []Point{{X: 900, Y: 500}, {X: 1100, Y: 500}}, Style: "normal", Abstraction: &ElementAbstraction{From: "sections", Through: "sections"}},
 		{ID: "validate", Kind: "node", Shape: "rect", Label: "Validate", X: 150, Y: 400, Width: 300, Height: 200, Style: "normal", Abstraction: &ElementAbstraction{From: "internals"}},
 		{ID: "persist", Kind: "node", Shape: "rect", Label: "Persist", X: 550, Y: 400, Width: 300, Height: 200, Style: "normal", Abstraction: &ElementAbstraction{From: "internals"}},
 		{ID: "flow", Kind: "edge", From: "validate", To: "persist", Points: []Point{{X: 450, Y: 500}, {X: 550, Y: 500}}, Style: "normal", Abstraction: &ElementAbstraction{From: "internals"}},

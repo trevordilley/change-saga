@@ -22,7 +22,7 @@ var whiteboardAbstractionJavaScript = diagram.AbstractionProjectionScript + `
     select.addEventListener('change',request,{signal});
     q('[data-abstraction-level-go]',board).addEventListener('click',request,{signal});
     for (const tick of qa('[data-abstraction-tick]',gauge)) tick.addEventListener('click',()=>{
-      board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:tick.dataset.abstractionTick}}));
+      board.dispatchEvent(new CustomEvent('whiteboard:level-request',{detail:{id:tick.dataset.abstractionTick,byHand:true}}));
     },{signal});
     board.addEventListener('whiteboard:depth',event=>{
       const {depth,level}=event.detail;if (!level) return;
