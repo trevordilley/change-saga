@@ -53,6 +53,41 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 		rng.Against, rng.Head = c.Base, c.Head
 	}
 	owner := &app{root: selected.SagaRoot, sourceDir: selected.SourceRoot, rng: rng}
+	landing := ReviewLandingMetadata{SagaCommit: selected.View.SagaGitSource.Commit, SourceCommit: selected.View.SourceCommit, ReviewRanges: append([]CapturedRange{}, selected.View.ReviewRanges...), States: map[string]reviewstate.State{}}
+	// Landing is the original native owner's read of this selected document.
+	// Its record locator is the original selected Saga path, not extraction.
+	landingOwner := &app{root: filepath.Join(selected.View.OriginalSagaRepository, filepath.FromSlash(selected.View.SagaGitSource.SagaPath)), sourceDir: selected.View.OriginalSourceRepository, rng: rng, ledger: reviewstate.OpenLedger(ctx, selected.View.OriginalSourceRepository)}
+	landingDoc := *doc
+	landingDoc.Reviews = nil
+	for _, review := range doc.Reviews {
+		copy := *review
+		relative, err := filepath.Rel(selected.SagaRoot, review.Directory)
+		if err != nil {
+			return StaticCaptureFacts{}, err
+		}
+		copy.Directory = filepath.Join(landingOwner.root, relative)
+		if copy.Head == "" || copy.Head == "HEAD" {
+			copy.Head = selected.View.SourceCommit
+		}
+		landingDoc.Reviews = append(landingDoc.Reviews, &copy)
+	}
+	states := landingOwner.computeReviewStates(ctx, &landingDoc)
+	merged := map[string]bool{}
+	for id, state := range states {
+		landing.States[id] = state.State
+		if state.Merged() && !state.Compared {
+			merged[id] = true
+		}
+	}
+	memo, cached, hit, err := lookupNativeAcquisition(ctx, selected, doc, landing, merged, owner)
+	if err != nil {
+		return StaticCaptureFacts{}, err
+	}
+	if hit {
+		return cached, selected.ValidateSourceInputs(ctx)
+	}
+	prepdiag.Count(ctx, "native_facts_capture", 1)
+	observeNativeAcquisition(ctx, "capture")
 	options := requirements.LoadOptions{GitSource: &selected.View.SagaGitSource}
 	records, err := requirements.LoadWithOptions(selected.SagaRoot, doc.Manifest.ID, options)
 	if err != nil {
@@ -84,32 +119,6 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	receipt, err := staticExportShellReceipt(ctx, selected.SagaRoot)
 	if err != nil {
 		return StaticCaptureFacts{}, err
-	}
-	landing := ReviewLandingMetadata{SagaCommit: selected.View.SagaGitSource.Commit, SourceCommit: selected.View.SourceCommit, ReviewRanges: append([]CapturedRange{}, selected.View.ReviewRanges...), States: map[string]reviewstate.State{}}
-	// Landing is the original native owner's read of this selected document.
-	// Its record locator is the original selected Saga path, not extraction.
-	landingOwner := &app{root: filepath.Join(selected.View.OriginalSagaRepository, filepath.FromSlash(selected.View.SagaGitSource.SagaPath)), sourceDir: selected.View.OriginalSourceRepository, rng: rng, ledger: reviewstate.OpenLedger(ctx, selected.View.OriginalSourceRepository)}
-	landingDoc := *doc
-	landingDoc.Reviews = nil
-	for _, review := range doc.Reviews {
-		copy := *review
-		relative, err := filepath.Rel(selected.SagaRoot, review.Directory)
-		if err != nil {
-			return StaticCaptureFacts{}, err
-		}
-		copy.Directory = filepath.Join(landingOwner.root, relative)
-		if copy.Head == "" || copy.Head == "HEAD" {
-			copy.Head = selected.View.SourceCommit
-		}
-		landingDoc.Reviews = append(landingDoc.Reviews, &copy)
-	}
-	states := landingOwner.computeReviewStates(ctx, &landingDoc)
-	merged := map[string]bool{}
-	for id, state := range states {
-		landing.States[id] = state.State
-		if state.Merged() && !state.Compared {
-			merged[id] = true
-		}
 	}
 	checkpoints := map[string]*checkpointReviewView{}
 	var plans []PlanComparisonMetadata
@@ -163,7 +172,15 @@ func captureSelectedNativeFacts(ctx context.Context, selected SelectedSnapshot) 
 	if err != nil {
 		return StaticCaptureFacts{}, err
 	}
-	return StaticCaptureFacts{View: selected.View, Landing: landing, Checkpoints: checkpoints, PlanComparisons: plans, RelatedReviews: related, Newness: newness, Shell: shell.capture, declarations: shell}, selected.ValidateSourceInputs(ctx)
+	facts := StaticCaptureFacts{View: selected.View, Landing: landing, Checkpoints: checkpoints, PlanComparisons: plans, RelatedReviews: related, Newness: newness, Shell: shell.capture, declarations: shell}
+	if err := selected.ValidateSourceInputs(ctx); err != nil {
+		return StaticCaptureFacts{}, err
+	}
+	if memo != nil {
+		memo.save(ctx, facts)
+		shell.memo = memo
+	}
+	return facts, ctx.Err()
 }
 
 type staticExportShellOwner struct {
@@ -182,6 +199,7 @@ type staticExportShellOwner struct {
 	boardIDs    []string
 	boards      map[string]*whiteboardView
 	boardVisual map[string]bool
+	memo        *nativeAcquisitionMemo
 }
 
 func (s *staticExportShellOwner) whiteboardDocuments() ([]whiteboardDocumentView, error) {
@@ -212,13 +230,17 @@ func (s *staticExportShellOwner) whiteboardDocuments() ([]whiteboardDocumentView
 
 // Only native navigation-consumed whiteboard identity/section facts are read.
 // Composition description does no SVG, Markdown, prototype or evidence render.
-func (s *staticExportShellOwner) board(id, selector string) (*whiteboardView, bool, error) {
+func (s *staticExportShellOwner) board(ctx context.Context, id, selector string) (*whiteboardView, bool, error) {
 	if id == "" {
 		return nil, false, nil
 	}
 	key := id + "\x00" + selector
 	if board, ok := s.boards[key]; ok {
 		return board, s.boardVisual[key], nil
+	}
+	if board, visual, hit := s.memo.board(key); hit {
+		s.boards[key], s.boardVisual[key] = board, visual
+		return board, visual, ctx.Err()
 	}
 	board := &whiteboardView{ID: id, Href: whiteboardMetadataHref(s.metadata, id, selector)}
 	s.boards[key] = board
@@ -248,6 +270,7 @@ func (s *staticExportShellOwner) board(id, selector string) (*whiteboardView, bo
 		}
 	}
 	s.boardVisual[key] = true
+	s.memo.saveBoard(ctx, key, board)
 	return board, true, nil
 }
 
@@ -323,18 +346,18 @@ func (s *staticExportShellOwner) captureRequest(r *http.Request) (PageShellData,
 	}
 	data.FeatureGrouping = featureGrouping(r, s.document)
 	roadmapGrouping := featureCollectionGrouping(r, s.document, true)
-	current, visual, err := s.board(s.metadata.Roles["erd"], "")
+	current, visual, err := s.board(r.Context(), s.metadata.Roles["erd"], "")
 	if err != nil {
 		return PageShellData{}, err
 	}
 	var selected *whiteboardView
 	if route.kind == "whiteboard" {
-		selected, _, err = s.board(route.id, r.URL.Query().Get("content_digest"))
+		selected, _, err = s.board(r.Context(), route.id, r.URL.Query().Get("content_digest"))
 	}
 	if route.kind == "technical-area" && route.id == "erd" {
 		selected = current
 		if selector := r.URL.Query().Get("content_digest"); selector != "" {
-			selected, visual, err = s.board("data-model", selector)
+			selected, visual, err = s.board(r.Context(), "data-model", selector)
 		}
 	}
 	if err != nil {

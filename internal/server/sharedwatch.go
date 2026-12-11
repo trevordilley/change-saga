@@ -352,6 +352,11 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 		if err != nil {
 			return err
 		}
+		store, err := fragmentcache.Default(selected.View.Owner)
+		if err != nil {
+			return err
+		}
+		ctx = context.WithValue(ctx, nativeAcquisitionCacheKey{}, store)
 		facts, err := captureSelectedNativeFacts(ctx, selected)
 		if err != nil {
 			return err
@@ -456,10 +461,6 @@ func (a *app) prepareSharedSelectionOnce(ctx context.Context, selection Snapshot
 		}
 		if reconcile != nil {
 			reconcile.begin(key)
-		}
-		store, err := fragmentcache.Default(selected.View.Owner)
-		if err != nil {
-			return err
 		}
 		publish := func(ctx context.Context, captured fragmentcache.SnapshotContext, d fragmentcache.Descriptor, b []byte) error {
 			unit, err := fragmentcache.NewSharedPublishUnit(captured, d, b)
