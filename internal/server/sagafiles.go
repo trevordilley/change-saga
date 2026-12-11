@@ -208,6 +208,10 @@ func (files *sagaFiles) slides(build func() (*sectionView, template.HTML, error)
 // contentDeprecations shares target health and lifecycle projections without
 // retaining any exact-code resolver or source-dependent result.
 func (files *sagaFiles) contentDeprecations(document requirements.Document) *deprecationview.ContentSnapshot {
-	files.deprecationsOnce.Do(func() { files.deprecationsView = deprecationview.NewContentSnapshotWith(document, func() *requirements.DeprecationTargets { return files.deprecationTargets(document.Root, document.SagaID) }) })
+	files.deprecationsOnce.Do(func() {
+		files.deprecationsView = deprecationview.NewContentSnapshotWith(document, func() *requirements.DeprecationTargets {
+			return files.deprecationTargets(document.Root, document.SagaID)
+		})
+	})
 	return files.deprecationsView
 }

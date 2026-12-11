@@ -115,7 +115,7 @@ func Build(document *saga.Saga, inventory *requirements.Inventory) *Index {
 // BuildWith is Build with the current whiteboards' Items the caller has
 // already read, such as a server snapshot's. They are only read.
 func BuildWith(document *saga.Saga, inventory *requirements.Inventory, boards []*saga.Item) *Index {
-	ix :=&Index{Inventory: inventory, byTarget: map[string][]incoming{}, records: map[string]*requirements.TechnicalRecord{}}
+	ix := &Index{Inventory: inventory, byTarget: map[string][]incoming{}, records: map[string]*requirements.TechnicalRecord{}}
 	if inventory == nil {
 		inventory = &requirements.Inventory{}
 		ix.Inventory = inventory
