@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/quality/model.go",
-      "start": 76,
-      "end": 99,
-      "digest": "sha256:9c1d6c9254b02f82d924ce1798b491abfca81b2a66eef190fda23fca1bd8f186",
+      "start": 77,
+      "end": 101,
+      "digest": "sha256:540fac86699a01bef9017b58203c80b74bfb0e3e605356e57eb25be985a75958",
       "note": "Defines and atomically creates a complete ordered test-case revision and proposed lifecycle head."
     }
   ]

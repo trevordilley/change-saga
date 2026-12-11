@@ -1,0 +1,41 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "bank-test-implementation-reject",
+  "test_case": "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts",
+  "test_revision": "sha256:13f08328025dbd02783361b87a327f619ae018df6113bfb315a993ed129423bb",
+  "role": "test_implementation",
+  "steps": [
+    "reject"
+  ],
+  "code": [
+    {
+      "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+      "path": "internal/livingapp/quality_execution_test.go",
+      "start": 149,
+      "end": 188,
+      "digest": "sha256:03caeebe99cd1161afbcfe5709bd31cb0ba7e6a97808137f1f57dadd1bbe7c51"
+    },
+    {
+      "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+      "path": "internal/livingapp/quality_execution_test.go",
+      "start": 256,
+      "end": 271,
+      "digest": "sha256:05cd849878f9fc4016ec2c8a2a083ecaff4a1c49d123b4fe323e9a2df723551c"
+    },
+    {
+      "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+      "path": "internal/livingapp/quality_execution_test.go",
+      "start": 322,
+      "end": 367,
+      "digest": "sha256:8d2995138ea8ec2d41589849ab1df91c400e3b65526d5ebee07afb0ad656ebd4"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts:evidence:test-implementation-2",
+    "urn:change-saga:change-saga:test-case:quality-e2e-omission-counts:evidence:test-implementation-3"
+  ],
+  "created_at": "2026-12-11T19:40:22Z"
+}

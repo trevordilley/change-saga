@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "3a562ec20fe9f540890452bd9c1cb0f1618d42fa",
+      "path": "internal/quality/load.go",
+      "start": 72,
+      "end": 121,
+      "digest": "sha256:bab25f4b7fe317dcae47472f33e48d9a884c9b78c1da4f202440a0499a38869e",
+      "note": "Loads the project Quality root first (the only place test banks may live), then each legacy feature root, mapping policies and test-case records while app-wide IDs stay unique."
+    }
+  ]
+}
