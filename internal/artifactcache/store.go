@@ -29,6 +29,7 @@ var inspectionScript []byte
 
 const Version = 1
 const maxRecords = 200000
+const maxManifestBytes = 256 << 20
 
 type Record struct {
 	Sequence int    `json:"sequence"`
@@ -80,8 +81,16 @@ func Open(dir string) (*Store, error) {
 		}
 	}
 	s := &Store{root: root, records: map[string]Record{}, manifest: Manifest{Version: Version, Frontiers: map[fragmentcache.ContextKey]json.RawMessage{}}}
-	if b, e := os.ReadFile(filepath.Join(root, "manifest.json")); e == nil {
-		if len(b) > 64<<20 || json.Unmarshal(b, &s.manifest) != nil || s.manifest.Version != Version {
+	manifestPath := filepath.Join(root, "manifest.json")
+	if info, e := os.Stat(manifestPath); e == nil {
+		if info.Size() > maxManifestBytes {
+			return nil, fmt.Errorf("artifact manifest exceeds %d-byte bound", maxManifestBytes)
+		}
+		b, e := os.ReadFile(manifestPath)
+		if e != nil {
+			return nil, e
+		}
+		if len(b) > maxManifestBytes || json.Unmarshal(b, &s.manifest) != nil || s.manifest.Version != Version {
 			return nil, fmt.Errorf("unsupported artifact manifest")
 		}
 		if s.manifest.Frontiers == nil {
@@ -241,9 +250,14 @@ func (s *Store) Save(report any, frontiers map[fragmentcache.ContextKey]json.Raw
 	if e := atomicWrite(filepath.Join(s.root, "inspect_saga.py"), inspectionScript); e != nil {
 		return e
 	}
-	data, e := json.MarshalIndent(s.manifest, "", "  ")
+	// Frontiers and diagnostic ledgers can be large. Indentation multiplies
+	// nested metadata without adding information; keep the portable form compact.
+	data, e := json.Marshal(s.manifest)
 	if e != nil {
 		return e
+	}
+	if len(data)+1 > maxManifestBytes {
+		return fmt.Errorf("artifact manifest exceeds %d-byte bound", maxManifestBytes)
 	}
 	return atomicWrite(filepath.Join(s.root, "manifest.json"), append(data, '\n'))
 }

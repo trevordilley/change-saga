@@ -24,9 +24,13 @@ class ProgressTests(unittest.TestCase):
         self.assertIn("42 accepted", output["title"])
         self.assertIn("last pass boundary", output["summary"])
         self.assertIn("native_facts", output["summary"])
+        event["activity"]["active"] = None
+        self.assertIn("42 accepted", progress.check_output(event)["title"])
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "progress.json"
             path.write_text(json.dumps({"version": 1, "commit": "old", "state": "complete"}))
+            self.assertEqual(progress.read_event(path, "new", event), event)
+            path.write_text("[]")
             self.assertEqual(progress.read_event(path, "new", event), event)
             path.write_text('{"version":')
             self.assertEqual(progress.read_event(path, "new", event), event)
@@ -57,7 +61,7 @@ class ProgressTests(unittest.TestCase):
                 for state in ("partial", "complete"):
                     requests.clear()
                     child = ("import os,json,pathlib,time; assert 'GITHUB_TOKEN' not in os.environ; "
-                             f"pathlib.Path({str(path)!r}).write_text(json.dumps({{'version':1,'commit':'abc','state':'running','progress':{{'origin_accepted':42}}}})); time.sleep(0.2); "
+                             f"pathlib.Path({str(path)!r}).write_text(json.dumps({{'version':1,'commit':'abc','state':'running','progress':{{'origin_accepted':42}},'activity':{{'active':None}}}})); time.sleep(0.2); "
                              f"pathlib.Path({str(path)!r}).write_text(json.dumps({{'version':1,'commit':'abc','state':{state!r}}}))")
                     result = subprocess.run([sys.executable, str(SCRIPT), "--file", str(path), "--check-interval", "0.02", "--", sys.executable, "-c", child],
                                             env=env, capture_output=True, text=True, timeout=10)
@@ -74,6 +78,11 @@ class ProgressTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join()
+
+    def test_telemetry_formatting_failure_cannot_abort_preparation(self):
+        check = progress.Check({"GITHUB_TOKEN":"test", "GITHUB_REPOSITORY":"owner/repo", "SYNC_COMMIT":"abc"})
+        check.update({"elapsed_seconds": "malformed"})
+        self.assertFalse(check.enabled)
 
 
 if __name__ == "__main__":

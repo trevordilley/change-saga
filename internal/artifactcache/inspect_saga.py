@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 
 def records():
     path = ROOT / "manifest.json"
-    if path.stat().st_size > 64 * 1024 * 1024:
+    if path.stat().st_size > 256 * 1024 * 1024:
         raise ValueError("manifest exceeds size bound")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if manifest.get("version") != 1:
@@ -75,6 +75,8 @@ def main():
                 media = "text/html; charset=utf-8"
             else:
                 record = objects.get(path.lstrip("/"))
+                if record is None:
+                    record = objects.get(path.lstrip("/").rstrip("/") + "/index.html")
                 if record is None:
                     self.send_error(404, "Artifact has no published object at this path")
                     return

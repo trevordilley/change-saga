@@ -43,11 +43,17 @@ func (s *Store) Handler() http.Handler {
 			return
 		}
 		key := strings.TrimPrefix(r.URL.Path, "/")
+		if strings.HasSuffix(key, "/") {
+			key += "index.html"
+		}
 		if !validKey(key) {
 			http.NotFound(w, r)
 			return
 		}
 		b, record, e := s.Read(key)
+		if os.IsNotExist(e) {
+			b, record, e = s.Read(key + "/index.html")
+		}
 		if os.IsNotExist(e) {
 			http.NotFound(w, r)
 			return

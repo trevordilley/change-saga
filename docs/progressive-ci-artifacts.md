@@ -74,6 +74,24 @@ prepared Saga. Native hosted paths are served from verified record mappings,
 not from arbitrary filesystem paths. Partial selections keep their existing
 pending/retry behavior; inspection never renders missing content.
 
+## Resume a saved CI artifact after a tooling fix
+
+Manual dispatch accepts `saga_commit` (the exact authored/source commit) and
+`resume_run` (an earlier run's downloadable journal). The workflow code can move
+forward while the Saga/source inputs stay fixed:
+
+```sh
+gh workflow run saga-artifacts.yml --ref ci/progressive-artifact-cache \
+  -f saga_commit=COMMIT -f resume_run=RUN_ID
+```
+
+The seed's report must name that commit for both trees. Its journal replaces the
+restored artifact directory rather than merging unrelated record sequences;
+normal native input/renderer/digest validation still governs reuse. Artifact
+manifests are compact JSON with a matching 256 MiB read/write bound. Oversized
+metadata fails with a named bound error rather than producing an unreadable
+manifest. Preparation's partial/completion semantics remain unchanged.
+
 ## Prepare or resume locally
 
 Use a stable caller-supplied repository namespace, not a checkout path:

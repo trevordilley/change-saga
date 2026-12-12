@@ -7,7 +7,6 @@ import signal
 import subprocess
 import time
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
@@ -27,7 +26,7 @@ def check_output(event):
             ("discovered", "completed", "queued", "waiting", "failed", "enumerated")))
     else:
         summary.append("Discovery totals are not available until the first pass boundary.")
-    for active in activity.get("active", []):
+    for active in activity.get("active") or []:
         summary.append(f"Active: {active['stage']} ({int(active['elapsed_seconds'])}s).")
     counts = activity.get("counts") or {}
     if counts:
@@ -49,26 +48,27 @@ class Check:
     def update(self, event, conclusion=None):
         if not self.enabled:
             return
-        data = {"name": "Saga publication progress",
-                "details_url": self.url, "status": "completed" if conclusion else "in_progress",
-                "output": check_output(event)}
-        if not self.id:
-            data["head_sha"] = self.sha
-        if conclusion:
-            data["conclusion"] = conclusion
-        suffix = f"/{self.id}" if self.id else ""
-        request = Request(f"{self.base}/repos/{self.repo}/check-runs{suffix}",
-                          data=json.dumps(data).encode(), method="PATCH" if self.id else "POST",
-                          headers={"Authorization": "Bearer " + self.token,
-                                   "Content-Type": "application/json",
-                                   "Accept": "application/vnd.github+json",
-                                   "X-GitHub-Api-Version": "2022-11-28"})
         try:
+            data = {"name": "Saga publication progress",
+                    "details_url": self.url, "status": "completed" if conclusion else "in_progress",
+                    "output": check_output(event)}
+            if not self.id:
+                data["head_sha"] = self.sha
+            if conclusion:
+                data["conclusion"] = conclusion
+            suffix = f"/{self.id}" if self.id else ""
+            request = Request(f"{self.base}/repos/{self.repo}/check-runs{suffix}",
+                              data=json.dumps(data).encode(), method="PATCH" if self.id else "POST",
+                              headers={"Authorization": "Bearer " + self.token,
+                                       "Content-Type": "application/json",
+                                       "Accept": "application/vnd.github+json",
+                                       "X-GitHub-Api-Version": "2022-11-28"})
             with urlopen(request, timeout=15) as response:
                 self.id = json.load(response)["id"]
-        except (HTTPError, URLError, OSError, ValueError, KeyError):
+        except Exception:
             # Fork PRs can lack checks:write. Progress logging and preparation
-            # continue; never print response bodies, headers or credentials.
+            # continue even after a telemetry formatting error; never print
+            # response bodies, headers or credentials.
             print("Live GitHub check unavailable; preparation stdout remains live.", flush=True)
             self.enabled = False
 
@@ -76,7 +76,7 @@ class Check:
 def read_event(path, commit, fallback):
     try:
         event = json.loads(path.read_text())
-        if event.get("version") == 1 and event.get("commit") == commit:
+        if isinstance(event, dict) and event.get("version") == 1 and event.get("commit") == commit:
             return event
     except (OSError, ValueError):
         pass

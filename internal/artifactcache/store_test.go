@@ -1,14 +1,19 @@
 package artifactcache
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
@@ -85,6 +90,122 @@ func TestArtifactRecordsResumeVerifyAndPreservePublicationOrder(t *testing.T) {
 	copied.Handler().ServeHTTP(r, httptest.NewRequest(http.MethodGet, "http://localhost/hosted/view/index.html", nil))
 	if r.Code != 200 || r.Body.String() != "hosted/view/index.html" {
 		t.Fatal(r)
+	}
+}
+
+func TestArtifactLargeLegacyManifestReopensAndCompacts(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "manifest.json")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.WriteString(`{"version":1,"report":{},"records":[]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	padding := bytes.Repeat([]byte(" "), 1<<20)
+	for range 65 {
+		if _, err = f.Write(padding); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenManifest(dir)
+	if err != nil {
+		t.Fatal("previously emitted large manifest cannot resume", err)
+	}
+	if err = s.Save(map[string]bool{"complete": false}, nil); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Size() > 1<<20 {
+		t.Fatal("manifest was not compacted", info, err)
+	}
+	if _, err = OpenManifest(dir); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestArtifactRejectsOversizedManifestBeforeReading(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "manifest.json")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.Truncate(maxManifestBytes + 1); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	_, err = OpenManifest(filepath.Dir(path))
+	if err == nil || !strings.Contains(err.Error(), "manifest exceeds") {
+		t.Fatal(err)
+	}
+}
+
+func TestArtifactDirectoryRoutesInBothInspectors(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"hosted/view/index.html", "hosted/view/technical/index.html"} {
+		if err = s.put(key, "text/html", []byte(key)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = s.Save(map[string]any{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	check := func(base string) {
+		t.Helper()
+		for path, body := range map[string]string{"/hosted/view/": "hosted/view/index.html", "/hosted/view/technical": "hosted/view/technical/index.html", "/hosted/view/technical/": "hosted/view/technical/index.html", "/hosted/view/unpublished": ""} {
+			client := http.Client{Timeout: 3 * time.Second}
+			r, err := client.Get(base + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, err := io.ReadAll(r.Body)
+			r.Body.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if body == "" {
+				if r.StatusCode != 404 {
+					t.Fatal("missing route substituted", r.StatusCode)
+				}
+				continue
+			}
+			if r.StatusCode != 200 || string(b) != body {
+				t.Fatalf("%s: %d %q", path, r.StatusCode, b)
+			}
+		}
+	}
+	server := httptest.NewServer(s.Handler())
+	defer server.Close()
+	check(server.URL)
+	if python, err := exec.LookPath("python3"); err == nil {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, python, filepath.Join(s.Root(), "inspect_saga.py"), "--port", "0")
+		pipe, err := cmd.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		defer func() { cancel(); _ = cmd.Wait() }()
+		scan := bufio.NewScanner(pipe)
+		if !scan.Scan() {
+			t.Fatal("Python inspector did not start", scan.Err())
+		}
+		var addr string
+		if _, err = fmt.Sscanf(scan.Text(), "Artifact inspection: %s", &addr); err != nil {
+			t.Fatal(scan.Text(), err)
+		}
+		check(strings.TrimSuffix(addr, "/"))
 	}
 }
 func TestArtifactDetectsCorruptionAndRejectsEscapingRecords(t *testing.T) {
