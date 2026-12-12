@@ -204,12 +204,36 @@
           "kind": "node",
           "shape": "rect",
           "label": "01 / One durable model, several ways to read it\nGo domain libraries own meaning; the CLI and HTTP reader compose them.",
+          "note": "Story scope: discoverable story/intent describe flags and structured diagram outlines. Open Sections for their CLI code pins.",
           "x": 3840,
           "y": 7680,
           "width": 46080,
           "height": 25600,
           "style": "ov-blue",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_describe.go",
+              "start": 315,
+              "end": 333,
+              "digest": "sha256:92d29490a579fa41646601241796eee73dd71321153ddf51ac77829833964ef0",
+              "note": "Diagram describe declares and validates repeatable story and effective-intent flags for machine-readable and text reads."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_whiteboard.go",
+              "start": 150,
+              "end": 173,
+              "digest": "sha256:d3fb097797552472d5e867b45efb786bdf013053d1380a9e13d41ef9937d0516",
+              "note": "Whiteboard describe narrows the progressive outline by its story and intent filter, while preserving level and inside selection."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent",
+            "urn:change-saga:change-saga:story:structured-ai-contract"
+          ],
           "abstraction": {
             "through": "overview"
           }
@@ -243,6 +267,29 @@
           "height": 8960,
           "style": "l2-blue",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_describe.go",
+              "start": 315,
+              "end": 333,
+              "digest": "sha256:92d29490a579fa41646601241796eee73dd71321153ddf51ac77829833964ef0",
+              "note": "Diagram describe declares and validates repeatable story and effective-intent flags for machine-readable and text reads."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_whiteboard.go",
+              "start": 150,
+              "end": 173,
+              "digest": "sha256:d3fb097797552472d5e867b45efb786bdf013053d1380a9e13d41ef9937d0516",
+              "note": "Whiteboard describe narrows the progressive outline by its story and intent filter, while preserving level and inside selection."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent",
+            "urn:change-saga:change-saga:story:structured-ai-contract"
+          ],
           "abstraction": {
             "from": "sections",
             "through": "sections"
@@ -260,6 +307,29 @@
           "height": 8960,
           "style": "l3-frame-blue",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_describe.go",
+              "start": 315,
+              "end": 333,
+              "digest": "sha256:92d29490a579fa41646601241796eee73dd71321153ddf51ac77829833964ef0",
+              "note": "Diagram describe declares and validates repeatable story and effective-intent flags for machine-readable and text reads."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/cli/diagram_whiteboard.go",
+              "start": 150,
+              "end": 173,
+              "digest": "sha256:d3fb097797552472d5e867b45efb786bdf013053d1380a9e13d41ef9937d0516",
+              "note": "Whiteboard describe narrows the progressive outline by its story and intent filter, while preserving level and inside selection."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent",
+            "urn:change-saga:change-saga:story:structured-ai-contract"
+          ],
           "abstraction": {
             "from": "internals",
             "expands": "codebase-cli-l2"
@@ -2321,12 +2391,43 @@
           "kind": "node",
           "shape": "rect",
           "label": "04 / Share rendering mechanisms; retain different meanings\nThree presentation families share primitives without sharing ownership rules.",
+          "note": "Story scope: diagram intent, story/feature selection and reader filtering. Open Sections for the code-pinned whiteboard and diagram representations.",
           "x": 52480,
           "y": 35840,
           "width": 46080,
           "height": 25600,
           "style": "ov-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard.go",
+              "start": 215,
+              "end": 267,
+              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 6,
+              "end": 44,
+              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
+              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/render.go",
+              "start": 218,
+              "end": 237,
+              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "through": "overview"
           }
@@ -2738,6 +2839,22 @@
               "end": 609,
               "digest": "sha256:63160d53a752e6f3e95f42d4cb7d9fc00d30b73e7cfbf364338f559ecf7496f9",
               "note": "Reconciliation requires explicit reassessment and complete current whiteboard publication; Git preserves earlier committed content and original pins."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard.go",
+              "start": 215,
+              "end": 267,
+              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 6,
+              "end": 44,
+              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
+              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
             }
           ],
           "criterion_links": [
@@ -2753,6 +2870,10 @@
               "story_revision": "sha256:334806517d80b7139f2de7b61a49fbebdf39f5f7802d281fa366dd7daadf119a",
               "rationale": "The current reader exposes changed native evidence and requires explicit reassessment of current explanation and exact pins; Git retains committed earlier content."
             }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
           ],
           "record": "urn:change-saga:change-saga:feature:visual-implementation",
           "abstraction": {
@@ -2772,6 +2893,28 @@
           "height": 8960,
           "style": "l3-frame-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard.go",
+              "start": 215,
+              "end": 267,
+              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/server/whiteboard_script.go",
+              "start": 6,
+              "end": 44,
+              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
+              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals",
             "expands": "presentation-boards-l2"
@@ -2883,7 +3026,19 @@
               "end": 186,
               "digest": "sha256:2611500d82402cf59305e1cfd44e5d29d58780f887dc5de448f348bfc7b302bc",
               "note": "Evidence and semantic links are optional metadata; code is still literal code-block text and geometry stays authored."
+            },
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/render.go",
+              "start": 218,
+              "end": 237,
+              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
             }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
           ],
           "abstraction": {
             "from": "sections",
@@ -2902,6 +3057,20 @@
           "height": 8960,
           "style": "l3-frame-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/render.go",
+              "start": 218,
+              "end": 237,
+              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals",
             "expands": "presentation-diagram-l2"
@@ -2918,6 +3087,20 @@
           "height": 3200,
           "style": "l3-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/intent.go",
+              "start": 80,
+              "end": 102,
+              "digest": "sha256:8b5dfa4690d58380de2ac66562f9b6d4185aacb3ae40796ce3acedadf69783c1",
+              "note": "Intent follows explicit parent chains; story links remain direct on each semantic element."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals"
           }
@@ -2963,6 +3146,20 @@
           "height": 3200,
           "style": "l3-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/intent.go",
+              "start": 103,
+              "end": 116,
+              "digest": "sha256:4b6501fa0ee664a759aefd2ea8d46f8b0d2bb15b7792b38fea203d61ad354dbc",
+              "note": "An edge must match its own story and effective-intent selection as well as both endpoint matches."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals"
           }
@@ -2993,6 +3190,20 @@
           "height": 3200,
           "style": "l3-yellow",
           "wrap": true,
+          "evidence": [
+            {
+              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "path": "internal/diagram/render.go",
+              "start": 218,
+              "end": 237,
+              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
+            }
+          ],
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals"
           }
@@ -3006,6 +3217,10 @@
           "from": "presentation-diagram-p0",
           "to": "presentation-diagram-p5",
           "head": "arrow",
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals"
           }
@@ -3045,6 +3260,10 @@
           "from": "presentation-diagram-p3",
           "to": "presentation-diagram-p5",
           "head": "arrow",
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "internals"
           }
@@ -3113,6 +3332,10 @@
             "width": 8320,
             "height": 1152
           },
+          "intent": "implemented",
+          "stories": [
+            "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+          ],
           "abstraction": {
             "from": "sections",
             "through": "sections"
