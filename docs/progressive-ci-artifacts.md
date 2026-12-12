@@ -60,9 +60,14 @@ require that memo or the original checkout.
 
 ## Download and inspect
 
-Download the artifact from the workflow run and unzip it into `./artifact`:
+Download the artifact from the workflow run and unzip it into `./artifact`.
+New runs contain `saga-bundle.tar.gz` and its checksum: packaging the file set
+first avoids the artifact action's observed call-stack failure with very large
+file lists. Unpack with the repository helper, which also accepts older expanded
+artifacts unchanged:
 
 ```sh
+python3 scripts/saga-artifact-bundle.py ./artifact
 python3 artifact/inspect_saga.py --verify
 python3 artifact/inspect_saga.py --port 7344
 ```

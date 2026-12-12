@@ -81,6 +81,7 @@ jobs:
           )
           gh run download "$RESUME_RUN" --repo "$GITHUB_REPOSITORY" \
             --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/recovered-artifact"
+          python3 scripts/saga-artifact-bundle.py "$RUNNER_TEMP/recovered-artifact"
           ORIGINAL_PRODUCER=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN" --jq .head_sha)
           python3 scripts/saga-artifact-seed.py "$RUNNER_TEMP/recovered-artifact" "$SYNC_COMMIT" "$ORIGINAL_PRODUCER" \
             > "$RUNNER_TEMP/seed-result.json"
@@ -149,12 +150,22 @@ jobs:
             ${{ env.CHANGE_SAGA_CACHE_DIR }}
             ${{ env.ARTIFACT_DIR }}
           key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: pack downloadable artifact
+        if: always()
+        run: |
+          if test -d "$ARTIFACT_DIR"; then
+            tar -cf - -C "$ARTIFACT_DIR" . | gzip -1 > "$RUNNER_TEMP/saga-bundle.tar.gz"
+            (cd "$RUNNER_TEMP" && sha256sum saga-bundle.tar.gz > saga-bundle.sha256)
+          fi
       - name: downloadable artifact and diagnostics
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: saga-${{ env.SYNC_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.ARTIFACT_DIR }}/
+          path: |
+            ${{ runner.temp }}/saga-bundle.tar.gz
+            ${{ runner.temp }}/saga-bundle.sha256
+          compression-level: 0
           retention-days: 14
           if-no-files-found: warn
       - name: require a complete Saga snapshot
