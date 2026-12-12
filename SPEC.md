@@ -1369,6 +1369,26 @@ and a diagram without a reveal renders exactly as before. The reviewer
 targets a slide's frame at a reveal anchor each time the slide is shown,
 alternating the two so the animation replays; an element landmark then
 retargets the frame at its element and shows the finished drawing.
+Semantic elements may carry optional `intent: "proposed" | "implemented"` and
+`stories: ["urn:change-saga:<saga>:story:<id>"]`. Story URNs must be unique;
+whiteboard publication verifies that they exist in this Saga. Decorative elements
+cannot carry either field. Intent inherits from the nearest enclosing group,
+section or imported frame unless a descendant overrides it; no authored intent
+means `unspecified` in reading projections. Story links are direct, not inherited.
+`criterion_links` also link their stories, and `record` counts when it names a story.
+No inventory definition is needed. These claims are independent of story lifecycle.
+
+The whiteboard toolbar filters by any selected story (shown by title) AND any
+selected effective intent. Empty selections mean any. Nonmatches dim without
+moving or hiding; connections follow both endpoint matches. Match counts use the
+current abstraction. Clear filters restores all paint. `whiteboard describe` and
+`diagram describe` accept repeatable `--story URN` and
+`--intent proposed|implemented|unspecified`, applying the same rules before
+pagination and showing intent and stories in their outlines. `whiteboard check`
+reports (without blocking) implemented elements linked only to proposed, deferred
+or rejected stories, and proposed elements linked only to accepted stories when
+they carry code evidence. Missing/conflicted lifecycle state is not inferred.
+
 `diagram describe` prints the reveal and each element's ranked step.
 
 A generated slide paints with the [design tokens](#design-tokens), so it

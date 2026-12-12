@@ -8,6 +8,8 @@ import (
 
 // Summary is one semantic element in the reading view.
 type Summary struct {
+	Intent         string              `json:"intent"`
+	Stories        []string            `json:"stories"`
 	Abstraction    *ElementAbstraction `json:"abstraction,omitempty"`
 	AuthoredLevels []AbstractionLevel  `json:"authored_levels,omitempty"`
 	Source         *SourceReference    `json:"source,omitempty"`
@@ -63,13 +65,20 @@ type Description struct {
 // Describe projects the semantic (non-decorative) elements of d in document
 // order, one bounded page at a time.
 func Describe(d Document, offset, limit int) Description {
+	return DescribeFiltered(d, offset, limit, Filter{})
+}
+
+// DescribeFiltered applies semantic filters before pagination.
+func DescribeFiltered(d Document, offset, limit int, filter Filter) Description {
+	metadata := DocumentMetadata(d)
+	matches := documentMatches(d, metadata, filter)
 	all := []Summary{}
 	reveal := planReveal(d)
 	for _, e := range d.Elements {
-		if e.Decorative {
+		if e.Decorative || !matches[e.ID] {
 			continue
 		}
-		summary := Summary{Abstraction: e.Abstraction, AuthoredLevels: authoredAbstractionLevels(d, e), Source: e.Source, Summary: e.Summary, Visibility: e.Visibility, ID: e.ID, Kind: e.Kind, Shape: describedShape(e.Shape), Label: e.Label, Detail: e.Detail, Description: e.Description, Note: e.Note, From: e.From, To: e.To, Parent: e.Parent, Icon: e.Icon, TailLabel: e.TailLabel, HeadLabel: e.HeadLabel, Fields: e.Fields, FromField: e.FromField, ToField: e.ToField, About: e.About, Members: sectionMembers(d, e), Step: reveal.step[e.ID], Code: e.Code, Language: e.Language, LineNumbers: e.LineNumbers, HighlightLines: append([]int(nil), e.HighlightLines...)}
+		summary := Summary{Intent: metadata[e.ID].Intent, Stories: metadata[e.ID].Stories, Abstraction: e.Abstraction, AuthoredLevels: authoredAbstractionLevels(d, e), Source: e.Source, Summary: e.Summary, Visibility: e.Visibility, ID: e.ID, Kind: e.Kind, Shape: describedShape(e.Shape), Label: e.Label, Detail: e.Detail, Description: e.Description, Note: e.Note, From: e.From, To: e.To, Parent: e.Parent, Icon: e.Icon, TailLabel: e.TailLabel, HeadLabel: e.HeadLabel, Fields: e.Fields, FromField: e.FromField, ToField: e.ToField, About: e.About, Members: sectionMembers(d, e), Step: reveal.step[e.ID], Code: e.Code, Language: e.Language, LineNumbers: e.LineNumbers, HighlightLines: append([]int(nil), e.HighlightLines...)}
 		if e.Tail != "none" {
 			summary.Tail = e.Tail
 		}
@@ -163,6 +172,7 @@ func (v Description) WriteText(b *strings.Builder) {
 					fmt.Fprintf(b, "    %s: %s\n", field[0], Plain(field[1]))
 				}
 			}
+			fmt.Fprintf(b, "    intent=%s stories=%s\n", e.Intent, strings.Join(e.Stories, ","))
 		}
 	}
 	switch {

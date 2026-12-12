@@ -2240,6 +2240,23 @@
               "minimum": 1,
               "maximum": 1000,
               "description": "When the element appears in the document's reveal; requires reveal. Defaults to its reading order among semantic elements; a decorative element without a step appears with its group, or from the start. Equal steps appear together, gaps cost no time, and no element appears before its group."
+            },
+            "intent": {
+              "enum": [
+                "proposed",
+                "implemented"
+              ],
+              "description": "Authored implementation intent on a semantic element. Inherited by descendants of groups, sections and frames unless they override it. Omission without an ancestor means unspecified."
+            },
+            "stories": {
+              "type": "array",
+              "maxItems": 500,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^urn:change-saga:[A-Za-z0-9][A-Za-z0-9._-]{0,127}:story:[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+              },
+              "description": "Direct story links, independent of inventory. Criterion links and a story record also count when filtering. Not inherited."
             }
           },
           "allOf": [
@@ -2397,6 +2414,29 @@
                       ]
                     }
                   ]
+                }
+              }
+            },
+            {
+              "if": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "intent"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "stories"
+                    ]
+                  }
+                ]
+              },
+              "then": {
+                "properties": {
+                  "decorative": {
+                    "const": false
+                  }
                 }
               }
             }

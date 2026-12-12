@@ -163,15 +163,18 @@ type Element struct {
 	HighlightLines []int            `json:"highlight_lines,omitempty"`
 	Source         *SourceReference `json:"source,omitempty"`
 	// Evidence belongs to this semantic element; Code remains displayed code-block text.
-	Evidence          []coderef.Reference `json:"evidence,omitempty"`
-	CriterionLinks    []CriterionLink     `json:"criterion_links,omitempty"`
-	Record            string              `json:"record,omitempty"`
-	Documentation     *DocumentationLink  `json:"documentation,omitempty"`
-	DocumentationView string              `json:"documentation_view,omitempty"`
-	Selections        []ItemSelection     `json:"selections,omitempty"`
-	Summary           string              `json:"summary,omitempty"`
-	Visibility        string              `json:"visibility,omitempty"`
-	DetailScale       float64             `json:"detail_scale,omitempty"`
+	Evidence       []coderef.Reference `json:"evidence,omitempty"`
+	CriterionLinks []CriterionLink     `json:"criterion_links,omitempty"`
+	// Intent is inherited from enclosing groups and frames; stories are direct links.
+	Intent            string             `json:"intent,omitempty"`
+	Stories           []string           `json:"stories,omitempty"`
+	Record            string             `json:"record,omitempty"`
+	Documentation     *DocumentationLink `json:"documentation,omitempty"`
+	DocumentationView string             `json:"documentation_view,omitempty"`
+	Selections        []ItemSelection    `json:"selections,omitempty"`
+	Summary           string             `json:"summary,omitempty"`
+	Visibility        string             `json:"visibility,omitempty"`
+	DetailScale       float64            `json:"detail_scale,omitempty"`
 	// ViewportWidth is the CSS width a prototype's page lays out at; the panel
 	// keeps the element's proportions and scales to its board box. Zero lays
 	// out at the box's own width in board units.
@@ -367,8 +370,24 @@ func (d Document) Validate() error {
 		if len([]rune(e.Label)) > MaxLabelRunes || len([]rune(e.Detail)) > MaxLabelRunes || len([]rune(e.Description)) > 2*MaxLabelRunes {
 			fail("text is too long")
 		}
-		if e.Decorative && (len(e.Evidence) > 0 || len(e.CriterionLinks) > 0 || e.Record != "" || e.Documentation != nil || e.DocumentationView != "" || len(e.Selections) > 0) {
+		if e.Decorative && (e.Intent != "" || len(e.Stories) > 0 || len(e.Evidence) > 0 || len(e.CriterionLinks) > 0 || e.Record != "" || e.Documentation != nil || e.DocumentationView != "" || len(e.Selections) > 0) {
 			fail("decorative elements cannot own evidence or semantic links")
+		}
+		if e.Intent != "" && e.Intent != "proposed" && e.Intent != "implemented" {
+			fail("intent must be proposed or implemented")
+		}
+		if len(e.Stories) > 500 {
+			fail("at most 500 stories per element")
+		}
+		seenStories := map[string]bool{}
+		for _, story := range e.Stories {
+			if !ValidStoryURN(story) {
+				fail("invalid story URN %q", story)
+			}
+			if seenStories[story] {
+				fail("duplicate story %q", story)
+			}
+			seenStories[story] = true
 		}
 		if len(e.CriterionLinks) > 500 {
 			fail("at most 500 criterion links per element")
@@ -564,7 +583,8 @@ func Contract() map[string]any {
 		"default_styles":       styles,
 		"colors":               "a style colour, and the background, is #rrggbb, none, or a colour token from change-saga spec's theme written @name (such as @diagram-primary-fill or @accent); a token follows light and dark mode and a theme, a hex colour stays as authored; the default styles, palette, and the default background (#fafaf8) paint with diagram tokens",
 		"color_tokens":         colorTokenNames(),
-		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "viewport_width", "bends", "abstraction"},
+		"fields":               []string{"id", "kind", "shape", "label", "detail", "description", "note", "x", "y", "width", "height", "z", "parent", "style", "icon", "icon_size", "from", "to", "points", "path", "head", "head_size", "label_box", "align", "wrap", "fragment", "decorative", "tail", "tail_label", "tail_label_box", "head_label", "head_label_box", "curve", "line", "fields", "from_field", "to_field", "color", "about", "target", "side", "step", "code", "language", "line_numbers", "highlight_lines", "source", "evidence", "criterion_links", "intent", "stories", "record", "documentation", "documentation_view", "selections", "summary", "visibility", "detail_scale", "viewport_width", "bends", "abstraction"},
+		"intent":               map[string]any{"values": []string{"proposed", "implemented"}, "inheritance": "nearest enclosing group, section or frame; descendant overrides; omission means unspecified", "stories": "unique story URNs on semantic elements; criterion_links and a story record also link stories; story links are not inherited", "filters": "any selected story AND any selected intent; empty selection means any; connections follow both endpoints"},
 		"abstraction":          abstractionContract(),
 		"reveal_modes":         RevealModes(),
 		"terminators":          TerminatorNames(),

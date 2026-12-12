@@ -23,6 +23,8 @@ type Outline struct {
 }
 
 type OutlineConcept struct {
+	Intent        string             `json:"intent"`
+	Stories       []string           `json:"stories"`
 	ID            string             `json:"id"`
 	Paths         []string           `json:"paths"`
 	Kind          string             `json:"kind"`
@@ -51,17 +53,20 @@ type OutlineConcept struct {
 }
 
 type OutlineRelation struct {
-	ID     string   `json:"id"`
-	From   string   `json:"from"`
-	To     string   `json:"to"`
-	Label  string   `json:"label,omitempty"`
-	Note   string   `json:"note,omitempty"`
-	Levels []string `json:"levels,omitempty"`
+	Intent  string   `json:"intent"`
+	Stories []string `json:"stories"`
+	ID      string   `json:"id"`
+	From    string   `json:"from"`
+	To      string   `json:"to"`
+	Label   string   `json:"label,omitempty"`
+	Note    string   `json:"note,omitempty"`
+	Levels  []string `json:"levels,omitempty"`
 }
 
 // OutlineOptions narrows the outline. Level keeps what is painted at that root
 // level; Inside keeps one concept's subtree (any of its paths may name it).
 type OutlineOptions struct {
+	Filter Filter
 	Level  string
 	Inside string
 }
@@ -70,6 +75,9 @@ type OutlineOptions struct {
 func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 	description, err := c.Describe("")
 	if err != nil {
+		return Outline{}, err
+	}
+	if err := options.Filter.Validate(); err != nil {
 		return Outline{}, err
 	}
 	out := Outline{Level: options.Level, Inside: options.Inside, Concepts: []*OutlineConcept{}}
@@ -213,6 +221,7 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 
 	// Each concept speaks with its representation at the selected level, or
 	// its most concrete one when no level is selected.
+	conceptMatches := map[*OutlineConcept]bool{}
 	for _, concept := range order {
 		rep := concept.reps[len(concept.reps)-1]
 		if options.Level != "" {
@@ -222,6 +231,15 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 				}
 			}
 		}
+		for _, r := range concept.reps {
+			if (options.Level == "" || hasLevel(membership(r), options.Level)) && options.Filter.Matches(SemanticMetadata{Intent: r.Intent, Stories: r.Stories}) {
+				conceptMatches[concept] = true
+				if options.Filter.Active() {
+					rep = r
+				}
+			}
+		}
+		concept.Intent, concept.Stories = rep.Intent, rep.Stories
 		e := rep.Element
 		concept.Kind, concept.Shape, concept.Label = e.Kind, e.Shape, e.Label
 		if len(e.Fields) > 0 {
@@ -248,7 +266,12 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 	out.LevelCounts = map[string]int{}
 	for _, concept := range order {
 		for _, l := range concept.Levels {
-			out.LevelCounts[l]++
+			for _, r := range concept.reps {
+				if hasLevel(membership(r), l) && options.Filter.Matches(SemanticMetadata{Intent: r.Intent, Stories: r.Stories}) {
+					out.LevelCounts[l]++
+					break
+				}
+			}
 		}
 	}
 	if len(out.LevelCounts) == 0 {
@@ -281,6 +304,9 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 			continue
 		}
 		if options.Level != "" && !hasLevel(concept.Levels, options.Level) {
+			continue
+		}
+		if !conceptMatches[concept] {
 			continue
 		}
 		keep[concept] = true
@@ -355,7 +381,7 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 		if from == nil || to == nil || !keep[from] || !keep[to] {
 			continue
 		}
-		rel := OutlineRelation{ID: r.Path, From: from.ID, To: to.ID, Label: r.Element.Label, Note: r.Element.Note}
+		rel := OutlineRelation{Intent: r.Intent, Stories: r.Stories, ID: r.Path, From: from.ID, To: to.ID, Label: r.Element.Label, Note: r.Element.Note}
 		if options.Level == "" && len(out.Levels) > 0 && len(levels) < len(out.Levels) {
 			rel.Levels = levels
 		}
@@ -493,6 +519,7 @@ func (o Outline) WriteText(w io.Writer, command string) {
 				line += " @" + levelSpan(c.Levels)
 			}
 			fmt.Fprintln(w, line)
+			fmt.Fprintf(w, "%s    intent=%s stories=%s\n", indent, c.Intent, strings.Join(c.Stories, ","))
 			for _, text := range []string{c.Detail, c.Description, c.Summary, NoteText(c.Note)} {
 				writeProse(w, indent+"    ", text)
 			}
@@ -537,6 +564,7 @@ func writeRelation(w io.Writer, indent string, r OutlineRelation, name func(stri
 		line += " @" + levelSpan(r.Levels)
 	}
 	fmt.Fprintln(w, line)
+	fmt.Fprintf(w, "%s  intent=%s stories=%s\n", indent, r.Intent, strings.Join(r.Stories, ","))
 	writeProse(w, indent+"  ", NoteText(r.Note))
 }
 
