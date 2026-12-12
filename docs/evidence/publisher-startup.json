@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "code_commit": "d4f20d8e374e08c2044335044251d00e988444fb",
+  "parent_code": "963426d12224bd62a2d8fa9021044d7a6e336f76",
+  "before": {
+    "first_context_seconds": 288.0271170139313,
+    "elapsed_seconds": 300.0023829936981,
+    "runtime": {
+      "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+      "stage": "preparing",
+      "local_ready": 0,
+      "origin_accepted": 0,
+      "missing": 0,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/",
+      "skipped_foreground_handoffs": 0
+    },
+    "context_acquired": true,
+    "complete_saga": false,
+    "limit_reached": true,
+    "normal_resumed": true
+  },
+  "after": {
+    "first_context_seconds": 40.672746896743774,
+    "first_origin_accepted_seconds": 56.801856994628906,
+    "first_home_html_seconds": 58.80789303779602,
+    "home_bytes": 1411,
+    "home_sha256": "ca698dbdb5ffc63a7f0fc302799d7446be33760a847397f82123673e95cd20c5",
+    "completed_one_pass": true,
+    "elapsed_seconds": 141.3550250530243,
+    "runtime": {
+      "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+      "stage": "incomplete",
+      "local_ready": 64,
+      "origin_accepted": 64,
+      "missing": 7,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/",
+      "skipped_foreground_handoffs": 0,
+      "discovery": {
+        "discovered": 5096,
+        "queued": 5038,
+        "waiting": 0,
+        "failed": 1,
+        "completed": 57,
+        "enumerated": false
+      }
+    },
+    "context_acquired": true,
+    "complete_saga": false,
+    "limit_reached": false,
+    "normal_resumed": true
+  },
+  "context_identical": true,
+  "after_exact_home": {
+    "key": "native-full /",
+    "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+    "receipt_http": 200,
+    "binding_http": 200,
+    "native_body_http": 200,
+    "native_status": 200,
+    "body_bytes": 645125,
+    "output_digest": "sha256:8905eb0cc88a7708bdcedb9244c67e52b37e781f8e7a98652ee54b4147abb0f3",
+    "input": "input:v1:sha256:9b288fd17ef059fbb352890dbbeb51ef5aca039069302a0f3d29cd833bdb702b",
+    "digest_verified": true,
+    "receipt_last_modified": "Sat, 12 Dec 2026 00:09:07 GMT",
+    "receipt_published_seconds_from_service_start": 59.674,
+    "timestamp_precision": "whole seconds, from MinIO immutable receipt Last-Modified",
+    "receipt_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/_saga/shared-hosted/b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea/routes/75229247efb7aebaae72ac115802754ae448c68fcd2a72dc649e2deb05748f0f.json",
+    "native_object_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/objects/8905eb0cc88a7708bdcedb9244c67e52b37e781f8e7a98652ee54b4147abb0f3/1e86d1bc52f24f75cdba3765b30e79519a49e5dc5c0d27605048b15591e07892.bin",
+    "entry_launcher_bytes": 1411,
+    "note": "Launcher HTML is not native HOME body. Native body and exact ready/binding verified separately."
+  },
+  "stage_comparison": {
+    "native_facts": {
+      "before_seconds": {
+        "inclusive_ns": 203.741685,
+        "exclusive_ns": 3.908257
+      },
+      "after_seconds": {
+        "inclusive_ns": 33.146061,
+        "exclusive_ns": 0.355719
+      }
+    },
+    "related_reviews": {
+      "before_seconds": {
+        "inclusive_ns": 145.647789,
+        "exclusive_ns": 145.647789
+      },
+      "after_seconds": {
+        "inclusive_ns": 28.057705,
+        "exclusive_ns": 28.057705
+      }
+    },
+    "range_resolution": {
+      "before_seconds": {
+        "inclusive_ns": 21.852049,
+        "exclusive_ns": 16.784398
+      },
+      "after_seconds": {
+        "inclusive_ns": 0.75905,
+        "exclusive_ns": 0.459382
+      }
+    },
+    "input_records": {
+      "before_seconds": {
+        "inclusive_ns": 20.473808,
+        "exclusive_ns": 20.473808
+      },
+      "after_seconds": {
+        "inclusive_ns": 1.922726,
+        "exclusive_ns": 1.922726
+      }
+    },
+    "input_projected_records": {
+      "before_seconds": {
+        "inclusive_ns": 44.628993,
+        "exclusive_ns": 24.155185
+      },
+      "after_seconds": {
+        "inclusive_ns": 3.108287,
+        "exclusive_ns": 1.185561
+      }
+    },
+    "technical_capture": {
+      "before_seconds": null,
+      "after_seconds": {
+        "inclusive_ns": 36.696236,
+        "exclusive_ns": 31.818129
+      }
+    },
+    "native_owner_capture": {
+      "before_seconds": {
+        "inclusive_ns": 13.693574,
+        "exclusive_ns": 13.693574
+      },
+      "after_seconds": {
+        "inclusive_ns": 77.099926,
+        "exclusive_ns": 28.321457
+      }
+    },
+    "actual_render": {
+      "before_seconds": {
+        "inclusive_ns": 9.8e-05,
+        "exclusive_ns": 9.8e-05
+      },
+      "after_seconds": {
+        "inclusive_ns": 3.319693,
+        "exclusive_ns": 3.319693
+      }
+    },
+    "sdk_HEAD": {
+      "before_seconds": {
+        "inclusive_ns": 0.063214,
+        "exclusive_ns": 0.063214
+      },
+      "after_seconds": {
+        "inclusive_ns": 2.098032,
+        "exclusive_ns": 2.098032
+      }
+    },
+    "sdk_PUT": {
+      "before_seconds": {
+        "inclusive_ns": 0.093822,
+        "exclusive_ns": 0.093822
+      },
+      "after_seconds": {
+        "inclusive_ns": 6.111989,
+        "exclusive_ns": 6.111989
+      }
+    }
+  },
+  "completion_counts": {
+    "attempted": 64,
+    "local_ready": 64,
+    "origin_accepted": 64,
+    "units_ready": 57,
+    "units_incomplete": 7
+  },
+  "incomplete_units": {
+    "not_ready": [
+      {
+        "kind": "native-asset",
+        "path": "/f/comment-round-trip/20-s-ed2fee3f2da5-0010-f6a1e8023415.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-asset",
+        "path": "/f/comment-round-trip/20-s-ed2fee3f2da5-0010-f6a1e8023415.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-asset",
+        "path": "/f/review-ownership/20-s-ed2fee3f2da5-0000-7a143b563ec8.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-asset",
+        "path": "/f/review-ownership/20-s-ed2fee3f2da5-0000-7a143b563ec8.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-asset",
+        "path": "/f/thread-lifecycle/20-s-ed2fee3f2da5-0020-0742010aeaf6.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-asset",
+        "path": "/f/thread-lifecycle/20-s-ed2fee3f2da5-0020-0742010aeaf6.svg",
+        "representation": "asset",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      },
+      {
+        "kind": "native-reading-index",
+        "path": "/decks",
+        "representation": "native-async",
+        "local": true,
+        "origin": true,
+        "reason": "selected units awaiting retry"
+      }
+    ],
+    "reason_counts": {
+      "selected units awaiting retry": 7
+    }
+  },
+  "scope": "Sequential real CLI runs with fresh generated caches and empty separate local buckets; same frozen committed Saga/source pair, context and runtime limits. OS/Git caches were not flushed. Only the first 64-unit pass ran after; no full-Saga completion proof.",
+  "tests": {
+    "normal": {
+      "command": [
+        "go",
+        "test",
+        "-gcflags=github.com/twentyideas/changesaga/internal/server=-l",
+        "-exec=env GOMEMLIMIT=512MiB",
+        "./internal/server",
+        "-run",
+        "^(TestUploadWarmup|TestAWatchedSaga|TestStoppingTheWatcher|TestNarrativeWarm|TestSharedWatchIdleCoalescing|TestOnePageTakesOneFreshnessCheck|TestAFreshnessCheck)",
+        "-timeout=2m",
+        "-count=1"
+      ],
+      "elapsed_seconds": 22.591462542070076,
+      "exit_code": 0
+    },
+    "race": {
+      "command": [
+        "go",
+        "test",
+        "-gcflags=github.com/twentyideas/changesaga/internal/server=-l",
+        "-race",
+        "-exec=env GOMEMLIMIT=512MiB",
+        "./internal/server",
+        "-run",
+        "^(TestUploadWarmup|TestAWatchedSaga|TestStoppingTheWatcher|TestNarrativeWarm|TestSharedWatchIdleCoalescing|TestOnePageTakesOneFreshnessCheck|TestAFreshnessCheck)",
+        "-timeout=2m",
+        "-count=1"
+      ],
+      "elapsed_seconds": 39.94556829193607,
+      "exit_code": 0
+    },
+    "prior_code_regression": {
+      "exit_code": 1,
+      "cause": "Three speculative live responses and four prose captures observed in upload mode",
+      "log": "/tmp/static-saga-publisher-startup/red.log"
+    }
+  },
+  "installed": {
+    "service": "68a9c427-8af5-4bda-aae1-737af8cc4865",
+    "pid": 36614,
+    "original_preview_unchanged": true,
+    "runtime": {
+      "cache": "absent",
+      "ok": true,
+      "shared": {
+        "context": "context:v1:sha256:a4650eaff8d2e4f6a9ea7ec9e29a5f8f2b5e163ee0dbf07e31efd94c29ea724a",
+        "stage": "preparing",
+        "local_ready": 13,
+        "origin_accepted": 13,
+        "missing": 4,
+        "read_source_visibility": "unobserved",
+        "credential_failures": 0,
+        "upload_failures": 0,
+        "publication_conflicts": 0,
+        "hosted_base_path": "/hosted/b878c015899c86dcbdd43d3b6d269c8b7f4537bfe414c0f936909eca935510ea/views/3c244f252325c86c73e8cfed59f6e7a5f732c83b41f03da45101a5b38b7ce3e5/",
+        "skipped_foreground_handoffs": 0
+      }
+    }
+  }
+}
