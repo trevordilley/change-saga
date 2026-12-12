@@ -153,3 +153,30 @@ stale, missing and provisional assertions remain explicitly qualified. No record
 means “no recorded deprecation”, not “not deprecated”. Optional story relations
 may be historical or retired; neither their existence nor activity is required.
 This read-only skill never withdraws or revises an assertion on its own.
+
+
+## Story scope and implementation intent
+
+When drafting a technical design, mark plain semantic diagram elements with
+`"intent": "proposed"` or `"intent": "implemented"` and link the actual story URNs
+in `"stories": ["urn:change-saga:<saga>:story:<id>"]`. No Component, System or data
+entity is required. A group's, section's or frame's intent applies to descendants;
+a descendant can override it. Omission without an ancestor means unspecified.
+Stories are direct links and do not inherit. Existing `criterion_links` and
+`record` pointing at a story also count. Keep decorative elements unannotated.
+Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
+change.saga`; linked stories must exist in the Saga. Pin actual code evidence
+separately when explaining implementation; intent never changes story lifecycle.
+
+Read with **Filter stories and intent** in the whiteboard toolbar. Select any
+combination of stories by title and Proposed / Implemented / Unspecified. The
+board matches any selected story AND any selected intent; an empty dimension
+matches all. Nonmatches dim, connections follow both endpoints, and the count
+reflects the current level of abstraction. Geometry, level and camera stay stable;
+**Clear filters** restores everything. All controls support keyboard navigation.
+Agents can use `whiteboard describe --id ID --story URN --intent proposed
+change.saga` or `diagram describe --slide TARGET --story URN --intent implemented
+change.saga`; repeat either flag to combine values. Outlines include effective
+intent and direct story links. `whiteboard check --id ID change.saga` reports
+possible lifecycle/intent inconsistencies as warnings for reassessment, never
+as publication blockers or automatic lifecycle updates.

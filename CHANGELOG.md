@@ -14,6 +14,12 @@ tool, and what they have to do about it.
 
 ### Added
 
+- **Format:** Optional `intent` (`proposed` / `implemented`) and unique `stories`
+  fields on semantic diagram elements, with intent inheritance through groups
+  and frames. Whiteboard readers and agent outlines filter by story and effective
+  intent; nonmatches dim without changing layout. `whiteboard check` reports
+  possible lifecycle inconsistencies. Existing documents need no migration.
+
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done
   overview essay with Features, Tasks and Bugs workflow children, and native Version Control Strategy,
   Reviewing Work and Releasing Work process decks, with exact references to documentation, workflows and scripts.
