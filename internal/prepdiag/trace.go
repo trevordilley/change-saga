@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"sort"
 	"sync"
 	"time"
 )
@@ -165,6 +166,35 @@ func (t *Trace) SetLedger(ledger map[string]any) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.ledger = ledger
+}
+
+type Activity struct {
+	Stage          string  `json:"stage"`
+	ElapsedSeconds float64 `json:"elapsed_seconds"`
+}
+type Progress struct {
+	Active []Activity       `json:"active"`
+	Counts map[string]int64 `json:"counts"`
+}
+
+// Progress copies bounded live activity without walking the discovery graph or
+// writing the full diagnostic ledger. IDs and source paths stay out of this feed.
+func (t *Trace) Progress() Progress {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	p := Progress{Counts: make(map[string]int64, len(t.counts))}
+	for key, n := range t.counts {
+		p.Counts[key] = n
+	}
+	now := time.Now()
+	for f := range t.active {
+		p.Active = append(p.Active, Activity{f.Stage, now.Sub(f.start).Seconds()})
+	}
+	sort.Slice(p.Active, func(i, j int) bool { return p.Active[i].ElapsedSeconds > p.Active[j].ElapsedSeconds })
+	if len(p.Active) > 16 {
+		p.Active = p.Active[:16]
+	}
+	return p
 }
 
 var evidenceMu sync.Mutex

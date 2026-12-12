@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/artifactcache"
@@ -126,6 +127,24 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 	trace := prepdiag.New(filepath.Join(artifacts.Root(), "trace"))
 	run = prepdiag.With(run, trace)
 	state := &a.sharedReconcile
+	progressOutput := &syncProgressOutput{out: out, path: filepath.Join(artifacts.Root(), "progress.json")}
+	out = progressOutput
+	var pass atomic.Int64
+	started := report.Started
+	emitProgress := func(phase string) {
+		progressOutput.emit(struct {
+			Version  int                    `json:"version"`
+			At       time.Time              `json:"at"`
+			Commit   string                 `json:"commit"`
+			Elapsed  float64                `json:"elapsed_seconds"`
+			Pass     int64                  `json:"pass"`
+			State    string                 `json:"state"`
+			Progress *sharedReconcileStatus `json:"progress"`
+			Activity prepdiag.Progress      `json:"activity"`
+		}{1, time.Now().UTC(), commit, time.Since(started).Seconds(), pass.Load(), phase, a.sharedStatus(), trace.Progress()})
+	}
+	emitProgress("running")
+	stopHeartbeat := startSyncHeartbeat(run, 15*time.Second, func() { emitProgress("running") })
 	finishReport := func() {
 		report.ElapsedSeconds = time.Since(report.Started).Seconds()
 		report.Progress = a.sharedStatus()
@@ -139,6 +158,7 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 	interrupted := context.AfterFunc(run, func() { trace.Write("interrupted") })
 	defer interrupted()
 	defer func() {
+		stopHeartbeat()
 		finishReport()
 		frontiers := map[fragmentcache.ContextKey]json.RawMessage{}
 		if state.key != "" {
@@ -155,8 +175,13 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 		if e := artifacts.Save(report, frontiers); e != nil {
 			resultErr = errors.Join(resultErr, e)
 		}
+		if resultErr != nil {
+			report.State = "failed"
+		}
+		emitProgress(report.State)
 	}()
 	for run.Err() == nil && (o.MaxPasses == 0 || report.Passes < o.MaxPasses) {
+		pass.Store(int64(report.Passes + 1))
 		state.start()
 		passCtx := context.WithValue(run, sharedReconcileContextKey{}, state)
 		e = a.prepareSharedSelection(passCtx, selection)
@@ -164,6 +189,7 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 		report.Passes++
 		status := a.sharedStatus()
 		fmt.Fprintf(out, "pass=%d accepted=%d pending=%d state=%s\n", report.Passes, status.OriginAccepted, status.Missing, status.Stage)
+		emitProgress("running")
 		if status.Stage == "entries-ready" && status.Discovery != nil && status.Discovery.Enumerated && status.Discovery.Queued+status.Discovery.Waiting+status.Discovery.Failed == 0 {
 			report.Complete = true
 			report.State = "complete"

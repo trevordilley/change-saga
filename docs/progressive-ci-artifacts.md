@@ -17,6 +17,30 @@ advance the same commit. Cache keys are unique per attempt; restore prefixes
 include branch and renderer-source hash, so immutable CI caches can advance.
 The native cache is disposable and a cache miss remains a valid cold run.
 
+## Watch a running publication
+
+The preparation step streams a JSON heartbeat every 15 seconds and after every
+pass. It includes elapsed time, current pass, accepted/local/incomplete counts,
+active diagnostic stages and cumulative counters. `progress.json` contains the
+latest atomic snapshot and is included in the downloadable artifact. Discovery
+totals are explicitly the last completed pass's observation, not a live total or
+a percentage of a graph that is still being discovered.
+
+A separate **Saga publication progress** GitHub check updates approximately every
+minute. Its output can be read while preparation runs through the commit's Checks
+UI or the [Checks API](https://docs.github.com/en/rest/checks/runs), without waiting
+for the Actions job's archived log:
+
+```sh
+gh api repos/OWNER/REPOSITORY/commits/COMMIT/check-runs \
+  --jq '.check_runs[] | select(.name == "Saga publication progress") | .output'
+```
+
+The check is observational: its success requires a complete preparation result;
+it cannot grant readiness. On fork PRs without check-writing permission, stdout
+heartbeats remain available. New runs queue behind an active run rather than
+cancelling its in-memory preparation work.
+
 The portable artifact contains:
 
 * `manifest.json`: versioned report, commits, namespace, progress and dependency

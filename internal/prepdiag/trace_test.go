@@ -1,10 +1,12 @@
 package prepdiag
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
@@ -35,6 +37,45 @@ func TestNestedAndBoundedSnapshot(t *testing.T) {
 	}
 	if len(trace.active) != 0 || trace.blocks[0].Parent != "typed" || trace.units["typed"].Attempts != 1 {
 		t.Fatal("lost typed state")
+	}
+}
+
+func TestLiveProgressIsAnOwnedBoundedCopy(t *testing.T) {
+	trace := New(filepath.Join(t.TempDir(), "pass"))
+	ctx := With(t.Context(), trace)
+	var ends []func()
+	for range 20 {
+		_, end := Span(ctx, "native_facts", "private-source-path")
+		ends = append(ends, end)
+	}
+	Count(ctx, "cache_hit", 1)
+	copy := trace.Progress()
+	if len(copy.Active) != 16 || copy.Counts["cache_hit"] != 1 {
+		t.Fatal(copy)
+	}
+	copy.Counts["cache_hit"] = 999
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		for range 100 {
+			Count(ctx, "cache_hit", 1)
+		}
+	})
+	wg.Go(func() {
+		for range 100 {
+			_ = trace.Progress()
+		}
+	})
+	wg.Wait()
+	for _, end := range ends {
+		end()
+	}
+	final := trace.Progress()
+	if len(final.Active) != 0 || final.Counts["cache_hit"] != 101 {
+		t.Fatal(final)
+	}
+	b, _ := json.Marshal(copy)
+	if bytes.Contains(b, []byte("private-source-path")) {
+		t.Fatal("live progress exposed an ID")
 	}
 }
 func TestDisabled(t *testing.T) {

@@ -50,6 +50,15 @@ func TestSyncPortableArtifactResumeAcrossCheckoutAndInspect(t *testing.T) {
 	if report.Passes != 1 || report.Progress.Context == "" {
 		t.Fatal(report)
 	}
+	var live struct {
+		Commit string `json:"commit"`
+		State  string `json:"state"`
+		Pass   int    `json:"pass"`
+	}
+	liveBytes, err := os.ReadFile(filepath.Join(artifact, "progress.json"))
+	if err != nil || json.Unmarshal(liveBytes, &live) != nil || live.Commit != commit || live.State != report.State || live.Pass != report.Passes {
+		t.Fatalf("terminal progress differs from native preparation: %s, %v", liveBytes, err)
+	}
 	s, e := artifactcache.OpenManifest(artifact)
 	if e != nil {
 		t.Fatal(e)
