@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -22,6 +23,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
+
+//go:embed inspect.py
+var inspectionScript []byte
 
 const Version = 1
 const maxRecords = 200000
@@ -222,6 +226,9 @@ func (s *Store) Save(report any, frontiers map[fragmentcache.ContextKey]json.Raw
 			return fmt.Errorf("invalid artifact checkpoint")
 		}
 		s.manifest.Frontiers[k] = append(json.RawMessage{}, v...)
+	}
+	if e := atomicWrite(filepath.Join(s.root, "inspect.py"), inspectionScript); e != nil {
+		return e
 	}
 	data, e := json.MarshalIndent(s.manifest, "", "  ")
 	if e != nil {
