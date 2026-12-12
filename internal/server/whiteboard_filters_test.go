@@ -82,11 +82,8 @@ func TestWhiteboardFeatureFiltersUseReferencedStoriesAndCurrentMembership(t *tes
 	metadata := map[string]diagram.SemanticMetadata{"a": {Stories: []string{first, second, missing}}, "b": {Stories: []string{first}}}
 	view := &whiteboardView{}
 	populateWhiteboardStoryFilters(view, "test", records, metadata)
-	if len(view.Stories) != 3 || len(view.Features) != 2 || view.Features[0].Title != "Checkout" || view.Features[0].Stories != first || view.Features[1].Stories != second {
-		t.Fatalf("%+v / %+v", view.Features, view.Stories)
-	}
-	if len(view.Features[0].StoryOptions) != 1 || view.Features[0].StoryOptions[0].Title != "Pay by card" {
-		t.Fatal(view.Features[0].StoryOptions)
+	if len(view.Features) != 2 || view.Features[0].Title != "Checkout" || view.Features[0].Stories != first || view.Features[1].Stories != second {
+		t.Fatalf("%+v", view.Features)
 	}
 	// Story moves change feature selection without rewriting any diagram links.
 	records.Stories[0].Feature = "tracking"
@@ -114,38 +111,34 @@ func TestWhiteboardComboboxSearchSelectionAndFiltering(t *testing.T) {
  }
  let focused=null,queries=0;
  const one='urn:change-saga:test:story:one',two='urn:change-saga:test:story:two',three='urn:change-saga:test:story:three';
- const option=(key,title,kind,feature,stories)=>new Control(title+' '+(kind==='story'?feature:''),{whiteboardScopeOption:key,scopeTitle:title,scopeKind:kind,scopeFeature:feature,scopeStories:stories});
- const checkout=option('checkout','Checkout','feature','checkout',one+' '+three),tracking=option('tracking','Order tracking','feature','tracking',two),emptyFeature=option('empty','Empty','feature','empty','');
- const first=option(one,'Pay by card','story','checkout',one),second=option(two,'Track a shipment','story','tracking',two),third=option(three,'Review receipt','story','checkout',three);
- const options=[checkout,tracking,emptyFeature,first,second,third];
- const input=new Control(),list=new Control(),mode=new Control(),empty=new Control(),summary=new Control(),picker=new Control(),count=new Control(),clear=new Control(),proposed=new Control();
- mode.value='feature';proposed.value='proposed';proposed.checked=false;
- picker.contains=node=>[picker,input,list,mode,empty,summary,...options].includes(node);
+ const option=(key,title,stories)=>new Control(title,{whiteboardScopeOption:key,scopeTitle:title,scopeStories:stories});
+ const checkout=option('checkout','Checkout',one+' '+three),tracking=option('tracking','Order tracking',two),emptyFeature=option('empty','Empty','');
+ const options=[checkout,tracking,emptyFeature];
+ const input=new Control(),list=new Control(),empty=new Control(),summary=new Control(),picker=new Control(),count=new Control(),clear=new Control(),proposed=new Control();
+ proposed.value='proposed';proposed.checked=false;
+ picker.contains=node=>[picker,input,list,empty,summary,...options].includes(node);
  const element=(path,stories)=>new Control('',{instancePath:path,intent:'implemented',stories});
  const nodes=[element('a',one),element('b',two),element('c',three),element('unlinked','')];
- const controls={'[data-whiteboard-filter-count]':count,'[data-whiteboard-scope-picker]':picker,'[data-whiteboard-scope-search]':input,'[data-whiteboard-scope-options]':list,'[data-whiteboard-scope-mode]':mode,'[data-whiteboard-scope-empty]':empty,'[data-whiteboard-scope-summary]':summary,'[data-whiteboard-filter-clear]':clear};
+ const controls={'[data-whiteboard-filter-count]':count,'[data-whiteboard-scope-picker]':picker,'[data-whiteboard-scope-search]':input,'[data-whiteboard-scope-options]':list,'[data-whiteboard-scope-empty]':empty,'[data-whiteboard-scope-summary]':summary,'[data-whiteboard-filter-clear]':clear};
  const q=selector=>{queries++;return controls[selector]},qa=selector=>{queries++;return selector==='[data-intent]'?nodes:selector==='[data-whiteboard-intent]'?[proposed]:selector==='[data-whiteboard-scope-option]'?options:[]};
  const pageScope={signal:undefined},document={addEventListener(event,fn){this[event]=fn}};
  ` + whiteboardJavaScript[:end] + `
  let filters;const board={dispatchEvent(){filters.paint()}};filters=prepareWhiteboardFilters(board,{});queries=0;filters.paint();
  assert.equal(count.textContent,'4 of 4 elements match');assert.equal(input.attrs['aria-expanded'],'false');
- input.focus();assert.equal(list.hidden,false);assert.equal(input.attrs['aria-expanded'],'true');assert.equal(first.hidden,true);
+ input.focus();assert.equal(list.hidden,false);assert.equal(input.attrs['aria-expanded'],'true');
  input.value='track';input.fire('input');assert.equal(checkout.hidden,true);assert.equal(tracking.hidden,false);assert.equal(count.textContent,'4 of 4 elements match');
  input.fire('keydown',{key:'Enter'});assert.equal(tracking.attrs['aria-selected'],'true');assert.equal(count.textContent,'1 of 4 elements match');assert.equal(summary.textContent,'Order tracking');
- mode.value='story';mode.fire('change');assert.equal(input.value,'');assert.equal(first.hidden,false);assert.equal(checkout.hidden,true);assert.equal(count.textContent,'1 of 4 elements match');
- input.value='checkout';input.fire('input');assert.equal(first.hidden,false);assert.equal(third.hidden,false);assert.equal(second.hidden,true);
- input.fire('keydown',{key:'Home'});input.fire('keydown',{key:'Enter'});assert.equal(first.attrs['aria-selected'],'true');assert.equal(count.textContent,'2 of 4 elements match');
- input.fire('keydown',{key:'End'});input.fire('keydown',{key:'Enter'});assert.equal(count.textContent,'3 of 4 elements match');
- mode.value='feature';mode.fire('change');checkout.fire('click');assert.equal(first.attrs['aria-selected'],'false');assert.equal(third.attrs['aria-selected'],'false');assert.equal(count.textContent,'3 of 4 elements match');
- // Selecting a story narrows its selected feature while retaining the other feature.
- mode.value='story';mode.fire('change');first.fire('click');assert.equal(count.textContent,'2 of 4 elements match');
+ // A second feature adds its currently owned referenced stories to the filter.
+ input.value='';input.fire('input');input.fire('keydown',{key:'Home'});input.fire('keydown',{key:'Enter'});
+ assert.equal(checkout.attrs['aria-selected'],'true');assert.equal(count.textContent,'3 of 4 elements match');
+ input.value='checkout';input.fire('input');assert.equal(tracking.hidden,true);assert.equal(count.textContent,'3 of 4 elements match');
  input.value='does not exist';input.fire('input');assert.equal(empty.hidden,false);assert.equal(input.attrs['aria-activedescendant'],undefined);
- input.fire('keydown',{key:'Escape'});assert.equal(list.hidden,true);assert.equal(empty.hidden,true);assert.equal(count.textContent,'2 of 4 elements match');
+ input.fire('keydown',{key:'Escape'});assert.equal(list.hidden,true);assert.equal(empty.hidden,true);assert.equal(count.textContent,'3 of 4 elements match');
  input.fire('click');assert.equal(list.hidden,false);input.fire('keydown',{key:'Tab'});assert.equal(list.hidden,true);
  input.fire('click');document.pointerdown({target:{}});assert.equal(list.hidden,true);
- mode.value='feature';mode.fire('change');checkout.fire('click');assert.equal(first.attrs['aria-selected'],'false');assert.equal(count.textContent,'1 of 4 elements match');
+ input.value='';input.fire('input');checkout.fire('click');assert.equal(checkout.attrs['aria-selected'],'false');assert.equal(count.textContent,'1 of 4 elements match');
  proposed.checked=true;proposed.fire('change');assert.equal(count.textContent,'0 of 4 elements match');
- clear.fire('click');assert.equal(count.textContent,'4 of 4 elements match');assert.equal(input.value,'');assert.equal(mode.value,'feature');assert.equal(summary.hidden,true);assert.equal(list.hidden,true);assert.equal(proposed.checked,false);
+ clear.fire('click');assert.equal(count.textContent,'4 of 4 elements match');assert.equal(input.value,'');assert.equal(summary.hidden,true);assert.equal(list.hidden,true);assert.equal(proposed.checked,false);
  input.fire('click');emptyFeature.fire('click');assert.equal(count.textContent,'0 of 4 elements match');clear.fire('click');
  assert.equal(queries,0,'selection and paint use only cached DOM references');
  `

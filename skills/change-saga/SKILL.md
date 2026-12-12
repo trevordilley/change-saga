@@ -280,8 +280,8 @@ These rules apply to every Change Saga task:
   See [direct editing and merging](references/raw-data.md).
 - Mark technical-design diagram elements directly with `intent` and `stories`.
   Use proposed for an unbuilt approach, and implemented after checking the code
-  and pinning its evidence. Reader Filters use a search combobox that opens on focus, with Features / Stories
-  views. Select features or stories and combine the resulting scope with intent; feature membership comes from stories, not inventory. See
+  and pinning its evidence. Reader Filters use a features-only search combobox that opens on focus.
+  Select features and combine their referenced stories with intent; feature membership comes from stories, not inventory. See
   [diagram guidance](references/diagrams.md) for inheritance and CLI reads.
 - Queries, `diagram describe` and `whiteboard describe` are useful semantic views.
   Both read a diagram as an outline when it has levels (whiteboards always):

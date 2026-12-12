@@ -9,7 +9,7 @@
       },
       {
         "id": "combine-filters",
-        "statement": "Readers use a multi-select search combobox that opens results on focus, with Features and Stories views. Feature choices include their referenced stories; selecting individual stories narrows their feature. Other features and stories combine into a scope further narrowed by intent."
+        "statement": "Readers select one or more features in a search combobox that opens on focus. Each feature includes its currently owned stories referenced on the board; intent selection further narrows their combined scope. The reader has no grouping switch or individual story choices."
       },
       {
         "id": "preserve-context",
@@ -29,7 +29,7 @@
       },
       {
         "id": "feature-search",
-        "statement": "Typing searches the focus-open dropdown without changing the active filter. Changing Features or Stories view preserves selection; story results show feature names. Arrows navigate, Enter toggles choices, Escape and Tab close results, and clearing resets selection, search and intent. No permanent all-stories list is shown."
+        "statement": "Typing searches feature options without changing the active filter. Arrows navigate, Enter toggles choices, Escape and Tab close results, and clearing resets feature selection, search and intent. No individual story list is shown."
       }
     ],
     "citations": [],

@@ -8,7 +8,7 @@ const whiteboardJavaScript = `
     const picker=q('[data-whiteboard-scope-picker]',board);
     if(!picker) return null;
     const input=q('[data-whiteboard-scope-search]',picker), list=q('[data-whiteboard-scope-options]',picker);
-    const mode=q('[data-whiteboard-scope-mode]',picker), empty=q('[data-whiteboard-scope-empty]',picker);
+    const empty=q('[data-whiteboard-scope-empty]',picker);
     const summary=q('[data-whiteboard-scope-summary]',picker), options=qa('[data-whiteboard-scope-option]',picker);
     const signal=pageScope.signal, selected=new Set();
     let visible=[], active=-1;
@@ -20,7 +20,7 @@ const whiteboardJavaScript = `
     }
     function search() {
       const term=input.value.trim().toLocaleLowerCase();
-      visible=options.filter(option=>option.dataset.scopeKind===mode.value&&option.textContent.trim().toLocaleLowerCase().includes(term));
+      visible=options.filter(option=>option.textContent.trim().toLocaleLowerCase().includes(term));
       for(const option of options) option.hidden=!visible.includes(option);
       empty.hidden=visible.length>0;
       highlight(visible.length?0:-1);
@@ -36,9 +36,6 @@ const whiteboardJavaScript = `
     }
     function toggle(option) {
       const key=option.dataset.whiteboardScopeOption;
-      if(option.dataset.scopeKind==='feature') for(const candidate of options) {
-        if(candidate.dataset.scopeKind==='story'&&candidate.dataset.scopeFeature===key) selected.delete(candidate.dataset.whiteboardScopeOption);
-      }
       selected.has(key)?selected.delete(key):selected.add(key);
       notify();input.focus();
     }
@@ -56,7 +53,6 @@ const whiteboardJavaScript = `
       if(event.key==='Enter') {if(visible[active]) toggle(visible[active]);return;}
       if(visible.length) highlight(event.key==='Home'?0:event.key==='End'?visible.length-1:(active+(event.key==='ArrowUp'?-1:1)+visible.length)%visible.length);
     },{signal});
-    mode.addEventListener('change',()=>{input.value='';input.placeholder=mode.value==='feature'?'Search features':'Search stories';input.focus();open();},{signal});
     for(const option of options) {
       option.addEventListener('pointerdown',event=>event.preventDefault(),{signal});
       option.addEventListener('click',()=>toggle(option),{signal});
@@ -64,7 +60,7 @@ const whiteboardJavaScript = `
     picker.addEventListener('focusout',event=>{if(!picker.contains(event.relatedTarget)) close();},{signal});
     document.addEventListener('pointerdown',event=>{if(!picker.contains(event.target)) close();},{signal});
     close();
-    return {reset(){selected.clear();input.value='';mode.value='feature';input.placeholder='Search features';close();notify();}};
+    return {reset(){selected.clear();input.value='';close();notify();}};
   }
   // Filters change paint only; camera, layout and abstraction remain independent.
   function prepareWhiteboardFilters(board, svg) {
@@ -80,9 +76,7 @@ const whiteboardJavaScript = `
       board.dispatchEvent(new CustomEvent('whiteboard:filter'));
     }
     const picker=prepareWhiteboardScopePicker(board,options=>{
-      const stories=options.filter(option=>option.dataset.scopeKind==='story');
-      const features=options.filter(option=>option.dataset.scopeKind==='feature'&&!stories.some(story=>story.dataset.scopeFeature===option.dataset.whiteboardScopeOption));
-      selectedStories=[...new Set([...stories,...features].flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)))];
+      selectedStories=[...new Set(options.flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)))];
       scoped=options.length>0;changed();
     });
     const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&

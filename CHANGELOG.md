@@ -16,9 +16,9 @@ tool, and what they have to do about it.
 
 - **Format:** Optional `intent` (`proposed` / `implemented`) and unique `stories`
   fields on semantic diagram elements, with intent inheritance through groups
-  and frames. Whiteboard readers and agent outlines filter by story and effective
-  intent. A search combobox opens results on focus, with Features / Stories views;
-  story choices narrow each feature without additional diagram fields. Nonmatches dim without changing layout. `whiteboard check` reports
+  and frames. The whiteboard reader filters by feature and effective intent; agent outlines
+  filter by story and intent. A features-only search combobox opens results on focus; selected features
+  include their currently owned referenced stories without additional diagram fields. Nonmatches dim without changing layout. `whiteboard check` reports
   possible lifecycle inconsistencies. Existing documents need no migration.
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done

@@ -38,15 +38,10 @@ type whiteboardView struct {
 	StaleElements         []whiteboardStaleElement
 	Prototypes            []whiteboardPrototypeView
 	Features              []whiteboardFeatureView
-	Stories               []whiteboardStoryView
 	Notes                 []whiteboardNoteView
 }
 
-type whiteboardStoryView struct{ URN, Title string }
-type whiteboardFeatureView struct {
-	URN, Title, Stories string
-	StoryOptions        []whiteboardStoryView
-}
+type whiteboardFeatureView struct{ URN, Title, Stories string }
 
 // MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
 func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
@@ -218,15 +213,12 @@ func (a *app) buildNamedWhiteboardView(files *sagaFiles, inventory requirements.
 // Features are shortcuts for their referenced stories, using current membership.
 // No feature links or inventory concepts are introduced into the diagram format.
 func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records requirements.Document, metadata map[string]diagram.SemanticMetadata) {
-	storyTitles, storyFeatures, featureTitles := map[string]string{}, map[string]string{}, map[string]string{}
+	storyFeatures, featureTitles := map[string]string{}, map[string]string{}
 	for _, feature := range records.Features {
 		featureTitles[feature.ID] = feature.Title
 	}
 	for _, story := range records.Stories {
 		urn := "urn:change-saga:" + sagaID + ":story:" + story.Identity.ID
-		if story.CurrentRevision != nil {
-			storyTitles[urn] = story.CurrentRevision.Title
-		}
 		storyFeatures[urn] = story.Feature
 	}
 	linked := map[string]bool{}
@@ -237,25 +229,9 @@ func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records
 	}
 	byFeature := map[string][]string{}
 	for urn := range linked {
-		title := storyTitles[urn]
-		if title == "" {
-			title = urn
-		}
-		view.Stories = append(view.Stories, whiteboardStoryView{URN: urn, Title: title})
 		if feature := storyFeatures[urn]; feature != "" {
 			byFeature[feature] = append(byFeature[feature], urn)
 		}
-	}
-	sort.Slice(view.Stories, func(i, j int) bool {
-		if view.Stories[i].Title == view.Stories[j].Title {
-			return view.Stories[i].URN < view.Stories[j].URN
-		}
-		return view.Stories[i].Title < view.Stories[j].Title
-	})
-	optionsByFeature := map[string][]whiteboardStoryView{}
-	for _, story := range view.Stories {
-		feature := storyFeatures[story.URN]
-		optionsByFeature[feature] = append(optionsByFeature[feature], story)
 	}
 	for id, stories := range byFeature {
 		sort.Strings(stories)
@@ -263,7 +239,7 @@ func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records
 		if title == "" {
 			title = id
 		}
-		feature := whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " "), StoryOptions: optionsByFeature[id]}
+		feature := whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " ")}
 		view.Features = append(view.Features, feature)
 	}
 	sort.Slice(view.Features, func(i, j int) bool {
@@ -472,21 +448,20 @@ const whiteboardTemplates = `
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
-<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features, stories and intent">Filters</summary>
+<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features and intent">Filters</summary>
 <div class="whiteboard-filter-options">
 <div class="whiteboard-scope-picker" data-whiteboard-scope-picker>
-<label>Group by <select data-whiteboard-scope-mode><option value="feature">Features</option><option value="story">Stories</option></select></label>
-<label class="whiteboard-scope-label" for="whiteboard-scope-search-{{.ID}}">Search features or stories</label>
+<label class="whiteboard-scope-label" for="whiteboard-scope-search-{{.ID}}">Search features</label>
 <input class="whiteboard-scope-search" type="search" id="whiteboard-scope-search-{{.ID}}" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="whiteboard-scope-options-{{.ID}}" autocomplete="off" spellcheck="false" placeholder="Search features" data-whiteboard-scope-search>
-<div class="whiteboard-scope-options" id="whiteboard-scope-options-{{.ID}}" role="listbox" aria-label="Features and stories" aria-multiselectable="true" data-whiteboard-scope-options hidden>
-{{range $i, $feature := .Features}}<div role="option" aria-selected="false" id="whiteboard-feature-{{$.ID}}-{{$i}}" data-whiteboard-scope-option="{{.URN}}" data-scope-kind="feature" data-scope-feature="{{.URN}}" data-scope-title="{{.Title}}" data-scope-stories="{{.Stories}}"><span class="whiteboard-scope-check" aria-hidden="true"></span>{{.Title}}</div>
-{{range $j, $story := .StoryOptions}}<div role="option" aria-selected="false" id="whiteboard-story-{{$.ID}}-{{$i}}-{{$j}}" data-whiteboard-scope-option="{{.URN}}" data-scope-kind="story" data-scope-feature="{{$feature.URN}}" data-scope-title="{{.Title}}" data-scope-stories="{{.URN}}" hidden><span class="whiteboard-scope-check" aria-hidden="true"></span><span>{{.Title}}<small>{{ $feature.Title }}</small></span></div>{{end}}{{end}}
+<div class="whiteboard-scope-options" id="whiteboard-scope-options-{{.ID}}" role="listbox" aria-label="Features" aria-multiselectable="true" data-whiteboard-scope-options hidden>
+{{range $i, $feature := .Features}}<div role="option" aria-selected="false" id="whiteboard-feature-{{$.ID}}-{{$i}}" data-whiteboard-scope-option="{{.URN}}" data-scope-title="{{.Title}}" data-scope-stories="{{.Stories}}"><span class="whiteboard-scope-check" aria-hidden="true"></span>{{.Title}}</div>
+{{end}}
 </div>
 <p data-whiteboard-scope-empty role="status" hidden>No matches.</p>
 <p class="whiteboard-scope-summary" data-whiteboard-scope-summary role="status" aria-live="polite" hidden></p>
 </div>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
-<p>Choose features or stories. Selected stories narrow their feature. Empty selections include everything. Connections must also match both endpoints. Counts reflect the current level.</p>
+<p>Select features to focus the board. Empty selections include everything. Connections must also match both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
@@ -597,7 +572,6 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-scope-options[hidden],.whiteboard-scope-options [hidden]{display:none!important}
 .whiteboard-scope-options [role="option"]{display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer}
 .whiteboard-scope-options [data-active="true"]{background:var(--accent-soft);outline:1px solid var(--accent);outline-offset:-1px}
-.whiteboard-scope-options small{display:block;font-size:11px;color:var(--muted)}
 .whiteboard-scope-check{display:inline-grid;place-items:center;width:14px;height:14px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}
 .whiteboard-scope-options [aria-selected="true"] .whiteboard-scope-check:after{content:"✓"}
 .whiteboard-scope-summary{max-height:60px;overflow:auto;overflow-wrap:anywhere}
