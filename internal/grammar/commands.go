@@ -85,7 +85,7 @@ var commands = []Command{
 	},
 	{
 		Name: "diagram describe", Status: StatusImplemented,
-		Usage:   "change-saga diagram describe --slide TARGET [--review ID] [--level ID] [--inside PATH] [--view outline|full] [--offset N] [--limit N] [--format text|json] <saga>",
+		Usage:   "change-saga diagram describe --slide TARGET [--review ID] [--level ID] [--inside PATH] [--view outline|full] [--offset N] [--limit N] [--format text|json] [--story URN]... [--intent proposed|implemented|unspecified]... <saga>",
 		Summary: "read one slide compactly: takeaway, Items in reading order, and a diagram's semantic elements and connections without geometry or asset bytes",
 		Flags: []Flag{
 			required("slide", "TARGET", "slide to describe"), optional("review", "ID", "the pull request review whose slide this is"), optional("format", "FORMAT", "text (default) or json"),
@@ -93,6 +93,8 @@ var commands = []Command{
 			optional("inside", "PATH", "outline one diagram element's whole inside across every level"),
 			optional("view", "outline|full", "outline (default for diagrams with levels) or full (the paged element list)"),
 			optional("offset", "N", "first diagram element to include"), optional("limit", "N", "diagram elements per page, 1-100"),
+			repeatable("story", "URN", "match any selected story; includes criterion and record links", false),
+			repeatable("intent", "proposed|implemented|unspecified", "match any selected effective intent; inherited from enclosing groups or frames", false),
 		},
 		Positionals: sagaOnly,
 	},

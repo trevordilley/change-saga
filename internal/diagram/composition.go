@@ -64,6 +64,8 @@ func (t Transform) local(p Point) Point { return Point{(p.X - t.X) / t.ScaleX, (
 // Instance identifies a particular appearance, even when a source is repeated.
 // From/To/About are canonical board paths; Bounds and Transform are board-space.
 type Instance struct {
+	Intent      string               `json:"intent"`
+	Stories     []string             `json:"stories"`
 	Abstraction *AbstractionInstance `json:"abstraction_state,omitempty"`
 	Path        string               `json:"path"`
 	Parent      string               `json:"parent,omitempty"`
@@ -444,11 +446,13 @@ func (c *Composition) Describe(focus string) (CompositionDescription, error) {
 			states[state.Path] = state
 		}
 	}
+	metadata := c.SemanticMetadata()
 	selected := func(p string) bool { return focus == "" || p == focus || strings.HasPrefix(p, focus+"/") }
 	for _, i := range c.instances {
 		if i.Element.Decorative {
 			continue
 		}
+		i.Intent, i.Stories = metadata[i.Path].Intent, metadata[i.Path].Stories
 		i.Abstraction = states[i.Path]
 		// Remove drawing-only fragments from the inspection projection.
 		i.Element.Fragment = ""

@@ -332,11 +332,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
+              "commit": "e2cec384e06dbca687259f5cc7a6a45245827fe9",
               "path": "internal/diagram/model.go",
               "start": 115,
-              "end": 196,
-              "digest": "sha256:69af3b4b1db1762a8036ad55b3646e7dad1133cc739876800d4f0bb2ceffe629",
+              "end": 199,
+              "digest": "sha256:ae36b555b61ec1a5cdb2359d35207eef0e6470b61882b5e6a9af6f860de74cc9",
               "note": "Drawing fields, now including the optional abstraction level registry (Document.Abstraction) and per-element ranges (Element.Abstraction)."
             }
           ]

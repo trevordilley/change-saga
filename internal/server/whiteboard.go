@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -36,8 +37,13 @@ type whiteboardView struct {
 	Sections              []whiteboardSectionView
 	StaleElements         []whiteboardStaleElement
 	Prototypes            []whiteboardPrototypeView
+	Features              []whiteboardFeatureView
+	Stories               []whiteboardStoryView
 	Notes                 []whiteboardNoteView
 }
+
+type whiteboardStoryView struct{ URN, Title string }
+type whiteboardFeatureView struct{ URN, Title, Stories string }
 
 // MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
 func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
@@ -146,6 +152,10 @@ func (a *app) buildNamedWhiteboardView(files *sagaFiles, inventory requirements.
 		current, err := files.board(inventory.SagaID, id, "")
 		view.Historical = err != nil || current == nil || whiteboardContentDigest(*current) != view.Revision
 	}
+	filterMetadata := resolved.Composition.SemanticMetadata()
+	records, _ := files.records(inventory.SagaID)
+	populateWhiteboardStoryFilters(view, inventory.SagaID, records, filterMetadata)
+	view.Visual = enhanceWhiteboardFilters(view.Visual, filterMetadata)
 	view.Prototypes = a.whiteboardPrototypes(inventory.SagaID, resolved)
 	view.Visual = enhancePrototypePreviews(view.Visual, view.Prototypes)
 	view.StaleElements = staleElements
@@ -202,6 +212,75 @@ func (a *app) buildNamedWhiteboardView(files *sagaFiles, inventory requirements.
 	return view
 }
 
+// Features are shortcuts for their referenced stories, using current membership.
+// No feature links or inventory concepts are introduced into the diagram format.
+func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records requirements.Document, metadata map[string]diagram.SemanticMetadata) {
+	storyTitles, storyFeatures, featureTitles := map[string]string{}, map[string]string{}, map[string]string{}
+	for _, feature := range records.Features {
+		featureTitles[feature.ID] = feature.Title
+	}
+	for _, story := range records.Stories {
+		urn := "urn:change-saga:" + sagaID + ":story:" + story.Identity.ID
+		if story.CurrentRevision != nil {
+			storyTitles[urn] = story.CurrentRevision.Title
+		}
+		storyFeatures[urn] = story.Feature
+	}
+	linked := map[string]bool{}
+	for _, m := range metadata {
+		for _, urn := range m.Stories {
+			linked[urn] = true
+		}
+	}
+	byFeature := map[string][]string{}
+	for urn := range linked {
+		title := storyTitles[urn]
+		if title == "" {
+			title = urn
+		}
+		view.Stories = append(view.Stories, whiteboardStoryView{URN: urn, Title: title})
+		if feature := storyFeatures[urn]; feature != "" {
+			byFeature[feature] = append(byFeature[feature], urn)
+		}
+	}
+	sort.Slice(view.Stories, func(i, j int) bool {
+		if view.Stories[i].Title == view.Stories[j].Title {
+			return view.Stories[i].URN < view.Stories[j].URN
+		}
+		return view.Stories[i].Title < view.Stories[j].Title
+	})
+	for id, stories := range byFeature {
+		sort.Strings(stories)
+		title := featureTitles[id]
+		if title == "" {
+			title = id
+		}
+		view.Features = append(view.Features, whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " ")})
+	}
+	sort.Slice(view.Features, func(i, j int) bool {
+		if view.Features[i].Title == view.Features[j].Title {
+			return view.Features[i].URN < view.Features[j].URN
+		}
+		return view.Features[i].Title < view.Features[j].Title
+	})
+}
+
+// Attach reading metadata even for legacy boards. Saved SVG and source pins stay
+// unchanged; the browser receives everything needed without an extra request.
+func enhanceWhiteboardFilters(visual template.HTML, metadata map[string]diagram.SemanticMetadata) template.HTML {
+	tree, err := readPresentationSVG(string(visual))
+	if err != nil {
+		return visual
+	}
+	tree.walk(func(node *presentationSVG) {
+		if m, ok := metadata[node.attr("data-instance-path")]; ok {
+			node.set("data-intent", m.Intent)
+			node.set("data-stories", strings.Join(m.Stories, " "))
+		}
+	})
+	return template.HTML(tree.markup())
+}
+
 // Composition.Render is the trusted renderer: opaque source SVGs are isolated
 // by that renderer. Namespace its IDs before inlining, and drop its standalone
 // stylesheet so diagram defaults cannot override the application's theme.
@@ -213,7 +292,7 @@ var diagramPaintStyle = regexp.MustCompile(`^(?:(?:fill|stroke|flood-color|stop-
 
 var diagramMetadata = func() map[string]bool {
 	result := map[string]bool{}
-	for _, name := range strings.Fields("pointer-events data-abstraction-transform data-abstraction-frame data-abstraction-representation data-abstraction-fixed-detail data-abstraction-interactive data-abstraction-membership data-abstraction-scope data-abstraction-source data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
+	for _, name := range strings.Fields("data-intent-badge data-intent data-stories pointer-events data-abstraction-transform data-abstraction-frame data-abstraction-representation data-abstraction-fixed-detail data-abstraction-interactive data-abstraction-membership data-abstraction-scope data-abstraction-source data-about data-annotation data-code-highlight data-code-line data-language data-connection-detail data-connection-overview data-diagram-summary data-diagram-detail data-detail-scale data-documentation-revision data-documentation-target data-frame-detail data-frame-height data-frame-overview data-frame-path data-frame-width data-from data-from-frame data-instance-path data-opaque data-source-element data-source-relationship data-to data-to-frame data-visibility data-whiteboard data-field data-key data-diagram-kind data-from-field data-renderer data-to-field data-reveal-step data-binding aria-labelledby aria-describedby filter color color-interpolation-filters stdDeviation flood-color flood-opacity text-decoration overflow") {
 		result[name] = true
 	}
 	return result
@@ -384,6 +463,14 @@ const whiteboardTemplates = `
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
+<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features, stories and intent">Filters</summary>
+<div class="whiteboard-filter-options">
+<fieldset><legend>Features (any selected)</legend>{{range .Features}}<label><input type="checkbox" data-whiteboard-feature data-feature-stories="{{.Stories}}" value="{{.URN}}">{{.Title}}</label>{{else}}<p>No features linked through stories on this board.</p>{{end}}</fieldset>
+<fieldset><legend>Stories (any selected)</legend>{{range .Stories}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{else}}<p>No stories linked on this board.</p>{{end}}</fieldset>
+<fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
+<p>Match any selected feature or story, and any selected intent. Empty selections match everything. Connections must also match both endpoints. Counts reflect the current level.</p>
+<button type="button" data-whiteboard-filter-clear>Clear filters</button>
+</div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
 </div>
 {{if .Frames}}<details class="whiteboard-sources whiteboard-overlay"><summary>Source provenance</summary><div class="whiteboard-sources-body"><ul>
@@ -474,6 +561,18 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-description summary,.whiteboard-sources summary{cursor:pointer}
 .whiteboard-description-body{max-height:calc(100dvh - 220px);overflow:auto;color:var(--ink)}
 .whiteboard-description-body .fragment{margin:12px 0;padding:0}
+/* Dim only an element's own paint; a matching descendant stays full strength. */
+.whiteboard-viewport [data-filter-match="false"]>:not([data-intent]):not(:has([data-intent])){opacity:.18!important}
+.whiteboard-viewport [data-intent-badge]{paint-order:stroke;stroke:var(--bg);stroke-width:3px;font-weight:600}
+.whiteboard-prototype[data-filter-match="false"]{filter:opacity(.18)}
+.whiteboard-filter-control{position:absolute;bottom:calc(100% + 8px);right:0;max-width:100%;display:flex;align-items:center;gap:8px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.whiteboard-filters{position:relative}
+.whiteboard-filters summary{cursor:pointer;padding:6px 9px;border:1px solid var(--line);border-radius:5px}
+.whiteboard-filter-options{position:absolute;bottom:100%;right:0;width:320px;max-width:80vw;max-height:55vh;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.whiteboard-filter-options fieldset{margin:0 0 8px;padding:8px;border:1px solid var(--line)}
+.whiteboard-filter-options label{display:flex;gap:8px;margin:6px 0}
+.whiteboard-filter-options p{font-size:12px;color:var(--muted)}
+.whiteboard-toolbar [data-whiteboard-filter-count]{min-width:0;font-size:12px}
 .whiteboard-toolbar{bottom:20px;left:20px;right:20px;width:fit-content;max-width:calc(100% - 40px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px}
 .whiteboard-toolbar[hidden]{display:none}
 .whiteboard-toolbar button,.whiteboard-toolbar select,.whiteboard-sources button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px 9px;font:inherit;cursor:pointer}

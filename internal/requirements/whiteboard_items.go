@@ -74,6 +74,11 @@ func validateWhiteboardItems(sagaID string, doc diagram.Document) error {
 		if e.Documentation != nil && !saga.ValidDocumentationLink(sagaID, *e.Documentation) {
 			return fmt.Errorf("%s: documentation needs an exact Component, System or data-entity revision", e.ID)
 		}
+		for _, story := range e.Stories {
+			if !diagram.ValidStoryURN(story) || !strings.HasPrefix(story, "urn:change-saga:"+sagaID+":story:") {
+				return fmt.Errorf("%s: story must belong to this Saga: %s", e.ID, story)
+			}
+		}
 		if e.Record != "" {
 			valid := false
 			for _, kind := range saga.RecordReferenceKinds {
@@ -186,6 +191,19 @@ func validateWhiteboardItemPins(root, sagaID, boardID string, doc diagram.Docume
 			}
 			if _, err := inventory.ResolveSelection(*e.Documentation, selection); err != nil {
 				return fmt.Errorf("%s: %w", e.ID, err)
+			}
+		}
+		for _, target := range diagram.LinkedStories(e) {
+			if records == nil {
+				value, err := Load(root, sagaID)
+				if err != nil {
+					return err
+				}
+				records = &value
+			}
+			parts := strings.Split(target, ":")
+			if parts[2] != sagaID || records.FindStory(parts[4]) == nil {
+				return fmt.Errorf("%s: story %s is missing from this Saga", e.ID, target)
 			}
 		}
 		for _, link := range e.CriterionLinks {

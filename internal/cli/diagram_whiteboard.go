@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/diagram"
@@ -54,6 +55,11 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	level := flags.String("level", "", "describe: only what is painted at this abstraction level")
 	inside := flags.String("inside", "", "describe: one element's whole inside, every level (any of its paths)")
 	view := flags.String("view", "", "describe: outline (compact concept tree; default for text) or full (every representation; default for json)")
+	var stories, intents stringList
+	if op == "describe" {
+		flags.Var(&stories, "story", "story URN to match; repeat for any selected story")
+		flags.Var(&intents, "intent", "proposed, implemented or unspecified; repeat for any selected intent")
+	}
 	jsonOutput := flags.Bool("json", false, "machine-readable result")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err
@@ -63,6 +69,10 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	}
 	if *format != "text" && *format != "json" {
 		return fmt.Errorf("--format must be text or json")
+	}
+	filter := diagram.Filter{Stories: stories, Intents: intents}
+	if err := filter.Validate(); err != nil {
+		return err
 	}
 	root := flags.Arg(0)
 	manifest, err := saga.ReadManifest(root)
@@ -139,7 +149,7 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	}
 	outline := op == "describe" && *focus == "" && (*view == "outline" || *level != "" || *inside != "" || (*view == "" && *format == "text"))
 	if outline {
-		options := diagram.OutlineOptions{Level: *level, Inside: *inside}
+		options := diagram.OutlineOptions{Level: *level, Inside: *inside, Filter: filter}
 		// A leveled board opens progressively: the opening level first.
 		if a := value.Revision.Document.Abstraction; options.Level == "" && options.Inside == "" && *view == "" && a != nil && len(a.Levels) > 1 {
 			options.Level = a.InitialLevel
@@ -163,12 +173,17 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 		result.WriteText(out, "whiteboard describe --id "+*boardID)
 		return nil
 	}
-	description, err := value.Composition.Describe(*focus)
+	description, err := value.Composition.DescribeFiltered(*focus, filter)
 	if err != nil {
 		return err
 	}
 	if op == "check" {
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
+		records, err := requirements.Load(root, manifest.ID)
+		if err != nil {
+			return err
+		}
+		warnings = append(warnings, whiteboardIntentWarnings(description, records)...)
 		for _, d := range description.AbstractionDiagnostics {
 			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
 		}
@@ -231,7 +246,7 @@ func writeWhiteboardInstance(out io.Writer, instance diagram.Instance) {
 	if instance.About != "" {
 		fmt.Fprintf(out, " about=%s", instance.About)
 	}
-	fmt.Fprintln(out)
+	fmt.Fprintf(out, " intent=%s stories=%s\n", instance.Intent, strings.Join(instance.Stories, ","))
 	diagram.WriteElementAbstraction(out, element.Abstraction)
 	diagram.WriteAbstractionInstance(out, instance.Abstraction)
 	for _, text := range []string{element.Summary, element.Description, element.Detail, element.Note} {

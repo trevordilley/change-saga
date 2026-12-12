@@ -25,6 +25,7 @@ type Options struct {
 	// authored initial/first level. Interactive output retains every paint.
 	Level      string
 	projection map[string]ProjectedInstance
+	semantic   map[string]SemanticMetadata
 }
 
 // widthSlack keeps text measured with the pinned font inside its box when a
@@ -81,7 +82,13 @@ func renderTree(d Document, options Options, composition *Composition, scope str
 	if err != nil {
 		return nil, fmt.Errorf("measurement font: %w", err)
 	}
-	r := renderer{options: options, fixedDetail: fixed, doc: d, face: face, reveal: planReveal(d), composition: composition, scope: scope}
+	if options.semantic == nil {
+		options.semantic = DocumentMetadata(d)
+		if composition != nil {
+			options.semantic = composition.SemanticMetadata()
+		}
+	}
+	r := renderer{semantic: options.semantic, options: options, fixedDetail: fixed, doc: d, face: face, reveal: planReveal(d), composition: composition, scope: scope}
 	svg := newNode("svg", "xmlns", "http://www.w3.org/2000/svg", "viewBox", fmt.Sprintf("0 0 %s %s", num(d.Width), num(d.Height)),
 		"role", "img", "aria-labelledby", "diagram-title", "data-renderer", Renderer)
 	svg.add("title", "id", "diagram-title").text = options.Title
@@ -120,6 +127,7 @@ func renderTree(d Document, options Options, composition *Composition, scope str
 }
 
 type renderer struct {
+	semantic    map[string]SemanticMetadata
 	options     Options
 	fixedDetail bool
 	composition *Composition
@@ -205,6 +213,26 @@ func (r *renderer) element(e Element, into *node) error {
 		// reader announces it as the group's description.
 		if e.Note != "" {
 			g.add("desc").text = NoteText(e.Note)
+		}
+	}
+	if !e.Decorative {
+		key := e.ID
+		if r.composition != nil {
+			key = r.instance(e).Path
+		}
+		m := r.semantic[key]
+		if m.Intent != "unspecified" || len(e.Stories) > 0 {
+			g.set("data-intent", m.Intent)
+			g.set("data-stories", strings.Join(m.Stories, " "))
+		}
+		if m.Intent != "unspecified" {
+			g.set("aria-label", AccessibleName(e)+"; "+m.Intent)
+			if e.Width > 0 {
+				badgeSize := math.Min(math.Max(12, style.FontSize*.65), e.Width/7)
+				inset := math.Max(8, badgeSize*.4)
+				badge := g.add("text", "data-intent-badge", m.Intent, "x", num(e.Width-inset), "y", num(-math.Max(8, badgeSize*.6)), "text-anchor", "end", "font-size", num(badgeSize), "fill", style.Ink)
+				badge.text = strings.ToUpper(m.Intent[:1]) + m.Intent[1:]
+			}
 		}
 	}
 	r.abstractionPaint(e, g)

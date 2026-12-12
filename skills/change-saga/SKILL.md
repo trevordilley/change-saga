@@ -278,6 +278,11 @@ These rules apply to every Change Saga task:
   conveniences, not mandatory gateways or limits on authoring. Use schemas to
   understand the data, including when a command does not expose the needed edit.
   See [direct editing and merging](references/raw-data.md).
+- Mark technical-design diagram elements directly with `intent` and `stories`.
+  Use proposed for an unbuilt approach, and implemented after checking the code
+  and pinning its evidence. Reader Filters combine features or individual stories
+  with intent; feature membership comes from stories, not inventory. See
+  [diagram guidance](references/diagrams.md) for inheritance and CLI reads.
 - Queries, `diagram describe` and `whiteboard describe` are useful semantic views.
   Both read a diagram as an outline when it has levels (whiteboards always):
   start with the default, then drill in with `--level ID` or `--inside PATH` as

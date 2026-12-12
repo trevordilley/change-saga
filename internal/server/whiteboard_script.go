@@ -3,6 +3,42 @@ package server
 // This runs inside the application shell and shares its page lifecycle and
 // pinned-definition drawer. It never persists a pan, focus, or selection.
 const whiteboardJavaScript = `
+  // Filters change paint only; camera, layout and abstraction remain independent.
+  function prepareWhiteboardFilters(board, svg) {
+    const count = q('[data-whiteboard-filter-count]',board);
+    // Plan task boards share this canvas but do not expose diagram filters.
+    if (!count) return {paint() {}};
+    const panels = qa('[data-whiteboard-prototype]',board);
+    const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
+    const features = qa('[data-whiteboard-feature]',board);
+    const stories = qa('[data-whiteboard-story]',board), intents = qa('[data-whiteboard-intent]',board);
+    let selectedStories=[], selectedIntents=[];
+    const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
+      (!selectedStories.length || (node.dataset.stories||'').split(' ').some(story=>selectedStories.includes(story)));
+    function paint(states) {
+      const active=selectedStories.length+selectedIntents.length>0;
+      const matches=new Map(nodes.map(node=>[node.dataset.instancePath,direct(node)]));
+      for(const node of nodes) if(node.dataset.from && node.dataset.to && active)
+        matches.set(node.dataset.instancePath,Boolean(matches.get(node.dataset.instancePath) && matches.get(node.dataset.from) && matches.get(node.dataset.to)));
+      let total=0, matched=0;
+      for(const node of nodes) {
+        const match=!active || matches.get(node.dataset.instancePath);
+        const value=String(match); if(node.dataset.filterMatch!==value) node.dataset.filterMatch=value;
+        const state=states?.get(node.dataset.instancePath);
+        // Count one semantic appearance at the current abstraction, even off camera.
+        if(state ? state.interactive : !node.closest('[aria-hidden="true"]')) { total++; if(match) matched++; }
+      }
+      for(const panel of panels) {
+        const owner=byPath.get(panel.dataset.whiteboardPrototype);
+        panel.dataset.filterMatch=owner?.dataset.filterMatch || 'true';
+      }
+      const message=matched+' of '+total+' elements match'; if(count.textContent!==message) count.textContent=message;
+    }
+    const changed=()=>{selectedStories=[...new Set([...stories.filter(input=>input.checked).map(input=>input.value),...features.filter(input=>input.checked).flatMap(input=>(input.dataset.featureStories||'').split(' ').filter(Boolean))])];selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);board.dispatchEvent(new CustomEvent('whiteboard:filter'));};
+    for(const input of [...features,...stories,...intents]) input.addEventListener('change',changed,{signal:pageScope.signal});
+    q('[data-whiteboard-filter-clear]',board).addEventListener('click',()=>{for(const input of [...features,...stories,...intents]) input.checked=false;changed();},{signal:pageScope.signal});
+    return {paint};
+  }
   // Each visible node owns its exact sandbox and in-flight request. Camera
   // paints update geometry; only a visibility transition tears a session down.
   function prepareWhiteboardPrototypes(board, viewport, geometry, focus) {
@@ -135,6 +171,8 @@ const whiteboardJavaScript = `
       let viewportAvailable=viewportRect.width>0&&viewportRect.height>0;
       const frameRows = qa('[data-whiteboard-frame]', board);
       const geometry = new Map(JSON.parse(q('[data-whiteboard-metadata]', board).dataset.whiteboardMetadata).map(item => [item.path,item]));
+      const filters = prepareWhiteboardFilters(board, svg);
+      board.addEventListener("whiteboard:filter",paint,{signal:pageScope.signal});
       const prototypeView = prepareWhiteboardPrototypes(board, viewport, geometry, focus);
       const frames = qa('[data-frame-path]', svg);
       const sections = new Set(qa('[data-whiteboard-section]', board).map(row => row.dataset.whiteboardSection));
@@ -386,6 +424,7 @@ const whiteboardJavaScript = `
           controlsDirty = false;
         }
         prototypeView.paint(view, viewportRect, scale,scene?.states);
+        filters.paint(scene?.states);
         const sourceRow = rowFor(focused);
         if (evidence.hidden === Boolean(sourceRow)) evidence.hidden = !sourceRow;
         if (sourceRow) {

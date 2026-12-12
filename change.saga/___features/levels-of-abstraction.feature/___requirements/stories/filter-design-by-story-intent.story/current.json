@@ -1,0 +1,43 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/current-record.schema.json",
+  "version": 1,
+  "content": {
+    "acceptance_criteria": [
+      {
+        "id": "annotate-elements",
+        "statement": "Semantic diagram elements accept optional proposed or implemented intent and unique story links without inventory definitions; enclosing group, section or frame intent is inherited unless overridden."
+      },
+      {
+        "id": "combine-filters",
+        "statement": "Readers select any combination of referenced features or individual stories and proposed, implemented or unspecified intent, matching any selected feature OR story, AND any selected intent; empty selections match all."
+      },
+      {
+        "id": "preserve-context",
+        "statement": "Nonmatching elements dim without moving or hiding; connections match themselves and both endpoints, counts reflect the current abstraction, and clearing restores all elements through keyboard-accessible controls."
+      },
+      {
+        "id": "agent-outline",
+        "statement": "Agent diagram and whiteboard outlines show effective intent and direct stories, including criterion and record links, with repeatable story and intent filters."
+      },
+      {
+        "id": "report-inconsistency",
+        "statement": "Whiteboard checks warn without blocking when implemented elements only link proposed, deferred or rejected stories, or proposed elements only link accepted stories and carry code evidence."
+      },
+      {
+        "id": "feature-membership",
+        "statement": "Selecting a feature includes the stories currently owned by it and referenced on the board; moving a story updates feature selection without adding feature links or inventory dependencies to diagram elements."
+      }
+    ],
+    "citations": [],
+    "personas": [
+      "urn:change-saga:change-saga:persona:architect"
+    ],
+    "statement": "As an Architect, I can mark plain technical-design diagram elements as proposed or implemented and filter by features, stories and intent so I can see which parts a set of stories needs and whether they are real yet.",
+    "story": "urn:change-saga:change-saga:story:filter-design-by-story-intent",
+    "title": "Focus a design on features, stories and implementation intent"
+  },
+  "state": {
+    "state": "proposed",
+    "story": "urn:change-saga:change-saga:story:filter-design-by-story-intent"
+  }
+}
