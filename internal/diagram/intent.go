@@ -119,6 +119,9 @@ func documentMatches(d Document, metadata map[string]SemanticMetadata, f Filter)
 func (c *Composition) SemanticMetadata() map[string]SemanticMetadata {
 	out := map[string]SemanticMetadata{}
 	for _, inst := range c.instances {
+		if inst.Element.Decorative {
+			continue
+		}
 		intent := inst.Element.Intent
 		parent := inst.Parent
 		seen := map[string]bool{inst.Path: true}

@@ -104,11 +104,15 @@ func TestCompositionIntentAcrossFrames(t *testing.T) {
 		{ID: "override", Kind: "node", Shape: "rect", Label: "Built", X: 200, Width: 100, Height: 60, Style: "normal", Intent: "implemented", Stories: []string{intentStory}},
 	}}
 	root := Document{Version: 1, Width: 900, Height: 600, Elements: []Element{
+		{ID: "decoration", Kind: "graphic", Style: "normal", Decorative: true, Fragment: `<rect width="2" height="2"/>`},
 		{ID: "frame", Kind: "frame", Label: "Imported", Width: 800, Height: 400, Style: "normal", Intent: "proposed", Source: &SourceReference{Target: "erd:child", Revision: "r1"}},
 	}}
 	c, err := ResolveComposition(root, func(SourceReference) (ResolvedSource, error) { return ResolvedSource{Document: &child}, nil })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, ok := c.SemanticMetadata()["decoration"]; ok {
+		t.Fatal("decorative element received semantic metadata")
 	}
 	out, err := c.DescribeFiltered("frame", Filter{Stories: []string{intentStory}, Intents: []string{"proposed"}})
 	if err != nil {
