@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   prepare:
+    # Same-repository PR heads already run on push; do not prepare them twice.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

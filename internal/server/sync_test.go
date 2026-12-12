@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -104,5 +105,21 @@ func TestSyncBudgetProducesHonestPartialBundle(t *testing.T) {
 	var recorded SyncReport
 	if json.Unmarshal(s.Report(), &recorded) != nil || recorded.Complete {
 		t.Fatal("partial artifact claimed completion")
+	}
+}
+
+func TestSyncRejectsSymlinkedAuthoredOutput(t *testing.T) {
+	a, _, _ := watchNarrativeFixture(t)
+	link := filepath.Join(t.TempDir(), "authoring-alias")
+	if err := os.Symlink(a.root, link); err != nil {
+		t.Skip(err)
+	}
+	output := filepath.Join(link, "generated")
+	_, err := Sync(t.Context(), SyncOptions{SagaRoot: a.root, Repository: a.sourceDir, Commit: strings.TrimSpace(serverGit(t, a.sourceDir, "rev-parse", "HEAD")), RepositoryID: "example.test/guard", Output: output, Duration: time.Nanosecond}, io.Discard)
+	if err == nil {
+		t.Fatal("artifact written through an alias into authored Saga")
+	}
+	if _, err := os.Stat(filepath.Join(output, "manifest.json")); !os.IsNotExist(err) {
+		t.Fatal("authored Saga received generated artifact metadata")
 	}
 }

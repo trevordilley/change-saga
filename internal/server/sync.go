@@ -73,6 +73,17 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 	if e != nil {
 		return report, e
 	}
+	physicalSaga, e := filepath.EvalSymlinks(sagaRoot)
+	if e != nil {
+		return report, e
+	}
+	physicalOutput, e := filepath.EvalSymlinks(artifacts.Root())
+	if e != nil {
+		return report, e
+	}
+	if rel, err := filepath.Rel(physicalSaga, physicalOutput); err == nil && (rel == "." || rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))) {
+		return report, fmt.Errorf("sync artifact resolves inside the authored Saga")
+	}
 	cache, e := fragmentcache.Default(fragmentcache.CacheOwner{SagaRoot: sagaRoot})
 	if e != nil {
 		return report, e

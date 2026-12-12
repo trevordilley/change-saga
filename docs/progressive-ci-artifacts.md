@@ -1,6 +1,7 @@
 # Progressive publication artifacts in CI
 
-`Progressive Saga artifacts` runs on pushes, pull requests and manual dispatch.
+`Progressive Saga artifacts` runs on pushes, manual dispatch and external-fork
+pull requests. Same-repository PRs use their push run, avoiding duplicate work.
 It checks out the exact commit (PR head, not the synthetic merge), builds the
 publisher, restores compatible preparation/artifact caches, and runs a finite
 five-minute preparation job. It never loads cloud credentials or deploys a site.
