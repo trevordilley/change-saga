@@ -168,15 +168,19 @@ Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
 change.saga`; linked stories must exist in the Saga. Pin actual code evidence
 separately when explaining implementation; intent never changes story lifecycle.
 
-Read with **Filters** in the whiteboard toolbar. Search the **Feature** dropdown
-and choose a feature, then use the nested **Stories in [feature]** checkboxes to
-hone in on part of it. No checked stories includes the whole feature; checking
-stories narrows to any of those stories. **All features** lets you choose stories
-across the board, or leave them unchecked to include everything. Switching
-features clears the previous story subset. Proposed / Implemented / Unspecified
-further narrows the result; no checked intent includes every intent. Feature
-membership follows current story ownership, without new diagram fields or
-inventory dependencies. The feature picker supports arrow keys, Enter and Escape.
+Read with **Filters** in the whiteboard toolbar. Search the **Features** list
+and check one or more features first. Stories stay hidden until their feature
+is selected, then appear in a separate **Stories in [feature]** checkbox group.
+Within each selected feature, leave stories unchecked to include that whole
+feature, or check stories to narrow its contribution. Results combine the selected
+features' story sets. Adding a feature preserves the other features' story choices;
+unchecking a feature clears its story subset. Searching features changes only the
+choice list, keeping selected features and their story groups active. No selected
+features means the whole board, without displaying an all-stories list.
+Proposed / Implemented / Unspecified further narrows the result; no checked intent
+includes every intent. Feature membership follows current story ownership,
+without new diagram fields or inventory dependencies. Tab and Space operate the
+native checkboxes; Escape clears feature search.
 Nonmatches dim, connections must match themselves and both endpoints, and the count
 reflects the current level of abstraction. Geometry, level and camera stay stable;
 **Clear filters** restores everything. All controls support keyboard navigation.

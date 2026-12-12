@@ -3,61 +3,6 @@ package server
 // This runs inside the application shell and shares its page lifecycle and
 // pinned-definition drawer. It never persists a pan, focus, or selection.
 const whiteboardJavaScript = `
-  // The feature picker owns only search/selection UI; it never changes camera state.
-  function prepareWhiteboardFeaturePicker(board, onSelect) {
-    const picker=q('[data-whiteboard-feature-picker]',board);
-    if (!picker) return null;
-    const input=q('[data-whiteboard-feature-search]',picker), toggle=q('[data-whiteboard-feature-toggle]',picker);
-    const list=q('[data-whiteboard-feature-options]',picker), empty=q('[data-whiteboard-feature-empty]',picker);
-    const options=qa('[data-whiteboard-feature]',picker), signal=pageScope.signal;
-    let selected=options.find(option=>!option.dataset.whiteboardFeature), active=-1, visible=options;
-    let members=new Set();
-    function highlight(index) {
-      active=index;
-      for(const option of options) option.dataset.active=String(option===visible[active]);
-      if(visible[active]) {input.setAttribute('aria-activedescendant',visible[active].id);visible[active].scrollIntoView({block:'nearest'});}
-      else input.removeAttribute('aria-activedescendant');
-    }
-    function open(query='') {
-      const term=query.trim().toLocaleLowerCase();
-      visible=options.filter(option=>option.textContent.trim().toLocaleLowerCase().includes(term));
-      for(const option of options) option.hidden=!visible.includes(option);
-      empty.hidden=visible.length>0; list.hidden=false; input.setAttribute('aria-expanded','true');
-      highlight(Math.max(0,visible.indexOf(selected)));
-    }
-    function close() {
-      list.hidden=true; input.setAttribute('aria-expanded','false');
-      input.value=selected.textContent.trim(); highlight(-1);
-    }
-    function choose(option) {
-      selected=option; members=new Set((option.dataset.featureStories||'').split(' ').filter(Boolean));
-      for(const candidate of options) candidate.setAttribute('aria-selected',String(candidate===selected));
-      input.focus(); close(); onSelect();
-    }
-    input.addEventListener('focus',()=>{open();input.select();},{signal});
-    input.addEventListener('input',()=>open(input.value),{signal});
-    input.addEventListener('keydown',event=>{
-      if(event.key==='Tab') {close();return;}
-      if(event.key==='Escape') {event.preventDefault();event.stopPropagation();close();return;}
-      if(!['ArrowDown','ArrowUp','Enter','Home','End'].includes(event.key)) return;
-      if((event.key==='Home'||event.key==='End')&&list.hidden) return;
-      event.preventDefault();event.stopPropagation();
-      if(list.hidden) {open();return;}
-      if(event.key==='Enter') {if(visible[active]) choose(visible[active]);return;}
-      if(!visible.length) return;
-      const next=event.key==='Home'?0:event.key==='End'?visible.length-1:(active+(event.key==='ArrowUp'?-1:1)+visible.length)%visible.length;
-      highlight(next);
-    },{signal});
-    toggle.addEventListener('click',()=>{const wasOpen=!list.hidden;input.focus();wasOpen?close():open();},{signal});
-    for(const option of options) {
-      option.addEventListener('pointerdown',event=>event.preventDefault(),{signal});
-      option.addEventListener('click',()=>choose(option),{signal});
-    }
-    document.addEventListener('pointerdown',event=>{if(!picker.contains(event.target)) close();},{signal});
-    for(const option of options) option.setAttribute('aria-selected',String(option===selected));
-    close();
-    return {selected:()=>selected.dataset.whiteboardFeature, label:()=>selected.textContent.trim(), members:()=>members, reset:()=>choose(options.find(option=>!option.dataset.whiteboardFeature))};
-  }
   // Filters change paint only; camera, layout and abstraction remain independent.
   function prepareWhiteboardFilters(board, svg) {
     const count = q('[data-whiteboard-filter-count]',board);
@@ -65,26 +10,32 @@ const whiteboardJavaScript = `
     if (!count) return {paint() {}};
     const panels = qa('[data-whiteboard-prototype]',board);
     const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
-    const stories = qa('[data-whiteboard-story]',board), intents = qa('[data-whiteboard-intent]',board);
-    const rows=stories.map(input=>({input,row:input.closest('[data-whiteboard-story-row]')}));
-    const legend=q('[data-whiteboard-story-scope]',board);
+    const features = qa('[data-whiteboard-feature]',board), intents = qa('[data-whiteboard-intent]',board);
+    const groups = qa('[data-whiteboard-story-group]',board).map(group=>({group,stories:qa('[data-whiteboard-story]',group)}));
+    const featureRows = features.map(input=>({input,row:input.closest('[data-whiteboard-feature-row]')}));
+    const search=q('[data-whiteboard-feature-search]',board), empty=q('[data-whiteboard-feature-empty]',board);
+    const prompt=q('[data-whiteboard-story-prompt]',board);
     let selectedStories=[], selectedIntents=[], scoped=false;
-    let featurePicker;
-    function updateScope() {
-      const feature=featurePicker?.selected()||'', members=featurePicker?.members()||new Set();
-      for(const {input,row} of rows) row.hidden=Boolean(feature&&!members.has(input.value));
-      if(legend) legend.textContent=feature?'Stories in '+featurePicker.label():'Stories in all features';
+    function searchFeatures() {
+      const term=(search?.value||'').trim().toLocaleLowerCase();
+      for(const {row} of featureRows) row.hidden=!row.textContent.trim().toLocaleLowerCase().includes(term);
+      if(empty) empty.hidden=featureRows.some(({row})=>!row.hidden);
     }
     function changed() {
-      const checked=rows.filter(({input,row})=>!row.hidden&&input.checked).map(({input})=>input.value);
-      const feature=featurePicker?.selected()||'';
-      selectedStories=checked.length?checked:feature?[...featurePicker.members()]:[];
-      scoped=Boolean(feature||checked.length);
+      const selected=new Set(features.filter(input=>input.checked).map(input=>input.value));
+      const linked=new Set();
+      for(const {group,stories} of groups) {
+        const active=selected.has(group.dataset.whiteboardStoryGroup);
+        group.hidden=!active;
+        if(!active) {for(const input of stories) input.checked=false;continue;}
+        const checked=stories.filter(input=>input.checked);
+        for(const input of checked.length?checked:stories) linked.add(input.value);
+      }
+      if(prompt) prompt.hidden=selected.size>0;
+      selectedStories=[...linked]; scoped=selected.size>0;
       selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);
       board.dispatchEvent(new CustomEvent('whiteboard:filter'));
     }
-    featurePicker=prepareWhiteboardFeaturePicker(board,()=>{for(const input of stories) input.checked=false;updateScope();changed();});
-    updateScope();
     const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
       (!scoped || (node.dataset.stories||'').split(' ').some(story=>selectedStories.includes(story)));
     function paint(states) {
@@ -106,10 +57,14 @@ const whiteboardJavaScript = `
       }
       const message=matched+' of '+total+' elements match'; if(count.textContent!==message) count.textContent=message;
     }
-    for(const input of [...stories,...intents]) input.addEventListener('change',changed,{signal:pageScope.signal});
+    for(const input of [...features,...groups.flatMap(({stories})=>stories),...intents]) input.addEventListener('change',changed,{signal:pageScope.signal});
+    search?.addEventListener('input',searchFeatures,{signal:pageScope.signal});
+    search?.addEventListener('keydown',event=>{
+      if(event.key==='Escape') {event.preventDefault();event.stopPropagation();search.value='';searchFeatures();}
+    },{signal:pageScope.signal});
     q('[data-whiteboard-filter-clear]',board).addEventListener('click',()=>{
-      for(const input of [...stories,...intents]) input.checked=false;
-      if(featurePicker) featurePicker.reset(); else changed();
+      for(const input of [...features,...groups.flatMap(({stories})=>stories),...intents]) input.checked=false;
+      if(search) search.value=''; searchFeatures(); changed();
     },{signal:pageScope.signal});
     return {paint};
   }

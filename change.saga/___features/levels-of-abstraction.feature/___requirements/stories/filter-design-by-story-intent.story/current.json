@@ -9,7 +9,7 @@
       },
       {
         "id": "combine-filters",
-        "statement": "Readers choose a feature from a searchable dropdown, then optionally check stories within that feature to narrow it. No checked stories includes the whole feature; All features allows stories across the board. Intent selection further narrows the result."
+        "statement": "Readers first check one or more features in a searchable list, then optionally narrow story checkboxes grouped by selected feature. Each feature contributes its checked stories or all its referenced stories when none are checked. Intent selection further narrows the combined result."
       },
       {
         "id": "preserve-context",
@@ -29,7 +29,7 @@
       },
       {
         "id": "feature-search",
-        "statement": "The feature dropdown supports text search, keyboard selection, no matching results and clearing; switching features clears the previous story subset and shows only stories in the chosen feature."
+        "statement": "Stories remain hidden until their feature is selected. Feature search limits choices without changing active filters; adding features preserves other story subsets, unchecking a feature clears its subset, and clearing resets the feature search, selections and grouped story lists. Native checkboxes support keyboard use."
       }
     ],
     "citations": [],

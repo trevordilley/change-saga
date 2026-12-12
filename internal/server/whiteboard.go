@@ -43,7 +43,10 @@ type whiteboardView struct {
 }
 
 type whiteboardStoryView struct{ URN, Title string }
-type whiteboardFeatureView struct{ URN, Title, Stories string }
+type whiteboardFeatureView struct {
+	URN, Title, Stories string
+	StoryOptions        []whiteboardStoryView
+}
 
 // MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
 func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
@@ -249,13 +252,19 @@ func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records
 		}
 		return view.Stories[i].Title < view.Stories[j].Title
 	})
+	optionsByFeature := map[string][]whiteboardStoryView{}
+	for _, story := range view.Stories {
+		feature := storyFeatures[story.URN]
+		optionsByFeature[feature] = append(optionsByFeature[feature], story)
+	}
 	for id, stories := range byFeature {
 		sort.Strings(stories)
 		title := featureTitles[id]
 		if title == "" {
 			title = id
 		}
-		view.Features = append(view.Features, whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " ")})
+		feature := whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " "), StoryOptions: optionsByFeature[id]}
+		view.Features = append(view.Features, feature)
 	}
 	sort.Slice(view.Features, func(i, j int) bool {
 		if view.Features[i].Title == view.Features[j].Title {
@@ -465,17 +474,16 @@ const whiteboardTemplates = `
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
 <div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features, stories and intent">Filters</summary>
 <div class="whiteboard-filter-options">
-<div class="whiteboard-feature-picker" data-whiteboard-feature-picker>
-<label class="whiteboard-feature-label" for="whiteboard-feature-search-{{.ID}}">Feature</label>
-<div class="whiteboard-feature-input"><input type="search" id="whiteboard-feature-search-{{.ID}}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="whiteboard-feature-options-{{.ID}}" autocomplete="off" spellcheck="false" placeholder="Search features" value="All features" data-whiteboard-feature-search><button type="button" data-whiteboard-feature-toggle aria-label="Choose feature">▾</button></div>
-<div class="whiteboard-feature-options" id="whiteboard-feature-options-{{.ID}}" role="listbox" aria-label="Features" data-whiteboard-feature-options hidden>
-<button type="button" role="option" tabindex="-1" id="whiteboard-feature-all-{{.ID}}" aria-selected="true" data-whiteboard-feature="">All features</button>
-{{range $i, $feature := .Features}}<button type="button" role="option" tabindex="-1" id="whiteboard-feature-{{$.ID}}-{{$i}}" aria-selected="false" data-whiteboard-feature="{{.URN}}" data-feature-stories="{{.Stories}}">{{.Title}}</button>{{end}}
-<p data-whiteboard-feature-empty role="status" hidden>No matching features.</p>
-</div></div>
-<fieldset class="whiteboard-story-scope"><legend data-whiteboard-story-scope>Stories in all features</legend><p>All stories included. Check stories to narrow your selection.</p><div class="whiteboard-story-list">{{range .Stories}}<label data-whiteboard-story-row><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{else}}<p>No stories linked on this board.</p>{{end}}</div></fieldset>
+<fieldset><legend>Features (any selected)</legend>
+<label class="whiteboard-feature-label" for="whiteboard-feature-search-{{.ID}}">Search features</label>
+<input class="whiteboard-feature-search" type="search" id="whiteboard-feature-search-{{.ID}}" autocomplete="off" spellcheck="false" placeholder="Find a feature" data-whiteboard-feature-search>
+<div class="whiteboard-feature-list">{{range .Features}}<label data-whiteboard-feature-row><input type="checkbox" data-whiteboard-feature value="{{.URN}}">{{.Title}}</label>{{end}}</div>
+<p data-whiteboard-feature-empty role="status"{{if .Features}} hidden{{end}}>No matching features.</p>
+</fieldset>
+<p data-whiteboard-story-prompt>Choose features to see their stories.</p>
+{{range .Features}}<fieldset class="whiteboard-story-scope" data-whiteboard-story-group="{{.URN}}" hidden><legend>Stories in {{.Title}}</legend><p>Leave unchecked to include this whole feature, or check stories to narrow it.</p><div class="whiteboard-story-list">{{range .StoryOptions}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{end}}</div></fieldset>{{end}}
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
-<p>Choose a feature, then optionally narrow to its stories. Select any intent below; an empty intent selection matches all. Connections must also match both endpoints. Counts reflect the current level.</p>
+<p>Choose features, then optionally narrow stories within each. No selected features includes the whole board. An empty intent selection matches all. Connections must also match both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
@@ -579,17 +587,11 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-filter-options fieldset{margin:0 0 8px;padding:8px;border:1px solid var(--line)}
 .whiteboard-filter-options label{display:flex;gap:8px;margin:6px 0}
 .whiteboard-filter-options p{font-size:12px;color:var(--muted)}
-.whiteboard-feature-picker{position:relative;margin-bottom:12px}
 .whiteboard-filter-options .whiteboard-feature-label{display:block;margin:0 0 6px;font-weight:600}
-.whiteboard-feature-input{display:flex;gap:4px}
-.whiteboard-feature-input input{width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px;font:inherit}
-.whiteboard-feature-options{position:absolute;top:100%;left:0;right:0;z-index:2;max-height:180px;overflow:auto;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:5px;box-shadow:0 6px 18px #0002}
-.whiteboard-feature-options[hidden],.whiteboard-feature-options [hidden],.whiteboard-story-list [hidden]{display:none!important}
-.whiteboard-feature-options [role="option"]{display:block;width:100%;text-align:left;border-color:transparent}
-.whiteboard-feature-options [data-active="true"]{background:var(--accent-soft);border-color:var(--accent)}
-.whiteboard-feature-options [aria-selected="true"]{font-weight:600}
+.whiteboard-feature-search{box-sizing:border-box;width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px;font:inherit}
+.whiteboard-feature-list,.whiteboard-story-list{max-height:180px;overflow:auto}
+.whiteboard-feature-list [hidden],.whiteboard-filter-options [data-whiteboard-story-group][hidden]{display:none!important}
 .whiteboard-story-scope{margin-left:10px!important}
-.whiteboard-story-list{max-height:180px;overflow:auto}
 .whiteboard-toolbar [data-whiteboard-filter-count]{min-width:0;font-size:12px}
 .whiteboard-toolbar{bottom:20px;left:20px;right:20px;width:fit-content;max-width:calc(100% - 40px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px}
 .whiteboard-toolbar[hidden]{display:none}

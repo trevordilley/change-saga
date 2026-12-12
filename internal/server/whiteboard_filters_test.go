@@ -85,6 +85,9 @@ func TestWhiteboardFeatureFiltersUseReferencedStoriesAndCurrentMembership(t *tes
 	if len(view.Stories) != 3 || len(view.Features) != 2 || view.Features[0].Title != "Checkout" || view.Features[0].Stories != first || view.Features[1].Stories != second {
 		t.Fatalf("%+v / %+v", view.Features, view.Stories)
 	}
+	if len(view.Features[0].StoryOptions) != 1 || view.Features[0].StoryOptions[0].Title != "Pay by card" {
+		t.Fatal(view.Features[0].StoryOptions)
+	}
 	// Story moves change feature selection without rewriting any diagram links.
 	records.Stories[0].Feature = "tracking"
 	moved := &whiteboardView{}
@@ -94,7 +97,7 @@ func TestWhiteboardFeatureFiltersUseReferencedStoriesAndCurrentMembership(t *tes
 	}
 }
 
-func TestWhiteboardScriptNarrowsStoriesWithinSelectedFeature(t *testing.T) {
+func TestWhiteboardScriptRequiresFeaturesAndNarrowsEachStoryGroup(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not installed")
@@ -102,74 +105,35 @@ func TestWhiteboardScriptNarrowsStoriesWithinSelectedFeature(t *testing.T) {
 	end := strings.Index(whiteboardJavaScript, "  // Each visible node")
 	script := `const assert=require('node:assert/strict');
  const one='urn:change-saga:test:story:one',two='urn:change-saga:test:story:two',three='urn:change-saga:test:story:three';
- const input=(value)=>({value,checked:false,row:{hidden:false},closest(){return this.row},addEventListener(event,fn){this[event]=fn}});
- const first=input(one),second=input(two),third=input(three),clear={addEventListener(event,fn){this[event]=fn}},count={textContent:''},legend={textContent:''};
- const node=(path,stories)=>({dataset:{instancePath:path,intent:'implemented',stories},closest(){return null}}),a=node('a',one),b=node('b',two),c=node('c',three);
+ const input=(value)=>({value,checked:false,addEventListener(event,fn){this[event]=fn}});
+ const first=input(one),second=input(two),third=input(three),checkout=input('checkout'),tracking=input('tracking'),emptyFeature=input('empty');
+ const row=(textContent)=>({hidden:false,textContent});checkout.row=row('Checkout');tracking.row=row('Order tracking');emptyFeature.row=row('Empty feature');
+ for(const feature of [checkout,tracking,emptyFeature]) feature.closest=()=>feature.row;
+ const group=(id,stories)=>({dataset:{whiteboardStoryGroup:id},hidden:true,stories});
+ const groups=[group('checkout',[first,third]),group('tracking',[second]),group('empty',[])];
+ const clear={addEventListener(event,fn){this[event]=fn}},search={value:'',addEventListener(event,fn){this[event]=fn}},count={textContent:''},prompt={hidden:false},empty={hidden:true};
+ const node=(path,stories)=>({dataset:{instancePath:path,intent:'implemented',stories},closest(){return null}}),a=node('a',one),b=node('b',two),c=node('c',three),unlinked=node('unlinked','');
  const pageScope={signal:undefined};let queries=0;
- const q=(selector)=>{queries++;return selector.includes('filter-count')?count:selector.includes('story-scope')?legend:clear};
- const qa=(selector)=>{queries++;return selector==='[data-intent]'?[a,b,c]:selector==='[data-whiteboard-story]'?[first,second,third]:[]};
+ const q=(selector)=>{queries++;return selector.includes('filter-count')?count:selector.includes('feature-search')?search:selector.includes('feature-empty')?empty:selector.includes('story-prompt')?prompt:clear};
+ const qa=(selector,root)=>{queries++;return selector==='[data-intent]'?[a,b,c,unlinked]:selector==='[data-whiteboard-feature]'?[checkout,tracking,emptyFeature]:selector==='[data-whiteboard-story-group]'?groups:selector==='[data-whiteboard-story]'?root.stories:[]};
  ` + whiteboardJavaScript[:end] + `
- let picker;
- prepareWhiteboardFeaturePicker=(board,notify)=>{
-  let feature='',members=new Set();picker={selected:()=>feature,label:()=>feature==='checkout'?'Checkout':'Tracking',members:()=>members,
-   choose(value,stories){feature=value;members=new Set(stories);notify()},reset(){this.choose('',[])}};return picker;
- };
  let filters;const board={dispatchEvent(){filters.paint()}};filters=prepareWhiteboardFilters(board,{});
- queries=0;filters.paint();assert.equal(count.textContent,'3 of 3 elements match');
- picker.choose('checkout',[one,three]);assert.equal(count.textContent,'2 of 3 elements match');assert.equal(second.row.hidden,true);assert.equal(legend.textContent,'Stories in Checkout');
- first.checked=true;first.change();assert.equal(count.textContent,'1 of 3 elements match');assert.equal(c.dataset.filterMatch,'false');
- third.checked=true;third.change();assert.equal(count.textContent,'2 of 3 elements match');
- picker.choose('tracking',[two]);assert.equal(count.textContent,'1 of 3 elements match');assert.equal(first.checked,false);assert.equal(third.checked,false);assert.equal(first.row.hidden,true);assert.equal(second.row.hidden,false);
- // A feature with no referenced stories must not accidentally broaden to everything.
- picker.choose('empty',[]);assert.equal(count.textContent,'0 of 3 elements match');
- clear.click();assert.equal(count.textContent,'3 of 3 elements match');assert.equal(first.row.hidden,false);assert.equal(picker.selected(),'');assert.equal(legend.textContent,'Stories in all features');assert.equal(queries,0);
+ queries=0;filters.paint();assert.equal(count.textContent,'4 of 4 elements match');assert.ok(groups.every(g=>g.hidden));assert.equal(prompt.hidden,false);
+ checkout.checked=true;checkout.change();assert.equal(count.textContent,'2 of 4 elements match');assert.equal(groups[0].hidden,false);assert.equal(groups[1].hidden,true);assert.equal(prompt.hidden,true);
+ first.checked=true;first.change();assert.equal(count.textContent,'1 of 4 elements match');assert.equal(c.dataset.filterMatch,'false');
+ // Adding a feature includes all of its stories, while retaining the first feature's subset.
+ tracking.checked=true;tracking.change();assert.equal(count.textContent,'2 of 4 elements match');assert.equal(first.checked,true);assert.equal(third.checked,false);assert.equal(groups[1].hidden,false);
+ third.checked=true;third.change();assert.equal(count.textContent,'3 of 4 elements match');
+ // Searching only limits the feature choices; checked features and their story groups remain active.
+ search.value='track';search.input();assert.equal(checkout.row.hidden,true);assert.equal(tracking.row.hidden,false);assert.equal(groups[0].hidden,false);assert.equal(count.textContent,'3 of 4 elements match');
+ search.value='no match';search.input();assert.equal(empty.hidden,false);
+ search.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});assert.equal(search.value,'');assert.equal(empty.hidden,true);assert.equal(checkout.row.hidden,false);
+ checkout.checked=false;checkout.change();assert.equal(count.textContent,'1 of 4 elements match');assert.equal(first.checked,false);assert.equal(third.checked,false);assert.equal(groups[0].hidden,true);
+ checkout.checked=true;checkout.change();assert.equal(count.textContent,'3 of 4 elements match');
+ tracking.checked=false;checkout.checked=false;emptyFeature.checked=true;emptyFeature.change();assert.equal(count.textContent,'0 of 4 elements match');
+ search.value='track';search.input();clear.click();assert.equal(count.textContent,'4 of 4 elements match');assert.ok(groups.every(g=>g.hidden));assert.equal(prompt.hidden,false);assert.equal(search.value,'');assert.equal(checkout.row.hidden,false);assert.equal(queries,0);
  `
 	path := filepath.Join(t.TempDir(), "feature-filters.cjs")
-	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, output)
-	}
-}
-
-func TestWhiteboardFeaturePickerSearchAndKeyboard(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node is not installed")
-	}
-	end := strings.Index(whiteboardJavaScript, "  // Filters change paint only;")
-	script := `const assert=require('node:assert/strict');
- class Control {
-  constructor(text=''){this.textContent=text;this.value='';this.hidden=false;this.dataset={};this.attrs={};this.listeners={};}
-  addEventListener(event,fn){this.listeners[event]=fn}
-  setAttribute(key,value){this.attrs[key]=value} removeAttribute(key){delete this.attrs[key]}
-  fire(event,extra={}){this.listeners[event]?.({preventDefault(){},stopPropagation(){},...extra})}
-  focus(){if(focused!==this){focused=this;this.fire('focus')}} select(){} scrollIntoView(){}
- }
- let focused=null,queries=0;
- const input=new Control(),toggle=new Control(),list=new Control(),empty=new Control(),picker=new Control();
- picker.contains=node=>[input,toggle,list,empty,...options].includes(node);
- const option=(id,text,feature,stories)=>{const c=new Control(text);c.id=id;c.dataset={whiteboardFeature:feature,featureStories:stories};return c};
- const options=[option('all','All features','',''),option('checkout','Checkout','checkout','one three'),option('tracking','Order tracking','tracking','two')];
- const controls={'[data-whiteboard-feature-picker]':picker,'[data-whiteboard-feature-search]':input,'[data-whiteboard-feature-toggle]':toggle,'[data-whiteboard-feature-options]':list,'[data-whiteboard-feature-empty]':empty};
- const q=selector=>{queries++;return controls[selector]},qa=()=>{queries++;return options};
- const pageScope={signal:undefined},document={addEventListener(event,fn){this[event]=fn}};
- ` + whiteboardJavaScript[:end] + `
- let changes=0;const api=prepareWhiteboardFeaturePicker({},()=>changes++);queries=0;
- assert.equal(input.value,'All features');assert.equal(input.attrs['aria-expanded'],'false');
- input.focus();input.value='track';input.fire('input');assert.equal(options[1].hidden,true);assert.equal(options[2].hidden,false);assert.equal(changes,0);
- input.fire('keydown',{key:'ArrowDown'});input.fire('keydown',{key:'Enter'});
- assert.equal(api.selected(),'tracking');assert.deepEqual([...api.members()],['two']);assert.equal(input.value,'Order tracking');assert.equal(input.attrs['aria-expanded'],'false');assert.equal(options[2].attrs['aria-selected'],'true');
- input.value='does not exist';input.fire('input');assert.equal(empty.hidden,false);assert.equal(input.attrs['aria-activedescendant'],undefined);
- input.fire('keydown',{key:'Escape'});assert.equal(input.value,'Order tracking');assert.equal(api.selected(),'tracking');
- toggle.fire('click');input.fire('keydown',{key:'Home'});input.fire('keydown',{key:'ArrowDown'});input.fire('keydown',{key:'Enter'});
- assert.equal(api.selected(),'checkout');assert.deepEqual([...api.members()],['one','three']);
- input.value='track';input.fire('input');input.fire('keydown',{key:'Tab'});assert.equal(input.value,'Checkout');assert.equal(list.hidden,true);
- toggle.fire('click');document.pointerdown({target:{}});assert.equal(list.hidden,true);
- api.reset();assert.equal(api.selected(),'');assert.equal(input.value,'All features');assert.equal(queries,0);
- `
-	path := filepath.Join(t.TempDir(), "feature-picker.cjs")
 	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
 		t.Fatal(err)
 	}
