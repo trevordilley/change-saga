@@ -868,12 +868,16 @@ Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
 change.saga`; linked stories must exist in the Saga. Pin actual code evidence
 separately when explaining implementation; intent never changes story lifecycle.
 
-Read with **Filters** in the whiteboard toolbar. Select features, individual
-stories, or both, then Proposed / Implemented / Unspecified. A feature expands
-to its currently owned stories referenced by this board; moving a story between
-features updates this grouping without rewriting the diagram. The board matches
-any selected feature OR story, AND any selected intent. An empty dimension
-matches all. Feature choices come from story membership, never inventory records. Nonmatches dim, connections must match themselves and both endpoints, and the count
+Read with **Filters** in the whiteboard toolbar. Search the **Feature** dropdown
+and choose a feature, then use the nested **Stories in [feature]** checkboxes to
+hone in on part of it. No checked stories includes the whole feature; checking
+stories narrows to any of those stories. **All features** lets you choose stories
+across the board, or leave them unchecked to include everything. Switching
+features clears the previous story subset. Proposed / Implemented / Unspecified
+further narrows the result; no checked intent includes every intent. Feature
+membership follows current story ownership, without new diagram fields or
+inventory dependencies. The feature picker supports arrow keys, Enter and Escape.
+Nonmatches dim, connections must match themselves and both endpoints, and the count
 reflects the current level of abstraction. Geometry, level and camera stay stable;
 **Clear filters** restores everything. All controls support keyboard navigation.
 Agents can use `whiteboard describe --id ID --story URN --intent proposed

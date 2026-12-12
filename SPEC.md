@@ -1378,10 +1378,14 @@ means `unspecified` in reading projections. Story links are direct, not inherite
 `criterion_links` also link their stories, and `record` counts when it names a story.
 No inventory definition is needed. These claims are independent of story lifecycle.
 
-The whiteboard toolbar filters by any selected feature OR story (shown by title),
-AND any selected effective intent. Feature selection includes referenced stories
-currently owned by that feature; no feature fields or inventory derivation are
-introduced into diagram source. Empty selections mean any. Nonmatches dim without
+The whiteboard toolbar offers a searchable feature dropdown with a nested
+story checkbox list. Selecting a feature scopes the list to its currently owned
+stories referenced on the board; no checked stories includes that whole feature,
+while checked stories narrow it. All features allows a cross-feature story set,
+or all elements when no stories are checked. Changing features clears the prior
+story subset. Intent is an additional AND dimension. Feature membership is read
+from stories; no feature fields or inventory derivation enter diagram source. No checked
+intent includes every intent. Nonmatches dim without
 moving or hiding; connections must match themselves and both endpoints. Match counts use the
 current abstraction. Clear filters restores all paint. `whiteboard describe` and
 `diagram describe` accept repeatable `--story URN` and
