@@ -10,7 +10,8 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
     if (result.status !== 0) throw new Error(args.join(' ') + '\n' + result.stdout + result.stderr);
     return result.stdout;
   };
-  for (const id of ['filter-one', 'filter-two']) run('story', 'add', '--feature', 'wave-one', '--id', id,
+  run('feature', 'add', '--id', 'filter-other', '--title', 'Other feature', saga.sagaRoot);
+  for (const id of ['filter-one', 'filter-two']) run('story', 'add', '--feature', id === 'filter-one' ? 'wave-one' : 'filter-other', '--id', id,
     '--title', id === 'filter-one' ? 'Read the proposal' : 'Inspect implementation', '--statement', 'The reader can focus the design.', saga.sagaRoot);
   const first = 'urn:change-saga:wave-one:story:filter-one', second = 'urn:change-saga:wave-one:story:filter-two';
   const node = (id: string, x: number, extra: object = {}) => ({ id, kind: 'node', shape: 'rect', label: id, x, y: 100, width: 190, height: 90, style: 'normal', ...extra });
@@ -40,6 +41,13 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
     const geometry = await draft.boundingBox();
     const camera = await board.locator('[data-whiteboard-viewport] > svg').getAttribute('viewBox');
     await board.locator('.whiteboard-filters > summary').click();
+    await board.getByRole('checkbox', { name: 'Wave One', exact: true }).check();
+    await expect(count).toHaveText('3 of 5 elements match');
+    await expect(record).toHaveAttribute('data-filter-match', 'false');
+    await board.getByRole('checkbox', { name: 'Inspect implementation', exact: true }).check();
+    await expect(count).toHaveText('4 of 5 elements match');
+    await board.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await expect(board.getByRole('checkbox', { name: 'Wave One', exact: true })).not.toBeChecked();
     await board.getByRole('checkbox', { name: 'Read the proposal', exact: true }).check();
     await expect(draft).toHaveAttribute('data-filter-match', 'true'); await expect(built).toHaveAttribute('data-filter-match', 'true');
     await expect(record).toHaveAttribute('data-filter-match', 'false'); await expect(link).toHaveAttribute('data-filter-match', 'true');

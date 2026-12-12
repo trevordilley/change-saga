@@ -10,6 +10,7 @@ const whiteboardJavaScript = `
     if (!count) return {paint() {}};
     const panels = qa('[data-whiteboard-prototype]',board);
     const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
+    const features = qa('[data-whiteboard-feature]',board);
     const stories = qa('[data-whiteboard-story]',board), intents = qa('[data-whiteboard-intent]',board);
     let selectedStories=[], selectedIntents=[];
     const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
@@ -33,9 +34,9 @@ const whiteboardJavaScript = `
       }
       const message=matched+' of '+total+' elements match'; if(count.textContent!==message) count.textContent=message;
     }
-    const changed=()=>{selectedStories=stories.filter(input=>input.checked).map(input=>input.value);selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);board.dispatchEvent(new CustomEvent('whiteboard:filter'));};
-    for(const input of [...stories,...intents]) input.addEventListener('change',changed,{signal:pageScope.signal});
-    q('[data-whiteboard-filter-clear]',board).addEventListener('click',()=>{for(const input of [...stories,...intents]) input.checked=false;changed();},{signal:pageScope.signal});
+    const changed=()=>{selectedStories=[...new Set([...stories.filter(input=>input.checked).map(input=>input.value),...features.filter(input=>input.checked).flatMap(input=>(input.dataset.featureStories||'').split(' ').filter(Boolean))])];selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);board.dispatchEvent(new CustomEvent('whiteboard:filter'));};
+    for(const input of [...features,...stories,...intents]) input.addEventListener('change',changed,{signal:pageScope.signal});
+    q('[data-whiteboard-filter-clear]',board).addEventListener('click',()=>{for(const input of [...features,...stories,...intents]) input.checked=false;changed();},{signal:pageScope.signal});
     return {paint};
   }
   // Each visible node owns its exact sandbox and in-flight request. Camera

@@ -37,11 +37,13 @@ type whiteboardView struct {
 	Sections              []whiteboardSectionView
 	StaleElements         []whiteboardStaleElement
 	Prototypes            []whiteboardPrototypeView
+	Features              []whiteboardFeatureView
 	Stories               []whiteboardStoryView
 	Notes                 []whiteboardNoteView
 }
 
 type whiteboardStoryView struct{ URN, Title string }
+type whiteboardFeatureView struct{ URN, Title, Stories string }
 
 // MaxLevelIndex uses the same zero-based domain as the runtime depth gauge.
 func (v whiteboardView) MaxLevelIndex() int { return max(0, len(v.Levels)-1) }
@@ -150,34 +152,10 @@ func (a *app) buildNamedWhiteboardView(files *sagaFiles, inventory requirements.
 		current, err := files.board(inventory.SagaID, id, "")
 		view.Historical = err != nil || current == nil || whiteboardContentDigest(*current) != view.Revision
 	}
-	storyTitles := map[string]string{}
-	if records, err := files.records(inventory.SagaID); err == nil {
-		for _, story := range records.Stories {
-			if story.CurrentRevision != nil {
-				storyTitles["urn:change-saga:"+inventory.SagaID+":story:"+story.Identity.ID] = story.CurrentRevision.Title
-			}
-		}
-	}
-	linked := map[string]bool{}
-	for _, m := range resolved.Composition.SemanticMetadata() {
-		for _, urn := range m.Stories {
-			linked[urn] = true
-		}
-	}
-	for urn := range linked {
-		title := storyTitles[urn]
-		if title == "" {
-			title = urn
-		}
-		view.Stories = append(view.Stories, whiteboardStoryView{URN: urn, Title: title})
-	}
-	sort.Slice(view.Stories, func(i, j int) bool {
-		if view.Stories[i].Title == view.Stories[j].Title {
-			return view.Stories[i].URN < view.Stories[j].URN
-		}
-		return view.Stories[i].Title < view.Stories[j].Title
-	})
-	view.Visual = enhanceWhiteboardFilters(view.Visual, resolved.Composition.SemanticMetadata())
+	filterMetadata := resolved.Composition.SemanticMetadata()
+	records, _ := files.records(inventory.SagaID)
+	populateWhiteboardStoryFilters(view, inventory.SagaID, records, filterMetadata)
+	view.Visual = enhanceWhiteboardFilters(view.Visual, filterMetadata)
 	view.Prototypes = a.whiteboardPrototypes(inventory.SagaID, resolved)
 	view.Visual = enhancePrototypePreviews(view.Visual, view.Prototypes)
 	view.StaleElements = staleElements
@@ -232,6 +210,59 @@ func (a *app) buildNamedWhiteboardView(files *sagaFiles, inventory requirements.
 		view.Frames = append(view.Frames, frame)
 	}
 	return view
+}
+
+// Features are shortcuts for their referenced stories, using current membership.
+// No feature links or inventory concepts are introduced into the diagram format.
+func populateWhiteboardStoryFilters(view *whiteboardView, sagaID string, records requirements.Document, metadata map[string]diagram.SemanticMetadata) {
+	storyTitles, storyFeatures, featureTitles := map[string]string{}, map[string]string{}, map[string]string{}
+	for _, feature := range records.Features {
+		featureTitles[feature.ID] = feature.Title
+	}
+	for _, story := range records.Stories {
+		urn := "urn:change-saga:" + sagaID + ":story:" + story.Identity.ID
+		if story.CurrentRevision != nil {
+			storyTitles[urn] = story.CurrentRevision.Title
+		}
+		storyFeatures[urn] = story.Feature
+	}
+	linked := map[string]bool{}
+	for _, m := range metadata {
+		for _, urn := range m.Stories {
+			linked[urn] = true
+		}
+	}
+	byFeature := map[string][]string{}
+	for urn := range linked {
+		title := storyTitles[urn]
+		if title == "" {
+			title = urn
+		}
+		view.Stories = append(view.Stories, whiteboardStoryView{URN: urn, Title: title})
+		if feature := storyFeatures[urn]; feature != "" {
+			byFeature[feature] = append(byFeature[feature], urn)
+		}
+	}
+	sort.Slice(view.Stories, func(i, j int) bool {
+		if view.Stories[i].Title == view.Stories[j].Title {
+			return view.Stories[i].URN < view.Stories[j].URN
+		}
+		return view.Stories[i].Title < view.Stories[j].Title
+	})
+	for id, stories := range byFeature {
+		sort.Strings(stories)
+		title := featureTitles[id]
+		if title == "" {
+			title = id
+		}
+		view.Features = append(view.Features, whiteboardFeatureView{URN: "urn:change-saga:" + sagaID + ":feature:" + id, Title: title, Stories: strings.Join(stories, " ")})
+	}
+	sort.Slice(view.Features, func(i, j int) bool {
+		if view.Features[i].Title == view.Features[j].Title {
+			return view.Features[i].URN < view.Features[j].URN
+		}
+		return view.Features[i].Title < view.Features[j].Title
+	})
 }
 
 // Attach reading metadata even for legacy boards. Saved SVG and source pins stay
@@ -432,11 +463,12 @@ const whiteboardTemplates = `
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
-<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter stories and intent">Filters</summary>
+<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features, stories and intent">Filters</summary>
 <div class="whiteboard-filter-options">
+<fieldset><legend>Features (any selected)</legend>{{range .Features}}<label><input type="checkbox" data-whiteboard-feature data-feature-stories="{{.Stories}}" value="{{.URN}}">{{.Title}}</label>{{else}}<p>No features linked through stories on this board.</p>{{end}}</fieldset>
 <fieldset><legend>Stories (any selected)</legend>{{range .Stories}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{else}}<p>No stories linked on this board.</p>{{end}}</fieldset>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
-<p>Empty selections match everything. Connections must also match both endpoints. Counts reflect the current level.</p>
+<p>Match any selected feature or story, and any selected intent. Empty selections match everything. Connections must also match both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
