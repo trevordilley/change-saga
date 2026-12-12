@@ -10,6 +10,8 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Added
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done
@@ -19,13 +21,35 @@ tool, and what they have to do about it.
   diagram and evidence machinery. Existing Sagas need no migration. Older
   readers reject the new directory/role; upgrade them to read authored pages.
 
-- **Format (in development, not yet releasable):** Optional version-1 drawing
-  `abstraction` metadata defines stable named levels, inclusive element ranges,
-  semantic expansion and frame level maps without changing drawing v1 or Saga v5.
-  Existing drawings remain readable without rewriting; strict older readers reject
-  opted-in drawings and must be upgraded before authoring them. Preserve exact
-  pins. Reader, authoring and export integration remain gated by the Levels of
-  abstraction Plan; the metadata contract alone is not feature delivery.
+- **Format:** Whiteboards and diagrams can have **levels of abstraction**. Optional
+  drawing `abstraction` metadata names ordered levels, gives elements inclusive
+  level ranges, links summaries to the detail that `expands` them, and maps
+  embedded frames' levels. Readers follow zoom through the levels by default
+  (**Follow zoom**, toggled with L) or change level by hand with Option/Alt +
+  scroll, `[` / `]` or the gauge's level marks; Home returns to the opening
+  level. Existing drawings need no migration; older readers reject opted-in
+  drawings, so upgrade them before authoring levels.
+- **Format:** Deep boards are practical: diagram limits rise to 5,000 elements,
+  a 10,000,000-unit canvas and much larger font, stroke, icon and arrowhead
+  sizes. `whiteboard check` warns when a level zooms past what browsers place
+  precisely (canvas extent ÷ 10,000). A new `scale` edit operation multiplies
+  every length on a board to make room for deeper levels.
+- **Format:** Graphic fragments accept gradients, patterns, clip paths, masks,
+  markers, `defs`/`symbol`/`use`, `textPath`, self-contained filters, `rgb()`/`hsl()`
+  colours and theme tokens. IDs and `url(#id)` references stay inside a fragment
+  and are renamed per element; reference expansion is bounded.
+- **Format:** Prototype nodes accept `viewport_width`, the CSS width their page
+  lays out at, so embedded HTML stays legible on boards drawn at large sizes.
+- `whiteboard describe` and `diagram describe` read a diagram as a compact
+  **outline**: one entry per concept across levels, nested by containment, with
+  notes, fields, pins and relationships, opening at the top level with what each
+  concept hides. `--level`, `--inside` and `--view outline|full` drill in. This is
+  far cheaper for agents than the SVG or the full listing.
+- Authoring guidance for levels: design top-down at large scale, nest each
+  level inside what it explains, keep one continuous narrative across levels,
+  and add new structure rather than text at deeper levels.
+- The whiteboard toolbar has a light/dark theme switch; the top-bar toggle shows
+  the mode it switches to.
 
 - **Quality:** Maintain project-wide cases under Overview → Quality and platform/runtime
   automated test banks under Automated testing. Entries classify implementations
@@ -53,6 +77,27 @@ tool, and what they have to do about it.
   disclosed. Existing boards need no migration; older readers need an upgrade to
   read boards using this element kind. Visible apps retain state during pan/zoom;
   optional Navigate canvas controls preserve sessions while routing board input.
+
+### Changed
+
+- Plain-text `whiteboard describe` now prints the outline; `--view full` restores
+  the previous listing. JSON output keeps the full listing unless `--view outline`
+  is given. Slide `diagram describe` keeps its paged element list unless the
+  diagram has levels or an outline read is requested.
+- Hovering a whiteboard element no longer shows its level membership; describe
+  reports levels instead.
+
+### Performance
+
+- Strict JSON records are checked in one pass instead of walking decoder tokens,
+  and pin auditing parses each record once, speeding up every command and page
+  that reads records.
+- The server reads whiteboards and the inventory through its Saga snapshot:
+  each board is resolved and rendered once per snapshot. On a large Saga a
+  repeat visit to a 441-element board drops from tens of seconds to about one,
+  and `/technical` from ~11 s to under 2 s.
+- Plan data-model pages reuse one validated Saga snapshot instead of reloading
+  the Saga per request (about 8× less server CPU on a large Saga).
 
 ## [0.10.2] - 2026-11-28
 
@@ -1516,7 +1561,8 @@ bottom. Group entries under Added / Changed / Deprecated / Removed / Fixed /
 Security, and mark anything that changes the on-disk format as **Format**.
 -->
 
-[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/trevordilley/change-saga/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/trevordilley/change-saga/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/trevordilley/change-saga/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/trevordilley/change-saga/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/trevordilley/change-saga/compare/v0.9.1...v0.10.0
