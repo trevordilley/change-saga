@@ -57,6 +57,10 @@ func (s *Store) Handler() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", record.Media)
+		// Native sandboxed frames have opaque origins; font loads require CORS.
+		if strings.HasPrefix(record.Media, "font/") {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("ETag", `"`+record.SHA256+`"`)
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))

@@ -148,3 +148,20 @@ func TestArtifactMigratesLegacyInspectorWithoutShadowingPython(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactInspectorServesFontsToOpaqueFrames(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.put("hosted/fonts/example.ttf", "font/ttf", []byte("font")); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("GET", "http://localhost/hosted/fonts/example.ttf", nil)
+	request.Header.Set("Origin", "null")
+	response := httptest.NewRecorder()
+	s.Handler().ServeHTTP(response, request)
+	if response.Code != 200 || response.Header().Get("Access-Control-Allow-Origin") != "*" || response.Body.String() != "font" {
+		t.Fatal("sandboxed frame cannot load native font", response)
+	}
+}
