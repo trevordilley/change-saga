@@ -275,3 +275,17 @@ func TestOutlineConnectionFiltersUseExactEndpointRepresentations(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestIntentBadgesFollowAuthoredTypographyOnLargeBoards(t *testing.T) {
+	d := Document{Version: 1, Width: 5000, Height: 3000, Styles: map[string]Style{"large": {Fill: "#ffffff", Stroke: "#000000", Ink: "#000000", StrokeWidth: 4, FontSize: 200}}, Elements: []Element{{ID: "reader", Kind: "node", Shape: "rect", Style: "large", Label: "Reader", X: 100, Y: 200, Width: 2000, Height: 600, Intent: "implemented"}}}
+	svg, err := Render(d, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), `data-intent-badge="implemented" x="1948" y="-78" text-anchor="end" font-size="130"`) {
+		t.Fatal(string(svg))
+	}
+	if d.Elements[0].X != 100 || d.Elements[0].Width != 2000 {
+		t.Fatal("marker changed authored geometry")
+	}
+}

@@ -228,7 +228,9 @@ func (r *renderer) element(e Element, into *node) error {
 		if m.Intent != "unspecified" {
 			g.set("aria-label", AccessibleName(e)+"; "+m.Intent)
 			if e.Width > 0 {
-				badge := g.add("text", "data-intent-badge", m.Intent, "x", num(e.Width-8), "y", "-8", "text-anchor", "end", "font-size", "12", "fill", style.Ink)
+				badgeSize := math.Min(math.Max(12, style.FontSize*.65), e.Width/7)
+				inset := math.Max(8, badgeSize*.4)
+				badge := g.add("text", "data-intent-badge", m.Intent, "x", num(e.Width-inset), "y", num(-math.Max(8, badgeSize*.6)), "text-anchor", "end", "font-size", num(badgeSize), "fill", style.Ink)
 				badge.text = strings.ToUpper(m.Intent[:1]) + m.Intent[1:]
 			}
 		}
