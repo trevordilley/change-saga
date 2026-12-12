@@ -66,6 +66,7 @@ func TestSyncPortableArtifactResumeAcrossCheckoutAndInspect(t *testing.T) {
 	// the existing expected-input SharedReader, not through copied local paths.
 	clone := filepath.Join(t.TempDir(), "different-checkout")
 	serverGit(t, a.sourceDir, "clone", "--quiet", "--no-local", a.sourceDir, clone)
+	serverGit(t, clone, "remote", "set-url", "origin", "https://example.test/app.git")
 	t.Setenv(fragmentcache.DirEnv, t.TempDir())
 	options.Repository = clone
 	options.SagaRoot = filepath.Join(clone, filepath.Base(a.root))
