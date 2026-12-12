@@ -29,7 +29,7 @@ var whiteboardCommands = []Command{
 	},
 	{
 		Name: "whiteboard describe", Status: StatusImplemented,
-		Usage:   "change-saga whiteboard describe --id ID [--level ID] [--inside PATH] [--view outline|full] [--focus PATH] [--format text|json] <saga>",
+		Usage:   "change-saga whiteboard describe --id ID [--level ID] [--inside PATH] [--view outline|full] [--focus PATH] [--format text|json] [--story URN]... [--intent proposed|implemented|unspecified]... <saga>",
 		Summary: "read a whiteboard as a progressive outline of concepts across levels (open, then drill in with --level or --inside), or every representation with --view full",
 		Flags: []Flag{
 			required("id", "ID", "whiteboard document identity"),
@@ -37,6 +37,8 @@ var whiteboardCommands = []Command{
 			optional("inside", "PATH", "outline one element's whole inside across every level"),
 			optional("view", "outline|full", "outline (text default) or full (JSON default, every representation with geometry)"),
 			optional("focus", "PATH", "element instance path"), optional("format", "text|json", "output format; defaults to text"),
+			repeatable("story", "URN", "match any selected story; includes criterion and record links", false),
+			repeatable("intent", "proposed|implemented|unspecified", "match any selected effective intent; inherited from enclosing groups or frames", false),
 		},
 		Positionals: sagaOnly,
 	},
