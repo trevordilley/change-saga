@@ -2400,20 +2400,20 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard.go",
-              "start": 215,
-              "end": 267,
-              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "start": 218,
+              "end": 275,
+              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
-              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
+              "end": 70,
+              "digest": "sha256:20a14fbdd7690cb3e9a21b8aa92b71919ddc2d9370e439a6a6a0dcb23b8e3ce2",
+              "note": "Search and check features first, then narrow stories within each selected feature group; combine their story sets with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             },
             {
               "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
@@ -2841,20 +2841,20 @@
               "note": "Reconciliation requires explicit reassessment and complete current whiteboard publication; Git preserves earlier committed content and original pins."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard.go",
-              "start": 215,
-              "end": 267,
-              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "start": 218,
+              "end": 275,
+              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
-              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
+              "end": 70,
+              "digest": "sha256:20a14fbdd7690cb3e9a21b8aa92b71919ddc2d9370e439a6a6a0dcb23b8e3ce2",
+              "note": "Search and check features first, then narrow stories within each selected feature group; combine their story sets with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             }
           ],
           "criterion_links": [
@@ -2895,20 +2895,20 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard.go",
-              "start": 215,
-              "end": 267,
-              "digest": "sha256:e07a615cc523d829c765827472424aaa9be81497ac17d58b6c6a30959ddf8cbe",
+              "start": 218,
+              "end": 275,
+              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
+              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
-              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
+              "end": 70,
+              "digest": "sha256:20a14fbdd7690cb3e9a21b8aa92b71919ddc2d9370e439a6a6a0dcb23b8e3ce2",
+              "note": "Search and check features first, then narrow stories within each selected feature group; combine their story sets with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             }
           ],
           "intent": "implemented",
