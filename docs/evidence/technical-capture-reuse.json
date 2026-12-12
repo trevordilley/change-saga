@@ -1,0 +1,218 @@
+{
+  "source_commit": "fb8596b7e0d74b13211c6242d804db9b3f6585a8",
+  "before": {
+    "BenchmarkInspectorInventoryCommittedSaga/capture-2": {
+      "seconds": 0.004160917,
+      "allocated_bytes": 2536888,
+      "allocations": 12056
+    },
+    "BenchmarkTechnicalPageCaptureCommittedSaga/capture-2": {
+      "seconds": 17.847078834,
+      "allocated_bytes": 5259257144,
+      "allocations": 15985622
+    }
+  },
+  "after": {
+    "BenchmarkInspectorInventoryCommittedSaga/capture-2": {
+      "seconds": 0.000245042,
+      "allocated_bytes": 69192,
+      "allocations": 743
+    },
+    "BenchmarkTechnicalPageCaptureCommittedSaga/capture-2": {
+      "seconds": 11.998836208,
+      "allocated_bytes": 2347445952,
+      "allocations": 9134350
+    }
+  },
+  "input_hashes_match": true,
+  "scope": "One-shot component captures; not a full CI publication benchmark. Baseline functions supplied by Go overlays, workspace source not reverted. Local timing includes scheduler/I/O effects.",
+  "profiles": {
+    "before": {
+      "counts": {
+        "git_attribute_cached_paths": 3297771,
+        "git_attribute_new_paths": 593,
+        "git_attribute_queries": 8,
+        "input_load_inventory": 1,
+        "input_load_projected_records": 1,
+        "input_load_quality": 1,
+        "input_load_records": 1,
+        "input_load_whiteboard": 6,
+        "input_load_whiteboard_metadata": 1,
+        "technical_usage_index_build": 124
+      },
+      "metrics": {
+        "board_capture": {
+          "calls": 6,
+          "inclusive_ns": 1352566041,
+          "exclusive_ns": 719620291
+        },
+        "board_composition_history_inventory": {
+          "calls": 6,
+          "inclusive_ns": 632931041,
+          "exclusive_ns": 628195208
+        },
+        "board_current_history": {
+          "calls": 6,
+          "inclusive_ns": 14709,
+          "exclusive_ns": 14709
+        },
+        "input_inventory": {
+          "calls": 1,
+          "inclusive_ns": 25712291,
+          "exclusive_ns": 25712291
+        },
+        "input_projected_records": {
+          "calls": 1,
+          "inclusive_ns": 906937459,
+          "exclusive_ns": 906937459
+        },
+        "input_quality": {
+          "calls": 1,
+          "inclusive_ns": 169489667,
+          "exclusive_ns": 169489667
+        },
+        "input_records": {
+          "calls": 1,
+          "inclusive_ns": 950689125,
+          "exclusive_ns": 950689125
+        },
+        "input_whiteboard": {
+          "calls": 6,
+          "inclusive_ns": 11724125,
+          "exclusive_ns": 21458
+        },
+        "input_whiteboard_metadata": {
+          "calls": 1,
+          "inclusive_ns": 83125,
+          "exclusive_ns": 83125
+        },
+        "technical_capture": {
+          "calls": 1,
+          "inclusive_ns": 27977497834,
+          "exclusive_ns": 23810469921
+        },
+        "technical_usage_index": {
+          "calls": 124,
+          "inclusive_ns": 749826080,
+          "exclusive_ns": 749826080
+        },
+        "whiteboard_history": {
+          "calls": 12,
+          "inclusive_ns": 16438500,
+          "exclusive_ns": 16438500
+        }
+      }
+    },
+    "after": {
+      "counts": {
+        "git_attribute_cached_paths": 3297771,
+        "git_attribute_new_paths": 593,
+        "git_attribute_queries": 8,
+        "input_load_inventory": 1,
+        "input_load_projected_records": 1,
+        "input_load_quality": 1,
+        "input_load_records": 1,
+        "input_load_whiteboard": 6,
+        "input_load_whiteboard_metadata": 1,
+        "technical_usage_index_build": 1
+      },
+      "metrics": {
+        "board_capture": {
+          "calls": 6,
+          "inclusive_ns": 1103265375,
+          "exclusive_ns": 634049624
+        },
+        "board_composition_history_inventory": {
+          "calls": 6,
+          "inclusive_ns": 469199459,
+          "exclusive_ns": 464269250
+        },
+        "board_current_history": {
+          "calls": 6,
+          "inclusive_ns": 16292,
+          "exclusive_ns": 16292
+        },
+        "input_inventory": {
+          "calls": 1,
+          "inclusive_ns": 19495084,
+          "exclusive_ns": 19495084
+        },
+        "input_projected_records": {
+          "calls": 1,
+          "inclusive_ns": 750309459,
+          "exclusive_ns": 750309459
+        },
+        "input_quality": {
+          "calls": 1,
+          "inclusive_ns": 148022375,
+          "exclusive_ns": 148022375
+        },
+        "input_records": {
+          "calls": 1,
+          "inclusive_ns": 855243166,
+          "exclusive_ns": 855243166
+        },
+        "input_whiteboard": {
+          "calls": 6,
+          "inclusive_ns": 9862209,
+          "exclusive_ns": 15625
+        },
+        "input_whiteboard_metadata": {
+          "calls": 1,
+          "inclusive_ns": 69083,
+          "exclusive_ns": 69083
+        },
+        "technical_capture": {
+          "calls": 1,
+          "inclusive_ns": 18993922375,
+          "exclusive_ns": 16098762541
+        },
+        "technical_usage_index": {
+          "calls": 1,
+          "inclusive_ns": 8893083,
+          "exclusive_ns": 8893083
+        },
+        "whiteboard_history": {
+          "calls": 12,
+          "inclusive_ns": 14776793,
+          "exclusive_ns": 14776793
+        }
+      }
+    }
+  },
+  "final_counts": {
+    "committed_comparison_identity_compute": 11,
+    "committed_comparison_identity_hit": 125,
+    "committed_comparison_tree-key_compute": 26,
+    "committed_comparison_tree-key_hit": 184,
+    "git_attribute_cached_paths": 323993,
+    "git_attribute_new_paths": 593,
+    "git_attribute_queries": 8,
+    "input_load_inventory": 1,
+    "input_load_projected_records": 1,
+    "input_load_quality": 1,
+    "input_load_records": 1,
+    "input_load_whiteboard": 6,
+    "input_load_whiteboard_metadata": 1,
+    "technical_usage_index_build": 1
+  },
+  "conditions": {
+    "go": "1.26.6",
+    "gomaxprocs": 2,
+    "gomemlimit": "2GiB",
+    "server_inlining": false,
+    "host": "Apple M3 Pro",
+    "sampling": "one-shot component captures; not end-to-end publication"
+  },
+  "output_hashes": {
+    "technical_inputs_reads_requests": "sha256:bd7c775e113ad2edcd652ee5de6ea7eacb2cc68d2ab9c57bde0f2e65f6f08e7d",
+    "inspector_dto": "sha256:b1aed858ae12e719bdfb91210d8950d283d2845fc343fc69fe3b857a16c730cd"
+  },
+  "profile_scope": "profiles.before/after are the earlier usage-index pair (27.98s/18.99s), not the final 17.85s/12.00s pair; final_counts is the final capture",
+  "limitations": [
+    "One unexplained exploratory after-run took 74.51 seconds.",
+    "Existing authored-overflow fixture timed out at three minutes in an earlier broad race invocation.",
+    "Per-pass native owner teardown remains unchanged.",
+    "Full Saga completion and end-to-end speedup not established."
+  ]
+}

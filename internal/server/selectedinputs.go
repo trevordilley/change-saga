@@ -19,16 +19,17 @@ import (
 // callback: full native inputs retain real history readers, unlike saved shell
 // projections. Independent consumers share acquisition, not rendered bodies.
 type selectedInputs struct {
-	narrative  selectedInput[selectedDocument]
-	full       selectedInput[selectedDocument]
-	records    selectedInput[requirements.Document]
-	projected  selectedInput[requirements.Document]
-	quality    selectedInput[quality.Document]
-	inventory  selectedInput[requirements.InventoryCapture]
-	metadata   selectedInput[requirements.WhiteboardMetadata]
-	prototypes selectedInput[prototypes.Document]
-	theme      selectedInput[*theme.File]
-	boards     sync.Map
+	narrative       selectedInput[selectedDocument]
+	full            selectedInput[selectedDocument]
+	records         selectedInput[requirements.Document]
+	projected       selectedInput[requirements.Document]
+	quality         selectedInput[quality.Document]
+	inventory       selectedInput[requirements.InventoryCapture]
+	metadata        selectedInput[requirements.WhiteboardMetadata]
+	prototypes      selectedInput[prototypes.Document]
+	theme           selectedInput[*theme.File]
+	technicalUsages technicalUsageCache
+	boards          sync.Map
 }
 type selectedDocument struct {
 	document   *saga.Saga

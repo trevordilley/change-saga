@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
@@ -23,6 +24,7 @@ type TechnicalPageDataset struct {
 	pages        []technicalCapturedPage
 	inlineBoards []technicalCapturedPage
 	assets       AssetInventory
+	byRequest    map[string]int
 }
 type technicalCapturedPage struct {
 	Request SurfaceRequest
@@ -37,6 +39,21 @@ type technicalCaptureSources struct {
 	boards    []DirectoryWhiteboard
 	newness   *technicalNewness
 	assets    AssetInventory
+	usages    technicalUsageCache
+	pinsOnce  sync.Once
+	pins      []saga.DocumentationLink
+}
+
+func (s *technicalCaptureSources) usageIndex(ctx context.Context) (technicalUsageIndex, error) {
+	if s.selected.inputs != nil {
+		return s.selected.loadTechnicalUsageIndex(ctx)
+	}
+	return s.usages.get(ctx, s.document, s.inventory.Inventory)
+}
+func (s *technicalCaptureSources) definitionPins() []saga.DocumentationLink {
+	s.pinsOnce.Do(func() { s.pins = technicalDefinitionPins(&s.inventory.Inventory) })
+	// Per-page closure expansion must not append into another page's base pins.
+	return append([]saga.DocumentationLink(nil), s.pins...)
 }
 
 func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapshot, comparison ...*technicalNewness) (*TechnicalPageDataset, error) {
@@ -103,7 +120,7 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 	}
 	// Explicit current-view pins include Item links, definition relationships and
 	// saved source frames. They are finite authored selections, never all Git.
-	pins := technicalDefinitionPins(&s.inventory.Inventory)
+	pins := s.definitionPins()
 	var walkDeck func(*saga.Deck)
 	walkDeck = func(deck *saga.Deck) {
 		if deck == nil {
@@ -226,6 +243,9 @@ func CaptureSelectedTechnicalPages(ctx context.Context, selected SelectedSnapsho
 			dataset.assets.Assets = append(dataset.assets.Assets, CapturedAsset{Request: request, Inputs: AssetSurfaceInputs{MediaType: visual.Visual.MediaType, Class: AssetActive, Provenance: AssetInventoryVisual, Source: AssetSourceIdentity{Digest: visual.Visual.Digest, Path: visual.Visual.Path}, InventoryVisual: &check}})
 		}
 	}
+	if err := dataset.indexRequests(); err != nil {
+		return nil, err
+	}
 	return dataset, ctx.Err()
 }
 
@@ -316,7 +336,7 @@ func (s *technicalCaptureSources) capture(ctx context.Context, args TechnicalPag
 		raw.EssayPages = technicalEssayPages(s.document)
 	} else {
 		raw.Metadata, raw.MetadataStored = s.metadata, s.metadata.Stored
-		pins := technicalDefinitionPins(&s.inventory.Inventory)
+		pins := s.definitionPins()
 		if args.Kind == DirectoryWhiteboardDetail {
 			board, err := s.captureBoard(ctx, args)
 			if err != nil {
@@ -373,7 +393,10 @@ func (s *technicalCaptureSources) capture(ctx context.Context, args TechnicalPag
 						reads = append(reads, PinnedCodeSurfaceRequest("/api/documentation", PinnedCodeArgs{Target: target, ContentDigest: pin.Revision, Relationship: edge.ID}))
 					}
 				}
-				usages := indexTechnicalUsages(s.document, s.inventory.Inventory)
+				usages, err := s.usageIndex(ctx)
+				if err != nil {
+					return TechnicalPageContent{}, err
+				}
 				raw.Uses = usages.index.Uses(target, inventoryview.UseOptions{Depth: 1, Limit: inventoryview.MaxLimit})
 				for _, use := range raw.Uses.Uses {
 					raw.UseLabels = append(raw.UseLabels, usages.usageLabels(use))

@@ -23,6 +23,8 @@ type inspectorCaptureSources struct {
 	records   requirements.Document
 	inventory requirements.InventoryCapture
 	code      PinnedCodeSurfaceProducer
+	usages    technicalUsageCache
+	selected  *SelectedSnapshot
 }
 
 func selectedInspectorSources(ctx context.Context, selected SelectedSnapshot) (*inspectorCaptureSources, error) {
@@ -76,6 +78,10 @@ func newInspectorCaptureSources(ctx context.Context, root string, doc *saga.Saga
 	}
 
 	s := &inspectorCaptureSources{root: root, view: view, document: doc, records: records, inventory: inventory}
+	if len(selected) == 1 {
+		snapshot := selected[0]
+		s.selected = &snapshot
+	}
 	s.code = code
 	s.code.Document, s.code.inventory = doc, &s.inventory
 	return s, nil
@@ -270,7 +276,16 @@ func (s *inspectorCaptureSources) capture(ctx context.Context, request SurfaceRe
 			reads = append(reads, TechnicalInspectorRequest(request.LogicalPath, TechnicalInspectorArgs{Target: a.Target, ContentDigest: a.ContentDigest, Relationship: edge.ID}))
 		}
 	case "/api/technical-usages":
-		index := indexTechnicalUsages(s.document, *inventory)
+		var index technicalUsageIndex
+		var indexErr error
+		if s.selected != nil && s.selected.inputs != nil {
+			index, indexErr = s.selected.loadTechnicalUsageIndex(ctx)
+		} else {
+			index, indexErr = s.usages.get(ctx, s.document, *inventory)
+		}
+		if indexErr != nil {
+			return SurfaceSpec{}, indexErr
+		}
 		raw.Uses = index.index.Uses(a.Target, inventoryview.UseOptions{Depth: 1, Limit: inventoryview.MaxLimit})
 		for _, use := range raw.Uses.Uses {
 			raw.UseLabels = append(raw.UseLabels, index.usageLabels(use))
@@ -447,17 +462,25 @@ func captureInspectorInventory(inventory *requirements.Inventory, pins []saga.Do
 			pins = append(pins, technicalRevisionPins(*r, pin.Target)...)
 		}
 	}
-	inputs, err := inventory.CaptureInputs(pins)
+	// The selected native inventory was already loaded and the complete pin
+	// closure resolved above. Detach only the records this drawer consumes,
+	// rather than serializing every record and throwing most of it away.
+	selected := *inventory
+	selected.Records = nil
+	for _, record := range inventory.Records {
+		if targets[record.Target] {
+			selected.Records = append(selected.Records, record)
+		}
+	}
+	inputs, err := selected.CaptureInputs(pins)
 	if err != nil {
 		return inputs, err
 	}
-	records := inputs.Records[:0]
-	for _, r := range inputs.Records {
-		if targets[r.Record.Target] {
-			records = append(records, r)
-		}
+	// Preserve the native empty-array spelling after filtering a nonempty
+	// inventory, including an unresolved saved pin.
+	if len(inventory.Records) > 0 && inputs.Records == nil {
+		inputs.Records = []requirements.InventoryRecordInputs{}
 	}
-	inputs.Records = records
 	return inputs, nil
 }
 

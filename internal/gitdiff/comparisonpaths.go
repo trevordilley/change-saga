@@ -18,8 +18,8 @@ type comparisonPathsContextKey struct{}
 // last exact comparison in an owned selected read tree. Object availability,
 // effective attributes, configuration and history are still read normally on
 // every comparison. Committed publication additionally retains per-path
-// attribute answers from its fixed source view; complete comparison identities
-// are not memoized.
+// attribute answers from its fixed source view. Once the committed job scope
+// is sealed it also retains successful comparison identities/cache keys.
 // Ordinary live contexts are unchanged. Close releases the retained path list;
 // subsequent calls simply use the ordinary native path.
 func BeginComparisonPathCapture(ctx context.Context, root string) (context.Context, func()) {
@@ -33,6 +33,7 @@ func BeginComparisonPathCapture(ctx context.Context, root string) (context.Conte
 	c := &comparisonPathsCapture{root: canonical}
 	if gitexec.IsCommittedReadTree(ctx, root) {
 		c.attributes = &committedAttributeCapture{}
+		c.facts = &committedComparisonCapture{}
 	}
 	return context.WithValue(ctx, comparisonPathsContextKey{}, c), c.close
 }
@@ -51,15 +52,22 @@ type comparisonPathsCapture struct {
 	batchKey   [3]string // fresh history/settings, environment, exact ordered pairs
 	batch      *comparisonBatchPaths
 	attributes *committedAttributeCapture
+	facts      *committedComparisonCapture
 }
 
 func (c *comparisonPathsCapture) close() {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.closed, c.valid, c.paths, c.key = true, false, "", [4]string{}
 	c.batch, c.batchKey = nil, [3]string{}
-	if c.attributes != nil {
-		c.attributes.close()
+	attributes, facts := c.attributes, c.facts
+	c.mu.Unlock()
+	// A comparison computation can use path/attribute captures. Release the
+	// path lock before joining/clearing its separately owned metadata memo.
+	if facts != nil {
+		facts.close()
+	}
+	if attributes != nil {
+		attributes.close()
 	}
 }
 

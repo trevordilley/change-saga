@@ -163,6 +163,14 @@ func committedTreeAt(ctx context.Context, dir string) (readTree, bool) {
 	if len(trees) == 0 {
 		return readTree{}, false
 	}
+	// These exact canonical roots were resolved when this immutable view
+	// opened. Hot callers need no repeated filesystem walk to rediscover them.
+	// Other spellings, children and symlink aliases keep the full native lookup.
+	for i := len(trees) - 1; i >= 0; i-- {
+		if dir == trees[i].root || dir == trees[i].original {
+			return trees[i], true
+		}
+	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return readTree{}, false
@@ -185,6 +193,9 @@ func committedTreeAt(ctx context.Context, dir string) (readTree, bool) {
 }
 
 func committedWorkingDirectory(tree readTree, dir string) string {
+	if dir == tree.root || dir == tree.original {
+		return tree.root
+	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return dir
@@ -204,6 +215,11 @@ func committedLogicalRoot(ctx context.Context, dir string) (string, bool) {
 	trees, _ := ctx.Value(committedTreesKey{}).([]readTree)
 	if len(trees) == 0 {
 		return "", false
+	}
+	for i := len(trees) - 1; i >= 0; i-- {
+		if dir == trees[i].original {
+			return trees[i].original, true
+		}
 	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {

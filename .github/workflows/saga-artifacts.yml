@@ -96,7 +96,11 @@ jobs:
           GOMEMLIMIT: 2GiB
         run: |
           go test -race -count=1 ./internal/artifactcache ./internal/prepdiag
+          go test -race -count=1 -timeout=2m ./internal/gitexec ./internal/gitdiff
           python3 -m unittest discover -s scripts -p 'test_saga_artifact_*.py'
+          go test -gcflags=github.com/twentyideas/changesaga/internal/server=-l \
+            -race -count=1 -timeout=2m ./internal/server \
+            -run '^(TestInspectorInventoryFilteredCaptureKeepsNativeDTO|TestTechnicalUsageIndexSharedBySelectedPagesAndDrawers|TestTechnicalPageIndexExactPinsAndContentDetachment|TestPreparedTechnicalInspectorDefinitionsReuseAcrossUnrelatedRecords|TestPreparedTechnicalInspectorDefersEveryNativeVisualCheck)$'
           go test -gcflags=github.com/twentyideas/changesaga/internal/server=-l \
             -exec='env GOMEMLIMIT=512MiB' -count=1 -timeout=2m \
             ./internal/server ./internal/cli ./cmd/change-saga -run '^(TestSync|TestGrammarMatchesTheImplementedCLI|TestSpecJSONDescribesTheLivingGrammar|TestSkillCommandTableCoversEveryCommand|TestTopLevelHelpListsEveryDispatchedCommand)'

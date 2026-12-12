@@ -105,6 +105,24 @@ func cacheTreeChanges(ctx context.Context, inputs func() (snapshotcache.Key, boo
 }
 
 func treeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.Key, bool) {
+	if memo := committedComparisons(ctx, repo); memo != nil && gitexec.IsObjectName(from) && gitexec.IsObjectName(to) {
+		data, err := memo.get(ctx, "tree-key", from, to, func() ([]byte, error) {
+			key, ok := nativeTreeChangesKey(ctx, repo, from, to)
+			if !ok {
+				return nil, errors.New("native comparison cache inputs unavailable")
+			}
+			return json.Marshal(key)
+		})
+		var key snapshotcache.Key
+		if err != nil || json.Unmarshal(data, &key) != nil {
+			return snapshotcache.Key{}, false
+		}
+		return key, true
+	}
+	return nativeTreeChangesKey(ctx, repo, from, to)
+}
+
+func nativeTreeChangesKey(ctx context.Context, repo, from, to string) (snapshotcache.Key, bool) {
 	if !gitexec.IsObjectName(from) || !gitexec.IsObjectName(to) {
 		return snapshotcache.Key{}, false
 	}
@@ -220,6 +238,17 @@ func comparisonPathUnion(ctx context.Context, repo, from, to, state string) (str
 // instead, so allocating another detached tree does not change this identity.
 // This is not a promise of deterministic output across different environments.
 func ComparisonIdentity(ctx context.Context, repo, from, to string) (string, error) {
+	if memo := committedComparisons(ctx, repo); memo != nil && gitexec.IsObjectName(from) && gitexec.IsObjectName(to) {
+		value, err := memo.get(ctx, "identity", from, to, func() ([]byte, error) {
+			value, err := nativeComparisonIdentity(ctx, repo, from, to)
+			return []byte(value), err
+		})
+		return string(value), err
+	}
+	return nativeComparisonIdentity(ctx, repo, from, to)
+}
+
+func nativeComparisonIdentity(ctx context.Context, repo, from, to string) (string, error) {
 	if !gitexec.IsObjectName(from) || !gitexec.IsObjectName(to) {
 		return "", fmt.Errorf("comparison identity requires full commit OIDs")
 	}

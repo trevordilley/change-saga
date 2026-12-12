@@ -8,6 +8,24 @@ import (
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
 
+// Request identity includes saved pin/focus selectors, not just the URL path.
+// Index final request slots; prototype adaptation may still replace their owned
+// content later without making copied index values stale.
+func (d *TechnicalPageDataset) indexRequests() error {
+	byRequest := make(map[string]int, len(d.pages))
+	for i, page := range d.pages {
+		key, err := page.Request.canonical()
+		if err != nil {
+			return err
+		}
+		if _, exists := byRequest[string(key)]; !exists {
+			byRequest[string(key)] = i
+		}
+	}
+	d.byRequest = byRequest
+	return nil
+}
+
 func (d *TechnicalPageDataset) Content(request SurfaceRequest) (TechnicalPageContent, error) {
 	if d == nil {
 		return TechnicalPageContent{}, fmt.Errorf("technical pages require captured dataset")
@@ -16,25 +34,34 @@ func (d *TechnicalPageDataset) Content(request SurfaceRequest) (TechnicalPageCon
 	if err != nil {
 		return TechnicalPageContent{}, err
 	}
+	if d.byRequest != nil {
+		if i, ok := d.byRequest[string(key)]; ok {
+			return cloneTechnicalContent(d.pages[i].Content), nil
+		}
+		return TechnicalPageContent{}, fmt.Errorf("technical selection is outside the captured finite catalog")
+	}
 	for _, page := range d.pages {
 		candidate, err := page.Request.canonical()
 		if err != nil {
 			return TechnicalPageContent{}, err
 		}
 		if string(candidate) == string(key) {
-			c := page.Content
-			c.raw = append([]byte{}, c.raw...)
-			c.reads = append([]SurfaceRequest{}, c.reads...)
-			if c.directory != nil {
-				owned := *c.directory
-				owned.raw = append([]byte{}, owned.raw...)
-				owned.visualReads = append([]SurfaceRequest{}, owned.visualReads...)
-				c.directory = &owned
-			}
-			return c, nil
+			return cloneTechnicalContent(page.Content), nil
 		}
 	}
 	return TechnicalPageContent{}, fmt.Errorf("technical selection is outside the captured finite catalog")
+}
+
+func cloneTechnicalContent(c TechnicalPageContent) TechnicalPageContent {
+	c.raw = append([]byte{}, c.raw...)
+	c.reads = append([]SurfaceRequest{}, c.reads...)
+	if c.directory != nil {
+		owned := *c.directory
+		owned.raw = append([]byte{}, owned.raw...)
+		owned.visualReads = append([]SurfaceRequest{}, owned.visualReads...)
+		c.directory = &owned
+	}
+	return c
 }
 func (d *TechnicalPageDataset) EnumerateReadSurfaces(ctx context.Context, _ CapturedViewContext, yield func(CatalogSurface) error) error {
 	if d == nil || yield == nil {

@@ -8,6 +8,42 @@ import (
 	"testing"
 )
 
+func TestCommittedCanonicalRootLookupPreservesAliasAndBoundaryRules(t *testing.T) {
+	repo, commits := history(t)
+	root := filepath.Join(t.TempDir(), "source")
+	ctx, end, err := BeginCommittedReadTree(t.Context(), repo, root, commits[len(commits)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer end()
+	want, ok := committedTreeAt(ctx, root)
+	if !ok {
+		t.Fatal("owned root missing")
+	}
+	for _, name := range []string{want.root, want.original} {
+		got, ok := committedTreeAt(ctx, name)
+		if !ok || got.root != want.root || got.original != want.original {
+			t.Fatal("canonical root changed owner", name)
+		}
+		if got := committedWorkingDirectory(want, name); got != want.root {
+			t.Fatal("canonical working directory changed", got)
+		}
+	}
+	if got, ok := committedLogicalRoot(ctx, want.original); !ok || got != want.original {
+		t.Fatal("logical root changed", got, ok)
+	}
+	if _, ok := committedTreeAt(ctx, t.TempDir()); ok {
+		t.Fatal("foreign directory acquired view")
+	}
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err = os.Symlink(want.root, alias); err == nil {
+		got, ok := committedTreeAt(ctx, alias)
+		if !ok || got.root != want.root || committedWorkingDirectory(want, alias) != want.root {
+			t.Fatal("symlink alias lost native fallback")
+		}
+	}
+}
+
 func TestCommittedTreeIgnoresAmbientStateAndLeavesOriginalAlone(t *testing.T) {
 	repo, commits := history(t)
 	var err error
