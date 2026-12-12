@@ -1,0 +1,10 @@
+package grammar
+
+func init() {
+	commands = append(commands,
+		Command{Name: "artifact prepare", Status: StatusImplemented, Usage: "change-saga artifact prepare --repository-id ID --output DIR [--repo PATH] [--commit COMMIT] [--duration DURATION] [--max-passes N] [--require-complete] <saga>", Summary: "prepare a finite, portable progressive publication artifact; preserve explicit partial progress", Flags: []Flag{required("repository-id", "ID", "portable repository namespace"), required("output", "DIR", "artifact directory outside the Saga"), optional("repo", "PATH", "source/Saga checkout"), optional("commit", "COMMIT", "exact Saga and source commit; default HEAD"), optional("duration", "DURATION", "finite preparation budget; default 5m"), optional("max-passes", "N", "optional pass limit"), {Name: "require-complete", Description: "fail if preparation remains partial"}}, Positionals: sagaOnly},
+		Command{Name: "artifact inspect", Status: StatusImplemented, Usage: "change-saga artifact inspect [--addr HOST:PORT] ARTIFACT", Summary: "inspect prepared artifact bytes on loopback without rendering or source access", Flags: []Flag{optional("addr", "HOST:PORT", "loopback listen address")}, Positionals: []string{"<artifact>"}},
+		Command{Name: "artifact verify", Status: StatusImplemented, Usage: "change-saga artifact verify ARTIFACT", Summary: "verify all publication-record byte digests in a downloaded artifact", Positionals: []string{"<artifact>"}},
+		Command{Name: "artifact upload", Status: StatusImplemented, Usage: "change-saga artifact upload --bucket BUCKET [--region REGION] [--prefix PREFIX] [--timeout DURATION] ARTIFACT", Summary: "conditionally publish existing artifact records to S3 in prerequisite order, without rerendering", Flags: []Flag{required("bucket", "BUCKET", "S3 bucket"), optional("region", "REGION", "AWS region"), optional("prefix", "PREFIX", "explicit origin mount"), optional("timeout", "DURATION", "upload budget; default 30m")}, Positionals: []string{"<artifact>"}},
+	)
+}

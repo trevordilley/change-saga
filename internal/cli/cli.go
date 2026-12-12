@@ -102,7 +102,12 @@ var commandOrder = []string{
 }
 
 var commandUsage = map[string]string{
-	"artifact":              "change-saga artifact <prepare|inspect|verify|upload> [flags]",
+	"artifact":         "change-saga artifact <prepare|inspect|verify|upload> [flags]",
+	"artifact prepare": "change-saga artifact prepare --repository-id ID --output DIR [--repo PATH] [--commit COMMIT] [--duration DURATION] [--max-passes N] [--require-complete] <saga>",
+	"artifact inspect": "change-saga artifact inspect [--addr HOST:PORT] ARTIFACT",
+	"artifact verify":  "change-saga artifact verify ARTIFACT",
+	"artifact upload":  "change-saga artifact upload --bucket BUCKET [--region REGION] [--prefix PREFIX] [--timeout DURATION] ARTIFACT",
+
 	"export":                "change-saga export --commit REV --output DIR [--base-path PATH] [--repo PATH] [--head REV] [--against REV] [--cache-root PATH] [--json] <saga>",
 	"deprecation":           "change-saga deprecation <add|revise|set-state> [flags] <saga>",
 	"deprecation add":       "change-saga deprecation add --id ID --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",

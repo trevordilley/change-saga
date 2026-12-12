@@ -282,6 +282,7 @@ func TestSkillQueryReferenceListsExactlyTheQueryOperations(t *testing.T) {
 // a test can read the real flag set from its -h output.
 var skillCommands = map[string]func(context.Context, []string, io.Writer) error{
 	"export":       Export,
+	"artifact":     Artifact,
 	"normalize":    Normalize,
 	"preintegrate": Preintegrate,
 	"init":         Init, "feature": Feature, "feature-theme": FeatureTheme, "review": Review, "overview": Overview, "component": func(ctx context.Context, args []string, out io.Writer) error {

@@ -16,8 +16,11 @@ import (
 func Artifact(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) > 0 {
 		switch args[0] {
+		case "help", "-h", "--help":
+			fmt.Fprintln(out, commandUsage["artifact"])
+			return nil
 		case "inspect":
-			f := commandFlags("artifact inspect", "change-saga artifact inspect [--addr HOST:PORT] ARTIFACT", out)
+			f := commandFlags("artifact inspect", commandUsage["artifact inspect"], out)
 			addr := f.String("addr", "127.0.0.1:7344", "loopback address")
 			if e := f.Parse(args[1:]); e != nil {
 				return e
@@ -27,7 +30,7 @@ func Artifact(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return artifactcache.Listen(ctx, f.Arg(0), *addr, out)
 		case "verify":
-			f := commandFlags("artifact verify", "change-saga artifact verify ARTIFACT", out)
+			f := commandFlags("artifact verify", commandUsage["artifact verify"], out)
 			if e := f.Parse(args[1:]); e != nil {
 				return e
 			}
@@ -44,7 +47,7 @@ func Artifact(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "Verified %d publication records\n", len(s.Records()))
 			return nil
 		case "upload":
-			f := commandFlags("artifact upload", "change-saga artifact upload --bucket BUCKET [--region REGION] [--prefix PREFIX] ARTIFACT", out)
+			f := commandFlags("artifact upload", commandUsage["artifact upload"], out)
 			bucket := f.String("bucket", "", "S3 bucket")
 			region := f.String("region", "", "AWS region")
 			prefix := f.String("prefix", "", "S3 prefix")
@@ -72,7 +75,7 @@ func Artifact(ctx context.Context, args []string, out io.Writer) error {
 		return fmt.Errorf("usage: %s", commandUsage["artifact"])
 	}
 	args = args[1:]
-	f := commandFlags("artifact prepare", "change-saga artifact prepare --repository-id ID --output DIR [--commit COMMIT] [--duration 5m] <saga>", out)
+	f := commandFlags("artifact prepare", commandUsage["artifact prepare"], out)
 	repo := f.String("repo", ".", "source/Saga repository")
 	commit := f.String("commit", "HEAD", "exact commit for both Saga and source")
 	id := f.String("repository-id", "", "stable portable repository namespace, e.g. github.com/owner/repo")

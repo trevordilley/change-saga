@@ -52,7 +52,7 @@ jobs:
           go test -race -count=1 ./internal/artifactcache ./internal/prepdiag
           go test -gcflags=github.com/twentyideas/changesaga/internal/server=-l \
             -exec='env GOMEMLIMIT=512MiB' -count=1 -timeout=2m \
-            ./internal/server ./internal/cli ./cmd/change-saga -run '^TestSync'
+            ./internal/server ./internal/cli ./cmd/change-saga -run '^(TestSync|TestGrammarMatchesTheImplementedCLI|TestSpecJSONDescribesTheLivingGrammar|TestSkillCommandTableCoversEveryCommand|TestTopLevelHelpListsEveryDispatchedCommand)'
       - name: build finite publisher
         env:
           GOMEMLIMIT: 2GiB

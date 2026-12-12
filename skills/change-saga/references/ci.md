@@ -165,3 +165,14 @@ every slide to carry a current approval writes that rule too:
 echo "$status" | jq -e '[.reviews[] | select(.merged == null) | .slides[]
   | select([.decisions[] | select(.state == "approved" and .currency == "current")] | length == 0)] | length == 0'
 ```
+
+## Progressive publication artifacts
+
+For a finite commit-pinned publication job, use `change-saga artifact prepare`.
+It saves portable prepared bytes, dependency checkpoints and explicit partial
+progress outside the Saga. `artifact verify` checks a downloaded bundle;
+`artifact inspect` serves it on loopback without rendering. `artifact upload`
+conditionally sends the same records to an explicitly configured S3 bucket.
+The bundled `inspect_saga.py` also works with only Python's standard library.
+See `docs/progressive-ci-artifacts.md` for the CI cache and artifact workflow.
+The existing Git-oriented `sync` command continues to manage companion cursors.
