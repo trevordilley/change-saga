@@ -474,16 +474,19 @@ const whiteboardTemplates = `
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
 <div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter features, stories and intent">Filters</summary>
 <div class="whiteboard-filter-options">
-<fieldset><legend>Features (any selected)</legend>
-<label class="whiteboard-feature-label" for="whiteboard-feature-search-{{.ID}}">Search features</label>
-<input class="whiteboard-feature-search" type="search" id="whiteboard-feature-search-{{.ID}}" autocomplete="off" spellcheck="false" placeholder="Find a feature" data-whiteboard-feature-search>
-<div class="whiteboard-feature-list">{{range .Features}}<label data-whiteboard-feature-row><input type="checkbox" data-whiteboard-feature value="{{.URN}}">{{.Title}}</label>{{end}}</div>
-<p data-whiteboard-feature-empty role="status"{{if .Features}} hidden{{end}}>No matching features.</p>
-</fieldset>
-<p data-whiteboard-story-prompt>Choose features to see their stories.</p>
-{{range .Features}}<fieldset class="whiteboard-story-scope" data-whiteboard-story-group="{{.URN}}" hidden><legend>Stories in {{.Title}}</legend><p>Leave unchecked to include this whole feature, or check stories to narrow it.</p><div class="whiteboard-story-list">{{range .StoryOptions}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{end}}</div></fieldset>{{end}}
+<div class="whiteboard-scope-picker" data-whiteboard-scope-picker>
+<label>Group by <select data-whiteboard-scope-mode><option value="feature">Features</option><option value="story">Stories</option></select></label>
+<label class="whiteboard-scope-label" for="whiteboard-scope-search-{{.ID}}">Search features or stories</label>
+<input class="whiteboard-scope-search" type="search" id="whiteboard-scope-search-{{.ID}}" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="whiteboard-scope-options-{{.ID}}" autocomplete="off" spellcheck="false" placeholder="Search features" data-whiteboard-scope-search>
+<div class="whiteboard-scope-options" id="whiteboard-scope-options-{{.ID}}" role="listbox" aria-label="Features and stories" aria-multiselectable="true" data-whiteboard-scope-options hidden>
+{{range $i, $feature := .Features}}<div role="option" aria-selected="false" id="whiteboard-feature-{{$.ID}}-{{$i}}" data-whiteboard-scope-option="{{.URN}}" data-scope-kind="feature" data-scope-feature="{{.URN}}" data-scope-title="{{.Title}}" data-scope-stories="{{.Stories}}"><span class="whiteboard-scope-check" aria-hidden="true"></span>{{.Title}}</div>
+{{range $j, $story := .StoryOptions}}<div role="option" aria-selected="false" id="whiteboard-story-{{$.ID}}-{{$i}}-{{$j}}" data-whiteboard-scope-option="{{.URN}}" data-scope-kind="story" data-scope-feature="{{$feature.URN}}" data-scope-title="{{.Title}}" data-scope-stories="{{.URN}}" hidden><span class="whiteboard-scope-check" aria-hidden="true"></span><span>{{.Title}}<small>{{ $feature.Title }}</small></span></div>{{end}}{{end}}
+</div>
+<p data-whiteboard-scope-empty role="status" hidden>No matches.</p>
+<p class="whiteboard-scope-summary" data-whiteboard-scope-summary role="status" aria-live="polite" hidden></p>
+</div>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
-<p>Choose features, then optionally narrow stories within each. No selected features includes the whole board. An empty intent selection matches all. Connections must also match both endpoints. Counts reflect the current level.</p>
+<p>Choose features or stories. Selected stories narrow their feature. Empty selections include everything. Connections must also match both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
@@ -587,11 +590,17 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-filter-options fieldset{margin:0 0 8px;padding:8px;border:1px solid var(--line)}
 .whiteboard-filter-options label{display:flex;gap:8px;margin:6px 0}
 .whiteboard-filter-options p{font-size:12px;color:var(--muted)}
-.whiteboard-filter-options .whiteboard-feature-label{display:block;margin:0 0 6px;font-weight:600}
-.whiteboard-feature-search{box-sizing:border-box;width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px;font:inherit}
-.whiteboard-feature-list,.whiteboard-story-list{max-height:180px;overflow:auto}
-.whiteboard-feature-list [hidden],.whiteboard-filter-options [data-whiteboard-story-group][hidden]{display:none!important}
-.whiteboard-story-scope{margin-left:10px!important}
+.whiteboard-scope-picker{position:relative;margin-bottom:12px}
+.whiteboard-filter-options .whiteboard-scope-label{display:block;margin:8px 0 6px}
+.whiteboard-scope-search{box-sizing:border-box;width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px;font:inherit}
+.whiteboard-scope-options{position:absolute;top:100%;left:0;right:0;z-index:2;max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:5px;box-shadow:0 6px 18px #0002}
+.whiteboard-scope-options[hidden],.whiteboard-scope-options [hidden]{display:none!important}
+.whiteboard-scope-options [role="option"]{display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer}
+.whiteboard-scope-options [data-active="true"]{background:var(--accent-soft);outline:1px solid var(--accent);outline-offset:-1px}
+.whiteboard-scope-options small{display:block;font-size:11px;color:var(--muted)}
+.whiteboard-scope-check{display:inline-grid;place-items:center;width:14px;height:14px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}
+.whiteboard-scope-options [aria-selected="true"] .whiteboard-scope-check:after{content:"✓"}
+.whiteboard-scope-summary{max-height:60px;overflow:auto;overflow-wrap:anywhere}
 .whiteboard-toolbar [data-whiteboard-filter-count]{min-width:0;font-size:12px}
 .whiteboard-toolbar{bottom:20px;left:20px;right:20px;width:fit-content;max-width:calc(100% - 40px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px}
 .whiteboard-toolbar[hidden]{display:none}

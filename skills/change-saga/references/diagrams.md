@@ -868,19 +868,19 @@ Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
 change.saga`; linked stories must exist in the Saga. Pin actual code evidence
 separately when explaining implementation; intent never changes story lifecycle.
 
-Read with **Filters** in the whiteboard toolbar. Search the **Features** list
-and check one or more features first. Stories stay hidden until their feature
-is selected, then appear in a separate **Stories in [feature]** checkbox group.
-Within each selected feature, leave stories unchecked to include that whole
-feature, or check stories to narrow its contribution. Results combine the selected
-features' story sets. Adding a feature preserves the other features' story choices;
-unchecking a feature clears its story subset. Searching features changes only the
-choice list, keeping selected features and their story groups active. No selected
-features means the whole board, without displaying an all-stories list.
+Read with **Filters** in the whiteboard toolbar. Focus **Search features or
+stories** to open its multi-select combobox, then type to search. **Group by**
+chooses feature results or individual story results; stories show their feature
+names. Choose features to include their currently owned stories referenced on
+this board, or choose stories directly. Selecting stories narrows the contribution
+of their selected feature. Adding or removing a feature resets that feature's
+story subset. Selections from other features stay active. Changing Group by or
+search text changes only the results list, keeping the active filter. Options
+appear only while the combobox is open; there is no permanent all-stories list.
+Use arrow keys to navigate, Enter to toggle a choice, and Escape or Tab to close.
 Proposed / Implemented / Unspecified further narrows the result; no checked intent
-includes every intent. Feature membership follows current story ownership,
-without new diagram fields or inventory dependencies. Tab and Space operate the
-native checkboxes; Escape clears feature search.
+includes every intent. Empty selections include the whole board. Membership
+follows current story ownership, without new diagram fields or inventory dependencies.
 Nonmatches dim, connections must match themselves and both endpoints, and the count
 reflects the current level of abstraction. Geometry, level and camera stay stable;
 **Clear filters** restores everything. All controls support keyboard navigation.

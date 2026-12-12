@@ -1378,16 +1378,17 @@ means `unspecified` in reading projections. Story links are direct, not inherite
 `criterion_links` also link their stories, and `record` counts when it names a story.
 No inventory definition is needed. These claims are independent of story lifecycle.
 
-The whiteboard toolbar offers searchable feature checkboxes. Stories remain
-hidden until their feature is selected, then appear grouped by feature. Within
-each selected feature, no checked stories includes that whole feature's referenced
-stories, while checked stories narrow its contribution. Results combine these
-story sets, then AND with any selected effective intent. Adding a feature preserves
-other story choices; unchecking a feature clears its subset. Search affects only
-feature choices, not the active selection. With no selected features, all elements
-match the story dimension and no story list is shown. Feature membership comes
-from current story ownership; no feature fields or inventory derivation enter
-diagram source. No checked intent includes every intent. Nonmatches dim without
+The whiteboard toolbar offers a multi-select search combobox whose results
+open on focus. Group by selects Features or Stories; story results include their
+feature names. Feature choices include their currently owned referenced stories.
+Selected individual stories narrow their selected feature's contribution, and
+story choices from other features also contribute. Adding or removing a feature
+clears that feature's story subset. Search text and grouping change results only,
+not the active selection. Effective story sets combine across features, then AND
+with any selected intent. Empty selections match everything. Results close on
+Escape, Tab, outside click or leaving the picker; arrows navigate and Enter toggles
+choices. Feature membership comes from current story ownership, without new
+format fields or inventory derivation. Nonmatches dim without
 moving or hiding; connections must match themselves and both endpoints. Match counts use the
 current abstraction. Clear filters restores all paint. `whiteboard describe` and
 `diagram describe` accept repeatable `--story URN` and

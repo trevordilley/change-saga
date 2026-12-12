@@ -9,7 +9,7 @@
       },
       {
         "id": "combine-filters",
-        "statement": "Readers first check one or more features in a searchable list, then optionally narrow story checkboxes grouped by selected feature. Each feature contributes its checked stories or all its referenced stories when none are checked. Intent selection further narrows the combined result."
+        "statement": "Readers use a multi-select search combobox that opens results on focus, with Features and Stories views. Feature choices include their referenced stories; selecting individual stories narrows their feature. Other features and stories combine into a scope further narrowed by intent."
       },
       {
         "id": "preserve-context",
@@ -29,7 +29,7 @@
       },
       {
         "id": "feature-search",
-        "statement": "Stories remain hidden until their feature is selected. Feature search limits choices without changing active filters; adding features preserves other story subsets, unchecking a feature clears its subset, and clearing resets the feature search, selections and grouped story lists. Native checkboxes support keyboard use."
+        "statement": "Typing searches the focus-open dropdown without changing the active filter. Changing Features or Stories view preserves selection; story results show feature names. Arrows navigate, Enter toggles choices, Escape and Tab close results, and clearing resets selection, search and intent. No permanent all-stories list is shown."
       }
     ],
     "citations": [],
