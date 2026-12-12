@@ -17,7 +17,7 @@ jobs:
     # Same-repository PR heads already run on push; do not prepare them twice.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 150
     env:
       GOTOOLCHAIN: local
       GOMAXPROCS: '2'
@@ -66,7 +66,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/change-saga" artifact prepare \
             --repo . --commit "$SYNC_COMMIT" --repository-id "$REPOSITORY_ID" \
-            --duration 5m --output "$ARTIFACT_DIR" change.saga
+            --duration 2h --output "$ARTIFACT_DIR" change.saga
           "$RUNNER_TEMP/change-saga" artifact verify "$ARTIFACT_DIR"
           python3 "$ARTIFACT_DIR/inspect_saga.py" --verify
       - name: publication summary
@@ -93,3 +93,5 @@ jobs:
           path: ${{ env.ARTIFACT_DIR }}/
           retention-days: 14
           if-no-files-found: warn
+      - name: require a complete Saga snapshot
+        run: python3 scripts/saga-artifact-summary.py "$ARTIFACT_DIR/manifest.json" --require-complete

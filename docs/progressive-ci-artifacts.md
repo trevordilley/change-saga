@@ -4,12 +4,15 @@
 pull requests. Same-repository PRs use their push run, avoiding duplicate work.
 It checks out the exact commit (PR head, not the synthetic merge), builds the
 publisher, restores compatible preparation/artifact caches, and runs a finite
-five-minute preparation job. It never loads cloud credentials or deploys a site.
+preparation job until the Saga is complete, with a two-hour safety ceiling. It
+never loads cloud credentials or deploys a site.
 
 Every run uploads a downloadable `saga-COMMIT-RUN-ATTEMPT` artifact. Its job summary
 labels the result **complete** or **partial**, with counts and elapsed time. A
-successful partial run means useful output was saved, not that every Saga view
-is available. Rerunning the job can restore the latest compatible cache and
+partial run saves useful output, but fails the final completeness gate. A green
+job requires exhausted discovery with no queued, waiting or failed obligations,
+and entries ready. The artifact and updated cache are saved before that gate.
+Rerunning the job can restore the latest compatible cache and
 advance the same commit. Cache keys are unique per attempt; restore prefixes
 include branch and renderer-source hash, so immutable CI caches can advance.
 The native cache is disposable and a cache miss remains a valid cold run.

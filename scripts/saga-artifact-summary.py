@@ -2,8 +2,13 @@
 """Render the finite sync's explicit complete/partial report for CI."""
 import json
 import sys
+import argparse
 
-with open(sys.argv[1], encoding="utf-8") as stream:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("manifest")
+parser.add_argument("--require-complete", action="store_true")
+args = parser.parse_args()
+with open(args.manifest, encoding="utf-8") as stream:
     manifest = json.load(stream)
 report = manifest.get("report", {})
 progress = report.get("progress") or {}
@@ -26,4 +31,9 @@ print("python3 artifact/inspect_saga.py --verify")
 print("python3 artifact/inspect_saga.py")
 print("```")
 print()
-print("Partial output is inspectable; a successful job does not assert full-Saga completion.")
+if report.get("complete"):
+    print("All discovered preparation obligations are complete.")
+else:
+    print("This snapshot is incomplete. Saved output can be resumed, but is not a completed Saga.")
+    if args.require_complete:
+        sys.exit("Saga snapshot is incomplete; refusing a successful completion gate.")
