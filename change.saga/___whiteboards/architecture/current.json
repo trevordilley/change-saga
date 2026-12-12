@@ -2408,12 +2408,12 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 44,
-              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
-              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
+              "end": 115,
+              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
+              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             },
             {
               "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
@@ -2849,12 +2849,12 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 44,
-              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
-              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
+              "end": 115,
+              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
+              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             }
           ],
           "criterion_links": [
@@ -2903,12 +2903,12 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "3bf515650529be774f7d48f0eed8f2676ed63376",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 44,
-              "digest": "sha256:3111fe9af9e55480f89b091ef72f0ac1d72adca8d15509dfd7c9ef9f2035143c",
-              "note": "Reader filters combine selected features or stories with effective intent; nonmatches dim and connection matching also requires both endpoints."
+              "end": 115,
+              "digest": "sha256:c726d3aa4e753f0fa51c37fd5d1c72f84428da0e8076342c7ac244546561978d",
+              "note": "Search a feature, then narrow to its nested story checkboxes; the selected story scope combines with effective intent. Nonmatches dim without changing the camera, and connections must match both endpoints."
             }
           ],
           "intent": "implemented",
