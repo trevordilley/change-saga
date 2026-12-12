@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "code_commit": "d4f20d8e374e08c2044335044251d00e988444fb",
+  "manifest": {
+    "code": {
+      "commit": "d4f20d8e374e08c2044335044251d00e988444fb",
+      "binary": "/tmp/static-saga-publisher-startup/change-saga-efficient-cache",
+      "elapsed_seconds": 25.54218558303546,
+      "exit_code": 0,
+      "source": "/tmp/static-saga-publisher-startup/build-d4f20d8e",
+      "compiler_memory_limit": "2GiB",
+      "runtime_memory_limit": "512MiB",
+      "optimization": "normal production go build",
+      "sha256": "93fdf28ba2edd816ad0a193c73b280f74bf3e708b766055eb18ab4980e0f431b",
+      "version": "0.2.0-dev (d4f20d8e374e08c2044335044251d00e988444fb) built 2026-12-12T00:05:51.924614+00:00"
+    },
+    "saga_commit": "5f5181bb5f1f07d559ddf15e642777125b9bb682",
+    "source_commit": "9559f4c91ac65a97d4a262842a2eb2765e71f8ca",
+    "source_checkout": "/tmp/static-saga-cold-ab-20261211T214030Z/source",
+    "cache": "/tmp/static-saga-warm-cache/cache",
+    "cache_seed": "/tmp/static-saga-publisher-startup/cold-d4f20d8e/cache",
+    "bucket": "cs-efficient-d4f20d8e-1797034086",
+    "bucket_before_keys": 632,
+    "reset_only_private_scheduler": {
+      "path": "fragments/v1/772ee36f96adca3015c7c98743ab7873bd25b6adb7868168edc63d84579b3cb3/preparation/b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea.json",
+      "sha256": "ddacacd862f33bf37be5ea9bc4b101c9035e89efd74228a399b692d8046e4a5e",
+      "purpose": "Reset only scheduling in a private copy, keeping prepared inputs/artifacts. Original cold cache and all normal-publisher state stay untouched."
+    },
+    "maximum_seconds": 300,
+    "GOMAXPROCS": 2,
+    "GOMEMLIMIT": "512MiB",
+    "scope": "Warm persisted cache, fresh process, initial scheduler replay. Compare actual selected IDs after run; do not presume equal work. OS/Git caches not flushed."
+  },
+  "cold_run": {
+    "first_context_seconds": 40.672746896743774,
+    "first_origin_accepted_seconds": 56.801856994628906,
+    "first_home_html_seconds": 58.80789303779602,
+    "home_bytes": 1411,
+    "home_sha256": "ca698dbdb5ffc63a7f0fc302799d7446be33760a847397f82123673e95cd20c5",
+    "completed_one_pass": true,
+    "elapsed_seconds": 141.3550250530243,
+    "runtime": {
+      "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+      "stage": "incomplete",
+      "local_ready": 64,
+      "origin_accepted": 64,
+      "missing": 7,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/",
+      "skipped_foreground_handoffs": 0,
+      "discovery": {
+        "discovered": 5096,
+        "queued": 5038,
+        "waiting": 0,
+        "failed": 1,
+        "completed": 57,
+        "enumerated": false
+      }
+    },
+    "context_acquired": true,
+    "complete_saga": false,
+    "limit_reached": false,
+    "normal_resumed": true
+  },
+  "warm_run": {
+    "first_context_seconds": 69.54209208488464,
+    "first_origin_accepted_seconds": 168.4768738746643,
+    "elapsed_seconds": 300.00448989868164,
+    "runtime": {
+      "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+      "stage": "preparing",
+      "local_ready": 10,
+      "origin_accepted": 10,
+      "missing": 1,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/fdb63d87d2a3c4de02444a0ebd30d6d7956a6116a4c1875bf86025494cd31cc0/views/9ec0e94a120e91818c73ff5eb5c32b00ea46131231e68c0618fc4ad26de98ab0/",
+      "skipped_foreground_handoffs": 0
+    },
+    "limit_reached": true,
+    "complete_saga": false,
+    "normal_resumed": true,
+    "bucket_new_keys": 0,
+    "bucket_changed_existing_keys": []
+  },
+  "checkpoint_comparison": {
+    "context": "context:v1:sha256:b0f5e332b0b015c67721747d06dceccf9b6fcb0e78aa62be7491bde8c55106ea",
+    "same_context": true,
+    "state_counts": {
+      "queued": 5085,
+      "complete": 10,
+      "failed": 1
+    },
+    "completed_nodes": [
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/_diagram/fonts/go-mono.ttf\",\"Args\":{\"package\":\"native-font\",\"file\":\"go-mono.ttf\"}}",
+        "kind": "native-asset",
+        "path": "/_diagram/fonts/go-mono.ttf",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/_diagram/fonts/go-regular.ttf\",\"Args\":{\"package\":\"native-font\",\"file\":\"go-regular.ttf\"}}",
+        "kind": "native-asset",
+        "path": "/_diagram/fonts/go-regular.ttf",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/app.js\",\"Args\":{\"package\":\"native-shell\",\"file\":\"app.js\"}}",
+        "kind": "native-asset",
+        "path": "/app.js",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/assets/d3517874cc818a02/app.js\",\"Args\":{\"package\":\"native-shell\",\"file\":\"app.js\"}}",
+        "kind": "native-asset",
+        "path": "/assets/d3517874cc818a02/app.js",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/assets/d6fdc75f204e6bde/htmx.min.js\",\"Args\":{\"package\":\"native-shell\",\"file\":\"htmx.min.js\"}}",
+        "kind": "native-asset",
+        "path": "/assets/d6fdc75f204e6bde/htmx.min.js",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/assets/da423a1bbccf5dcb/app.css\",\"Args\":{\"package\":\"native-shell\",\"file\":\"app.css\"}}",
+        "kind": "native-asset",
+        "path": "/assets/da423a1bbccf5dcb/app.css",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/assets/e5bd23fb97973181/theme.js\",\"Args\":{\"package\":\"native-shell\",\"file\":\"theme.js\"}}",
+        "kind": "native-asset",
+        "path": "/assets/e5bd23fb97973181/theme.js",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/theme.css\",\"Args\":{\"package\":\"native-theme\",\"file\":\"theme.css\"}}",
+        "kind": "native-asset",
+        "path": "/theme.css",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"native-asset\",\"Representation\":\"asset\",\"LogicalPath\":\"/theme.js\",\"Args\":{\"package\":\"native-shell\",\"file\":\"theme.js\"}}",
+        "kind": "native-asset",
+        "path": "/theme.js",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      },
+      {
+        "id": "{\"Kind\":\"page-shell\",\"Representation\":\"native-full\",\"LogicalPath\":\"/\",\"Args\":{\"Page\":{\"Kind\":\"directory-page\",\"Representation\":\"read-only-core\",\"LogicalPath\":\"/\",\"Args\":{\"Path\":\"/\",\"Group\":\"\"}},\"Capability\":\"static-read-only\"}}",
+        "kind": "page-shell",
+        "path": "/",
+        "same_input": true,
+        "same_output": true,
+        "state": "complete"
+      }
+    ],
+    "note": "Checkpoint is disposable scheduling evidence, not a public Ready receipt or render-count proof."
+  },
+  "local_cache_diff": {
+    "before_files": 1427,
+    "after_files": 1428,
+    "new_files": [
+      "review-states/9d65acdb51e0261ba25937e99ef8f6d0.json"
+    ],
+    "changed_or_missing_files": []
+  },
+  "host_load": {
+    "at": "2026-12-12T00:41:49.352937+00:00",
+    "loadavg": "{ 64.34 62.63 45.96 }",
+    "cpu_count": 11,
+    "scope": "One observed host-load sample during warm run, not a proof of exact contention cost. No matched cold host-load sample exists."
+  },
+  "preview_unchanged": {
+    "status": 200,
+    "sha256": "a1f0ea3af9adcebd7b3777d6ca05d5d3fc735802795ce6fd0c0e399d71132dac"
+  },
+  "normal_after": {
+    "cache": "absent",
+    "ok": true,
+    "shared": {
+      "context": "context:v1:sha256:a4650eaff8d2e4f6a9ea7ec9e29a5f8f2b5e163ee0dbf07e31efd94c29ea724a",
+      "stage": "preparing",
+      "local_ready": 977,
+      "origin_accepted": 977,
+      "missing": 5,
+      "read_source_visibility": "unobserved",
+      "credential_failures": 0,
+      "upload_failures": 0,
+      "publication_conflicts": 0,
+      "hosted_base_path": "/hosted/b878c015899c86dcbdd43d3b6d269c8b7f4537bfe414c0f936909eca935510ea/views/3c244f252325c86c73e8cfed59f6e7a5f732c83b41f03da45101a5b38b7ce3e5/",
+      "skipped_foreground_handoffs": 0,
+      "discovery": {
+        "discovered": 8075,
+        "queued": 7102,
+        "waiting": 0,
+        "failed": 1,
+        "completed": 972,
+        "enumerated": false
+      }
+    }
+  },
+  "limits": [
+    "Warm replay did not complete the same 64-unit workload before its 300-second bound.",
+    "Heavy host load observed only during warm run, with no matched cold host-load measurement; no cache-only latency effect established.",
+    "The worker did not flush final trace before forced shutdown; render counts, cache-hit counts and exact stage timing are unavailable.",
+    "Zero added/changed bucket objects does not by itself prove zero repeated render computation.",
+    "No full-Saga completion claim."
+  ],
+  "artifacts": "/tmp/static-saga-warm-cache"
+}
