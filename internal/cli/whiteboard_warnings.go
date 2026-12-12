@@ -77,7 +77,7 @@ func whiteboardIntentWarnings(description diagram.CompositionDescription, record
 		if i.Intent == "implemented" && allUnbuilt {
 			warnings = append(warnings, whiteboardWarning{Element: i.Path, Code: "implemented_only_unbuilt_stories", Message: "Implemented element links only proposed, deferred or rejected stories; reassess its intent or story links."})
 		}
-		if i.Intent == "proposed" && allAccepted && len(i.Element.Evidence) > 0 {
+		if i.Intent == "proposed" && allAccepted && len(i.Element.Evidence)+len(i.Element.Selections) > 0 {
 			warnings = append(warnings, whiteboardWarning{Element: i.Path, Code: "proposed_accepted_with_evidence", Message: "Proposed element links only accepted stories and carries code evidence; reassess whether it is implemented."})
 		}
 	}

@@ -163,3 +163,33 @@ func TestOutlineIntentFiltersPreserveMatchesUnderUnmatchedParents(t *testing.T) 
 		t.Fatal(text.String())
 	}
 }
+
+func TestOutlineIntentFiltersRespectLevelRepresentations(t *testing.T) {
+	first := "urn:change-saga:test:story:first"
+	second := "urn:change-saga:test:story:second"
+	d := Document{Version: 1, Width: 800, Height: 500, Abstraction: &Abstraction{Version: 1, Levels: []AbstractionLevel{{ID: "overview", Name: "Overview", Zoom: 1}, {ID: "detail", Name: "Detail", Zoom: 2}}}, Elements: []Element{
+		{ID: "summary", Kind: "node", Shape: "rect", Style: "normal", Width: 400, Height: 200, Label: "Summary", Intent: "proposed", Stories: []string{first}, Abstraction: &ElementAbstraction{Through: "overview"}},
+		{ID: "detail", Kind: "node", Shape: "rect", Style: "normal", Width: 400, Height: 200, Label: "Detail", Intent: "implemented", Stories: []string{second}, Abstraction: &ElementAbstraction{From: "detail", Expands: "summary"}},
+	}}
+	c, err := ResolveComposition(d, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		level, story, intent string
+		count                int
+	}{
+		{"overview", first, "proposed", 1}, {"detail", first, "proposed", 0}, {"detail", second, "implemented", 1}, {"", first, "proposed", 1},
+	} {
+		out, err := c.Outline(OutlineOptions{Level: tc.level, Filter: Filter{Stories: []string{tc.story}, Intents: []string{tc.intent}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(out.Concepts) != tc.count {
+			t.Fatalf("%+v: %+v", tc, out)
+		}
+		if tc.count > 0 && (out.Concepts[0].Intent != tc.intent || !reflect.DeepEqual(out.Concepts[0].Stories, []string{tc.story})) {
+			t.Fatal(out.Concepts[0])
+		}
+	}
+}

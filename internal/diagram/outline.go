@@ -12,6 +12,7 @@ import (
 // abstract level, with connections listed where both ends meet. It carries
 // meaning (labels, notes, descriptions, source pins and links), not drawing.
 type Outline struct {
+	filter      Filter
 	Levels      []AbstractionLevel `json:"levels,omitempty"`
 	Level       string             `json:"level,omitempty"`
 	Inside      string             `json:"inside,omitempty"`
@@ -80,7 +81,7 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 	if err := options.Filter.Validate(); err != nil {
 		return Outline{}, err
 	}
-	out := Outline{Level: options.Level, Inside: options.Inside, Concepts: []*OutlineConcept{}}
+	out := Outline{filter: options.Filter, Level: options.Level, Inside: options.Inside, Concepts: []*OutlineConcept{}}
 	levelIndex := map[string]int{}
 	if a := c.document.Abstraction; a != nil {
 		out.Levels = a.Levels
@@ -472,6 +473,12 @@ func levelNames(levels []AbstractionLevel) string {
 // when only part of the board is shown. command is the read to extend in
 // those hints, such as "whiteboard describe --id ID".
 func (o Outline) WriteText(w io.Writer, command string) {
+	for _, story := range o.filter.Stories {
+		command += " --story " + story
+	}
+	for _, intent := range o.filter.Intents {
+		command += " --intent " + intent
+	}
 	labels := map[string]string{}
 	var collect func([]*OutlineConcept)
 	collect = func(list []*OutlineConcept) {
