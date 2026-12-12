@@ -868,15 +868,19 @@ Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
 change.saga`; linked stories must exist in the Saga. Pin actual code evidence
 separately when explaining implementation; intent never changes story lifecycle.
 
-Read with **Filter stories and intent** in the whiteboard toolbar. Select any
-combination of stories by title and Proposed / Implemented / Unspecified. The
-board matches any selected story AND any selected intent; an empty dimension
-matches all. Nonmatches dim, connections must match themselves and both endpoints, and the count
+Read with **Filters** in the whiteboard toolbar. Select features, individual
+stories, or both, then Proposed / Implemented / Unspecified. A feature expands
+to its currently owned stories referenced by this board; moving a story between
+features updates this grouping without rewriting the diagram. The board matches
+any selected feature OR story, AND any selected intent. An empty dimension
+matches all. Feature choices come from story membership, never inventory records. Nonmatches dim, connections must match themselves and both endpoints, and the count
 reflects the current level of abstraction. Geometry, level and camera stay stable;
 **Clear filters** restores everything. All controls support keyboard navigation.
 Agents can use `whiteboard describe --id ID --story URN --intent proposed
 change.saga` or `diagram describe --slide TARGET --story URN --intent implemented
 change.saga`; repeat either flag to combine values. Outlines include effective
-intent and direct story links. `whiteboard check --id ID change.saga` reports
+intent and direct story links. To read a feature through the CLI, obtain its
+story URNs with `query context --feature ID --saga change.saga`, then repeat
+`--story` for the stories you need; describe has no `--feature` flag. `whiteboard check --id ID change.saga` reports
 possible lifecycle/intent inconsistencies as warnings for reassessment, never
 as publication blockers or automatic lifecycle updates.

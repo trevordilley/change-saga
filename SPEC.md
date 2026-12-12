@@ -1378,8 +1378,10 @@ means `unspecified` in reading projections. Story links are direct, not inherite
 `criterion_links` also link their stories, and `record` counts when it names a story.
 No inventory definition is needed. These claims are independent of story lifecycle.
 
-The whiteboard toolbar filters by any selected story (shown by title) AND any
-selected effective intent. Empty selections mean any. Nonmatches dim without
+The whiteboard toolbar filters by any selected feature OR story (shown by title),
+AND any selected effective intent. Feature selection includes referenced stories
+currently owned by that feature; no feature fields or inventory derivation are
+introduced into diagram source. Empty selections mean any. Nonmatches dim without
 moving or hiding; connections must match themselves and both endpoints. Match counts use the
 current abstraction. Clear filters restores all paint. `whiteboard describe` and
 `diagram describe` accept repeatable `--story URN` and
