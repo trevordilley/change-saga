@@ -15,7 +15,7 @@ func intentDocument() Document {
 		{ID: "override", Kind: "node", Shape: "rect", Parent: "section", Label: "Override", Style: "normal", X: 200, Width: 100, Height: 60, Intent: "implemented", Record: intentStory},
 		{ID: "section", Kind: "group", Shape: "section", Label: "Section", Style: "normal", Width: 600, Height: 300, Intent: "proposed"},
 		{ID: "plain", Kind: "node", Shape: "rect", Label: "Plain", Style: "normal", X: 650, Width: 100, Height: 60, CriterionLinks: []CriterionLink{{Criterion: intentStory + ":criterion:read"}}},
-		{ID: "link", Kind: "edge", Style: "normal", From: "child", To: "override", Points: []Point{{100, 30}, {200, 30}}},
+		{ID: "link", Kind: "edge", Style: "normal", Stories: []string{intentStory}, From: "child", To: "override", Points: []Point{{100, 30}, {200, 30}}},
 	}}
 }
 func TestIntentValidationAndSchema(t *testing.T) {
@@ -195,5 +195,83 @@ func TestOutlineIntentFiltersRespectLevelRepresentations(t *testing.T) {
 		if tc.count > 0 && (out.Concepts[0].Intent != tc.intent || !reflect.DeepEqual(out.Concepts[0].Stories, []string{tc.story})) {
 			t.Fatal(out.Concepts[0])
 		}
+	}
+}
+
+func TestConnectionFiltersRequireOwnMetadataAndBothEndpoints(t *testing.T) {
+	d := intentDocument()
+	f := Filter{Stories: []string{intentStory}}
+	check := func(want bool) {
+		t.Helper()
+		out := DescribeFiltered(d, 0, 100, f)
+		found := false
+		for _, e := range out.Elements {
+			if e.ID == "link" {
+				found = true
+			}
+		}
+		if found != want {
+			t.Fatalf("connection match=%v, want %v", found, want)
+		}
+		c, err := ResolveComposition(d, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		full, err := c.DescribeFiltered("", f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (len(full.Connections) == 1) != want {
+			t.Fatal(full.Connections)
+		}
+		outline, err := c.Outline(OutlineOptions{Filter: f})
+		if err != nil {
+			t.Fatal(err)
+		}
+		relations := len(outline.Relations)
+		var count func([]*OutlineConcept)
+		count = func(list []*OutlineConcept) {
+			for _, concept := range list {
+				relations += len(concept.Relations)
+				count(concept.Children)
+			}
+		}
+		count(outline.Concepts)
+		if (relations == 1) != want {
+			t.Fatal(outline)
+		}
+	}
+	check(true)
+	d.Elements[4].Stories = nil
+	check(false)
+	d.Elements[4].Stories = []string{intentStory}
+	d.Elements[4].Intent = "implemented"
+	d.Elements[1].Intent = "proposed"
+	f.Intents = []string{"proposed"}
+	check(false)
+	f.Intents = nil
+	d.Elements[1].Record = ""
+	check(false)
+}
+
+func TestOutlineConnectionFiltersUseExactEndpointRepresentations(t *testing.T) {
+	first := "urn:change-saga:test:story:first"
+	second := "urn:change-saga:test:story:second"
+	d := Document{Version: 1, Width: 800, Height: 500, Abstraction: &Abstraction{Version: 1, Levels: []AbstractionLevel{{ID: "overview", Name: "Overview", Zoom: 1}, {ID: "detail", Name: "Detail", Zoom: 2}}}, Elements: []Element{
+		{ID: "summary", Kind: "node", Shape: "rect", Style: "normal", Width: 200, Height: 100, Stories: []string{first}, Abstraction: &ElementAbstraction{Through: "overview"}},
+		{ID: "detail", Kind: "node", Shape: "rect", Style: "normal", Width: 200, Height: 100, Stories: []string{second}, Abstraction: &ElementAbstraction{From: "detail", Expands: "summary"}},
+		{ID: "other", Kind: "node", Shape: "rect", Style: "normal", X: 400, Width: 200, Height: 100, Stories: []string{second}},
+		{ID: "link", Kind: "edge", Style: "normal", From: "summary", To: "other", Points: []Point{{200, 50}, {400, 50}}, Stories: []string{second}},
+	}}
+	c, err := ResolveComposition(d, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := c.Outline(OutlineOptions{Filter: Filter{Stories: []string{second}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Concepts) != 2 || len(out.Relations) != 0 {
+		t.Fatal(out)
 	}
 }

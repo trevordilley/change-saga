@@ -374,6 +374,13 @@ func (c *Composition) Outline(options OutlineOptions) (Outline, error) {
 
 	// Relations attach to the closest kept concept that contains both ends.
 	for _, r := range relations {
+		if !options.Filter.Matches(SemanticMetadata{Intent: r.Intent, Stories: r.Stories}) {
+			continue
+		}
+		fromRep, toRep := byPath[r.From], byPath[r.To]
+		if options.Filter.Active() && (!options.Filter.Matches(SemanticMetadata{Intent: fromRep.Intent, Stories: fromRep.Stories}) || !options.Filter.Matches(SemanticMetadata{Intent: toRep.Intent, Stories: toRep.Stories})) {
+			continue
+		}
 		levels := membership(r)
 		if options.Level != "" && !hasLevel(levels, options.Level) {
 			continue

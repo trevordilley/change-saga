@@ -436,7 +436,7 @@ const whiteboardTemplates = `
 <div class="whiteboard-filter-options">
 <fieldset><legend>Stories (any selected)</legend>{{range .Stories}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{else}}<p>No stories linked on this board.</p>{{end}}</fieldset>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
-<p>Empty selections match everything. Connections follow both endpoints. Counts reflect the current level.</p>
+<p>Empty selections match everything. Connections must also match both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>

@@ -1380,7 +1380,7 @@ No inventory definition is needed. These claims are independent of story lifecyc
 
 The whiteboard toolbar filters by any selected story (shown by title) AND any
 selected effective intent. Empty selections mean any. Nonmatches dim without
-moving or hiding; connections follow both endpoint matches. Match counts use the
+moving or hiding; connections must match themselves and both endpoints. Match counts use the
 current abstraction. Clear filters restores all paint. `whiteboard describe` and
 `diagram describe` accept repeatable `--story URN` and
 `--intent proposed|implemented|unspecified`, applying the same rules before

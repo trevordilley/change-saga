@@ -171,7 +171,7 @@ separately when explaining implementation; intent never changes story lifecycle.
 Read with **Filter stories and intent** in the whiteboard toolbar. Select any
 combination of stories by title and Proposed / Implemented / Unspecified. The
 board matches any selected story AND any selected intent; an empty dimension
-matches all. Nonmatches dim, connections follow both endpoints, and the count
+matches all. Nonmatches dim, connections must match themselves and both endpoints, and the count
 reflects the current level of abstraction. Geometry, level and camera stay stable;
 **Clear filters** restores everything. All controls support keyboard navigation.
 Agents can use `whiteboard describe --id ID --story URN --intent proposed

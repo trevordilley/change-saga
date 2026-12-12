@@ -18,7 +18,7 @@ const whiteboardJavaScript = `
       const active=selectedStories.length+selectedIntents.length>0;
       const matches=new Map(nodes.map(node=>[node.dataset.instancePath,direct(node)]));
       for(const node of nodes) if(node.dataset.from && node.dataset.to && active)
-        matches.set(node.dataset.instancePath,Boolean(matches.get(node.dataset.from) && matches.get(node.dataset.to)));
+        matches.set(node.dataset.instancePath,Boolean(matches.get(node.dataset.instancePath) && matches.get(node.dataset.from) && matches.get(node.dataset.to)));
       let total=0, matched=0;
       for(const node of nodes) {
         const match=!active || matches.get(node.dataset.instancePath);

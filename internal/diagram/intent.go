@@ -108,7 +108,7 @@ func documentMatches(d Document, metadata map[string]SemanticMetadata, f Filter)
 	if f.Active() {
 		for _, e := range d.Elements {
 			if e.Kind == "edge" || e.Kind == "connection" {
-				out[e.ID] = out[e.From] && out[e.To]
+				out[e.ID] = out[e.ID] && out[e.From] && out[e.To]
 			}
 		}
 	}
@@ -158,7 +158,7 @@ func (c *Composition) DescribeFiltered(focus string, f Filter) (CompositionDescr
 	if f.Active() {
 		for _, i := range c.instances {
 			if i.Element.Kind == "edge" || i.Element.Kind == "connection" {
-				matches[i.Path] = matches[i.From] && matches[i.To]
+				matches[i.Path] = matches[i.Path] && matches[i.From] && matches[i.To]
 			}
 		}
 	}

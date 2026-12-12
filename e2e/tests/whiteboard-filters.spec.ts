@@ -22,7 +22,7 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
       node('built', 270, { parent: 'scope', intent: 'implemented', stories: [first] }),
       node('record', 500, { record: second }),
       node('future-detail', 740, { intent: 'proposed', stories: [second], abstraction: { from: 'detail' } }),
-      { id: 'link', kind: 'connection', from: 'scope/draft', to: 'scope/built', x: 0, y: 0, style: 'normal' }
+      { id: 'link', kind: 'connection', intent: 'proposed', stories: [first], from: 'scope/draft', to: 'scope/built', x: 0, y: 0, style: 'normal' }
     ] };
   const file = join(saga.root, 'filter-board.json'); writeFileSync(file, JSON.stringify(doc));
   run('whiteboard', 'publish', '--id', 'filters', '--name', 'Story filters', '--from', file, saga.sagaRoot);
@@ -36,9 +36,9 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
     const record = board.locator('[data-instance-path="record"]'), link = board.locator('[data-instance-path="link"]');
     await expect(draft).toHaveAttribute('data-intent', 'proposed');
     await expect(built.locator('[data-intent-badge]')).toHaveText('Implemented');
-    const geometry = await draft.getAttribute('transform');
-    const camera = await board.locator('[data-whiteboard-viewport] > svg').getAttribute('viewBox');
     const count = board.locator('[data-whiteboard-filter-count]'); await expect(count).toHaveText('5 of 5 elements match');
+    const geometry = await draft.boundingBox();
+    const camera = await board.locator('[data-whiteboard-viewport] > svg').getAttribute('viewBox');
     await board.locator('.whiteboard-filters > summary').click();
     await board.getByRole('checkbox', { name: 'Read the proposal', exact: true }).check();
     await expect(draft).toHaveAttribute('data-filter-match', 'true'); await expect(built).toHaveAttribute('data-filter-match', 'true');
@@ -55,7 +55,7 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
     await board.getByRole('checkbox', { name: 'Inspect implementation', exact: true }).check();
     await board.getByRole('checkbox', { name: 'Unspecified', exact: true }).check();
     await expect(count).toHaveText('4 of 5 elements match');
-    await expect(draft).toHaveAttribute('transform', geometry!);
+    expect(await draft.boundingBox()).toEqual(geometry);
     await expect(board.locator('[data-whiteboard-viewport] > svg')).toHaveAttribute('viewBox', camera!);
     await board.getByRole('button', { name: 'Clear filters', exact: true }).click();
     await expect(count).toHaveText('5 of 5 elements match');
