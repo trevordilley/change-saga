@@ -52,6 +52,9 @@ func (v *selectedInput[T]) get(ctx context.Context, name string, load func(conte
 		prepdiag.Count(ctx, "input_load_"+name, 1)
 		v.value, v.err = load(loadCtx)
 	})
+	if v.err != nil {
+		invalidateSharedPreparation(ctx)
+	}
 	if err := ctx.Err(); err != nil {
 		var zero T
 		return zero, err

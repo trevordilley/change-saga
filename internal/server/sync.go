@@ -180,41 +180,59 @@ func Sync(ctx context.Context, o SyncOptions, out io.Writer) (report SyncReport,
 		}
 		emitProgress(report.State)
 	}()
-	for run.Err() == nil && (o.MaxPasses == 0 || report.Passes < o.MaxPasses) {
+	for run.Err() == nil && !report.Complete && (o.MaxPasses == 0 || report.Passes < o.MaxPasses) {
 		pass.Store(int64(report.Passes + 1))
 		state.start()
 		passCtx := context.WithValue(run, sharedReconcileContextKey{}, state)
-		e = a.prepareSharedSelection(passCtx, selection)
-		state.finish(e)
-		report.Passes++
-		status := a.sharedStatus()
-		fmt.Fprintf(out, "pass=%d accepted=%d pending=%d state=%s\n", report.Passes, status.OriginAccepted, status.Missing, status.Stage)
-		emitProgress("running")
-		if status.Stage == "entries-ready" && status.Discovery != nil && status.Discovery.Enumerated && status.Discovery.Queued+status.Discovery.Waiting+status.Discovery.Failed == 0 {
-			report.Complete = true
-			report.State = "complete"
-			return report, nil
-		}
-		if run.Err() != nil {
-			if ctx.Err() != nil {
-				return report, ctx.Err()
+		before := report.Passes
+		e = a.withSharedPreparation(passCtx, selection, func(session *sharedPreparationSession) error {
+			for run.Err() == nil && (o.MaxPasses == 0 || report.Passes < o.MaxPasses) {
+				pass.Store(int64(report.Passes + 1))
+				state.start()
+				e = session.prepare()
+				state.finish(e)
+				report.Passes++
+				status := a.sharedStatus()
+				fmt.Fprintf(out, "pass=%d accepted=%d pending=%d state=%s\n", report.Passes, status.OriginAccepted, status.Missing, status.Stage)
+				emitProgress("running")
+				if status.Stage == "entries-ready" && status.Discovery != nil && status.Discovery.Enumerated && status.Discovery.Queued+status.Discovery.Waiting+status.Discovery.Failed == 0 {
+					report.Complete = true
+					report.State = "complete"
+					return nil
+				}
+				if run.Err() != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					return nil
+				}
+				if e != nil && !errors.Is(e, errSharedReconcileYield) && !errors.Is(e, ErrSurfaceNotCompleted) {
+					return e
+				}
+				// Honor existing per-unit backoff without a busy retry loop. Full 64-unit
+				// yields can advance immediately; ordinary no-progress retries wait.
+				if state.attemptCount() < sharedReconcileUnits {
+					timer := time.NewTimer(sharedWatchInterval)
+					select {
+					case <-run.Done():
+						timer.Stop()
+					case <-timer.C:
+					}
+				}
+				if session.failedCapture.Load() {
+					return nil
+				}
 			}
-			return report, nil
+			return nil
+		})
+		if report.Passes == before {
+			state.finish(e)
 		}
-		if e != nil && !errors.Is(e, errSharedReconcileYield) && !errors.Is(e, ErrSurfaceNotCompleted) {
+		if e != nil && run.Err() == nil {
 			return report, e
 		}
-		// Honor existing per-unit backoff without a busy retry loop. Full 64-unit
-		// yields can advance immediately; ordinary no-progress retries wait.
-		if state.attemptCount() < sharedReconcileUnits {
-			timer := time.NewTimer(sharedWatchInterval)
-			select {
-			case <-run.Done():
-				timer.Stop()
-			case <-timer.C:
-			}
-		}
 	}
+
 	if ctx.Err() != nil {
 		return report, ctx.Err()
 	}

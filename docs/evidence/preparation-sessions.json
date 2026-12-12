@@ -1,0 +1,32 @@
+{
+  "scope": "Three bounded passes of a native technical fixture; not a full Saga benchmark",
+  "attempts_per_pass": 64,
+  "accepted_native_results": 191,
+  "descriptors_and_contexts_identical": true,
+  "descriptor_set_digest_from_race_run": "sha256:bcc311c8a0f4f05e256b6ca7b64bf4e06f8755c6704c3118df08d41eef446935",
+  "sessions": {"before": 3, "after": 1},
+  "inventory_loads": {"before": 3, "after": 1},
+  "technical_owner_captures": {"before": 3, "after": 1},
+  "finite_publisher_fixture": {
+    "passes": 3,
+    "sessions": 1,
+    "completed_discovery_nodes": 149,
+    "accepted_native_units": 148
+  },
+  "old_sync_loop_regression": "failed as expected with three sessions",
+  "focused_race_seconds": 214.361,
+  "validated": [
+    "source cleanup and refusal after close",
+    "failed source acquisition reopens fresh owners",
+    "cancellation",
+    "background continuation and newer-selection handoff",
+    "per-pass attempt limit and frontier fairness",
+    "unchanged worker deadline",
+    "portable artifact resume and inspection"
+  ],
+  "not_claimed": [
+    "full Saga completion or throughput improvement",
+    "large-Saga retained-memory measurement",
+    "new opt-in MinIO/browser acceptance"
+  ]
+}

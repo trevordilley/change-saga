@@ -29,6 +29,7 @@ func (o *sharedNativeOwner[T]) get(ctx context.Context, family string, capture f
 		o.loaded = true
 		o.value, o.err = capture(ctx)
 		if o.err != nil {
+			invalidateSharedPreparation(ctx)
 			o.err = fmt.Errorf("capture native %s: %w", family, o.err)
 			if r := reconcileFrom(ctx); r != nil {
 				r.missingOwner(family)
@@ -311,6 +312,7 @@ func withLazySelectedNative(ctx context.Context, selected SelectedSnapshot, fact
 			content, err := captureProduct(ctx, selected, r, facts.RelatedReviews)
 			if err != nil {
 				productFailures[a] = fmt.Errorf("capture native product page %s: %w", r.LogicalPath, err)
+				invalidateSharedPreparation(ctx)
 				return PageShellCapture{}, productFailures[a]
 			}
 			product.pages[a] = content

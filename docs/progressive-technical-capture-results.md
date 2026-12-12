@@ -99,9 +99,7 @@ lifetime, cancellation, inspector visual checks, and portable artifact resume.
 One earlier broader invocation timed out after three minutes in the existing
 201-owner authored-overflow fixture; that fixture is not reported as passing.
 
-The next larger reuse boundary is the committed preparation job rather than a
-single 64-attempt pass. Retaining detached family inputs or keeping an owned
-snapshot open across chunks needs explicit lifetime, cancellation, memory and
-fairness checks. It must not retain invalid readers after closing their trees
-or turn saved discovery state into trusted Ready publication. That change is
-not implemented here.
+The subsequent [preparation session change](progressive-preparation-sessions.md)
+keeps the selected snapshot open across chunks in a committed job. Its fixture
+validation covers lifetime, cancellation, fairness and identical native output;
+large-Saga timing and retained-memory behavior still need CI measurement.
