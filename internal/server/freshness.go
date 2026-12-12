@@ -448,6 +448,13 @@ func (a *app) watchSaga(ctx context.Context) {
 // where the terms' code is. Rendering real responses keeps the warming
 // exactly what the browser reads.
 func (a *app) warmCaches(ctx context.Context, handler http.Handler) {
+	// An upload server already prepares the committed Saga in watchSharedCommits.
+	// Speculatively rendering the live checkout here runs a second, differently
+	// keyed acquisition beside that publisher. Keep live requests lazy in this
+	// mode; their ordinary freshness checks still read edits before answering.
+	if a.shared.UploadBucket != "" {
+		return
+	}
 	for _, path := range []string{"/requirements", "/reviews?details=all", "/terms"} {
 		if ctx.Err() != nil {
 			return
