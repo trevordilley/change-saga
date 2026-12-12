@@ -13,7 +13,7 @@ test('story and intent filters dim paint, preserve layout and clear at the curre
   for (const id of ['filter-one', 'filter-two']) run('story', 'add', '--feature', 'wave-one', '--id', id,
     '--title', id === 'filter-one' ? 'Read the proposal' : 'Inspect implementation', '--statement', 'The reader can focus the design.', saga.sagaRoot);
   const first = 'urn:change-saga:wave-one:story:filter-one', second = 'urn:change-saga:wave-one:story:filter-two';
-  const node = (id: string, x: number, extra: object = {}) => ({ id, kind: 'node', shape: 'rect', label: id, x, y: 100, width: 160, height: 90, style: 'normal', ...extra });
+  const node = (id: string, x: number, extra: object = {}) => ({ id, kind: 'node', shape: 'rect', label: id, x, y: 100, width: 190, height: 90, style: 'normal', ...extra });
   const doc = { version: 1, width: 1200, height: 700,
     abstraction: { version: 1, levels: [{ id: 'overview', name: 'Overview', zoom: 1 }, { id: 'detail', name: 'Detail', zoom: 2 }] },
     elements: [

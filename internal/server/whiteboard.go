@@ -432,13 +432,13 @@ const whiteboardTemplates = `
 <label>Focus section <select data-whiteboard-focus><option value="">{{if .Viewport}}Start here{{else}}Whole board{{end}}</option>{{range .Sections}}<option value="{{.Path}}">{{.Title}}</option>{{end}}{{if .Prototypes}}<optgroup label="Prototypes">{{range .Prototypes}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}{{if .Frames}}<optgroup label="Imported sources"{{if .Sections}} hidden{{end}}>{{range .Frames}}<option value="{{.Path}}">{{.Title}}</option>{{end}}</optgroup>{{end}}</select></label>
 <button type="button" data-whiteboard-evidence hidden>Evidence</button>
 {{if .Prototypes}}<button type="button" data-prototype-navigation aria-pressed="false" title="Pan over prototypes while keeping them running; toggle off to interact again">Navigate canvas</button>{{end}}
-<details class="whiteboard-filters"><summary>Filter stories and intent</summary>
+<div class="whiteboard-filter-control"><details class="whiteboard-filters"><summary aria-label="Filter stories and intent">Filters</summary>
 <div class="whiteboard-filter-options">
 <fieldset><legend>Stories (any selected)</legend>{{range .Stories}}<label><input type="checkbox" data-whiteboard-story value="{{.URN}}">{{.Title}}</label>{{else}}<p>No stories linked on this board.</p>{{end}}</fieldset>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
 <p>Empty selections match everything. Connections follow both endpoints. Counts reflect the current level.</p>
 <button type="button" data-whiteboard-filter-clear>Clear filters</button>
-</div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output>
+</div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
 </div>
 {{if .Frames}}<details class="whiteboard-sources whiteboard-overlay"><summary>Source provenance</summary><div class="whiteboard-sources-body"><ul>
@@ -533,6 +533,7 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-viewport [data-filter-match="false"]>:not([data-intent]):not(:has([data-intent])){opacity:.18!important}
 .whiteboard-viewport [data-intent-badge]{paint-order:stroke;stroke:var(--bg);stroke-width:3px;font-weight:600}
 .whiteboard-prototype[data-filter-match="false"]{filter:opacity(.18)}
+.whiteboard-filter-control{position:absolute;bottom:calc(100% + 8px);right:0;max-width:100%;display:flex;align-items:center;gap:8px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .whiteboard-filters{position:relative}
 .whiteboard-filters summary{cursor:pointer;padding:6px 9px;border:1px solid var(--line);border-radius:5px}
 .whiteboard-filter-options{position:absolute;bottom:100%;right:0;width:320px;max-width:80vw;max-height:55vh;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px}

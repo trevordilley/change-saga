@@ -2,6 +2,9 @@ package server
 
 import (
 	"html/template"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,5 +32,35 @@ func TestWhiteboardFilterMetadataEnhancesLegacySVG(t *testing.T) {
 	}
 	if !strings.Contains(inline, `data-stories="`+urn+`"`) {
 		t.Fatal("sanitizer dropped filter metadata", inline)
+	}
+}
+
+func TestWhiteboardFilterScriptSkipsPlanBoardsAndCachesPaintQueries(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	end := strings.Index(whiteboardJavaScript, "  // Each visible node")
+	script := `const assert=require('node:assert/strict');
+ let queries=0, plan=true;
+ const count={textContent:''},clear={addEventListener(){}};
+ const panel={dataset:{whiteboardPrototype:'draft'}};
+ const element={dataset:{instancePath:'draft',intent:'proposed',stories:'urn:change-saga:test:story:read'},closest(){return null}};
+ const q=(selector)=>{queries++;return plan?null:selector.includes('filter-count')?count:clear};
+ const qa=(selector)=>{queries++;return selector==='[data-intent]'?[element]:selector==='[data-whiteboard-prototype]'?[panel]:[]};
+ const pageScope={signal:undefined};
+ ` + whiteboardJavaScript[:end] + `
+ const absent=prepareWhiteboardFilters({},{});absent.paint(new Map());
+ assert.equal(queries,1,'Plan boards return before reading filter-only controls');
+ plan=false;const filters=prepareWhiteboardFilters({},{});queries=0;
+ filters.paint();filters.paint();assert.equal(queries,0,'painting never queries the DOM');
+ assert.equal(count.textContent,'1 of 1 elements match');assert.equal(panel.dataset.filterMatch,'true');
+ `
+	path := filepath.Join(t.TempDir(), "filters.cjs")
+	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, output)
 	}
 }

@@ -5,9 +5,12 @@ package server
 const whiteboardJavaScript = `
   // Filters change paint only; camera, layout and abstraction remain independent.
   function prepareWhiteboardFilters(board, svg) {
+    const count = q('[data-whiteboard-filter-count]',board);
+    // Plan task boards share this canvas but do not expose diagram filters.
+    if (!count) return {paint() {}};
+    const panels = qa('[data-whiteboard-prototype]',board);
     const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
     const stories = qa('[data-whiteboard-story]',board), intents = qa('[data-whiteboard-intent]',board);
-    const count = q('[data-whiteboard-filter-count]',board);
     let selectedStories=[], selectedIntents=[];
     const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
       (!selectedStories.length || (node.dataset.stories||'').split(' ').some(story=>selectedStories.includes(story)));
@@ -24,7 +27,7 @@ const whiteboardJavaScript = `
         // Count one semantic appearance at the current abstraction, even off camera.
         if(state ? state.interactive : !node.closest('[aria-hidden="true"]')) { total++; if(match) matched++; }
       }
-      for(const panel of qa('[data-whiteboard-prototype]',board)) {
+      for(const panel of panels) {
         const owner=byPath.get(panel.dataset.whiteboardPrototype);
         panel.dataset.filterMatch=owner?.dataset.filterMatch || 'true';
       }
