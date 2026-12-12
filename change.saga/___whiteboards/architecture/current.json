@@ -2408,19 +2408,19 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9634a0d5701937288f6a003a63adb804358f694d",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 124,
-              "digest": "sha256:f7627782fb222236f508bc753427e8578b303aebf2c9ee893fe28e0d962b9785",
+              "end": 123,
+              "digest": "sha256:6a5dd8ec3f4d744b4fcc5724628a2f987d914a56eaa5a69ec08883b3ba4ec2dc",
               "note": "The features-only combobox supports individual removal buttons for selected features; Close, Escape and outside clicks dismiss the filter panel while preserving its selection. Selected feature story sets combine with intent, nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/diagram/render.go",
               "start": 218,
               "end": 237,
-              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "digest": "sha256:b0a4f8028a51fe94dc617ba9fb15d3775d13ff5ec3654f73f47c75f6c4f0b692",
               "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
             }
           ],
@@ -2801,11 +2801,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "bbd0521f35689a6bd90d7fba4c3c7b8346b0060e",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/requirements/whiteboard_items.go",
               "start": 11,
               "end": 25,
-              "digest": "sha256:0277791441cceaade95a890fce02901c81cbca9a14ef6c06225d0b648a09ba27",
+              "digest": "sha256:91647a7b53a660c944022bfb24c6ce75242bd5f6cad09b5e79a7f47782d6ee5f",
               "note": "A native whiteboard element projects its own stable evidence and semantic links without creating a slide."
             },
             {
@@ -2849,11 +2849,11 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9634a0d5701937288f6a003a63adb804358f694d",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 124,
-              "digest": "sha256:f7627782fb222236f508bc753427e8578b303aebf2c9ee893fe28e0d962b9785",
+              "end": 123,
+              "digest": "sha256:6a5dd8ec3f4d744b4fcc5724628a2f987d914a56eaa5a69ec08883b3ba4ec2dc",
               "note": "The features-only combobox supports individual removal buttons for selected features; Close, Escape and outside clicks dismiss the filter panel while preserving its selection. Selected feature story sets combine with intent, nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             }
           ],
@@ -2903,11 +2903,11 @@
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "9634a0d5701937288f6a003a63adb804358f694d",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 124,
-              "digest": "sha256:f7627782fb222236f508bc753427e8578b303aebf2c9ee893fe28e0d962b9785",
+              "end": 123,
+              "digest": "sha256:6a5dd8ec3f4d744b4fcc5724628a2f987d914a56eaa5a69ec08883b3ba4ec2dc",
               "note": "The features-only combobox supports individual removal buttons for selected features; Close, Escape and outside clicks dismiss the filter panel while preserving its selection. Selected feature story sets combine with intent, nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             }
           ],
@@ -3028,11 +3028,11 @@
               "note": "Evidence and semantic links are optional metadata; code is still literal code-block text and geometry stays authored."
             },
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/diagram/render.go",
               "start": 218,
               "end": 237,
-              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "digest": "sha256:b0a4f8028a51fe94dc617ba9fb15d3775d13ff5ec3654f73f47c75f6c4f0b692",
               "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
             }
           ],
@@ -3059,11 +3059,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/diagram/render.go",
               "start": 218,
               "end": 237,
-              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "digest": "sha256:b0a4f8028a51fe94dc617ba9fb15d3775d13ff5ec3654f73f47c75f6c4f0b692",
               "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
             }
           ],
@@ -3192,11 +3192,11 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
+              "commit": "f79fdb37ca3da7c8e33c44a1791789c0682a1f40",
               "path": "internal/diagram/render.go",
               "start": 218,
               "end": 237,
-              "digest": "sha256:63c54b5edc27ab37007157f3a227e90c42de0d8113219017f49cd1daea9a142d",
+              "digest": "sha256:b0a4f8028a51fe94dc617ba9fb15d3775d13ff5ec3654f73f47c75f6c4f0b692",
               "note": "Semantic elements emit effective intent and story metadata; visible intent markers scale with authored typography."
             }
           ],
