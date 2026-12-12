@@ -36,6 +36,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version", "--version":
 		fmt.Fprintln(stdout, cli.VersionString())
 		return 0
+	case "artifact":
+		err = cli.Artifact(ctx, args[1:], stdout)
 	case "export":
 		err = cli.Export(ctx, args[1:], stdout)
 	case "doctor":

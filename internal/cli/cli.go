@@ -98,10 +98,11 @@ var commandOrder = []string{
 	"review", "doctor", "validate", "status", "reconcile", "check", "preintegrate", "query", "visual-qa",
 	"setup-ci",
 	"move-deck", "move-slide", "move-chapter", "move-section", "move-fragment",
-	"theme", "serve", "open", "export", "install-skill", "spec",
+	"theme", "artifact", "serve", "open", "export", "install-skill", "spec",
 }
 
 var commandUsage = map[string]string{
+	"artifact":              "change-saga artifact <prepare|inspect|verify|upload> [flags]",
 	"export":                "change-saga export --commit REV --output DIR [--base-path PATH] [--repo PATH] [--head REV] [--against REV] [--cache-root PATH] [--json] <saga>",
 	"deprecation":           "change-saga deprecation <add|revise|set-state> [flags] <saga>",
 	"deprecation add":       "change-saga deprecation add --id ID --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",

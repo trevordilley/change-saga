@@ -1,0 +1,79 @@
+# Progressive publication artifacts in CI
+
+`Progressive Saga artifacts` runs on pushes, pull requests and manual dispatch.
+It checks out the exact commit (PR head, not the synthetic merge), builds the
+publisher, restores compatible preparation/artifact caches, and runs a finite
+five-minute preparation job. It never loads cloud credentials or deploys a site.
+
+Every run uploads a downloadable `saga-COMMIT-RUN-ATTEMPT` artifact. Its job summary
+labels the result **complete** or **partial**, with counts and elapsed time. A
+successful partial run means useful output was saved, not that every Saga view
+is available. Rerunning the job can restore the latest compatible cache and
+advance the same commit. Cache keys are unique per attempt; restore prefixes
+include branch and renderer-source hash, so immutable CI caches can advance.
+The native cache is disposable and a cache miss remains a valid cold run.
+
+The portable artifact contains:
+
+* `manifest.json`: versioned report, commits, namespace, progress and dependency
+  checkpoints, plus the ordered publication records and their hashes.
+* `records/`: a recoverable record journal with logical object keys/media types.
+* `blobs/`: immutable bytes addressed by SHA-256, with portable filenames.
+* `trace.sync.json`: aggregate stage/count and incomplete-unit diagnostics.
+
+The journal retains the normal publisher's prerequisite-before-Ready ordering.
+The existing native shared reader validates expected inputs/renderer/digests
+when a bundle warms a new checkout's cache. Checkpoints are disposable scheduling
+hints and cannot authorize a body hit. No runner-local source tree or borrowed
+reader is packed into the bundle. Native platform-specific derived memo data
+can remain in the separate CI cache; portable artifact inspection does not
+require that memo or the original checkout.
+
+## Download and inspect
+
+Download the artifact from the workflow run and unzip it into `./artifact`:
+
+```sh
+change-saga artifact verify ./artifact
+change-saga artifact inspect --addr 127.0.0.1:7344 ./artifact
+```
+
+Open the printed loopback URL. The overview shows the report and links to the
+prepared Saga. Native hosted paths are served from verified record mappings,
+not from arbitrary filesystem paths. Partial selections keep their existing
+pending/retry behavior; inspection never renders missing content.
+
+## Prepare or resume locally
+
+Use a stable caller-supplied repository namespace, not a checkout path:
+
+```sh
+change-saga artifact prepare --repo . --commit HEAD \
+  --repository-id github.com/owner/repository \
+  --duration 5m --output ../saga-artifact change.saga
+```
+
+Both Saga and source are pinned to that exact commit. Existing bundle bytes are
+reused through the ordinary native shared-reader checks. Preparation has its
+normal 64-attempt pass bound and continues until complete or the overall budget.
+`--max-passes 1` bounds a diagnostic to one pass. `--require-complete` makes a
+partial result return an error, while still retaining the inspectable bundle.
+The existing Git-oriented `change-saga sync` command is unchanged.
+
+## Publish the same bytes to S3
+
+When an operator has configured the intended bucket and standard AWS credentials:
+
+```sh
+change-saga artifact upload --bucket BUCKET --region REGION ./artifact
+```
+
+`--prefix PREFIX` maps the bundle beneath an explicit origin mount. Upload uses
+the existing checksum/conditional-write engine in recorded publication order;
+no fragment is rerendered and immutable conflicts are refused. The bucket/CDN
+must serve those logical keys at the matching HTTP paths. The CI workflow only
+publishes its downloadable artifact; it does not assume or create a production
+bucket or AWS identity.
+
+CI behavior follows GitHub's [cache model](https://docs.github.com/en/actions/concepts/workflows-and-actions/dependency-caching)
+and [downloadable workflow artifact model](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts).

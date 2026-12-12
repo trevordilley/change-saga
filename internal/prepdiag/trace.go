@@ -55,7 +55,12 @@ func NewFromEnv() *Trace {
 	if !Enabled() {
 		return nil
 	}
-	return &Trace{path: os.Getenv("CHANGE_SAGA_PREP_DIAGNOSTIC"), started: time.Now(), metrics: map[string]metric{}, counts: map[string]int64{}, active: map[*frame]bool{}, units: map[string]unit{}}
+	return New(os.Getenv("CHANGE_SAGA_PREP_DIAGNOSTIC"))
+}
+
+// New owns diagnostics for a finite sync without changing process environment.
+func New(path string) *Trace {
+	return &Trace{path: path, started: time.Now(), metrics: map[string]metric{}, counts: map[string]int64{}, active: map[*frame]bool{}, units: map[string]unit{}}
 }
 func With(ctx context.Context, t *Trace) context.Context {
 	if t == nil {
