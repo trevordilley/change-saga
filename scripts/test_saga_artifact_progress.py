@@ -84,6 +84,20 @@ class ProgressTests(unittest.TestCase):
         check.update({"elapsed_seconds": "malformed"})
         self.assertFalse(check.enabled)
 
+    def test_original_renderer_pass_output_and_terminal_manifest(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'progress.json'
+            manifest=path.with_name('manifest.json')
+            script=("import json,pathlib; print('pass=7 accepted=9763 pending=4 state=incomplete',flush=True); "
+                    f"pathlib.Path({str(manifest)!r}).write_text(json.dumps({{'report':{{'saga_commit':'abc','state':'complete','elapsed_seconds':12,'passes':8,'progress':{{'origin_accepted':9800}}}}}}))")
+            env=dict(os.environ,SYNC_COMMIT='abc');env.pop('GITHUB_TOKEN',None)
+            result=subprocess.run([sys.executable,str(SCRIPT),'--file',str(path),'--',sys.executable,'-c',script],env=env,capture_output=True,text=True,timeout=10)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('pass=7 accepted=9763',result.stdout)
+            event=json.loads(path.read_text())
+            self.assertEqual(event['state'],'complete')
+            self.assertEqual(event['progress']['origin_accepted'],9800)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -92,6 +92,17 @@ manifests are compact JSON with a matching 256 MiB read/write bound. Oversized
 metadata fails with a named bound error rather than producing an unreadable
 manifest. Preparation's partial/completion semantics remain unchanged.
 
+Recovery preserves the original renderer build as well as the Saga commit:
+the native renderer identity includes its software Git commit. The controller
+builds that unmodified commit in a separate CI worktree, while current tooling
+handles progress, inspection and verification. `producer.json` records the
+renderer build for later resumes. Only auxiliary diagnostic metadata and other
+contexts' scheduling hints are omitted from the compact seed; publication
+records, blobs and the selected context's checkpoint are unchanged. Original
+diagnostics remain in trace files and `seed-report.json`. Older producers report
+pass boundaries through stdout; their final report supplies terminal discovery
+counts. A tooling repair never relabels old bytes as a new renderer version.
+
 ## Prepare or resume locally
 
 Use a stable caller-supplied repository namespace, not a checkout path:

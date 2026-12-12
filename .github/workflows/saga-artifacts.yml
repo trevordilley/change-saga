@@ -81,10 +81,13 @@ jobs:
           )
           gh run download "$RESUME_RUN" --repo "$GITHUB_REPOSITORY" \
             --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/recovered-artifact"
-          python3 - "$RUNNER_TEMP/recovered-artifact/manifest.json" "$SYNC_COMMIT" <<'PY'
-          import json, sys
-          report = json.load(open(sys.argv[1]))['report']
-          assert report['saga_commit'] == sys.argv[2] and report['source_commit'] == sys.argv[2], 'seed commit mismatch'
+          ORIGINAL_PRODUCER=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN" --jq .head_sha)
+          python3 scripts/saga-artifact-seed.py "$RUNNER_TEMP/recovered-artifact" "$SYNC_COMMIT" "$ORIGINAL_PRODUCER" \
+            > "$RUNNER_TEMP/seed-result.json"
+          cat "$RUNNER_TEMP/seed-result.json"
+          python3 - "$RUNNER_TEMP/seed-result.json" >> "$GITHUB_ENV" <<'PY'
+          import json,sys
+          print('RECOVERY_PRODUCER_COMMIT=' + json.load(open(sys.argv[1]))['producer_commit'])
           PY
           rm -rf "$ARTIFACT_DIR"
           mv "$RUNNER_TEMP/recovered-artifact" "$ARTIFACT_DIR"
@@ -93,14 +96,26 @@ jobs:
           GOMEMLIMIT: 2GiB
         run: |
           go test -race -count=1 ./internal/artifactcache ./internal/prepdiag
-          python3 -m unittest discover -s scripts -p 'test_saga_artifact_progress.py'
+          python3 -m unittest discover -s scripts -p 'test_saga_artifact_*.py'
           go test -gcflags=github.com/twentyideas/changesaga/internal/server=-l \
             -exec='env GOMEMLIMIT=512MiB' -count=1 -timeout=2m \
             ./internal/server ./internal/cli ./cmd/change-saga -run '^(TestSync|TestGrammarMatchesTheImplementedCLI|TestSpecJSONDescribesTheLivingGrammar|TestSkillCommandTableCoversEveryCommand|TestTopLevelHelpListsEveryDispatchedCommand)'
       - name: build finite publisher
         env:
           GOMEMLIMIT: 2GiB
-        run: go build -o "$RUNNER_TEMP/change-saga" ./cmd/change-saga
+        run: |
+          go build -o "$RUNNER_TEMP/change-saga" ./cmd/change-saga
+          if test -n "${RECOVERY_PRODUCER_COMMIT:-}"; then
+            git worktree add --detach "$RUNNER_TEMP/original-producer" "$RECOVERY_PRODUCER_COMMIT"
+            (cd "$RUNNER_TEMP/original-producer" && go build -o "$RUNNER_TEMP/saga-producer" ./cmd/change-saga)
+          else
+            cp "$RUNNER_TEMP/change-saga" "$RUNNER_TEMP/saga-producer"
+            python3 - "$ARTIFACT_DIR/producer.json" "$GITHUB_SHA" <<'PY'
+          import json,sys,pathlib
+          path=pathlib.Path(sys.argv[1]); path.parent.mkdir(parents=True,exist_ok=True)
+          path.write_text(json.dumps({'version':1,'commit':sys.argv[2]}))
+          PY
+          fi
       - name: update this commit's progressive artifact
         id: sync
         env:
@@ -108,10 +123,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/saga-artifact-progress.py --file "$ARTIFACT_DIR/progress.json" -- \
-            "$RUNNER_TEMP/change-saga" artifact prepare \
+            "$RUNNER_TEMP/saga-producer" artifact prepare \
             --repo . --commit "$SYNC_COMMIT" --repository-id "$REPOSITORY_ID" \
             --duration 2h --output "$ARTIFACT_DIR" change.saga
           "$RUNNER_TEMP/change-saga" artifact verify "$ARTIFACT_DIR"
+          cp internal/artifactcache/inspect_saga.py "$ARTIFACT_DIR/inspect_saga.py"
           python3 "$ARTIFACT_DIR/inspect_saga.py" --verify
       - name: publication summary
         if: always()
