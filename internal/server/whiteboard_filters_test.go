@@ -114,20 +114,22 @@ func TestWhiteboardComboboxSearchSelectionAndFiltering(t *testing.T) {
  const option=(key,title,stories)=>new Control(title,{whiteboardScopeOption:key,scopeTitle:title,scopeStories:stories});
  const checkout=option('checkout','Checkout',one+' '+three),tracking=option('tracking','Order tracking',two),emptyFeature=option('empty','Empty','');
  const options=[checkout,tracking,emptyFeature];
+ const chips=options.map(option=>new Control('',{whiteboardSelectedFeature:option.dataset.whiteboardScopeOption}));
+ const removals=options.map(option=>new Control('',{whiteboardFeatureRemove:option.dataset.whiteboardScopeOption}));
  const input=new Control(),list=new Control(),empty=new Control(),summary=new Control(),picker=new Control(),count=new Control(),clear=new Control(),proposed=new Control();
  proposed.value='proposed';proposed.checked=false;
  picker.contains=node=>[picker,input,list,empty,summary,...options].includes(node);
  const element=(path,stories)=>new Control('',{instancePath:path,intent:'implemented',stories});
  const nodes=[element('a',one),element('b',two),element('c',three),element('unlinked','')];
  const controls={'[data-whiteboard-filter-count]':count,'[data-whiteboard-scope-picker]':picker,'[data-whiteboard-scope-search]':input,'[data-whiteboard-scope-options]':list,'[data-whiteboard-scope-empty]':empty,'[data-whiteboard-scope-summary]':summary,'[data-whiteboard-filter-clear]':clear};
- const q=selector=>{queries++;return controls[selector]},qa=selector=>{queries++;return selector==='[data-intent]'?nodes:selector==='[data-whiteboard-intent]'?[proposed]:selector==='[data-whiteboard-scope-option]'?options:[]};
+ const q=selector=>{queries++;return controls[selector]},qa=selector=>{queries++;return selector==='[data-intent]'?nodes:selector==='[data-whiteboard-intent]'?[proposed]:selector==='[data-whiteboard-scope-option]'?options:selector==='[data-whiteboard-selected-feature]'?chips:selector==='[data-whiteboard-feature-remove]'?removals:[]};
  const pageScope={signal:undefined},document={addEventListener(event,fn){this[event]=fn}};
  ` + whiteboardJavaScript[:end] + `
  let filters;const board={dispatchEvent(){filters.paint()}};filters=prepareWhiteboardFilters(board,{});queries=0;filters.paint();
  assert.equal(count.textContent,'4 of 4 elements match');assert.equal(input.attrs['aria-expanded'],'false');
  input.focus();assert.equal(list.hidden,false);assert.equal(input.attrs['aria-expanded'],'true');
  input.value='track';input.fire('input');assert.equal(checkout.hidden,true);assert.equal(tracking.hidden,false);assert.equal(count.textContent,'4 of 4 elements match');
- input.fire('keydown',{key:'Enter'});assert.equal(tracking.attrs['aria-selected'],'true');assert.equal(count.textContent,'1 of 4 elements match');assert.equal(summary.textContent,'Order tracking');
+ input.fire('keydown',{key:'Enter'});assert.equal(tracking.attrs['aria-selected'],'true');assert.equal(count.textContent,'1 of 4 elements match');assert.equal(chips[1].hidden,false);assert.equal(chips[0].hidden,true);
  // A second feature adds its currently owned referenced stories to the filter.
  input.value='';input.fire('input');input.fire('keydown',{key:'Home'});input.fire('keydown',{key:'Enter'});
  assert.equal(checkout.attrs['aria-selected'],'true');assert.equal(count.textContent,'3 of 4 elements match');
@@ -136,13 +138,44 @@ func TestWhiteboardComboboxSearchSelectionAndFiltering(t *testing.T) {
  input.fire('keydown',{key:'Escape'});assert.equal(list.hidden,true);assert.equal(empty.hidden,true);assert.equal(count.textContent,'3 of 4 elements match');
  input.fire('click');assert.equal(list.hidden,false);input.fire('keydown',{key:'Tab'});assert.equal(list.hidden,true);
  input.fire('click');document.pointerdown({target:{}});assert.equal(list.hidden,true);
- input.value='';input.fire('input');checkout.fire('click');assert.equal(checkout.attrs['aria-selected'],'false');assert.equal(count.textContent,'1 of 4 elements match');
+ // Removing a selected feature by its x preserves the others and keeps a closed dropdown closed.
+ removals[0].fire('click');assert.equal(checkout.attrs['aria-selected'],'false');assert.equal(chips[0].hidden,true);assert.equal(chips[1].hidden,false);assert.equal(count.textContent,'1 of 4 elements match');assert.equal(list.hidden,true);
  proposed.checked=true;proposed.fire('change');assert.equal(count.textContent,'0 of 4 elements match');
  clear.fire('click');assert.equal(count.textContent,'4 of 4 elements match');assert.equal(input.value,'');assert.equal(summary.hidden,true);assert.equal(list.hidden,true);assert.equal(proposed.checked,false);
  input.fire('click');emptyFeature.fire('click');assert.equal(count.textContent,'0 of 4 elements match');clear.fire('click');
  assert.equal(queries,0,'selection and paint use only cached DOM references');
  `
 	path := filepath.Join(t.TempDir(), "combobox-filters.cjs")
+	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := exec.Command(node, path).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, output)
+	}
+}
+
+func TestWhiteboardFilterPanelClosesWithoutClearingSelection(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	end := strings.Index(whiteboardJavaScript, "  // Each visible node")
+	script := `const assert=require('node:assert/strict');
+ const control=()=>({listeners:{},addEventListener(event,fn){this.listeners[event]=fn},fire(event,extra={}){this.listeners[event]?.({preventDefault(){},stopPropagation(){},...extra})}});
+ let focuses=0,closes=0,resets=0;
+ const trigger={focus(){focuses++}},dismiss=control(),clear=control(),panel=control(),count={textContent:''};panel.open=true;panel.contains=target=>target===dismiss||target===trigger||target===clear;
+ const q=selector=>selector.includes('filter-count')?count:selector==='.whiteboard-filters'?panel:selector===':scope > summary'?trigger:selector.includes('filter-close')?dismiss:selector.includes('filter-clear')?clear:null;
+ const qa=()=>[],pageScope={signal:undefined},document={addEventListener(event,fn){this[event]=fn}};
+ ` + whiteboardJavaScript[:end] + `
+ prepareWhiteboardScopePicker=()=>({close(){closes++},reset(){resets++}});
+ const filters=prepareWhiteboardFilters({dispatchEvent(){}},{});filters.paint();
+ dismiss.fire('click');assert.equal(panel.open,false);assert.equal(focuses,1);assert.equal(closes,1);assert.equal(resets,0);
+ panel.open=true;panel.fire('keydown',{key:'Escape'});assert.equal(panel.open,false);assert.equal(focuses,2);assert.equal(resets,0);
+ panel.open=true;document.pointerdown({target:clear});assert.equal(panel.open,true);
+ document.pointerdown({target:{}});assert.equal(panel.open,false);assert.equal(focuses,2,'outside clicks keep their own focus');assert.equal(resets,0);
+ panel.fire('toggle');assert.equal(closes,4);assert.equal(resets,0,'closing never clears selected features');
+ `
+	path := filepath.Join(t.TempDir(), "filter-panel.cjs")
 	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,7 @@ const whiteboardJavaScript = `
     const input=q('[data-whiteboard-scope-search]',picker), list=q('[data-whiteboard-scope-options]',picker);
     const empty=q('[data-whiteboard-scope-empty]',picker);
     const summary=q('[data-whiteboard-scope-summary]',picker), options=qa('[data-whiteboard-scope-option]',picker);
+    const chips=qa('[data-whiteboard-selected-feature]',picker), removals=qa('[data-whiteboard-feature-remove]',picker);
     const signal=pageScope.signal, selected=new Set();
     let visible=[], active=-1;
     function highlight(index) {
@@ -30,7 +31,7 @@ const whiteboardJavaScript = `
     function notify() {
       for(const option of options) option.setAttribute('aria-selected',String(selected.has(option.dataset.whiteboardScopeOption)));
       const chosen=options.filter(option=>selected.has(option.dataset.whiteboardScopeOption));
-      summary.textContent=chosen.length?chosen.map(option=>option.dataset.scopeTitle).join(', '):'';
+      for(const chip of chips) chip.hidden=!selected.has(chip.dataset.whiteboardSelectedFeature);
       summary.hidden=!chosen.length;
       onChange(chosen);
     }
@@ -44,7 +45,7 @@ const whiteboardJavaScript = `
     input.addEventListener('input',open,{signal});
     input.addEventListener('keydown',event=>{
       if(event.key==='Tab') {close();return;}
-      if(event.key==='Escape') {event.preventDefault();event.stopPropagation();close();return;}
+      if(event.key==='Escape') {if(!list.hidden){event.preventDefault();event.stopPropagation();close();}return;}
       if(!['ArrowDown','ArrowUp','Enter','Home','End'].includes(event.key)) return;
       if((event.key==='Home'||event.key==='End')&&list.hidden) return;
       if(event.key==='Enter'&&list.hidden) return;
@@ -57,10 +58,15 @@ const whiteboardJavaScript = `
       option.addEventListener('pointerdown',event=>event.preventDefault(),{signal});
       option.addEventListener('click',()=>toggle(option),{signal});
     }
+    for(const button of removals) button.addEventListener('click',()=>{
+      const wasClosed=list.hidden;
+      selected.delete(button.dataset.whiteboardFeatureRemove);notify();input.focus({preventScroll:true});
+      if(wasClosed) close();
+    },{signal});
     picker.addEventListener('focusout',event=>{if(!picker.contains(event.relatedTarget)) close();},{signal});
     document.addEventListener('pointerdown',event=>{if(!picker.contains(event.target)) close();},{signal});
     close();
-    return {reset(){selected.clear();input.value='';close();notify();}};
+    return {close,reset(){selected.clear();input.value='';close();notify();}};
   }
   // Filters change paint only; camera, layout and abstraction remain independent.
   function prepareWhiteboardFilters(board, svg) {
@@ -79,6 +85,15 @@ const whiteboardJavaScript = `
       selectedStories=[...new Set(options.flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)))];
       scoped=options.length>0;changed();
     });
+    const panel=q('.whiteboard-filters',board);
+    if(panel) {
+      const trigger=q(':scope > summary',panel), dismiss=q('[data-whiteboard-filter-close]',panel);
+      const closePanel=(restoreFocus=true)=>{panel.open=false;picker?.close();if(restoreFocus) trigger.focus({preventScroll:true});};
+      dismiss.addEventListener('click',()=>closePanel(),{signal:pageScope.signal});
+      panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closePanel();}},{signal:pageScope.signal});
+      panel.addEventListener('toggle',()=>{if(!panel.open) picker?.close();},{signal:pageScope.signal});
+      document.addEventListener('pointerdown',event=>{if(panel.open&&!panel.contains(event.target)) closePanel(false);},{capture:true,signal:pageScope.signal});
+    }
     const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
       (!scoped || (node.dataset.stories||'').split(' ').some(story=>selectedStories.includes(story)));
     function paint(states) {

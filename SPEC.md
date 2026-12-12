@@ -1383,7 +1383,10 @@ results open on focus. Feature choices include their currently owned referenced
 stories. Effective story sets combine across selected features, then AND with any
 selected intent. Empty selections match everything. Search changes the available
 choices without changing active selections. Results close on Escape, Tab, outside
-click or leaving the picker; arrows navigate and Enter toggles choices. The reader
+click or leaving the picker; arrows navigate and Enter toggles choices. Selected
+features have individually labeled removal buttons. Close, Escape from outside the
+open dropdown, or an outside click dismisses the filter panel without clearing
+its active selection; Close and Escape return focus to the Filters trigger. The reader
 has no grouping switch or individual story choices. Feature membership comes from
 current story ownership, without new format fields or inventory derivation.
 Nonmatches dim without

@@ -18,7 +18,8 @@ tool, and what they have to do about it.
   fields on semantic diagram elements, with intent inheritance through groups
   and frames. The whiteboard reader filters by feature and effective intent; agent outlines
   filter by story and intent. A features-only search combobox opens results on focus; selected features
-  include their currently owned referenced stories without additional diagram fields. Nonmatches dim without changing layout. `whiteboard check` reports
+  include their currently owned referenced stories without additional diagram fields.
+  Selected features have removal buttons; Close dismisses the filter while preserving selection. Nonmatches dim without changing layout. `whiteboard check` reports
   possible lifecycle inconsistencies. Existing documents need no migration.
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done

@@ -874,7 +874,10 @@ features. Each feature includes its currently owned stories referenced on the
 board. The reader keeps this picker features-only, without a grouping switch or
 individual story choices. Searching changes the results list without changing
 active selections. Use arrow keys to navigate, Enter to toggle a choice, and
-Escape or Tab to close. Proposed / Implemented / Unspecified further narrows the
+Escape or Tab to close the dropdown. Each selected feature has an **×** button
+that removes only that feature. **Close** dismisses the filter panel while keeping
+the filter active; Escape again or clicking outside also closes it.
+Proposed / Implemented / Unspecified further narrows the
 result; no checked intent includes every intent. Empty selections include the
 whole board. Membership follows current story ownership, without new diagram
 fields or inventory dependencies.

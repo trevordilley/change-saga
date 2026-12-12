@@ -77,11 +77,23 @@ test('search the feature combobox and combine with intent without moving the dia
     await expect(count).toHaveText('3 of 5 elements match');
     await board.getByRole('checkbox', { name: 'Unspecified', exact: true }).check();
     await expect(count).toHaveText('4 of 5 elements match');
-    await search.fill('wave');
-    await wave.click();
+    await search.press('Escape');
+    await board.getByRole('button', { name: 'Remove Wave One', exact: true }).click();
     await expect(count).toHaveText('1 of 5 elements match');
-    await wave.click();
+    await expect(wave).toHaveAttribute('aria-selected', 'false');
+    await expect(board.getByRole('button', { name: 'Remove Other feature', exact: true })).toBeVisible();
+    await expect(list).toBeHidden();
+    await search.fill('wave'); await wave.click();
     await expect(count).toHaveText('4 of 5 elements match');
+    // Close keeps the chosen features and intent active, and returns keyboard focus.
+    const filters = board.locator('.whiteboard-filters');
+    const filterToggle = filters.locator(':scope > summary');
+    await board.getByRole('button', { name: 'Close filters', exact: true }).click();
+    await expect(filters).not.toHaveAttribute('open', '');
+    await expect(filterToggle).toBeFocused();
+    await expect(count).toHaveText('4 of 5 elements match');
+    await filterToggle.click();
+    await expect(board.getByRole('button', { name: 'Remove Wave One', exact: true })).toBeVisible();
     expect(await draft.boundingBox()).toEqual(geometry);
     await expect(board.locator('[data-whiteboard-viewport] > svg')).toHaveAttribute('viewBox', camera!);
     await board.getByRole('button', { name: 'Clear filters', exact: true }).click();
@@ -101,7 +113,19 @@ test('search the feature combobox and combine with intent without moving the dia
     await search.press('ArrowDown'); await search.press('Enter');
     await expect(count).toHaveText('1 of 5 elements match');
     await expectNoSeriousAccessibilityViolations(page, '[data-whiteboard-view]');
-    await search.press('Tab'); await expect(list).toBeHidden();
+    await search.press('Escape'); await expect(list).toBeHidden();
+    await search.press('Escape'); await expect(filters).not.toHaveAttribute('open', '');
+    await expect(count).toHaveText('1 of 5 elements match');
+    await expect(filterToggle).toBeFocused();
+    await filterToggle.click();
+    await board.getByRole('button', { name: 'Remove Other feature', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(count).toHaveText('5 of 5 elements match');
+    await expect(board.getByRole('list', { name: 'Selected features', exact: true })).toBeHidden();
+    // Clicking outside closes the filter without clearing its state.
+    await board.getByRole('button', { name: 'Fit board', exact: true }).click();
+    await expect(filters).not.toHaveAttribute('open', '');
+    await filterToggle.click();
     await board.getByRole('button', { name: 'Clear filters', exact: true }).click();
     await board.locator('.whiteboard-filters > summary').click();
     await board.locator('[data-abstraction-level-request]').selectOption('detail');

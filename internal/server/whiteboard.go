@@ -458,11 +458,11 @@ const whiteboardTemplates = `
 {{end}}
 </div>
 <p data-whiteboard-scope-empty role="status" hidden>No matches.</p>
-<p class="whiteboard-scope-summary" data-whiteboard-scope-summary role="status" aria-live="polite" hidden></p>
+<div class="whiteboard-scope-summary" data-whiteboard-scope-summary role="list" aria-label="Selected features" hidden>{{range .Features}}<span class="whiteboard-feature-chip" role="listitem" data-whiteboard-selected-feature="{{.URN}}" hidden><span>{{.Title}}</span><button type="button" data-whiteboard-feature-remove="{{.URN}}" aria-label="Remove {{.Title}}">×</button></span>{{end}}</div>
 </div>
 <fieldset><legend>Intent (any selected)</legend><label><input type="checkbox" data-whiteboard-intent value="proposed">Proposed</label><label><input type="checkbox" data-whiteboard-intent value="implemented">Implemented</label><label><input type="checkbox" data-whiteboard-intent value="unspecified">Unspecified</label></fieldset>
 <p>Select features to focus the board. Empty selections include everything. Connections must also match both endpoints. Counts reflect the current level.</p>
-<button type="button" data-whiteboard-filter-clear>Clear filters</button>
+<div class="whiteboard-filter-actions"><button type="button" data-whiteboard-filter-clear>Clear filters</button><button type="button" data-whiteboard-filter-close aria-label="Close filters">Close</button></div>
 </div></details><output data-whiteboard-filter-count role="status" aria-live="polite" aria-atomic="true"></output></div>
 <span data-whiteboard-mode aria-live="polite">Full board</span>
 </div>
@@ -574,7 +574,12 @@ body:has(#view-saga.active .whiteboard-canvas)>.topbar{display:none}
 .whiteboard-scope-options [data-active="true"]{background:var(--accent-soft);outline:1px solid var(--accent);outline-offset:-1px}
 .whiteboard-scope-check{display:inline-grid;place-items:center;width:14px;height:14px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}
 .whiteboard-scope-options [aria-selected="true"] .whiteboard-scope-check:after{content:"✓"}
-.whiteboard-scope-summary{max-height:60px;overflow:auto;overflow-wrap:anywhere}
+.whiteboard-scope-summary{display:flex;gap:6px;flex-wrap:wrap;max-height:96px;overflow:auto;margin-top:8px}
+.whiteboard-feature-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 6px 2px 9px;border:1px solid var(--line);border-radius:16px;font-size:12px}
+.whiteboard-feature-chip>span{min-width:0;overflow-wrap:anywhere}
+.whiteboard-toolbar .whiteboard-feature-chip button{border:0;padding:2px 4px;line-height:1;font-size:16px}
+.whiteboard-scope-summary[hidden],.whiteboard-feature-chip[hidden]{display:none!important}
+.whiteboard-filter-actions{display:flex;justify-content:space-between;gap:8px}
 .whiteboard-toolbar [data-whiteboard-filter-count]{min-width:0;font-size:12px}
 .whiteboard-toolbar{bottom:20px;left:20px;right:20px;width:fit-content;max-width:calc(100% - 40px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px}
 .whiteboard-toolbar[hidden]{display:none}

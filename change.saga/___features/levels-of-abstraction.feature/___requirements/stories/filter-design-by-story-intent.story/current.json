@@ -30,6 +30,10 @@
       {
         "id": "feature-search",
         "statement": "Typing searches feature options without changing the active filter. Arrows navigate, Enter toggles choices, Escape and Tab close results, and clearing resets feature selection, search and intent. No individual story list is shown."
+      },
+      {
+        "id": "manage-selection",
+        "statement": "Each selected feature can be removed independently with a labeled × button. Close, Escape and outside click dismiss the filter panel without clearing its active filter; Close and Escape return focus to the Filters trigger. Removing the final feature restores an unrestricted feature scope."
       }
     ],
     "citations": [],
