@@ -66,6 +66,7 @@ jobs:
             --repo . --commit "$SYNC_COMMIT" --repository-id "$REPOSITORY_ID" \
             --duration 5m --output "$ARTIFACT_DIR" change.saga
           "$RUNNER_TEMP/change-saga" artifact verify "$ARTIFACT_DIR"
+          python3 "$ARTIFACT_DIR/inspect_saga.py" --verify
       - name: publication summary
         if: always()
         run: |

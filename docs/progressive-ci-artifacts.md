@@ -19,7 +19,7 @@ The portable artifact contains:
   checkpoints, plus the ordered publication records and their hashes.
 * `records/`: a recoverable record journal with logical object keys/media types.
 * `blobs/`: immutable bytes addressed by SHA-256, with portable filenames.
-* `inspect.py`: a loopback inspector using only Python's standard library.
+* `inspect_saga.py`: a loopback inspector using only Python's standard library.
 * `trace.sync.json`: aggregate stage/count and incomplete-unit diagnostics.
 
 The journal retains the normal publisher's prerequisite-before-Ready ordering.
@@ -35,8 +35,8 @@ require that memo or the original checkout.
 Download the artifact from the workflow run and unzip it into `./artifact`:
 
 ```sh
-python3 artifact/inspect.py --verify
-python3 artifact/inspect.py --port 7344
+python3 artifact/inspect_saga.py --verify
+python3 artifact/inspect_saga.py --port 7344
 ```
 
 No Go build or original checkout is needed for the bundled Python inspector.

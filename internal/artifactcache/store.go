@@ -24,7 +24,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/fragmentcache"
 )
 
-//go:embed inspect.py
+//go:embed inspect_saga.py
 var inspectionScript []byte
 
 const Version = 1
@@ -227,7 +227,18 @@ func (s *Store) Save(report any, frontiers map[fragmentcache.ContextKey]json.Raw
 		}
 		s.manifest.Frontiers[k] = append(json.RawMessage{}, v...)
 	}
-	if e := atomicWrite(filepath.Join(s.root, "inspect.py"), inspectionScript); e != nil {
+	// Remove only our known old helper, whose basename shadows Python's stdlib.
+	if old, err := os.ReadFile(filepath.Join(s.root, "inspect.py")); err == nil {
+		if hash(old) != "5028b4896dd9c9be3f0d470bca01de93ad81a34c6feda5b3800a8c3de1369b29" {
+			return fmt.Errorf("artifact contains an unmanaged inspect.py; rename it before inspection")
+		}
+		if err := os.Remove(filepath.Join(s.root, "inspect.py")); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if e := atomicWrite(filepath.Join(s.root, "inspect_saga.py"), inspectionScript); e != nil {
 		return e
 	}
 	data, e := json.MarshalIndent(s.manifest, "", "  ")

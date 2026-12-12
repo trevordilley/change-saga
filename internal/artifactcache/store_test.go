@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -38,6 +39,12 @@ func TestArtifactRecordsResumeVerifyAndPreservePublicationOrder(t *testing.T) {
 	}
 	if e = reopened.Verify(ctx); e != nil {
 		t.Fatal(e)
+	}
+	if python, err := exec.LookPath("python3"); err == nil {
+		result, err := exec.Command(python, filepath.Join(s.Root(), "inspect_saga.py"), "--verify").CombinedOutput()
+		if err != nil {
+			t.Fatalf("bundled Python inspector: %v: %s", err, result)
+		}
 	}
 	records := reopened.Records()
 	if len(records) != 3 || records[0].Key != "objects/sha256:first" || records[2].Key != "hosted/view/index.html" {
@@ -115,4 +122,29 @@ func TestArtifactDetectsCorruptionAndRejectsEscapingRecords(t *testing.T) {
 	}
 	defer response.Body.Close()
 	_, _ = io.ReadAll(response.Body)
+}
+
+func TestArtifactMigratesLegacyInspectorWithoutShadowingPython(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := os.ReadFile("testdata/legacy_inspector.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(s.Root(), "inspect.py"), legacy, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Save(map[string]bool{"complete": false}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(s.Root(), "inspect.py")); !os.IsNotExist(err) {
+		t.Fatal("legacy helper still shadows Python inspect")
+	}
+	if python, err := exec.LookPath("python3"); err == nil {
+		if output, err := exec.Command(python, filepath.Join(s.Root(), "inspect_saga.py"), "--verify").CombinedOutput(); err != nil {
+			t.Fatalf("migrated helper: %v: %s", err, output)
+		}
+	}
 }
