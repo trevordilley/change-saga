@@ -1374,7 +1374,8 @@ Semantic elements may carry optional `intent: "proposed" | "implemented"` and
 whiteboard publication verifies that they exist in this Saga. Decorative elements
 cannot carry either field. Intent inherits from the nearest enclosing group,
 section or imported frame unless a descendant overrides it; no authored intent
-means `unspecified` in reading projections. Story links are direct, not inherited.
+means `unspecified` in reading projections. Story links are direct, not inherited; overview containers need their own links
+when they should match alongside hidden details.
 `criterion_links` also link their stories, and `record` counts when it names a story.
 No inventory definition is needed. These claims are independent of story lifecycle.
 

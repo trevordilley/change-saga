@@ -20,7 +20,10 @@ tool, and what they have to do about it.
   filter by story and intent. A features-only search combobox opens results on focus; selected features
   include their currently owned referenced stories without additional diagram fields.
   Selected features have removal buttons; Close dismisses the filter while preserving selection. Nonmatches dim without changing layout. `whiteboard check` reports
-  possible lifecycle inconsistencies. Existing documents need no migration.
+  possible lifecycle inconsistencies without failing when lifecycle data cannot load.
+  Direct whiteboard story links participate in dangling-reference reporting; SVG
+  metadata includes criterion and record story links, and focused filtered reads
+  retain their enclosing context. Existing documents need no migration.
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done
   overview essay with Features, Tasks and Bugs workflow children, and native Version Control Strategy,

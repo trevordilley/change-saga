@@ -143,8 +143,8 @@ func (c *Composition) SemanticMetadata() map[string]SemanticMetadata {
 	return out
 }
 
-// DescribeFiltered keeps the same focus and context semantics, narrowing each
-// list without removing ancestors from the underlying resolved composition.
+// DescribeFiltered narrows the focused subtree and its incident connections,
+// retaining enclosing context even when the ancestors do not match the filter.
 func (c *Composition) DescribeFiltered(focus string, f Filter) (CompositionDescription, error) {
 	out, err := c.Describe(focus)
 	if err != nil {
@@ -173,6 +173,5 @@ func (c *Composition) DescribeFiltered(focus string, f Filter) (CompositionDescr
 	}
 	out.Elements = keep(out.Elements)
 	out.Connections = keep(out.Connections)
-	out.Context = keep(out.Context)
 	return out, nil
 }

@@ -221,7 +221,7 @@ func (r *renderer) element(e Element, into *node) error {
 			key = r.instance(e).Path
 		}
 		m := r.semantic[key]
-		if m.Intent != "unspecified" || len(e.Stories) > 0 {
+		if m.Intent != "unspecified" || len(m.Stories) > 0 {
 			g.set("data-intent", m.Intent)
 			g.set("data-stories", strings.Join(m.Stories, " "))
 		}

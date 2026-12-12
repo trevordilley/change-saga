@@ -115,3 +115,26 @@ func TestDiagramDescribeFiltersElementOutline(t *testing.T) {
 		t.Fatalf("%s: %v", out, err)
 	}
 }
+
+func TestWhiteboardConsistencyLoadFailuresAreReportOnly(t *testing.T) {
+	root := newAuthoredSaga(t)
+	story := addStory(t, root, testFeature, "design").Resource
+	doc := diagram.Document{Version: 1, Width: 400, Height: 200, Elements: []diagram.Element{{ID: "node", Kind: "node", Shape: "rect", Style: "normal", Label: "Design", Width: 200, Height: 100, Stories: []string{story}, Intent: "implemented"}}}
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "atomic", "linked", "", "", "Linked", doc); err != nil {
+		t.Fatal(err)
+	}
+	doc.Elements[0].Stories = nil
+	doc.Elements[0].Intent = ""
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "atomic", "plain", "", "", "Plain", doc); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, filepath.FromSlash(requirements.StoryPackagePath(testFeature, "design")), "current.json"), "{")
+	linked := run(t, Whiteboard, "check", "--id", "linked", "--json", root)
+	if !strings.Contains(linked, `"valid": true`) || !strings.Contains(linked, "intent_consistency_unavailable") {
+		t.Fatal(linked)
+	}
+	plain := run(t, Whiteboard, "check", "--id", "plain", "--json", root)
+	if !strings.Contains(plain, `"valid": true`) || strings.Contains(plain, "intent_consistency_unavailable") {
+		t.Fatal(plain)
+	}
+}

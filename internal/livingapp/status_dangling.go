@@ -117,7 +117,7 @@ func danglingReferences(in StatusInputs) []DanglingReference {
 		}
 	}
 	for _, item := range in.WhiteboardItems {
-		var refs []string
+		refs := append([]string{}, item.Stories...)
 		for _, link := range item.CriterionLinks {
 			refs = append(refs, link.Criterion)
 		}

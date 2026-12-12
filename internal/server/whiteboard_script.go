@@ -76,13 +76,15 @@ const whiteboardJavaScript = `
     const panels = qa('[data-whiteboard-prototype]',board);
     const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
     const intents = qa('[data-whiteboard-intent]',board);
-    let selectedStories=[], selectedIntents=[], scoped=false;
+    const metadata=nodes.map(node=>({node,path:node.dataset.instancePath,intent:node.dataset.intent,stories:(node.dataset.stories||'').split(' '),from:node.dataset.from,to:node.dataset.to}));
+    let selectedStories=new Set(), selectedIntents=[], scoped=false, dirty=true;
+    let matches=new Map();
     function changed() {
-      selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);
+      selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);dirty=true;
       board.dispatchEvent(new CustomEvent('whiteboard:filter'));
     }
     const picker=prepareWhiteboardScopePicker(board,options=>{
-      selectedStories=[...new Set(options.flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)))];
+      selectedStories=new Set(options.flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)));
       scoped=options.length>0;changed();
     });
     const panel=q('.whiteboard-filters',board);
@@ -90,28 +92,25 @@ const whiteboardJavaScript = `
       const trigger=q(':scope > summary',panel), dismiss=q('[data-whiteboard-filter-close]',panel);
       const closePanel=(restoreFocus=true)=>{panel.open=false;picker?.close();if(restoreFocus) trigger.focus({preventScroll:true});};
       dismiss.addEventListener('click',()=>closePanel(),{signal:pageScope.signal});
-      panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closePanel();}},{signal:pageScope.signal});
+      panel.addEventListener('keydown',event=>{if(panel.open&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closePanel();}},{signal:pageScope.signal});
       panel.addEventListener('toggle',()=>{if(!panel.open) picker?.close();},{signal:pageScope.signal});
       document.addEventListener('pointerdown',event=>{if(panel.open&&!panel.contains(event.target)) closePanel(false);},{capture:true,signal:pageScope.signal});
     }
-    const direct = node => (!selectedIntents.length || selectedIntents.includes(node.dataset.intent)) &&
-      (!scoped || (node.dataset.stories||'').split(' ').some(story=>selectedStories.includes(story)));
     function paint(states) {
-      const active=scoped||selectedIntents.length>0;
-      const matches=new Map(nodes.map(node=>[node.dataset.instancePath,direct(node)]));
-      for(const node of nodes) if(node.dataset.from && node.dataset.to && active)
-        matches.set(node.dataset.instancePath,Boolean(matches.get(node.dataset.instancePath) && matches.get(node.dataset.from) && matches.get(node.dataset.to)));
+      if(dirty) {
+        const active=scoped||selectedIntents.length>0;
+        matches=new Map(metadata.map(m=>[m.path,!active||((!selectedIntents.length||selectedIntents.includes(m.intent))&&(!scoped||m.stories.some(story=>selectedStories.has(story))))]));
+        if(active) for(const m of metadata) if(m.from&&m.to)
+          matches.set(m.path,Boolean(matches.get(m.path)&&matches.get(m.from)&&matches.get(m.to)));
+        for(const m of metadata) m.node.dataset.filterMatch=String(matches.get(m.path));
+        for(const panel of panels) panel.dataset.filterMatch=byPath.get(panel.dataset.whiteboardPrototype)?.dataset.filterMatch||'true';
+        dirty=false;
+      }
       let total=0, matched=0;
-      for(const node of nodes) {
-        const match=!active || matches.get(node.dataset.instancePath);
-        const value=String(match); if(node.dataset.filterMatch!==value) node.dataset.filterMatch=value;
-        const state=states?.get(node.dataset.instancePath);
+      for(const m of metadata) {
+        const node=m.node,match=matches.get(m.path),state=states?.get(m.path);
         // Count one semantic appearance at the current abstraction, even off camera.
         if(state ? state.interactive : !node.closest('[aria-hidden="true"]')) { total++; if(match) matched++; }
-      }
-      for(const panel of panels) {
-        const owner=byPath.get(panel.dataset.whiteboardPrototype);
-        panel.dataset.filterMatch=owner?.dataset.filterMatch || 'true';
       }
       const message=matched+' of '+total+' elements match'; if(count.textContent!==message) count.textContent=message;
     }

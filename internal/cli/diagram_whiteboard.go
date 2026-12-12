@@ -179,11 +179,21 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	}
 	if op == "check" {
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
-		records, err := requirements.Load(root, manifest.ID)
-		if err != nil {
-			return err
+		needsStoryState := false
+		for _, instance := range append(description.Elements, description.Connections...) {
+			if len(instance.Stories) > 0 && (instance.Intent == "proposed" || instance.Intent == "implemented") {
+				needsStoryState = true
+				break
+			}
 		}
-		warnings = append(warnings, whiteboardIntentWarnings(description, records)...)
+		if needsStoryState {
+			records, err := requirements.Load(root, manifest.ID)
+			if err != nil {
+				warnings = append(warnings, whiteboardWarning{Code: "intent_consistency_unavailable", Message: fmt.Sprintf("Could not evaluate intent against story lifecycle: %v", err)})
+			} else {
+				warnings = append(warnings, whiteboardIntentWarnings(description, records)...)
+			}
+		}
 		for _, d := range description.AbstractionDiagnostics {
 			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
 		}

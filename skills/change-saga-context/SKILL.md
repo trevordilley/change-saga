@@ -162,7 +162,8 @@ When drafting a technical design, mark plain semantic diagram elements with
 in `"stories": ["urn:change-saga:<saga>:story:<id>"]`. No Component, System or data
 entity is required. A group's, section's or frame's intent applies to descendants;
 a descendant can override it. Omission without an ancestor means unspecified.
-Stories are direct links and do not inherit. Existing `criterion_links` and
+Story links do not inherit or propagate from hidden descendants to containers.
+Link overview containers explicitly when they should match alongside their details. Existing `criterion_links` and
 `record` pointing at a story also count. Keep decorative elements unannotated.
 Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
 change.saga`; linked stories must exist in the Saga. Pin actual code evidence

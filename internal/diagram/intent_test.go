@@ -289,3 +289,39 @@ func TestIntentBadgesFollowAuthoredTypographyOnLargeBoards(t *testing.T) {
 		t.Fatal("marker changed authored geometry")
 	}
 }
+
+func TestFilteredFocusRetainsUnmatchedEnclosingContext(t *testing.T) {
+	c, err := ResolveComposition(intentDocument(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, intent := range []string{"implemented", "proposed"} {
+		out, err := c.DescribeFiltered("section/override", Filter{Stories: []string{intentStory}, Intents: []string{intent}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(out.Context) != 1 || out.Context[0].Path != "section" || out.Context[0].Intent != "proposed" {
+			t.Fatalf("lost enclosing context: %+v", out)
+		}
+		want := 0
+		if intent == "implemented" {
+			want = 1
+		}
+		if len(out.Elements) != want {
+			t.Fatalf("unexpected matches: %+v", out.Elements)
+		}
+	}
+}
+func TestRenderedStoryMetadataIncludesCriterionAndRecordLinks(t *testing.T) {
+	d := Document{Version: 1, Width: 600, Height: 300, Elements: []Element{
+		{ID: "criterion", Kind: "node", Shape: "rect", Style: "normal", Label: "Criterion", Width: 180, Height: 80, CriterionLinks: []CriterionLink{{Criterion: intentStory + ":criterion:read"}}},
+		{ID: "record", Kind: "node", Shape: "rect", Style: "normal", Label: "Record", X: 200, Width: 180, Height: 80, Record: intentStory},
+	}}
+	svg, err := Render(d, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(svg), `data-stories="`+intentStory+`"`) != 2 || strings.Count(string(svg), `data-intent="unspecified"`) != 2 {
+		t.Fatal(string(svg))
+	}
+}

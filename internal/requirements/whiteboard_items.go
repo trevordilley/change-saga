@@ -20,7 +20,7 @@ func WhiteboardElementTarget(sagaID, boardID, elementID string) string {
 func WhiteboardItem(sagaID, boardID string, revision WhiteboardRevision, e diagram.Element) *saga.Item {
 	path := filepath.ToSlash(filepath.Join(WhiteboardDir, boardID, "current.json"))
 	return &saga.Item{ItemManifest: saga.ItemManifest{ID: e.ID, Label: diagram.AccessibleName(e), Description: e.Description, Record: e.Record, Documentation: e.Documentation, DocumentationView: e.DocumentationView, Selections: e.Selections}, Target: WhiteboardElementTarget(sagaID, boardID, e.ID), Path: path,
-		Code: []saga.CodeFile{{Path: path + "#element=" + e.ID, References: e.Evidence}}, CriterionLinks: e.CriterionLinks, HasCode: len(e.Evidence) > 0}
+		Code: []saga.CodeFile{{Path: path + "#element=" + e.ID, References: e.Evidence}}, CriterionLinks: e.CriterionLinks, Stories: append([]string(nil), e.Stories...), HasCode: len(e.Evidence) > 0}
 }
 
 // CurrentWhiteboardItems visits unique current heads only. Historical revisions

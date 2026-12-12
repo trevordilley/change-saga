@@ -44,10 +44,11 @@ func TestWhiteboardFilterScriptSkipsPlanBoardsAndCachesPaintQueries(t *testing.T
 	}
 	end := strings.Index(whiteboardJavaScript, "  // Each visible node")
 	script := `const assert=require('node:assert/strict');
- let queries=0, plan=true;
+ let queries=0, plan=true, storyReads=0;
  const count={textContent:''},clear={addEventListener(){}};
  const panel={dataset:{whiteboardPrototype:'draft'}};
  const element={dataset:{instancePath:'draft',intent:'proposed',stories:'urn:change-saga:test:story:read'},closest(){return null}};
+ Object.defineProperty(element.dataset,'stories',{get(){storyReads++;return 'urn:change-saga:test:story:read'}});
  const q=(selector)=>{queries++;return plan?null:selector.includes('filter-count')?count:selector.includes('filter-clear')?clear:null};
  const qa=(selector)=>{queries++;return selector==='[data-intent]'?[element]:selector==='[data-whiteboard-prototype]'?[panel]:[]};
  const pageScope={signal:undefined};
@@ -55,7 +56,7 @@ func TestWhiteboardFilterScriptSkipsPlanBoardsAndCachesPaintQueries(t *testing.T
  const absent=prepareWhiteboardFilters({},{});absent.paint(new Map());
  assert.equal(queries,1,'Plan boards return before reading filter-only controls');
  plan=false;const filters=prepareWhiteboardFilters({},{});queries=0;
- filters.paint();filters.paint();assert.equal(queries,0,'painting never queries the DOM');
+ filters.paint();filters.paint();assert.equal(queries,0,'painting never queries the DOM');assert.equal(storyReads,1,'camera frames reuse cached story metadata');
  assert.equal(count.textContent,'1 of 1 elements match');assert.equal(panel.dataset.filterMatch,'true');
  `
 	path := filepath.Join(t.TempDir(), "filters.cjs")
@@ -170,6 +171,7 @@ func TestWhiteboardFilterPanelClosesWithoutClearingSelection(t *testing.T) {
  prepareWhiteboardScopePicker=()=>({close(){closes++},reset(){resets++}});
  const filters=prepareWhiteboardFilters({dispatchEvent(){}},{});filters.paint();
  dismiss.fire('click');assert.equal(panel.open,false);assert.equal(focuses,1);assert.equal(closes,1);assert.equal(resets,0);
+ let stopped=0;panel.fire('keydown',{key:'Escape',preventDefault(){stopped++},stopPropagation(){stopped++}});assert.equal(stopped,0,'closed Filters must let Escape reach app handlers');assert.equal(focuses,1);
  panel.open=true;panel.fire('keydown',{key:'Escape'});assert.equal(panel.open,false);assert.equal(focuses,2);assert.equal(resets,0);
  panel.open=true;document.pointerdown({target:clear});assert.equal(panel.open,true);
  document.pointerdown({target:{}});assert.equal(panel.open,false);assert.equal(focuses,2,'outside clicks keep their own focus');assert.equal(resets,0);
