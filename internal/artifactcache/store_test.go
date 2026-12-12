@@ -161,7 +161,14 @@ func TestArtifactInspectorServesFontsToOpaqueFrames(t *testing.T) {
 	request.Header.Set("Origin", "null")
 	response := httptest.NewRecorder()
 	s.Handler().ServeHTTP(response, request)
-	if response.Code != 200 || response.Header().Get("Access-Control-Allow-Origin") != "*" || response.Body.String() != "font" {
+	if response.Code != 200 || response.Header().Get("Access-Control-Allow-Origin") != "null" || response.Body.String() != "font" {
 		t.Fatal("sandboxed frame cannot load native font", response)
 	}
+	request.Header.Set("Origin", "https://other.example")
+	response = httptest.NewRecorder()
+	s.Handler().ServeHTTP(response, request)
+	if response.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("unexpected foreign-origin inspection access")
+	}
+
 }

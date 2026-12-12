@@ -86,8 +86,10 @@ def main():
                 media = record["media_type"]
             self.send_response(200)
             self.send_header("Content-Type", media)
-            if media.startswith("font/"):
-                self.send_header("Access-Control-Allow-Origin", "*")
+            if path != "/":
+                self.send_header("Vary", "Origin")
+                if self.headers.get("Origin") == "null":
+                    self.send_header("Access-Control-Allow-Origin", "null")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
