@@ -2400,20 +2400,20 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard.go",
-              "start": 218,
-              "end": 275,
-              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
+              "start": 213,
+              "end": 251,
+              "digest": "sha256:758f8811e26196da82038525fd9901f2d61ac216a50b18d4f2aa1f0fb8d7e5c1",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "2903bd62336d924cd57c1e9951d9d8641c30f625",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:dcfcd24d8c84f27341ccef7c4cf56041eade2921336943d0be542f1dc821e23e",
-              "note": "The search combobox opens on focus with Features and Stories views. Individual stories narrow their feature scope, which combines with effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
+              "end": 109,
+              "digest": "sha256:512e9031c22385b09c244d3b04da4b2b476f6d830f0a85670666a2b51828807f",
+              "note": "The features-only search combobox opens on focus and combines selected features using their referenced stories, then narrows by effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             },
             {
               "commit": "9dd49c76a90fdbac8ae66355a8f6bc9f6129224a",
@@ -2841,20 +2841,20 @@
               "note": "Reconciliation requires explicit reassessment and complete current whiteboard publication; Git preserves earlier committed content and original pins."
             },
             {
-              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard.go",
-              "start": 218,
-              "end": 275,
-              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
+              "start": 213,
+              "end": 251,
+              "digest": "sha256:758f8811e26196da82038525fd9901f2d61ac216a50b18d4f2aa1f0fb8d7e5c1",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "2903bd62336d924cd57c1e9951d9d8641c30f625",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:dcfcd24d8c84f27341ccef7c4cf56041eade2921336943d0be542f1dc821e23e",
-              "note": "The search combobox opens on focus with Features and Stories views. Individual stories narrow their feature scope, which combines with effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
+              "end": 109,
+              "digest": "sha256:512e9031c22385b09c244d3b04da4b2b476f6d830f0a85670666a2b51828807f",
+              "note": "The features-only search combobox opens on focus and combines selected features using their referenced stories, then narrows by effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             }
           ],
           "criterion_links": [
@@ -2895,20 +2895,20 @@
           "wrap": true,
           "evidence": [
             {
-              "commit": "bc0ae292a16321b4b087f088e353bd77b19a3e2a",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard.go",
-              "start": 218,
-              "end": 275,
-              "digest": "sha256:366d28d92e3521e02b1180d00297f8bb57b5c6567a8f5d3a38bffccd24fdc7d6",
+              "start": 213,
+              "end": 251,
+              "digest": "sha256:758f8811e26196da82038525fd9901f2d61ac216a50b18d4f2aa1f0fb8d7e5c1",
               "note": "Features expand to currently owned stories referenced by this board; the saved diagram carries story links only."
             },
             {
-              "commit": "2903bd62336d924cd57c1e9951d9d8641c30f625",
+              "commit": "3766b4e3770947f20d0a443c98abf04292aa5c0a",
               "path": "internal/server/whiteboard_script.go",
               "start": 6,
-              "end": 115,
-              "digest": "sha256:dcfcd24d8c84f27341ccef7c4cf56041eade2921336943d0be542f1dc821e23e",
-              "note": "The search combobox opens on focus with Features and Stories views. Individual stories narrow their feature scope, which combines with effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
+              "end": 109,
+              "digest": "sha256:512e9031c22385b09c244d3b04da4b2b476f6d830f0a85670666a2b51828807f",
+              "note": "The features-only search combobox opens on focus and combines selected features using their referenced stories, then narrows by effective intent. Nonmatches dim without changing the camera, and connections must match themselves and both endpoints."
             }
           ],
           "intent": "implemented",
