@@ -10,7 +10,7 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-11
+## [0.12.0] - 2026-12-12
 
 ### Added
 
@@ -24,6 +24,10 @@ tool, and what they have to do about it.
   Direct whiteboard story links participate in dangling-reference reporting; SVG
   metadata includes criterion and record story links, and focused filtered reads
   retain their enclosing context. Existing documents need no migration.
+
+## [0.11.0] - 2026-12-11
+
+### Added
 
 - **Format:** Overview now has optional **Ways of Working**: a Definition of Done
   overview essay with Features, Tasks and Bugs workflow children, and native Version Control Strategy,
