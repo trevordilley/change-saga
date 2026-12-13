@@ -10,11 +10,11 @@
       "note": "Validates media, asset pairing, Item semantics, and each selector against the current visual during load."
     },
     {
-      "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/saga/slides.go",
-      "start": 441,
-      "end": 484,
-      "digest": "sha256:64dbbfafaa406f53cc1dae8e1524564efc504a10943c2e02c78cf47365d34455",
+      "start": 466,
+      "end": 509,
+      "digest": "sha256:a40950998a886b5775a2f3dc8fe37f1f90eb3fc09231c79e5ea897c0dbdf606f",
       "note": "Validates media, asset pairing, Item semantics, and each selector against the current visual during load."
     }
   ]

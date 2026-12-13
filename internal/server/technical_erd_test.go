@@ -382,7 +382,7 @@ func TestOnlyActiveUnambiguousSingleERDIsInlined(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	usages := indexTechnicalUsages(document, inventory)
+	usages := indexTechnicalUsages(nil, document, inventory)
 	record := inventory.Find("urn:change-saga:test:erd:application")
 	app := &app{root: root}
 	active := record.CurrentLifecycle
@@ -393,7 +393,7 @@ func TestOnlyActiveUnambiguousSingleERDIsInlined(t *testing.T) {
 		if state == "conflicted" {
 			record.CurrentLifecycle = nil
 		}
-		view := app.technicalDataModel(inventory, usages, nil, "")
+		view := app.technicalDataModel(context.Background(), inventory, usages, nil, "")
 		if (view.Single != nil) != (state == "active") {
 			t.Fatalf("inline state %s", state)
 		}
@@ -406,7 +406,7 @@ func TestOnlyActiveUnambiguousSingleERDIsInlined(t *testing.T) {
 	}
 	record.CurrentLifecycle = active
 	record.CurrentRevision = nil
-	view := app.technicalDataModel(inventory, usages, nil, "")
+	view := app.technicalDataModel(context.Background(), inventory, usages, nil, "")
 	if view.Single != nil || !strings.Contains(view.Documents[0].Note, "competing revisions") {
 		t.Fatal("selected a conflicted revision")
 	}

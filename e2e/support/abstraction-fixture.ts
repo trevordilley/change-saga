@@ -1,6 +1,19 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { currentRecordPin, git, runCLI, type SagaRepositories } from "./fixture-builder.js";
+
+/** Ensures the level follows zoom (the default) for tests of zoom-driven
+ * levels, keeping keyboard focus where it was. */
+export async function followZoom(page: Page) {
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>("[data-abstraction-lock]");
+    if (!button || button.getAttribute("aria-pressed") === "true") return;
+    const previous = document.activeElement as HTMLElement | null;
+    button.click();
+    previous?.focus?.({ preventScroll: true });
+  });
+}
 
 export const abstractionBoardIDs = { ordinary: "abstraction-ordinary", one: "abstraction-one", many: "abstraction-many" } as const;
 export const abstractionLevels = [

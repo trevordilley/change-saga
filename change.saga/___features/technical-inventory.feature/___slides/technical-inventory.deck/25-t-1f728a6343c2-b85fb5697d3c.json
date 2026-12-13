@@ -185,11 +185,11 @@
                 "note": "ERD view: directory rows with drawn and not-drawn membership, the data model section, templates and styles."
               },
               {
-                "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical_erd.go",
-                "start": 383,
-                "end": 479,
-                "digest": "sha256:46960a8cd84629b48e8035d1510a23b8f239089c6d84b9daa309da62a2f23b4b",
+                "start": 384,
+                "end": 480,
+                "digest": "sha256:ae6278b1644d50c924650f8568f2f6eaade0718dd7a6c0cf976f713c9d47f891",
                 "note": "The ERD page's data model: the primary ERD, its other views and the all-entities directory, which filters on the ERD page."
               },
               {
@@ -243,11 +243,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
                 "path": "internal/server/technical_erd.go",
                 "start": 1,
-                "end": 100,
-                "digest": "sha256:2e625f778cff036837a3e953f23261e2105b1784e029b73e3bfcd7c020271d91",
+                "end": 101,
+                "digest": "sha256:d0041d9389c6d709ab5c06a011679deb0cefcf559da7f045946041e252511459",
                 "note": "Relationship view types and the text notation for associations and productions."
               },
               {

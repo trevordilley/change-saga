@@ -63,12 +63,11 @@ func colorTokenNames() []string {
 }
 
 // colorProperties are the presentation attributes a token may paint.
-var colorProperties = map[string]bool{"fill": true, "stroke": true, "color": true, "flood-color": true}
+var colorProperties = map[string]bool{"fill": true, "stroke": true, "color": true, "flood-color": true, "stop-color": true}
 
 // resolveTokens rewrites every token reference under n into its light value
 // plus an inline style that reads the token, and returns the tokens used.
-// Author fragments and icons cannot carry references: their colour grammar
-// has no "@".
+// Author fragments may name tokens too; parseMarkup accepts only known ones.
 func resolveTokens(n *node, used map[string]theme.Token) {
 	var declarations []string
 	for index, attr := range n.attrs {

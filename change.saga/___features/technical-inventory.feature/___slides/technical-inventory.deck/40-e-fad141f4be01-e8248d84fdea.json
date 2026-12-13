@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/saga/load.go",
-      "start": 758,
-      "end": 758,
-      "digest": "sha256:b5b4b3d4aa08a245449b189fbba34e6a479e0655f1afbcdbca063e05df779895",
+      "start": 774,
+      "end": 774,
+      "digest": "sha256:47fbf343a5aa4ef2eda0c08bedd55ebd97f18927caf881e15b1c16339ca69371",
       "note": "Strict current and legacy technical packages load independently, with bounded file, JSON and structural validation."
     }
   ]

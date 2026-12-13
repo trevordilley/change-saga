@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test, expect, waitForSettledSaga, expectNoSeriousAccessibilityViolations } from "../support/test.js";
-import { authorAbstractionFixture, abstractionBoardIDs } from "../support/abstraction-fixture.js";
+import { authorAbstractionFixture, abstractionBoardIDs, followZoom } from "../support/abstraction-fixture.js";
 import { startSagaServer, stopSagaServer } from "../support/fixture-builder.js";
 
 test("abstraction fixture publishes zero/one/many levels and loads shared interactive metadata", async ({ page, browserEvents, sagaRepositories: saga }, testInfo) => {
@@ -20,7 +20,7 @@ test("abstraction fixture publishes zero/one/many levels and loads shared intera
   try {
     for (const key of ["ordinary", "one", "many"] as const) {
       await page.goto(server.baseURL + "/technical/whiteboards/" + abstractionBoardIDs[key]);
-      await waitForSettledSaga(page);
+      await waitForSettledSaga(page);await followZoom(page);
       const board = page.locator("[data-whiteboard-view]");
       await expect(board).toHaveAttribute("data-whiteboard-id", abstractionBoardIDs[key]);
       await expect(board.locator("[data-whiteboard-viewport] > svg")).toHaveCount(1);
@@ -71,7 +71,7 @@ test('abstraction camera preserves world zoom, anchors input and separates named
   await page.emulateMedia({reducedMotion:'reduce'});
   try{
     for(const key of ['ordinary','one','many'] as const){
-      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs[key]);await waitForSettledSaga(page);
+      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs[key]);await waitForSettledSaga(page);await followZoom(page);
       const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]');await expect(board).toHaveAttribute('data-whiteboard-ready','true');
       if(key!=='ordinary') await expect.poll(async()=>(await cameraView(page)).width).toBe(key==='one'?1400:2200);
       const home=await cameraView(page);await board.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBeCloseTo(home.width*.8,3);
@@ -87,10 +87,10 @@ test('abstraction camera preserves world zoom, anchors input and separates named
       expect(await board.getAttribute('data-abstraction-depth')).toBe(depth);
       await page.setViewportSize({width:1280,height:720});await expect.poll(async()=>(await cameraView(page)).height).not.toBe(resized.height);
     }
-    await page.goto(server.baseURL+'/technical/whiteboards/abstraction-no-opening');await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/abstraction-no-opening');await waitForSettledSaga(page);await followZoom(page);
     await expect.poll(async()=>(await cameraView(page)).width).toBe(1600);await page.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1280);
     await page.locator('[data-whiteboard-home]').click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1600);
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]');await board.locator('[data-whiteboard-focus]').selectOption('frozen');
     await expect(board.locator('[data-whiteboard-focus]')).toHaveValue('frozen');const focused=await cameraView(page);await jumpLevel(page,'services');await expect.poll(async()=>(await cameraView(page)).width).toBe(1100);
     const jumped=await cameraView(page);expect(jumped.x+jumped.width/2).toBeCloseTo(focused.x+focused.width/2,2);expect(jumped.y+jumped.height/2).toBeCloseTo(focused.y+focused.height/2,2);await expect(board.locator('[data-whiteboard-focus]')).toHaveValue('frozen');
@@ -108,7 +108,7 @@ test('abstraction camera preserves world zoom, anchors input and separates named
 test('abstraction projection reverses replacements, clamps maps and keeps persistent instances',async({page,sagaRepositories:saga,browserEvents})=>{
   test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'no-preference'});
   try{
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
     const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]');
     await node('identity').evaluate(n=>n.setAttribute('data-retained','yes'));
@@ -142,7 +142,7 @@ test('abstraction camera gesture fallback chooses one stream when gesture and wh
   await page.addInitScript(()=>Object.defineProperty(window,'ongesturestart',{value:null,configurable:true}));
   try{
     for(const wheelFirst of [false,true]){
-      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
+      await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);await followZoom(page);await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
       await page.locator('[data-whiteboard-viewport]').evaluate(async(node,wheelFirst)=>{
         const rect=node.getBoundingClientRect();const fire=(type:string,scale:number)=>{const e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{scale:{value:scale},clientX:{value:rect.x+rect.width/2},clientY:{value:rect.y+rect.height/2}});node.dispatchEvent(e)};
         fire('gesturestart',1);fire('gesturechange',2);
@@ -154,49 +154,64 @@ test('abstraction camera gesture fallback chooses one stream when gesture and wh
   }finally{await stopSagaServer(server)}
 });
 
-test('abstraction membership reaches plain, repeated, mapped and endpoint-limited instances through native affordances',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
+test('abstraction never shows a level-membership card; semantic instances stay keyboard-selectable',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
   test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);
   await page.emulateMedia({reducedMotion:'reduce'});
   try{
     await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
     const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
-    const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]'),info=page.locator('[data-abstraction-membership-info]');
-    await node('plain').hover();await expect(info).toContainText('Authored levels: Landscape, Systems, Services, Internals.');
-    await page.screenshot({path:testInfo.outputPath('plain-element-membership.png')});
-    await expect(node('plain')).toHaveClass(/diagram-interaction/);await expect(node('plain')).not.toHaveAttribute('data-documentation-target');
-    await expect(page.locator('[data-diagram-affordance] [data-documentation-target]')).toHaveCount(0);
+    const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]'),card=page.locator('[data-abstraction-membership-info],.diagram-level-membership');
+    await node('plain').hover();await expect(card).toHaveCount(0);
+    await expect(node('plain')).toHaveAttribute('tabindex','0');await expect(node('plain')).toHaveAttribute('data-whiteboard-selectable','true');
+    await node('plain').focus();await expect(card).toHaveCount(0);await expect(node('plain')).not.toHaveAttribute('aria-describedby');
     await jumpLevel(page,'services');await expect(board).toHaveAttribute('data-abstraction-level','services');
-    await node('mapped/rich-detail').focus();await expect(info).toContainText('Authored levels: Child detail.');await expect(info).toContainText('Effective board levels: Services, Internals.');await expect(info).toContainText('follows its authored host mapping');
-    await node('frozen/rich-detail').focus();await expect(info).toContainText('Source depth frozen at Child detail.');await expect(info).toContainText('Effective board levels: Landscape, Systems, Services, Internals.');
-    await node('detail-policy').focus();await expect(info).toContainText('Effective board levels: Services, Internals.');await expect(info).toContainText('limited by both endpoints');
-    await expect(node('detail-policy').locator('[data-diagram-hit]')).toHaveCount(1);
-    await node('frozen').focus();await expect(info).toContainText('Levels of abstraction');await expect(node('frozen')).toHaveAttribute('tabindex','0');
-    await node('context').focus();await expect(page.locator('[data-diagram-affordance]')).toHaveAttribute('aria-label',/Unbounded context group/);await expect(info).toContainText('Levels of abstraction');
-    await node('plain').dispatchEvent('pointerdown',{pointerType:'touch',button:0});await node('plain').dispatchEvent('pointerup',{pointerType:'touch',button:0});await node('plain').dispatchEvent('click');await expect(info).toContainText('Authored levels: Landscape, Systems, Services, Internals.');
-    const view=await cameraView(page),viewport=board.locator('[data-whiteboard-viewport]'),rect=(await viewport.boundingBox())!;
-    await page.mouse.move(rect.x+rect.width*.95,rect.y+rect.height*.6);await page.keyboard.down('Control');await page.mouse.wheel(0,-50);await page.keyboard.up('Control');await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(view.width);
-    // Camera motion clears the transient strip; source pins and SVG instances survive.
-    await expect(node('plain')).toHaveAttribute('data-instance-path','plain');
-    await page.setViewportSize({width:480,height:800});await page.emulateMedia({colorScheme:'dark'});
-    await page.locator('[data-whiteboard-viewport]').focus();await node('plain').focus();await expect(info).toContainText('Levels of abstraction');
-    const box=(await page.locator('[data-diagram-affordance]').boundingBox())!;expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(480);expect(box.y+box.height).toBeLessThanOrEqual(800);
-    await page.screenshot({path:testInfo.outputPath('narrow-dark-membership.png')});
+    for(const path of ['mapped/rich-detail','frozen/rich-detail','detail-policy','frozen','context']){await node(path).focus();await expect(card).toHaveCount(0);}
+    await node('plain').dispatchEvent('pointerdown',{pointerType:'touch',button:0});await node('plain').dispatchEvent('pointerup',{pointerType:'touch',button:0});await node('plain').dispatchEvent('click');await expect(card).toHaveCount(0);
+    await page.screenshot({path:testInfo.outputPath('no-membership-card.png')});
     expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
   }finally{await stopSagaServer(server)}
 });
 
-test('abstraction gauge is read-only and separate named navigation follows the camera in light, dark and narrow views',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
+test('abstraction level follows zoom until the reader changes it by hand',async({page,sagaRepositories:saga,browserEvents})=>{
+  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  try{
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]'),gauge=board.locator('[data-abstraction-gauge]'),follow=gauge.locator('[data-abstraction-lock]');
+    const opening=await board.getAttribute('data-abstraction-level');
+    await expect(follow).toHaveText('Following zoom');await expect(follow).toHaveAttribute('aria-pressed','true');await expect(board).toHaveAttribute('data-abstraction-locked','false');
+    const zoomIn=async()=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.keyboard.down('Control');await page.mouse.wheel(0,-600);await page.keyboard.up('Control')};
+    // Following: zooming in reaches a more concrete level.
+    await zoomIn();await expect(board).not.toHaveAttribute('data-abstraction-level',opening as string);
+    await board.locator('[data-whiteboard-home]').click();await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    // Changing the level by hand stops following; zoom then only changes scale.
+    await viewport.focus();await page.keyboard.press(']');await expect(board).not.toHaveAttribute('data-abstraction-level',opening as string);
+    await expect(follow).toHaveText('Follow zoom');await expect(follow).toHaveAttribute('aria-pressed','false');
+    const stepped=await board.getAttribute('data-abstraction-level');
+    const before=await cameraView(page);await zoomIn();await expect.poll(async()=>(await cameraView(page)).width).toBeLessThan(before.width/2);
+    await expect(board).toHaveAttribute('data-abstraction-level',stepped as string);
+    await viewport.focus();await page.keyboard.press('[');await expect(board).toHaveAttribute('data-abstraction-level',opening as string);
+    const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.keyboard.down('Alt');await page.mouse.wheel(0,-120);await page.keyboard.up('Alt');
+    await expect(board).toHaveAttribute('data-abstraction-level',stepped as string);
+    await page.keyboard.press('l');await expect(follow).toHaveAttribute('aria-pressed','true');await expect(board).toHaveAttribute('data-abstraction-locked','false');
+    await expect(gauge.locator('[data-abstraction-tick]')).toHaveCount(4);
+    expect(browserEvents.filter(e=>e.startsWith('pageerror:'))).toEqual([]);
+  }finally{await stopSagaServer(server)}
+});
+
+test('abstraction gauge marks every level and separate named navigation follows the camera in light, dark and narrow views',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
   test.setTimeout(120_000);const fixture=authorAbstractionFixture(saga);
   fixture.boards.many.abstraction.levels[2].name='Services & delivery interfaces';
   const renamed=join(saga.sourceRepo,'renamed-board.json');writeFileSync(renamed,JSON.stringify(fixture.boards.many));
   fixture.run('whiteboard','publish','--id',abstractionBoardIDs.many,'--name','Renamed level fixture','--from',renamed,'--repo',saga.sourceRepo,saga.sagaRoot);
   const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
   try{
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.ordinary);await waitForSettledSaga(page);await expect(page.locator('[data-abstraction-gauge]')).toHaveCount(0);
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.ordinary);await waitForSettledSaga(page);await followZoom(page);await expect(page.locator('[data-abstraction-gauge]')).toHaveCount(0);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]'),gauge=board.locator('[data-abstraction-gauge]'),meter=gauge.getByRole('meter'),nav=board.locator('[data-abstraction-level-request]');
     await expect(meter).toHaveAttribute('aria-valuenow','1');await expect(meter).toHaveAttribute('aria-valuemax','3');await expect(gauge).toContainText('abstract');await expect(gauge).toContainText('concrete');
-    await expect(gauge.locator('button,select,input,[tabindex],a,[role="slider"]')).toHaveCount(0);
+    await expect(gauge.locator('select,input,a,[role="slider"]')).toHaveCount(0);await expect(gauge.locator('[data-abstraction-tick]')).toHaveCount(4);
+    await expect(gauge.locator('[data-abstraction-tick="services"]')).toHaveAttribute('data-level-name','Services & delivery interfaces');await expect(gauge.getByRole('button',{name:'Following zoom'})).toHaveAttribute('aria-pressed','true');
     await expect(gauge.locator('[data-abstraction-level-name]')).toHaveText('Systems');await expect(nav).toHaveValue('systems');
     await board.locator('[data-whiteboard-focus]').selectOption('frozen');const focused=await cameraView(page);
     await nav.selectOption('services');await expect(meter).toHaveAttribute('aria-valuenow','2');await expect(meter).toHaveAttribute('aria-valuetext','Services & delivery interfaces');
@@ -212,7 +227,7 @@ test('abstraction gauge is read-only and separate named navigation follows the c
     const source=(await board.locator('.whiteboard-sources').boundingBox())!, toolbar=(await board.locator('[data-whiteboard-toolbar]').boundingBox())!;
     expect(source.y+source.height).toBeLessThanOrEqual(toolbar.y);
     await page.screenshot({path:testInfo.outputPath('gauge-narrow-dark.png')});
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.one);await waitForSettledSaga(page);await followZoom(page);
     const sole=page.locator('[data-abstraction-gauge]');await expect(sole).toContainText('One level');await expect(sole.locator('[data-abstraction-marker],[role="meter"]')).toHaveCount(0);
     await page.getByRole('button',{name:'Zoom in whiteboard',exact:true}).click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1120);
     await page.locator('[data-abstraction-level-go]').click();await expect.poll(async()=>(await cameraView(page)).width).toBe(1400);
@@ -223,11 +238,12 @@ test('abstraction gauge is read-only and separate named navigation follows the c
 test('abstraction interaction transfers focus at the midpoint, announces each level once and retains persistent iframe state',async({page,sagaRepositories:saga,browserEvents})=>{
   test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'no-preference'});
   try{
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]'),viewport=board.locator('[data-whiteboard-viewport]'),svg=viewport.locator(':scope > svg');
     const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]'),status=board.locator('[data-abstraction-announcement]');
     await expect(node('mapped/rich-detail')).toHaveAttribute('inert','');await expect(node('mapped/rich-detail')).toHaveAttribute('tabindex','-1');
-    await node('mapped/child-summary').focus();await expect(page.locator('[data-abstraction-membership-info]')).toContainText('Child overview');
+    // Focus must start on the outgoing representation to exercise its transfer.
+    await node('mapped/child-summary').focus();await expect(node('mapped/child-summary')).toBeFocused();
     await status.evaluate(n=>{(window as any).levelAnnouncements=[];new MutationObserver(()=>{(window as any).levelAnnouncements.push(n.textContent)}).observe(n,{childList:true,subtree:true,characterData:true})});
     const wheelToDepth=async(delta:number)=>{const r=(await viewport.boundingBox())!;await page.mouse.move(r.x+r.width*.45,r.y+r.height*.3);await page.keyboard.down('Control');await page.mouse.wheel(0,-Math.log(2)*delta/.002);await page.keyboard.up('Control')};
     await wheelToDepth(.505);await expect(node('mapped/rich-detail')).toHaveAttribute('data-abstraction-interactive','true');await expect(node('mapped/child-summary')).toHaveAttribute('inert','');await expect(viewport).toBeFocused();
@@ -238,8 +254,6 @@ test('abstraction interaction transfers focus at the midpoint, announces each le
     await page.emulateMedia({reducedMotion:'reduce'});await expect(node('mapped/child-summary')).toHaveAttribute('opacity','0');await expect(node('mapped/rich-detail')).toHaveAttribute('opacity','1');
     await board.locator('[data-whiteboard-focus]').selectOption('counter');
     const panel=board.locator('[data-whiteboard-prototype="counter"]'),counter=panel.frameLocator('iframe');await expect(panel.locator('iframe')).toHaveCount(1);
-    await panel.locator('header strong').focus();await expect(page.locator('[data-abstraction-membership-info]')).toContainText('Authored levels: Landscape, Systems, Services, Internals.');
-    await expect(panel.locator('header strong')).toHaveAttribute('aria-describedby',await page.locator('[data-abstraction-membership-info]').getAttribute('id') as string);
     await panel.locator('[data-prototype-focus]').click();await expect(viewport).toBeFocused();
     await counter.getByRole('button',{name:'Count: 0'}).click();await expect(counter.getByRole('button')).toHaveText('Count: 1');const original=await panel.locator('iframe').elementHandle();
     for(const id of ['services','internals','systems','landscape','systems','internals','systems']){
@@ -257,7 +271,7 @@ test('abstraction interaction transfers focus at the midpoint, announces each le
 test('abstraction prototype source gates preserve positive-opacity sessions and release inactive appearances',async({page,sagaRepositories:saga,browserEvents})=>{
   test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
   try{
-    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+    await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
     const board=page.locator('[data-whiteboard-view]'),mapped=board.locator('[data-whiteboard-prototype="mapped/child-counter"]');
     await expect(mapped).toBeHidden();await expect(mapped.locator('iframe')).toHaveCount(0);
     await board.locator('[data-whiteboard-focus]').selectOption('mapped');await jumpLevel(page,'services');await expect(mapped.locator('iframe')).toHaveCount(1);
@@ -279,7 +293,7 @@ test('abstraction prototype source gates preserve positive-opacity sessions and 
 test('abstraction scene preserves world regions and static exports agree with reader anchors without resurrecting inactive paint',async({page,sagaRepositories:saga,browserEvents},testInfo)=>{
  test.setTimeout(120_000);const fixture=authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
  try{
-  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
   const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
   const worldBox=async(path:string)=>svg.locator('[data-instance-path="'+path+'"]').evaluate((node:SVGGraphicsElement)=>{
    const root=node.closest('[data-whiteboard-viewport]')!.querySelector(':scope > svg') as SVGSVGElement;
@@ -314,7 +328,7 @@ test('abstraction scene preserves world regions and static exports agree with re
 test('abstraction hover never reveals hidden connections or inspects hidden representations',async({page,sagaRepositories:saga,browserEvents})=>{
  test.setTimeout(120_000);authorAbstractionFixture(saga);const server=await startSagaServer(saga,null);await page.emulateMedia({reducedMotion:'reduce'});
  try{
-  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);
+  await page.goto(server.baseURL+'/technical/whiteboards/'+abstractionBoardIDs.many);await waitForSettledSaga(page);await followZoom(page);
   const board=page.locator('[data-whiteboard-view]'),svg=board.locator('[data-whiteboard-viewport] > svg');
   const node=(path:string)=>svg.locator('[data-instance-path="'+path+'"]');
   const opacity=(path:string)=>node(path).evaluate(n=>Number(getComputedStyle(n).opacity));

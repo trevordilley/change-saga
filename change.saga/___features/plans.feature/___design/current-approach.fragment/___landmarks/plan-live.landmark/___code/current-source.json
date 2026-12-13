@@ -18,11 +18,11 @@
       "note": "Explicit Live toggling, sequential bounded reads, cancellation, recoverable missing-Plan stops, and restoration of selection, drawer, details, focus and scroll."
     },
     {
-      "commit": "d66d56948917a0ad7c302d20844738bf90eb0524",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/server/whiteboard_script.go",
-      "start": 574,
-      "end": 584,
-      "digest": "sha256:f82593d4aff302b2250c3b7a77a8c3696d2d34744708197a87b3faba89af3539",
+      "start": 639,
+      "end": 650,
+      "digest": "sha256:3e1661b1625967f9c52ece5db306ccc67683aa174637de544dc54378bf0bbc35",
       "note": "Updated Plan drawing bounds retain the existing camera and make subsequent Fit operate on the new board."
     },
     {

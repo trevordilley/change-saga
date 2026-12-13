@@ -62,8 +62,14 @@ type Filter struct {
 }
 
 func Records(ctx context.Context, doc requirements.Document, head string, resolver Resolver, filter Filter) []Record {
+	return RecordsAgainst(ctx, doc, &requirements.DeprecationTargets{Root: doc.Root, SagaID: doc.SagaID}, head, resolver, filter)
+}
+
+// RecordsAgainst is Records observing targets through targets, such as one
+// reading a server snapshot's inventory and boards. targets is used by this
+// call alone.
+func RecordsAgainst(ctx context.Context, doc requirements.Document, targets *requirements.DeprecationTargets, head string, resolver Resolver, filter Filter) []Record {
 	rows := []Record{}
-	targets := requirements.DeprecationTargets{Root: doc.Root, SagaID: doc.SagaID}
 	var evaluator *requirements.RelationEvaluator
 	for _, dep := range doc.Deprecations {
 		urn, _ := requirements.DeprecationURN(doc.SagaID, dep.Identity.ID)
@@ -221,6 +227,9 @@ func matchesDefinition(dep requirements.Deprecation, sagaID string, filter Filte
 type ContentSnapshot struct {
 	document requirements.Document
 	records  sync.Map
+	// targets makes each observation's targets; nil loads them from the
+	// document's root.
+	targets func() *requirements.DeprecationTargets
 }
 
 type contentRecord struct {
@@ -230,6 +239,13 @@ type contentRecord struct {
 
 func NewContentSnapshot(document requirements.Document) *ContentSnapshot {
 	return &ContentSnapshot{document: document}
+}
+
+// NewContentSnapshotWith observes targets through what targets makes, a new
+// value for each observation, such as one reading a server snapshot's
+// inventory and boards.
+func NewContentSnapshotWith(document requirements.Document, targets func() *requirements.DeprecationTargets) *ContentSnapshot {
+	return &ContentSnapshot{document: document, targets: targets}
 }
 
 // Records selects whole records by any current candidate's exact target. A
@@ -248,7 +264,11 @@ func (snapshot *ContentSnapshot) Records(ctx context.Context, targets map[string
 		value, _ := snapshot.records.LoadOrStore(dep.Identity.ID, &contentRecord{})
 		cached := value.(*contentRecord)
 		cached.once.Do(func() {
-			cached.rows = Records(ctx, snapshot.document, "", nil, Filter{ID: dep.Identity.ID})
+			targets := &requirements.DeprecationTargets{Root: snapshot.document.Root, SagaID: snapshot.document.SagaID}
+			if snapshot.targets != nil {
+				targets = snapshot.targets()
+			}
+			cached.rows = RecordsAgainst(ctx, snapshot.document, targets, "", nil, Filter{ID: dep.Identity.ID})
 		})
 		rows = append(rows, cached.rows...)
 	}

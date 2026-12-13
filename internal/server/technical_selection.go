@@ -107,7 +107,7 @@ func (a *app) itemSelections(ctx context.Context, inventory requirements.Invento
 	if item == nil {
 		parts := strings.Split(itemTarget, ":")
 		if len(parts) == 7 && parts[0] == "urn" && parts[1] == "change-saga" && parts[2] == document.Manifest.ID && parts[3] == "whiteboard" && parts[5] == "element" {
-			if revision, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, parts[4], ""); err == nil && revision != nil {
+			if revision, err := a.sagaFiles(ctx).board(document.Manifest.ID, parts[4], ""); err == nil && revision != nil {
 				if e, ok := revision.Document.Element(parts[6]); ok {
 					item = requirements.WhiteboardItem(document.Manifest.ID, parts[4], *revision, e)
 				}

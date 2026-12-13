@@ -15,6 +15,15 @@ import (
 // every GUI, query, traceability, audit, and currency consumer reads the same
 // requirements.Relation values after this boundary.
 func ProjectSlideCriterionLinks(document *saga.Saga, records *requirements.Document) error {
+	return ProjectSlideCriterionLinksWith(document, records, func() ([]*saga.Item, error) {
+		return requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
+	})
+}
+
+// ProjectSlideCriterionLinksWith projects the links with the current
+// whiteboards' Items read through boards, such as from a server snapshot.
+// The Items are only read.
+func ProjectSlideCriterionLinksWith(document *saga.Saga, records *requirements.Document, boards func() ([]*saga.Item, error)) error {
 	if document == nil || records == nil {
 		return fmt.Errorf("project slide criterion links requires saga and requirements documents")
 	}
@@ -42,7 +51,7 @@ func ProjectSlideCriterionLinks(document *saga.Saga, records *requirements.Docum
 			}
 		}
 	}
-	items, err := requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
+	items, err := boards()
 	if err != nil {
 		return err
 	}

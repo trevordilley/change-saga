@@ -81,12 +81,12 @@
           {
             "references": [
               {
-                "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
-                "digest": "sha256:1d721aee70496cd47af2af9454fb5a5af18b8e193e30c44f8d3897218d988fb9",
-                "end": 105,
+                "commit": "f5d4ea93ed75991ebb396ca1a4c1261cb54ea6f8",
+                "digest": "sha256:cf6a94870af6c1625b93409633ed1800fe72b5e47d1b9b9fbad06b2b016ad3b1",
+                "end": 109,
                 "note": "The sagaFiles memo and its per-part builds.",
                 "path": "internal/server/sagafiles.go",
-                "start": 22
+                "start": 21
               },
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
@@ -95,6 +95,14 @@
                 "note": "The sagaFiles memo and its per-part builds.",
                 "path": "internal/server/sagafiles.go",
                 "start": 189
+              },
+              {
+                "commit": "f5d4ea93ed75991ebb396ca1a4c1261cb54ea6f8",
+                "path": "internal/server/sagafiles_full.go",
+                "digest": "sha256:55fa9ff6923e830a64c23a9759019f262e937e241eb2d52da3e1375b7f3724bb",
+                "note": "Plan data-model pages share one complete validated Saga per full-file fingerprint, including coverage, claims and verifications; unchanged concurrent requests share the load.",
+                "start": 11,
+                "end": 45
               }
             ],
             "version": 2

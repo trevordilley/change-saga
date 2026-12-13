@@ -37,7 +37,7 @@ func TestSlideStorySummaryUsesOnlyItsExactItems(t *testing.T) {
 	add("unrelated", saga.ItemTarget("visual", "another-slide", "node"), story, requirements.RelationActive)
 	add("old", item, story, requirements.RelationSuperseded)
 	view := makeFragmentView(fragment, viewScope{})
-	if err := decorateFragmentStories(document, records, view); err != nil {
+	if err := decorateFragmentStories(&sagaFiles{root: document.Root}, document, records, view); err != nil {
 		t.Fatal(err)
 	}
 	if view.Stories.Count != 1 || len(view.Stories.Links) != 2 || len(view.Stories.Legacy) != 2 {
@@ -59,7 +59,7 @@ func TestSlideStorySummaryUsesOnlyItsExactItems(t *testing.T) {
 	records.Relations[0].FromContentDigest = "sha256:" + strings.Repeat("f", 64)
 	records.Relations[1].To = "urn:change-saga:visual:story:missing"
 	view = makeFragmentView(fragment, viewScope{})
-	if err := decorateFragmentStories(document, records, view); err != nil {
+	if err := decorateFragmentStories(&sagaFiles{root: document.Root}, document, records, view); err != nil {
 		t.Fatal(err)
 	}
 	if view.Stories.Links[0].Status != requirements.CurrencyStale || view.Stories.Links[1].Status != requirements.CurrencyInvalid {
@@ -68,7 +68,7 @@ func TestSlideStorySummaryUsesOnlyItsExactItems(t *testing.T) {
 	// A broad-only slide offers migration guidance but no Item story control.
 	records.Relations = records.Relations[2:4]
 	view = makeFragmentView(fragment, viewScope{})
-	if err := decorateFragmentStories(document, records, view); err != nil {
+	if err := decorateFragmentStories(&sagaFiles{root: document.Root}, document, records, view); err != nil {
 		t.Fatal(err)
 	}
 	if view.Stories.Count != 0 || view.LandmarkViews[0].Stories.Count != 0 || len(view.Stories.Legacy) != 2 {
@@ -95,7 +95,7 @@ func TestSlideStoryHoverProjectsEmbeddedTransactionCriterionLinks(t *testing.T) 
 		CurrentRevision: &requirements.Revision{ID: "r1", Story: story, Title: "Safe checkout", AcceptanceCriteria: []requirements.Criterion{{ID: "safe", Statement: "Cart is preserved"}}},
 	}}}
 	view := makeFragmentView(findFragmentByTarget(document, slide.Target), viewScope{})
-	if err := decorateFragmentStories(document, records, view); err != nil {
+	if err := decorateFragmentStories(&sagaFiles{root: document.Root}, document, records, view); err != nil {
 		t.Fatal(err)
 	}
 	if view.Stories.Count != 1 || len(view.Stories.Links) != 1 || view.Stories.Links[0].Criterion != "Cart is preserved" || view.Stories.Links[0].Status != requirements.CurrencyCurrent {

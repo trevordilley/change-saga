@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "3a562ec20fe9f540890452bd9c1cb0f1618d42fa",
+      "path": "internal/quality/mutation.go",
+      "start": 859,
+      "end": 875,
+      "digest": "sha256:9618b9f7e871b9b79f81d5867490d0da5c2d63f778143919dace107b9813fdb2",
+      "note": "Maps policy and test-case records to project Quality paths, or to the owning feature's paths for legacy feature-local records."
+    }
+  ]
+}

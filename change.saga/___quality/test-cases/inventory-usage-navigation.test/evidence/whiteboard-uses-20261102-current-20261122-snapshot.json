@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "whiteboard-uses-20261102-current-20261122-snapshot",
+  "test_case": "urn:change-saga:change-saga:test-case:inventory-usage-navigation",
+  "test_revision": "sha256:50e0e382d63e06f2ffd429e625e19f702ba91e824d155209c1521781f39b2148",
+  "role": "implementation_under_test",
+  "steps": [
+    "navigate"
+  ],
+  "code": [
+    {
+      "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
+      "path": "internal/server/technical.go",
+      "start": 236,
+      "end": 289,
+      "digest": "sha256:6287569152e1fc77825a6ee8739c547c05179bced7ec569a64dc9f9bef09af9e"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:inventory-usage-navigation:evidence:whiteboard-uses-20261102-current-20261122"
+  ],
+  "created_at": "2026-12-11T22:00:33Z",
+  "request_id": "snapshot-reassess-inventory-usage-navigation-whiteboard-uses-20261102-current-20261122"
+}

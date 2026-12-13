@@ -152,10 +152,23 @@ type technicalUsageIndex struct {
 	items     map[string]*saga.Item
 	// titles names every deck and slide by URN.
 	titles map[string]string
+	// files is the snapshot boards are read from.
+	files *sagaFiles
 }
 
-func indexTechnicalUsages(document *saga.Saga, inventory requirements.Inventory) technicalUsageIndex {
-	usages := technicalUsageIndex{index: inventoryview.Build(document, &inventory), inventory: inventory, document: document, locations: indexManifestTargets(document), items: map[string]*saga.Item{}, titles: map[string]string{}}
+// board is a board's current content, read through the snapshot.
+func (usages technicalUsageIndex) board(sagaID, id string) (*requirements.WhiteboardRevision, error) {
+	return usages.files.board(sagaID, id, "")
+}
+
+// indexTechnicalUsages indexes the uses of inventory's definitions, reading
+// boards through files. With no files, each board is read afresh.
+func indexTechnicalUsages(files *sagaFiles, document *saga.Saga, inventory requirements.Inventory) technicalUsageIndex {
+	if files == nil {
+		files = &sagaFiles{root: document.Root}
+	}
+	boards, _ := files.currentBoardItems(document.Manifest.ID)
+	usages := technicalUsageIndex{index: inventoryview.BuildWith(document, &inventory, boards), inventory: inventory, document: document, locations: indexManifestTargets(document), items: map[string]*saga.Item{}, titles: map[string]string{}, files: files}
 	var decks []*saga.Deck
 	decks = append(decks, document.Decks...)
 	for _, review := range document.Reviews {
@@ -232,7 +245,7 @@ func (usages technicalUsageIndex) usage(use inventoryview.Use) technicalUsage {
 		parts := strings.Split(use.Item, ":")
 		if len(parts) == 7 {
 			usage.Href = whiteboardHref(parts[4], "")
-			if revision, err := requirements.LoadWhiteboard(usages.document.Root, parts[2], parts[4], ""); err == nil && revision != nil {
+			if revision, err := usages.board(parts[2], parts[4]); err == nil && revision != nil {
 				usage.Href = whiteboardFocusHref(usage.Href, boardElementPath(revision.Document, parts[6]))
 			}
 		}
@@ -355,7 +368,7 @@ func technicalLanding(_ requirements.Inventory) []technicalAreaView {
 	return areas
 }
 
-func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, segment, query string) *technicalPageView {
+func (a *app) technicalPage(ctx context.Context, inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, segment, query string) *technicalPageView {
 	view := &technicalPageView{Query: query, Newness: newness}
 	if segment == "" {
 		view.Areas = technicalLanding(inventory)
@@ -365,7 +378,7 @@ func (a *app) technicalPage(inventory requirements.Inventory, usages technicalUs
 	var directory *directoryView
 	switch segment {
 	case "erd":
-		view.DataModel = a.technicalDataModel(inventory, usages, newness, query)
+		view.DataModel = a.technicalDataModel(ctx, inventory, usages, newness, query)
 		return view
 	case "systems":
 		view.Systems = technicalDirectory("technical-systems", "Systems", view.Area.Lede, "System", "Systems", "change-saga system add", view.Area.Href())
@@ -569,12 +582,13 @@ func technicalKindTitle(kind string) string {
 
 // technicalShell serves the pages' routes inside the app shell.
 func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route appRoute, query url.Values) (*technicalPageView, *technicalEntityView, error) {
-	inventory, err := requirements.LoadInventory(a.root, document.Manifest.ID)
+	files := a.sagaFiles(ctx)
+	inventory, err := files.inventory(document.Manifest.ID)
 	if err != nil {
 		return nil, nil, err
 	}
 	if route.kind == "whiteboard" {
-		ids, listErr := requirements.ListWhiteboardIDs(a.root)
+		ids, listErr := files.boardIDs()
 		if listErr != nil {
 			return nil, nil, listErr
 		}
@@ -589,18 +603,18 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 			return nil, nil, errTechnicalNotFound
 		}
 		if query.Get("content_digest") != "" {
-			if _, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, route.id, query.Get("content_digest")); err != nil {
+			if _, err := files.board(document.Manifest.ID, route.id, query.Get("content_digest")); err != nil {
 				return nil, nil, errTechnicalNotFound
 			}
 		}
-		board := a.makeNamedWhiteboardView(inventory, route.id, query.Get("content_digest"))
+		board := a.makeNamedWhiteboardView(ctx, inventory, route.id, query.Get("content_digest"))
 		if board == nil {
 			return nil, nil, errTechnicalNotFound
 		}
 		return &technicalPageView{Whiteboard: board}, nil, nil
 	}
 	if route.kind == "technical" || route.kind == "technical-essay" {
-		view := a.technicalPage(inventory, technicalUsageIndex{}, nil, "", "")
+		view := a.technicalPage(ctx, inventory, technicalUsageIndex{}, nil, "", "")
 		pkg := applayout.OverviewTechnicalDesign
 		if route.kind == "technical-essay" {
 			pkg = "technical-design-" + route.id + ".fragment"
@@ -618,16 +632,16 @@ func (a *app) technicalShell(ctx context.Context, document *saga.Saga, route app
 		return view, nil, nil
 	}
 
-	usages := indexTechnicalUsages(document, inventory)
+	usages := indexTechnicalUsages(files, document, inventory)
 	newness := a.comparisonNewness(ctx, document.Manifest)
 	if route.kind == "technical-area" {
-		view := a.technicalPage(inventory, usages, newness, route.id, query.Get("q"))
+		view := a.technicalPage(ctx, inventory, usages, newness, route.id, query.Get("q"))
 		if view.DataModel != nil {
 			if revision := query.Get("content_digest"); revision != "" {
-				if board, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, "data-model", revision); err != nil || board == nil {
+				if board, err := files.board(document.Manifest.ID, "data-model", revision); err != nil || board == nil {
 					return nil, nil, errTechnicalNotFound
 				}
-				view.DataModel.Whiteboard = a.makeNamedWhiteboardView(inventory, "data-model", revision)
+				view.DataModel.Whiteboard = a.makeNamedWhiteboardView(ctx, inventory, "data-model", revision)
 			}
 			if fragment := document.OverviewPart(applayout.OverviewDataModel); fragment != nil {
 				view.DataModel.Overview = makeFragmentView(fragment, viewScope{})
@@ -656,7 +670,8 @@ func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid definition reference", http.StatusBadRequest)
 		return
 	}
-	inventory, err := requirements.LoadInventory(a.root, document.Manifest.ID)
+	files := a.sagaFiles(r.Context())
+	inventory, err := files.inventory(document.Manifest.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -665,8 +680,9 @@ func (a *app) technicalUsagesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The definition is missing.", http.StatusNotFound)
 		return
 	}
+	usages := indexTechnicalUsages(files, document, inventory)
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")
-	renderHTML(w, a.template, "technical-usages", indexTechnicalUsages(document, inventory).view(target), "The usages could not be rendered.")
+	renderHTML(w, a.template, "technical-usages", usages.view(target), "The usages could not be rendered.")
 }
 
 const technicalTemplates = `

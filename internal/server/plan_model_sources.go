@@ -22,13 +22,14 @@ func (a *app) planModelSources(r *http.Request, plan *saga.Plan, sagaID string) 
 	if !hasSources {
 		return nil
 	}
-	inventory, inventoryErr := a.sagaFiles(r.Context()).inventory(sagaID)
+	files := a.sagaFiles(r.Context())
+	inventory, inventoryErr := files.inventory(sagaID)
 	destinations := map[diagram.SourceReference][]planLink{}
 	boardNote := "No overall ERD is assigned. The assessed definition remains independently addressable."
-	if metadata, err := requirements.LoadWhiteboardMetadata(a.root, sagaID); err == nil && metadata.Roles["erd"] != "" {
+	if metadata, err := files.boardMetadata(sagaID); err == nil && metadata.Roles["erd"] != "" {
 		id := metadata.Roles["erd"]
 		boardNote = "The overall ERD could not be opened. The assessed baseline has not changed."
-		if board, err := requirements.LoadResolvedWhiteboard(a.root, sagaID, id, ""); err == nil && board != nil {
+		if board, err := files.resolvedBoard(sagaID, id, ""); err == nil && board != nil {
 			if description, err := board.Composition.Describe(""); err == nil {
 				boardNote = "This exact baseline is not depicted in the current overall ERD. No different content was substituted."
 				base := whiteboardMetadataHref(metadata, id, whiteboardContentDigest(board.Revision))

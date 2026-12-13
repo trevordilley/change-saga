@@ -95,11 +95,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "02008023b3833c4b0e988b76021826c48c50cea2",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 566,
-                "end": 642,
-                "digest": "sha256:358167ea48ac0cb7bbf581521210a68d1788d5124119c4abb3b1e9a699fa1a59",
+                "start": 572,
+                "end": 652,
+                "digest": "sha256:0fa5985701d68ad0d570104d904eba13597f2fb51c7959825ba82ec57ddd7754",
                 "note": "Versioned query envelope and operation discovery, including exact prototype definition pins and source metadata."
               }
             ]
@@ -121,11 +121,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 241,
-                "end": 334,
-                "digest": "sha256:ad2abc49b293696a4fe00e4469a56b885595e319014605acc88d0dbdf4b1b815",
+                "start": 243,
+                "end": 340,
+                "digest": "sha256:01dd1bc6da61d10544db6919ad4246191b71d60b0640f086e573abb80ae32df4",
                 "note": "Versioned query envelope and operation discovery"
               }
             ]
@@ -197,11 +197,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/livingapp/session.go",
                 "start": 151,
-                "end": 196,
-                "digest": "sha256:931d0d2477005b74c5ed9535578e4c67a29e42a0ab4d12a536aca90c3f895ff0",
+                "end": 200,
+                "digest": "sha256:c0f7e22d68f1fb1d693685354ea7a378adf37a15c008f5f0f9657d110c52d2bd",
                 "note": "Defines the product-graph operations owned by livingapp and pages them through its transport-neutral session."
               }
             ]
@@ -210,11 +210,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query_reviewapp.go",
                 "start": 172,
                 "end": 179,
-                "digest": "sha256:277d1ba570ec46010e95c3ac152e931cd83caf5e103241e8f3b929b7cd53d48a",
+                "digest": "sha256:cf6af8941f58358a2d6d28e0621bd5f9df8e1e0d3ebe0639e958adaf8a9ba37c",
                 "note": "Routes living operations through a second domain session while reusing reviewapp's public snapshot so both projections stay comparable."
               }
             ]

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/twentyideas/changesaga/internal/diagram"
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
@@ -219,4 +220,47 @@ func TestFeatureRemoveWithContentDeletesTheFeatureAndReportsWhatOthersLost(t *te
 		t.Fatal("the feature directory must be gone")
 	}
 	assertValid(t, root)
+}
+
+func TestStoryRemovalReportsDirectWhiteboardStoryLinks(t *testing.T) {
+	root := newAuthoredSaga(t)
+	story := addStory(t, root, testFeature, "design").Resource
+	doc := diagram.Document{Version: 1, Width: 400, Height: 200, Elements: []diagram.Element{{ID: "node", Kind: "node", Shape: "rect", Style: "normal", Label: "Design", Width: 200, Height: 100, Stories: []string{story}}}}
+	if _, err := requirements.PublishWhiteboard(context.Background(), root, "atomic", "design", "", "", "Design", doc); err != nil {
+		t.Fatal(err)
+	}
+	target := requirements.WhiteboardElementTarget("atomic", "design", "node")
+	for _, dry := range []bool{true, false} {
+		args := []string{"remove", root, "--story", story, "--json"}
+		if dry {
+			args = append(args, "--dry-run")
+		}
+		var output bytes.Buffer
+		if err := Story(context.Background(), args, &output); err != nil {
+			t.Fatal(err)
+		}
+		var result removalOutput
+		if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, row := range result.Adjust {
+			if row.Record == target && len(row.Missing) == 1 && row.Missing[0] == story {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("dry=%v missing whiteboard adjustment: %+v", dry, result.Adjust)
+		}
+	}
+	status, err := livingapp.LoadStatus(context.Background(), livingapp.StatusOptions{SagaRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range status.Dangling {
+		if row.Record == target && len(row.Missing) == 1 && row.Missing[0] == story {
+			return
+		}
+	}
+	t.Fatalf("direct story link missing from status: %+v", status.Dangling)
 }

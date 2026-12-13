@@ -35,7 +35,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/twentyideas/changesaga/internal/semanticgraph"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
 	"github.com/twentyideas/changesaga/internal/store"
 )
@@ -789,7 +788,8 @@ func (a *app) sectionBody(w http.ResponseWriter, r *http.Request) {
 // separate lazy surface: reading prose must never start or wait for a source
 // comparison or coverage build.
 func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
-	document := a.narrativeDocument(r.Context())
+	files := a.sagaFiles(r.Context())
+	document := files.narrative()
 	if document == nil {
 		http.Error(w, "The saga could not be loaded.", http.StatusInternalServerError)
 		return
@@ -807,7 +807,7 @@ func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Story links could not be loaded.", http.StatusInternalServerError)
 			return
 		}
-		if err := decorateFragmentStories(document, records, view); err != nil {
+		if err := decorateFragmentStories(files, document, records, view); err != nil {
 			http.Error(w, "Story links could not be resolved.", http.StatusInternalServerError)
 			return
 		}
@@ -1357,7 +1357,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	if narrated {
 		requirementsDocument, err = files.projectedRecords(document.Manifest.ID)
 	} else {
-		err = semanticgraph.ProjectSlideCriterionLinks(document, &requirementsDocument)
+		err = files.projectSlideLinks(document, &requirementsDocument)
 	}
 	if err != nil {
 		return nil, errors.New("The complete-slide criterion links could not be loaded. Run change-saga validate for details.")
@@ -1367,6 +1367,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 		tests = quality.Document{SagaID: document.Manifest.ID}
 	}
 	graph := newAppGraph(document, requirementsDocument, tests)
+	graph.files = files
 	// A feature's chapters and explanations belong to its page, and the design
 	// system's to its own; the overview holds only the app's own.
 	appReport := *reportRoot
@@ -1458,7 +1459,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	}
 	data.TermsMode = data.Terms.Active
 	if len(requirementsDocument.Deprecations) > 0 || route.kind == "deprecations" {
-		metadata, _ := requirements.LoadWhiteboardMetadata(a.root, document.Manifest.ID)
+		metadata, _ := files.boardMetadata(document.Manifest.ID)
 		if route.kind == "deprecations" {
 			data.Deprecations = makeDeprecationDirectory(requirementsDocument, graph, metadata, r.URL.Query())
 		} else {
@@ -1555,20 +1556,22 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	var technicalRows []*navNodeView
 	var board *whiteboardView
 	if inventoryErr == nil {
-		board = files.whiteboard(func() *whiteboardView {
-			if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") == "" {
-				return data.Technical.DataModel.Whiteboard
-			}
-			return a.makeWhiteboardView(inventory)
-		})
+		// The ERD-role board is an ordinary shared read: the data-model page
+		// already holds its current view, and every other page reads it from
+		// the snapshot.
+		if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") == "" {
+			board = data.Technical.DataModel.Whiteboard
+		} else {
+			board = a.makeWhiteboardView(r.Context(), inventory)
+		}
 		technicalBoardPresentation(data.Technical, inventory, board)
 		navBoard := board
 		if data.Technical != nil && data.Technical.DataModel != nil && r.URL.Query().Get("content_digest") != "" {
 			navBoard = data.Technical.DataModel.Whiteboard
 		}
 		technicalRows = technicalNav(inventory, document.OverviewPart(applayout.OverviewDataModel) != nil, navBoard)
-		named, namedErr := files.whiteboardDocuments(func() ([]whiteboardDocumentView, error) { return a.whiteboardDocuments(document.Manifest.ID) })
-		metadata, metadataErr := requirements.LoadWhiteboardMetadata(a.root, document.Manifest.ID)
+		named, namedErr := files.whiteboardDocuments(func() ([]whiteboardDocumentView, error) { return a.whiteboardDocuments(files, document.Manifest.ID) })
+		metadata, metadataErr := files.boardMetadata(document.Manifest.ID)
 		applyWhiteboardRoles(data.Technical, technicalRows, named, metadata)
 		if metadataErr != nil {
 			namedErr = metadataErr

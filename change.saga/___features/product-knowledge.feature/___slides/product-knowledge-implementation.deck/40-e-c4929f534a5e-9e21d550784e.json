@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/livingapp/session.go",
       "start": 151,
-      "end": 196,
-      "digest": "sha256:931d0d2477005b74c5ed9535578e4c67a29e42a0ab4d12a536aca90c3f895ff0",
+      "end": 200,
+      "digest": "sha256:c0f7e22d68f1fb1d693685354ea7a378adf37a15c008f5f0f9657d110c52d2bd",
       "note": "Dispatches typed operations and proves pagination cursors remain deterministic and snapshot-bound."
     }
   ]

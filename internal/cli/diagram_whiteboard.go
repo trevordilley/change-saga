@@ -2,8 +2,10 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/twentyideas/changesaga/internal/coderesolve"
 	"github.com/twentyideas/changesaga/internal/diagram"
@@ -50,6 +52,14 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	from := flags.String("from", "", "complete diagram.Document JSON file, or - for stdin")
 	title := flags.String("name", "Whiteboard", "whiteboard title")
 	format := flags.String("format", "text", "text or json (describe)")
+	level := flags.String("level", "", "describe: only what is painted at this abstraction level")
+	inside := flags.String("inside", "", "describe: one element's whole inside, every level (any of its paths)")
+	view := flags.String("view", "", "describe: outline (compact concept tree; default for text) or full (every representation; default for json)")
+	var stories, intents stringList
+	if op == "describe" {
+		flags.Var(&stories, "story", "story URN to match; repeat for any selected story")
+		flags.Var(&intents, "intent", "proposed, implemented or unspecified; repeat for any selected intent")
+	}
 	jsonOutput := flags.Bool("json", false, "machine-readable result")
 	if err := flags.Parse(normalizeLivingArgs(args)); err != nil {
 		return err
@@ -59,6 +69,10 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	}
 	if *format != "text" && *format != "json" {
 		return fmt.Errorf("--format must be text or json")
+	}
+	filter := diagram.Filter{Stories: stories, Intents: intents}
+	if err := filter.Validate(); err != nil {
+		return err
 	}
 	root := flags.Arg(0)
 	manifest, err := saga.ReadManifest(root)
@@ -124,14 +138,67 @@ func whiteboardCommand(ctx context.Context, op string, args []string, out io.Wri
 	if err != nil {
 		return err
 	}
-	description, err := value.Composition.Describe(*focus)
+	if *view != "" && *view != "outline" && *view != "full" {
+		return fmt.Errorf("--view must be outline or full")
+	}
+	if op != "describe" && (*level != "" || *inside != "" || *view != "") {
+		return fmt.Errorf("--level, --inside and --view apply only to whiteboard describe")
+	}
+	if op == "describe" && (*level != "" || *inside != "") && *view == "full" {
+		return fmt.Errorf("--level and --inside read the outline; drop --view full")
+	}
+	outline := op == "describe" && *focus == "" && (*view == "outline" || *level != "" || *inside != "" || (*view == "" && *format == "text"))
+	if outline {
+		options := diagram.OutlineOptions{Level: *level, Inside: *inside, Filter: filter}
+		// A leveled board opens progressively: the opening level first.
+		if a := value.Revision.Document.Abstraction; options.Level == "" && options.Inside == "" && *view == "" && a != nil && len(a.Levels) > 1 {
+			options.Level = a.InitialLevel
+			if options.Level == "" {
+				options.Level = a.Levels[0].ID
+			}
+		}
+		result, err := value.Composition.Outline(options)
+		if err != nil {
+			return err
+		}
+		if *format == "json" {
+			// Agents parse the outline rather than read it, so it is compact.
+			encoder := json.NewEncoder(out)
+			encoder.SetEscapeHTML(false)
+			return encoder.Encode(map[string]any{"whiteboard": *boardID, "name": displayName, "content_digest": digest, "outline": result})
+		}
+		if _, err := fmt.Fprintf(out, "Whiteboard %s: %s (content %s)\n", *boardID, displayName, digest); err != nil {
+			return err
+		}
+		result.WriteText(out, "whiteboard describe --id "+*boardID)
+		return nil
+	}
+	description, err := value.Composition.DescribeFiltered(*focus, filter)
 	if err != nil {
 		return err
 	}
 	if op == "check" {
 		warnings := whiteboardNoteWarnings(value.Revision.Document, manifest.Source.Repository)
+		needsStoryState := false
+		for _, instance := range append(description.Elements, description.Connections...) {
+			if len(instance.Stories) > 0 && (instance.Intent == "proposed" || instance.Intent == "implemented") {
+				needsStoryState = true
+				break
+			}
+		}
+		if needsStoryState {
+			records, err := requirements.Load(root, manifest.ID)
+			if err != nil {
+				warnings = append(warnings, whiteboardWarning{Code: "intent_consistency_unavailable", Message: fmt.Sprintf("Could not evaluate intent against story lifecycle: %v", err)})
+			} else {
+				warnings = append(warnings, whiteboardIntentWarnings(description, records)...)
+			}
+		}
 		for _, d := range description.AbstractionDiagnostics {
 			warnings = append(warnings, whiteboardWarning{Element: d.Element, Code: "abstraction_inactive_" + d.Field, Message: d.Message})
+		}
+		for _, message := range value.Revision.Document.AbstractionPrecisionWarnings() {
+			warnings = append(warnings, whiteboardWarning{Code: "abstraction_precision", Message: message})
 		}
 		if *jsonOutput || *format == "json" {
 			return writeJSON(out, map[string]any{"whiteboard": *boardID, "content_digest": digest, "valid": true, "warnings": warnings})
@@ -189,7 +256,7 @@ func writeWhiteboardInstance(out io.Writer, instance diagram.Instance) {
 	if instance.About != "" {
 		fmt.Fprintf(out, " about=%s", instance.About)
 	}
-	fmt.Fprintln(out)
+	fmt.Fprintf(out, " intent=%s stories=%s\n", instance.Intent, strings.Join(instance.Stories, ","))
 	diagram.WriteElementAbstraction(out, element.Abstraction)
 	diagram.WriteAbstractionInstance(out, instance.Abstraction)
 	for _, text := range []string{element.Summary, element.Description, element.Detail, element.Note} {

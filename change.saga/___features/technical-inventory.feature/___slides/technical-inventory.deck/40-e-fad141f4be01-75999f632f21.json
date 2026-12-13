@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/requirements/inventory.go",
       "start": 381,
       "end": 538,
-      "digest": "sha256:521fd1d8c5ddf187391d14c1e25c01c6f1120c0fcbe606036621c4218147e4f2",
+      "digest": "sha256:27ac345b74147df04e12236a2c97f06a010bac586918db654090b588d8333dfc",
       "note": "Strict current and legacy technical packages load independently, with bounded file, JSON and structural validation."
     }
   ]

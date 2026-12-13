@@ -70,7 +70,7 @@ func TestBoardDiagramRoundTripsThroughApplySlide(t *testing.T) {
 	for _, want := range []string{
 		"Sections:\n  backend \"Backend\"\n    members: store\n",
 		"  store \"Store\" shape=datastore in=backend\n",
-		"Notes:\n  why: sticky about store \"One row per job.\"\n  first: pin about worker \"1\"\n  retries: bubble about write \"Retried twice\"\n",
+		"Notes:\n  why: sticky about store \"One row per job.\"\n    intent=unspecified stories=\n  first: pin about worker \"1\"\n    intent=unspecified stories=\n  retries: bubble about write \"Retried twice\"\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("describe lacks %q:\n%s", want, text)

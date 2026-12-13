@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -263,7 +264,7 @@ for(const abstraction of [undefined,{version:1,levels:[{id:'one',name:'One',zoom
  assert(zoomed.width<home.width);if(abstraction) near(a.depthForCamera(abstraction.levels,a.referenceWidth(doc),zoomed.width),0);
 }
 assert.equal(a.normalizeCamera(v.resize[0].view,0,1200),null);
-for(const t of JSON.parse(process.argv[1])) {
+for(const t of JSON.parse(fs.readFileSync(process.argv[2],'utf8'))) {
  const got=a.project(t.scene,t.depth,t.reduced);assert.equal(got.length,t.want.length);
  for(let i=0;i<got.length;i++) {assert.equal(got[i].path,t.want[i].path);near(got[i].opacity,t.want[i].opacity);assert.equal(got[i].interactive,t.want[i].interactive);}
 }
@@ -287,7 +288,17 @@ for(const t of JSON.parse(process.argv[1])) {
 		}
 	}
 	raw, _ := json.Marshal(vectors)
-	out, err := exec.Command(node, "-e", script, string(raw)).CombinedOutput()
+	// Windows caps a command line at 32K characters; pass the script and
+	// vectors as files instead of arguments.
+	dir := t.TempDir()
+	scriptPath, vectorsPath := filepath.Join(dir, "parity.js"), filepath.Join(dir, "vectors.json")
+	if err := os.WriteFile(scriptPath, []byte(script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(vectorsPath, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command(node, scriptPath, vectorsPath).CombinedOutput()
 	if err != nil {
 		t.Fatalf("browser domain parity: %v\n%s", err, out)
 	}

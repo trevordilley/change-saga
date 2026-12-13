@@ -39,11 +39,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "48b4f2f373611937f3e4867539bdbcc230b334b4",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 245,
-                "end": 287,
-                "digest": "sha256:b42b9046567af5f6fdc447e713ca63451272f422300a4abf071caee85b108170",
+                "start": 247,
+                "end": 291,
+                "digest": "sha256:8ea36d72ed51f77fd8d2394a711cb2fe002a787ef1f6bfab064dfadd6fd15797",
                 "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
               }
             ]
@@ -52,11 +52,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 301,
-                "end": 334,
-                "digest": "sha256:8b5cf823b6b7db7cd7a058252dd766f9afb4d4cdea40d1159cb74779535e9ee1",
+                "start": 305,
+                "end": 340,
+                "digest": "sha256:5e77cbd13dfa45baa35fe706227cf52cf66c88e2701339d97807fe887833b044",
                 "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
               }
             ]
@@ -78,11 +78,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "02008023b3833c4b0e988b76021826c48c50cea2",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 573,
-                "end": 609,
-                "digest": "sha256:8dee1645f7aa296fbfba7754c079ea46b8a35e6433fd91287986af65c9734ba6",
+                "start": 579,
+                "end": 617,
+                "digest": "sha256:dde451e0a539df84f95d76586ec782389fdd06b5179ef93b07c2e8405394cc91",
                 "note": "Schema data paths for inventory and other supported reads; prototype discovery now exposes exact definition identity and source metadata."
               }
             ]
@@ -91,11 +91,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/query.go",
-                "start": 617,
-                "end": 642,
-                "digest": "sha256:3287b6d2478c558788e1c98467b1ec53f1b1c71bba58d16a8ec7931c073cbccf",
+                "start": 625,
+                "end": 652,
+                "digest": "sha256:9d76b03d20ee56f957e9b24a8216175a88a01ee39c8a37cef37573f86468e8ff",
                 "note": "Operation registry, usage, purpose and schema data paths for the inventory reads."
               }
             ]
@@ -117,11 +117,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
                 "path": "internal/cli/testdata/query/help.golden",
                 "start": 1,
                 "end": 1,
-                "digest": "sha256:f58b9693f701506500cad4a30f4632c29cd7a0c5d71416a00893eaaafd9b7f4f",
+                "digest": "sha256:84396400ac83cb237a701cff2caceba856ac038f59864128cc816c5167f2ff3c",
                 "note": "Help golden for the operation list."
               }
             ]

@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/applayout/applayout.go",
-      "start": 90,
-      "end": 90,
-      "digest": "sha256:4445a2cef9a25810d3622972565d927dbe24eff185acf4564748b2e020896820",
+      "start": 92,
+      "end": 92,
+      "digest": "sha256:d6aaa8a46378b812ace0d9edbf8f1e9b1e8f9166fb3c078d76ecdd9ef684a0da",
       "note": "Strict current and legacy technical packages load independently, with bounded file, JSON and structural validation."
     }
   ]

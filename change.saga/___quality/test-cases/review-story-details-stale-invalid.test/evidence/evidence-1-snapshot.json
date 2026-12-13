@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "citations": [],
+  "code": [
+    {
+      "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
+      "digest": "sha256:f4c417ac4e77523f63a0682de588023569ed852411f97c8302cb13c950a1cfea",
+      "end": 66,
+      "path": "internal/server/storylinks_test.go",
+      "start": 58
+    }
+  ],
+  "created_at": "2026-12-11T22:00:33Z",
+  "id": "evidence-1-snapshot",
+  "request_id": "snapshot-reassess-review-story-details-stale-invalid-evidence-1",
+  "role": "test_implementation",
+  "steps": [
+    "stale"
+  ],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:review-story-details-stale-invalid:evidence:evidence-1"
+  ],
+  "test_case": "urn:change-saga:change-saga:test-case:review-story-details-stale-invalid",
+  "test_revision": "sha256:4137303b06c13d58850d8f7f4a36f1283b6eecefd7395d73c573b70faf65272a",
+  "verifications": [],
+  "version": 5
+}

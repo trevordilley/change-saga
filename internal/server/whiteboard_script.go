@@ -3,6 +3,124 @@ package server
 // This runs inside the application shell and shares its page lifecycle and
 // pinned-definition drawer. It never persists a pan, focus, or selection.
 const whiteboardJavaScript = `
+  // A standard multi-select combobox: focus searches, arrows navigate, Enter selects.
+  function prepareWhiteboardScopePicker(board, onChange) {
+    const picker=q('[data-whiteboard-scope-picker]',board);
+    if(!picker) return null;
+    const input=q('[data-whiteboard-scope-search]',picker), list=q('[data-whiteboard-scope-options]',picker);
+    const empty=q('[data-whiteboard-scope-empty]',picker);
+    const summary=q('[data-whiteboard-scope-summary]',picker), options=qa('[data-whiteboard-scope-option]',picker);
+    const chips=qa('[data-whiteboard-selected-feature]',picker), removals=qa('[data-whiteboard-feature-remove]',picker);
+    const signal=pageScope.signal, selected=new Set();
+    let visible=[], active=-1;
+    function highlight(index) {
+      active=index;
+      for(const option of options) option.dataset.active=String(option===visible[active]);
+      if(visible[active]) {input.setAttribute('aria-activedescendant',visible[active].id);visible[active].scrollIntoView({block:'nearest'});}
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function search() {
+      const term=input.value.trim().toLocaleLowerCase();
+      visible=options.filter(option=>option.textContent.trim().toLocaleLowerCase().includes(term));
+      for(const option of options) option.hidden=!visible.includes(option);
+      empty.hidden=visible.length>0;
+      highlight(visible.length?0:-1);
+    }
+    function open() {list.hidden=false;input.setAttribute('aria-expanded','true');search();}
+    function close() {list.hidden=true;empty.hidden=true;input.setAttribute('aria-expanded','false');highlight(-1);}
+    function notify() {
+      for(const option of options) option.setAttribute('aria-selected',String(selected.has(option.dataset.whiteboardScopeOption)));
+      const chosen=options.filter(option=>selected.has(option.dataset.whiteboardScopeOption));
+      for(const chip of chips) chip.hidden=!selected.has(chip.dataset.whiteboardSelectedFeature);
+      summary.hidden=!chosen.length;
+      onChange(chosen);
+    }
+    function toggle(option) {
+      const key=option.dataset.whiteboardScopeOption;
+      selected.has(key)?selected.delete(key):selected.add(key);
+      notify();input.focus();
+    }
+    input.addEventListener('focus',open,{signal});
+    input.addEventListener('click',()=>{if(list.hidden) open();},{signal});
+    input.addEventListener('input',open,{signal});
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Tab') {close();return;}
+      if(event.key==='Escape') {if(!list.hidden){event.preventDefault();event.stopPropagation();close();}return;}
+      if(!['ArrowDown','ArrowUp','Enter','Home','End'].includes(event.key)) return;
+      if((event.key==='Home'||event.key==='End')&&list.hidden) return;
+      if(event.key==='Enter'&&list.hidden) return;
+      event.preventDefault();event.stopPropagation();
+      if(list.hidden) {open();return;}
+      if(event.key==='Enter') {if(visible[active]) toggle(visible[active]);return;}
+      if(visible.length) highlight(event.key==='Home'?0:event.key==='End'?visible.length-1:(active+(event.key==='ArrowUp'?-1:1)+visible.length)%visible.length);
+    },{signal});
+    for(const option of options) {
+      option.addEventListener('pointerdown',event=>event.preventDefault(),{signal});
+      option.addEventListener('click',()=>toggle(option),{signal});
+    }
+    for(const button of removals) button.addEventListener('click',()=>{
+      const wasClosed=list.hidden;
+      selected.delete(button.dataset.whiteboardFeatureRemove);notify();input.focus({preventScroll:true});
+      if(wasClosed) close();
+    },{signal});
+    picker.addEventListener('focusout',event=>{if(!picker.contains(event.relatedTarget)) close();},{signal});
+    document.addEventListener('pointerdown',event=>{if(!picker.contains(event.target)) close();},{signal});
+    close();
+    return {close,reset(){selected.clear();input.value='';close();notify();}};
+  }
+  // Filters change paint only; camera, layout and abstraction remain independent.
+  function prepareWhiteboardFilters(board, svg) {
+    const count = q('[data-whiteboard-filter-count]',board);
+    // Plan task boards share this canvas but do not expose diagram filters.
+    if (!count) return {paint() {}};
+    const panels = qa('[data-whiteboard-prototype]',board);
+    const nodes = qa('[data-intent]',svg), byPath = new Map(nodes.map(node=>[node.dataset.instancePath,node]));
+    const intents = qa('[data-whiteboard-intent]',board);
+    const metadata=nodes.map(node=>({node,path:node.dataset.instancePath,intent:node.dataset.intent,stories:(node.dataset.stories||'').split(' '),from:node.dataset.from,to:node.dataset.to}));
+    let selectedStories=new Set(), selectedIntents=[], scoped=false, dirty=true;
+    let matches=new Map();
+    function changed() {
+      selectedIntents=intents.filter(input=>input.checked).map(input=>input.value);dirty=true;
+      board.dispatchEvent(new CustomEvent('whiteboard:filter'));
+    }
+    const picker=prepareWhiteboardScopePicker(board,options=>{
+      selectedStories=new Set(options.flatMap(option=>(option.dataset.scopeStories||'').split(' ').filter(Boolean)));
+      scoped=options.length>0;changed();
+    });
+    const panel=q('.whiteboard-filters',board);
+    if(panel) {
+      const trigger=q(':scope > summary',panel), dismiss=q('[data-whiteboard-filter-close]',panel);
+      const closePanel=(restoreFocus=true)=>{panel.open=false;picker?.close();if(restoreFocus) trigger.focus({preventScroll:true});};
+      dismiss.addEventListener('click',()=>closePanel(),{signal:pageScope.signal});
+      panel.addEventListener('keydown',event=>{if(panel.open&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closePanel();}},{signal:pageScope.signal});
+      panel.addEventListener('toggle',()=>{if(!panel.open) picker?.close();},{signal:pageScope.signal});
+      document.addEventListener('pointerdown',event=>{if(panel.open&&!panel.contains(event.target)) closePanel(false);},{capture:true,signal:pageScope.signal});
+    }
+    function paint(states) {
+      if(dirty) {
+        const active=scoped||selectedIntents.length>0;
+        matches=new Map(metadata.map(m=>[m.path,!active||((!selectedIntents.length||selectedIntents.includes(m.intent))&&(!scoped||m.stories.some(story=>selectedStories.has(story))))]));
+        if(active) for(const m of metadata) if(m.from&&m.to)
+          matches.set(m.path,Boolean(matches.get(m.path)&&matches.get(m.from)&&matches.get(m.to)));
+        for(const m of metadata) m.node.dataset.filterMatch=String(matches.get(m.path));
+        for(const panel of panels) panel.dataset.filterMatch=byPath.get(panel.dataset.whiteboardPrototype)?.dataset.filterMatch||'true';
+        dirty=false;
+      }
+      let total=0, matched=0;
+      for(const m of metadata) {
+        const node=m.node,match=matches.get(m.path),state=states?.get(m.path);
+        // Count one semantic appearance at the current abstraction, even off camera.
+        if(state ? state.interactive : !node.closest('[aria-hidden="true"]')) { total++; if(match) matched++; }
+      }
+      const message=matched+' of '+total+' elements match'; if(count.textContent!==message) count.textContent=message;
+    }
+    for(const input of intents) input.addEventListener('change',changed,{signal:pageScope.signal});
+    q('[data-whiteboard-filter-clear]',board).addEventListener('click',()=>{
+      for(const input of intents) input.checked=false;
+      if(picker) picker.reset(); else changed();
+    },{signal:pageScope.signal});
+    return {paint};
+  }
   // Each visible node owns its exact sandbox and in-flight request. Camera
   // paints update geometry; only a visibility transition tears a session down.
   function prepareWhiteboardPrototypes(board, viewport, geometry, focus) {
@@ -98,10 +216,14 @@ const whiteboardJavaScript = `
             continue;
           }
           state.visible = true; panel.hidden = false;
-          panel.style.width = box.width+'px'; panel.style.height = box.height+'px';
+          // The page lays out at its authored viewport width (or the box's board
+          // width) and the panel scales to the box, so a large board never asks
+          // a page to lay out thousands of pixels wide.
+          const layout = Number(panel.dataset.prototypeViewportWidth) || box.width, fit = box.width/layout;
+          panel.style.width = layout+'px'; panel.style.height = box.height/fit+'px';
           const x = (rect.width-view.width*scale)/2+(box.x-view.x)*scale;
           const y = (rect.height-view.height*scale)/2+(box.y-view.y)*scale;
-          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale+')';
+          panel.style.transform = 'translate('+x+'px,'+y+'px) scale('+scale*fit+')';
           mount(state);
         }
       },
@@ -125,21 +247,14 @@ const whiteboardJavaScript = `
       const cameraDocument=abstractionData || {width:bounds.width,height:bounds.height,...(openingJSON?{viewport:opening}:{})};
       const scene=prepareAbstractionScene(board,svg,abstractionData);
       prepareAbstractionGauge(board,abstractionData,pageScope.signal);
-      // Host labels expose membership without taking input away from the app.
-      for (const panel of qa('[data-whiteboard-prototype]',board)) if (scene?.membership.has(panel.dataset.whiteboardPrototype)) {
-        const label=q('header strong',panel);label.dataset.instancePath=panel.dataset.whiteboardPrototype;
-        label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Inspect '+label.textContent);
-        label.addEventListener('keydown',event=>{
-          if (event.key!=='Enter'&&event.key!==' ') return;
-          event.preventDefault();event.stopPropagation();label.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-        },{signal:pageScope.signal});
-      }
       const A=ChangeSagaAbstraction;
-      let view = {...bounds}, focused = '', fitted = false, pendingHome = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
+      let view = {...bounds}, focused = '', fitted = false, pendingHome = true, atStart = true, fitWidth = 0, motion = 0, render = 0, interactionTimer = 0;
       let viewportRect = viewport.getBoundingClientRect();
       let viewportAvailable=viewportRect.width>0&&viewportRect.height>0;
       const frameRows = qa('[data-whiteboard-frame]', board);
       const geometry = new Map(JSON.parse(q('[data-whiteboard-metadata]', board).dataset.whiteboardMetadata).map(item => [item.path,item]));
+      const filters = prepareWhiteboardFilters(board, svg);
+      board.addEventListener("whiteboard:filter",paint,{signal:pageScope.signal});
       const prototypeView = prepareWhiteboardPrototypes(board, viewport, geometry, focus);
       const frames = qa('[data-frame-path]', svg);
       const sections = new Set(qa('[data-whiteboard-section]', board).map(row => row.dataset.whiteboardSection));
@@ -391,6 +506,7 @@ const whiteboardJavaScript = `
           controlsDirty = false;
         }
         prototypeView.paint(view, viewportRect, scale,scene?.states);
+        filters.paint(scene?.states);
         const sourceRow = rowFor(focused);
         if (evidence.hidden === Boolean(sourceRow)) evidence.hidden = !sourceRow;
         if (sourceRow) {
@@ -441,14 +557,16 @@ const whiteboardJavaScript = `
       }
       function fit() {
         stopMotion();
-        pendingHome = false; fitted = true; view = fitBox(bounds); fitWidth = view.width; focused = ''; select.value = ''; paint();
+        pendingHome = atStart = false; fitted = true; view = fitBox(bounds); fitWidth = view.width; focused = ''; select.value = ''; paint();
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:'', fitted:Boolean(openingJSON)}}));
       }
       function home() {
         stopMotion();
         const insets=cameraInsets();refreshFitWidth(insets);
         const destination = A.homeCamera(cameraDocument,viewportRect.width,viewportRect.height,insets);
-        pendingHome = !destination; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
+        pendingHome = !destination; atStart = true; fitted = !openingJSON && !cameraDocument.abstraction; view = destination || view; focused = ''; select.value = ''; paint();
+        // Home also returns an independent level to the opening level.
+        if (scene && scene.locked !== null && scene.levelCount > 1) animateDepth(scene.initialIndex);
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path:''}}));
       }
       function focus(path, fitAll = false) {
@@ -457,22 +575,71 @@ const whiteboardJavaScript = `
         if (!box) return home();
         const {x,y,width,height} = box;
         if (!(width > 0 && height > 0)) return;
-        pendingHome = false; focused = path; fitted = false; select.value = path;
+        pendingHome = atStart = false; focused = path; fitted = false; select.value = path;
         travel(fitBox({x: x - 24, y: y - 24, width: width + 48, height: height + 48}));
         board.dispatchEvent(new CustomEvent('whiteboard:focus', {detail:{path}}));
       }
       function zoom(factor, clientX, clientY) {
         stopMotion();
-        fitted = false; pendingHome = false;
+        fitted = false; pendingHome = atStart = false;
         const ax=Number.isFinite(clientX)?(clientX-viewportRect.left)/viewportRect.width:.5;
         const ay=Number.isFinite(clientY)?(clientY-viewportRect.top)/viewportRect.height:.5;
         view=A.zoomCamera(cameraDocument,view,factor,ax,ay,viewportRect.width,viewportRect.height,fitWidth) || view;
         paint();
       }
       const gestures=prepareWhiteboardGestures(viewport,zoom,pageScope.signal);
+      const lockButton=q('[data-abstraction-lock]',board);
+      // on = the level stays put while zooming (the default); off = it follows zoom.
+      function setAbstractionLock(on) {
+        if (!scene||!lockButton) return;
+        scene.lock(on ? scene.depth : null);
+        attribute(lockButton,'aria-pressed',!on);
+        text(lockButton,on ? 'Follow zoom' : 'Following zoom');
+        attribute(board,'data-abstraction-locked',on);
+        const announcement=q('[data-abstraction-announcement]',board);
+        if (announcement) announcement.textContent=on ? 'Level of abstraction stays put while zooming' : 'Level of abstraction follows zoom';
+        board.dispatchEvent(new CustomEvent('whiteboard:level-mode'));
+        paint();
+      }
+      if (lockButton && scene) attribute(board,'data-abstraction-locked',scene.locked!==null);
+      lockButton?.addEventListener('click',()=>setAbstractionLock(scene?.locked===null),{signal:pageScope.signal});
+      // The level can move independently of the camera: Option/Alt + scroll and
+      // [ / ] step it, cross-fading between levels. Doing so detaches the level
+      // from zoom (the lock); L or the lock button re-attaches it.
+      let depthMotion=0, lastDepthStep=-Infinity, depthWheel=0;
+      pageScope.signal.addEventListener('abort',()=>cancelAnimationFrame(depthMotion),{once:true});
+      function animateDepth(target) {
+        if (!scene) return;
+        cancelAnimationFrame(depthMotion); depthMotion=0;
+        const start=scene.locked ?? scene.depth;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || start===target) { scene.lock(target); paint(); return; }
+        const started=performance.now();
+        const step=now=>{
+          const progress=Math.min(1,(now-started)/220), eased=1-Math.pow(1-progress,3);
+          scene.lock(start+(target-start)*eased,true); renderScene();
+          depthMotion=progress<1?requestAnimationFrame(step):0;
+          if (!depthMotion) scene.lock(target);
+        };
+        depthMotion=requestAnimationFrame(step);
+      }
+      function stepLevel(direction) {
+        if (!scene||!lockButton||scene.levelCount<2) return false;
+        const current=Math.round(scene.locked ?? scene.depth);
+        const target=Math.max(0,Math.min(scene.levelCount-1,current+direction));
+        if (scene.locked===null) setAbstractionLock(true);
+        animateDepth(target);
+        return true;
+      }
       board.addEventListener('whiteboard:level-request',event=>{
+        // A gauge mark changes the level by hand, like [ / ], and stops following zoom.
+        if (event.detail?.byHand && scene && lockButton && scene.locked===null) setAbstractionLock(true);
+        if (scene && scene.locked!==null) {
+          const index=scene.levelIndex(event.detail?.id);
+          if (index>=0) animateDepth(index);
+          return;
+        }
         const destination=A.jumpCamera(cameraDocument,view,event.detail?.id,viewportRect.width,viewportRect.height);
-        if (!destination)return;stopMotion();pendingHome=false;fitted=false;view=destination;paint();
+        if (!destination)return;stopMotion();pendingHome=atStart=false;fitted=false;view=destination;paint();
       },{signal:pageScope.signal});
       q('[data-whiteboard-fit]', board).addEventListener('click', fit);
       q('[data-whiteboard-replay]', board).addEventListener('click', () => replayDiagramReveal(board));
@@ -485,20 +652,30 @@ const whiteboardJavaScript = `
       qa('[data-whiteboard-zoom]', board).forEach(button => button.addEventListener('click', () => zoom(button.dataset.whiteboardZoom === '1' ? .8 : 1.25)));
       select.addEventListener('change', () => focus(select.value));
       qa('[data-whiteboard-focus-frame]', board).forEach(button => button.addEventListener('click', () => { focus(button.dataset.whiteboardFocusFrame); viewport.focus({preventScroll:true}); }));
+      // Level shortcuts also work while a board element inside the viewport has focus.
+      viewport.addEventListener('keydown', event => {
+        if (event.target === viewport || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input,textarea,select,[contenteditable]')) return;
+        if (event.key === ']' || event.key === '[') { if (stepLevel(event.key === ']' ? 1 : -1)) event.preventDefault(); }
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) { setAbstractionLock(scene?.locked===null); event.preventDefault(); }
+      });
       viewport.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target !== viewport) return;
         if (event.key === '+' || event.key === '=') zoom(.8);
         else if (event.key === '-' || event.key === '_') zoom(1.25);
         else if (event.key === '0' || event.key === 'Escape') fit();
+        else if ((event.key === 'l' || event.key === 'L') && lockButton) setAbstractionLock(scene?.locked===null);
+        else if (event.key === ']' || event.key === '[') { if (!stepLevel(event.key === ']' ? 1 : -1)) return; }
         else if (event.key.startsWith('Arrow')) {
           stopMotion();
-          fitted = false; pendingHome = false;
+          fitted = false; pendingHome = atStart = false;
           const dx = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
           const dy = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
           view.x += dx * view.width * .08; view.y += dy * view.height * .08; paint();
         } else return;
         event.preventDefault();
       });
+      // The gauge lights up under the pointer but never blocks board scrolling.
+      q('[data-abstraction-gauge]',board)?.addEventListener('wheel',event=>{event.preventDefault();viewport.dispatchEvent(new WheelEvent('wheel',event));},{passive:false,signal:pageScope.signal});
       viewport.addEventListener('wheel', event => {
         if (event.target.closest('.whiteboard-prototype')) return;
         event.preventDefault();
@@ -506,9 +683,20 @@ const whiteboardJavaScript = `
         const unitX = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.width : 1;
         const unitY = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportRect.height : 1;
         let dx = event.deltaX * unitX, dy = event.deltaY * unitY;
+        // Option/Alt + scroll (or pinch) moves the level, not the camera: one
+        // level per deliberate scroll, ignoring trackpad momentum in between.
+        if (event.altKey && scene && lockButton && scene.levelCount > 1) {
+          depthWheel += dy || dx;
+          const now = performance.now();
+          if (Math.abs(depthWheel) >= 40 && now - lastDepthStep > 280) {
+            stepLevel(depthWheel < 0 ? 1 : -1); lastDepthStep = now; depthWheel = 0;
+          }
+          if (now - lastDepthStep <= 280) depthWheel = 0;
+          return;
+        }
         if (event.ctrlKey || event.metaKey) { if (gestures.wheel(event)) zoom(Math.exp(dy * .002), event.clientX, event.clientY); }
         else {
-          stopMotion(); fitted = false; pendingHome = false;
+          stopMotion(); fitted = false; pendingHome = atStart = false;
           if (event.shiftKey && !dx) { dx = dy; dy = 0; }
           const scale = Math.min(viewportRect.width/view.width,viewportRect.height/view.height);
           if (!(scale > 0)) return;
@@ -527,7 +715,7 @@ const whiteboardJavaScript = `
         if (!drag || event.pointerId !== drag.id) return;
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx,dy) < 4) return;
-        fitted = false; pendingHome = false;
+        fitted = false; pendingHome = atStart = false;
         if (!drag.moved) { drag.moved = true; viewport.setPointerCapture(event.pointerId); viewport.classList.add('whiteboard-dragging'); interact(true); }
         const scale = Math.min(viewportRect.width / view.width, viewportRect.height / view.height);
         view.x = drag.start.x - dx / scale; view.y = drag.start.y - dy / scale; paint();
@@ -563,9 +751,9 @@ const whiteboardJavaScript = `
           const bounds = measured.get(node);
           if (!bounds || !(bounds.width > 0 || bounds.height > 0)) continue;
         }
-        if (!scene?.membership.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
+        if (!scene?.members.has(node.dataset.instancePath) && node.dataset.diagramKind !== 'prototype' && !sections.has(node.dataset.instancePath) && !node.hasAttribute('data-frame-path') && !node.hasAttribute('data-documentation-target') && !node.hasAttribute('data-whiteboard-element') && !node.hasAttribute('data-whiteboard-action') && !node.hasAttribute('data-from') && !node.hasAttribute('data-about') && !q(':scope > desc', node)) continue;
         node.dataset.whiteboardSelectable = 'true';
-        const control = scene?.membership.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
+        const control = scene?.members.has(node.dataset.instancePath) ? node : node.hasAttribute('data-frame-path') ? qa('[data-frame-overview]', node).find(child => child.dataset.frameOverview === node.dataset.framePath) : sections.has(node.dataset.instancePath) ? q(':scope > path', node) : node;
         if (!control) continue;
         if (control !== node) node.setAttribute('role','group');
         control.setAttribute('tabindex','0'); control.setAttribute('role','button');
@@ -609,7 +797,7 @@ const whiteboardJavaScript = `
           viewport:{left:Math.max(0,viewportRect.left),top:Math.max(0,viewportRect.top),right:Math.min(innerWidth,viewportRect.right),bottom:Math.min(innerHeight,viewportRect.bottom)}};
       }});
       const templates = new Map(qa('[data-diagram-note-template]',board).map(node => [node.dataset.diagramNoteTemplate,node]));
-      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, membership:scene?.membership});
+      prepareDiagramInteractions(viewport, {interactionRoot:board, signal:pageScope.signal, affordance, templates, cameraFollow:true});
       const resize = new ResizeObserver(() => {
         const next=viewport.getBoundingClientRect();
         if (!(next.width>0&&next.height>0)) {viewportAvailable=false;prototypeView.dispose();return;}
@@ -621,6 +809,11 @@ const whiteboardJavaScript = `
         // A zero-size first layout has no valid Home camera to preserve yet.
         // Later zero-size observations still leave an initialized camera intact.
         if (pendingHome) {home();return;}
+        // A viewport resize keeps the world zoom and center. Fitting reserves
+        // space for the overlays, so when only they change size (a wrapping
+        // toolbar or heading) an untouched opening camera or Fit is redone.
+        if (!resized && atStart) {home();return;}
+        if (!resized && fitted) {fit();return;}
         if (resized) {
           stopMotion();view=A.normalizeCamera(view,next.width,next.height) || view;
         }
@@ -641,7 +834,7 @@ const whiteboardJavaScript = `
         controls = qa('[tabindex]', svg).map(node => ({node, owners:[]}));
         controlsDirty = true;
         // Resizing after a header/drawer update must also keep the reading position.
-        pendingHome = false; fitted = false; refreshFitWidth();
+        pendingHome = atStart = false; fitted = false; refreshFitWidth();
         paint();
       });
       q('[data-whiteboard-toolbar]', board).hidden = false;

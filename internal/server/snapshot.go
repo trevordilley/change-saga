@@ -20,7 +20,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/inventoryview"
-	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
 )
@@ -287,7 +286,7 @@ func (a *app) populateDerivedSnapshot(ctx context.Context, built *reviewSnapshot
 	// CLI's reports do. An unreadable inventory inherits nothing; it never
 	// widens coverage.
 	var inherited []coverage.InheritedReference
-	if inventory, err := requirements.LoadInventory(a.root, built.document.Manifest.ID); err == nil {
+	if inventory, err := a.sagaFiles(ctx).inventory(built.document.Manifest.ID); err == nil {
 		inherited, _ = inventoryview.InheritedReferences(ctx, built.document, &inventory, built.changes.HeadOID, resolver)
 	}
 	built.report = coverage.EvaluateInherited(ctx, built.document, inherited, built.validation, built.changes, resolver)

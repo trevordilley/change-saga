@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+      "commit": "968ce565812675bcf8f60f66d0d4a8900ade5b5f",
       "path": "internal/requirements/inventory_mutation.go",
       "start": 90,
       "end": 252,
-      "digest": "sha256:a93c95709c9214130bf0aad8196937d47d4a9e04fef5984a202a37c52e3b657d",
+      "digest": "sha256:eb10b9621586e34f9a0de5bb426ae5f9ba688dd29ec0ecc33675d9df8c16cd57",
       "note": "Technical writes stage new identities and atomically replace current content; equal values replay without authoring parents."
     }
   ]

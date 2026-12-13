@@ -32,7 +32,7 @@ func TestAbstractionNamedWhiteboardInteractiveMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &app{root: root, sourceDir: repo, template: serverTemplate(t)}
-	view := a.makeNamedWhiteboardView(inventory, "data-model", "")
+	view := a.makeNamedWhiteboardView(context.Background(), inventory, "data-model", "")
 	if view == nil || view.Note != "" {
 		t.Fatal("opted-in board unavailable", view)
 	}

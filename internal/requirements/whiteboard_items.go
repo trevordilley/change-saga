@@ -20,7 +20,7 @@ func WhiteboardElementTarget(sagaID, boardID, elementID string) string {
 func WhiteboardItem(sagaID, boardID string, revision WhiteboardRevision, e diagram.Element) *saga.Item {
 	path := filepath.ToSlash(filepath.Join(WhiteboardDir, boardID, "current.json"))
 	return &saga.Item{ItemManifest: saga.ItemManifest{ID: e.ID, Label: diagram.AccessibleName(e), Description: e.Description, Record: e.Record, Documentation: e.Documentation, DocumentationView: e.DocumentationView, Selections: e.Selections}, Target: WhiteboardElementTarget(sagaID, boardID, e.ID), Path: path,
-		Code: []saga.CodeFile{{Path: path + "#element=" + e.ID, References: e.Evidence}}, CriterionLinks: e.CriterionLinks, HasCode: len(e.Evidence) > 0}
+		Code: []saga.CodeFile{{Path: path + "#element=" + e.ID, References: e.Evidence}}, CriterionLinks: e.CriterionLinks, Stories: append([]string(nil), e.Stories...), HasCode: len(e.Evidence) > 0}
 }
 
 // CurrentWhiteboardItems visits unique current heads only. Historical revisions
@@ -34,12 +34,20 @@ func CurrentWhiteboardItems(root, sagaID string) ([]*saga.Item, error) {
 	if err != nil {
 		return nil, err
 	}
+	return CurrentWhiteboardItemsOf(sagaID, ids, metadata, func(id string) (*WhiteboardRevision, error) {
+		return LoadWhiteboard(root, sagaID, id, "")
+	}), nil
+}
+
+// CurrentWhiteboardItemsOf is CurrentWhiteboardItems over boards the caller has
+// already listed and reads through current, such as a server snapshot's.
+func CurrentWhiteboardItemsOf(sagaID string, ids []string, metadata WhiteboardMetadata, current func(id string) (*WhiteboardRevision, error)) []*saga.Item {
 	var items []*saga.Item
 	for _, id := range ids {
 		if metadata.Boards[id].Archived {
 			continue
 		}
-		revision, err := LoadWhiteboard(root, sagaID, id, "")
+		revision, err := current(id)
 		if err != nil {
 			// A broken board must not hide independently readable siblings. Full
 			// history validation reports the error; no replacement head is invented.
@@ -54,7 +62,7 @@ func CurrentWhiteboardItems(root, sagaID string) ([]*saga.Item, error) {
 			}
 		}
 	}
-	return items, nil
+	return items
 }
 
 func validateWhiteboardItems(sagaID string, doc diagram.Document) error {
@@ -65,6 +73,11 @@ func validateWhiteboardItems(sagaID string, doc diagram.Document) error {
 		}
 		if e.Documentation != nil && !saga.ValidDocumentationLink(sagaID, *e.Documentation) {
 			return fmt.Errorf("%s: documentation needs an exact Component, System or data-entity revision", e.ID)
+		}
+		for _, story := range e.Stories {
+			if !diagram.ValidStoryURN(story) || !strings.HasPrefix(story, "urn:change-saga:"+sagaID+":story:") {
+				return fmt.Errorf("%s: story must belong to this Saga: %s", e.ID, story)
+			}
 		}
 		if e.Record != "" {
 			valid := false
@@ -178,6 +191,19 @@ func validateWhiteboardItemPins(root, sagaID, boardID string, doc diagram.Docume
 			}
 			if _, err := inventory.ResolveSelection(*e.Documentation, selection); err != nil {
 				return fmt.Errorf("%s: %w", e.ID, err)
+			}
+		}
+		for _, target := range diagram.LinkedStories(e) {
+			if records == nil {
+				value, err := Load(root, sagaID)
+				if err != nil {
+					return err
+				}
+				records = &value
+			}
+			parts := strings.Split(target, ":")
+			if parts[2] != sagaID || records.FindStory(parts[4]) == nil {
+				return fmt.Errorf("%s: story %s is missing from this Saga", e.ID, target)
 			}
 		}
 		for _, link := range e.CriterionLinks {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 	"os"
@@ -396,8 +397,8 @@ type technicalDataModelView struct {
 	Entities   *directoryView
 }
 
-func (a *app) technicalDataModel(inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, query string) *technicalDataModelView {
-	view := &technicalDataModelView{Whiteboard: a.makeWhiteboardView(inventory), Entities: &directoryView{
+func (a *app) technicalDataModel(ctx context.Context, inventory requirements.Inventory, usages technicalUsageIndex, newness *technicalNewness, query string) *technicalDataModelView {
+	view := &technicalDataModelView{Whiteboard: a.makeWhiteboardView(ctx, inventory), Entities: &directoryView{
 		ID: "technical-entities", Title: "Data entities", Action: technicalPath + "/erd",
 		Label: "Filter data entities", Noun: "data entity", Nouns: "data entities",
 		Columns: []directoryColumn{{Title: "Data entity"}, {Title: "Purpose", Wide: true}, {Title: "Intent"}, {Title: "Held by"}, {Title: "Relationships", Numeric: true}, {Title: "Used by Items", Numeric: true}},

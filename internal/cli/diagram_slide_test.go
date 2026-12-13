@@ -342,3 +342,47 @@ func TestDiagramDescribeListsItemEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestDescribeSlideReadsLeveledDiagramsAsAnOutline(t *testing.T) {
+	t.Parallel()
+	d := diagram.New()
+	d.Width, d.Height = 2000, 1000
+	d.Abstraction = &diagram.Abstraction{Version: 1, Levels: []diagram.AbstractionLevel{{ID: "overview", Name: "Overview", Zoom: 1}, {ID: "detail", Name: "Detail", Zoom: 2}}}
+	d.Elements = []diagram.Element{
+		{ID: "summary", Kind: "node", Shape: "rect", Label: "Checkout", X: 0, Y: 0, Width: 1000, Height: 600, Style: "normal", Abstraction: &diagram.ElementAbstraction{Through: "overview"}},
+		{ID: "frame", Kind: "node", Shape: "rect", Label: "Checkout", X: 0, Y: 0, Width: 1000, Height: 600, Style: "normal", Abstraction: &diagram.ElementAbstraction{From: "detail", Expands: "summary"}},
+		{ID: "pay", Kind: "node", Shape: "rect", Label: "Pay", X: 100, Y: 200, Width: 300, Height: 200, Style: "normal", Abstraction: &diagram.ElementAbstraction{From: "detail"}},
+	}
+	data, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slide := &saga.Slide{Target: "urn:change-saga:app:review:pr-1:slide:levels", Directory: t.TempDir(), Diagram: &saga.DiagramSource{Source: "diagram.json"}}
+	slide.Title, slide.MediaType = "Levels", "image/svg+xml"
+	if err := os.WriteFile(filepath.Join(slide.Directory, "diagram.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	value, err := describeSlide(slide, "", "change.saga", 0, 60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value.Diagram != nil || value.Outline == nil || value.Outline.Level != "overview" || len(value.Outline.Concepts) != 1 || value.Outline.Concepts[0].MoreInside != 1 {
+		t.Fatalf("a leveled slide opens as an outline at its first level: %+v", value.Outline)
+	}
+	value.readCommand = "diagram describe --slide " + slide.Target + " --review pr-1"
+	var text bytes.Buffer
+	if err := value.writeText(&text); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text.String(), "Diagram outline:") || !strings.Contains(text.String(), "Next: diagram describe --slide "+slide.Target+" --review pr-1 --level detail") {
+		t.Fatalf("outline text lacks its heading or slide drill-down: %s", text.String())
+	}
+	full, err := describeSlide(slide, "", "change.saga", 0, 60, slideOutline{view: "full"})
+	if err != nil || full.Outline != nil || full.Diagram == nil {
+		t.Fatalf("--view full keeps the paged element list: %+v %v", full.Outline, err)
+	}
+	inside, err := describeSlide(slide, "", "change.saga", 0, 60, slideOutline{inside: "frame"})
+	if err != nil || inside.Outline == nil || len(inside.Outline.Concepts) != 1 || len(inside.Outline.Concepts[0].Children) != 1 {
+		t.Fatalf("--inside reads one concept's subtree: %+v %v", inside.Outline, err)
+	}
+}

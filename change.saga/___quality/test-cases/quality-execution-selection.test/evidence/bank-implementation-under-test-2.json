@@ -1,0 +1,135 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "bank-implementation-under-test-2",
+  "test_case": "urn:change-saga:change-saga:test-case:quality-execution-selection",
+  "test_revision": "sha256:43d460590bc3ca8656c878c5af608f4be3ddac0eafe4261d79669363201c2f8e",
+  "role": "implementation_under_test",
+  "code": [
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/review_test_plan.go",
+      "start": 87,
+      "end": 186,
+      "digest": "sha256:bc3e90af5c5384ce6fa61945d962bcc2bab439908d574e2e9f06660b8d45d6d2"
+    },
+    {
+      "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+      "path": "internal/livingapp/review_test_plan.go",
+      "start": 646,
+      "end": 687,
+      "digest": "sha256:17b0fc137654071f9cc0028f106d84d586d8630c7eb2e3b8db5f3311b311e981"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/quality_execution.go",
+      "start": 37,
+      "end": 205,
+      "digest": "sha256:b727ee2a8794b6983b8b784eca8fc1665e206488b100b079d4124ff4116e3fdc"
+    },
+    {
+      "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+      "path": "internal/quality/bank.go",
+      "start": 86,
+      "end": 166,
+      "digest": "sha256:7ec46ac3c34b655ce4bf49cac0c804446c0d884a25eada93cb26c745a430ac05"
+    },
+    {
+      "commit": "34729a611bc71ced3a40942625919dd31a37d580",
+      "path": "internal/quality/execution.go",
+      "start": 252,
+      "end": 293,
+      "digest": "sha256:7a9df1574e505c3b10fe63bf77ae353df7ebeb5838bf007e4cc17b556336f24e"
+    },
+    {
+      "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+      "path": "internal/server/quality_execution.go",
+      "start": 41,
+      "end": 99,
+      "digest": "sha256:e2ab7c22127748a4de27499b9ba5c076e87ae183865b2966311b9460731f560a"
+    },
+    {
+      "commit": "d317fe121ecd50a5136e722a60cf5a6c94dbea10",
+      "path": "internal/server/apppages.go",
+      "start": 647,
+      "end": 759,
+      "digest": "sha256:1225458169701cd40368e48902339951c3d3b161d1815b8e8f7e1c2190a91790"
+    },
+    {
+      "commit": "c65763d46a228fe1cbe8c4d67d296c4402a93491",
+      "path": "internal/server/quality_execution.go",
+      "start": 103,
+      "end": 118,
+      "digest": "sha256:08e86a511998b2a7217b444b8bafc4943c216baab74317aac2cdc5da485cbeaa"
+    },
+    {
+      "commit": "251371940ecf91026109f158b2b9f7007a62eb0e",
+      "path": "internal/server/quality_directory.go",
+      "start": 10,
+      "end": 34,
+      "digest": "sha256:eee82d70fad104db379240231dc1409fedd9cc5ed406a109bc5968ae801ae4ef"
+    },
+    {
+      "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+      "path": "internal/livingapp/quality_templates.go",
+      "start": 41,
+      "end": 79,
+      "digest": "sha256:0e0aa39ee64e835856f306f167f35cb499c0834317041a248c939deb67bd1cc9"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/quality_templates.go",
+      "start": 80,
+      "end": 94,
+      "digest": "sha256:ffd7cdfe7210cd4c4d809f3e6c972ee3363bd77f73b38a9218c2f8fe82ca121d"
+    },
+    {
+      "commit": "24c1baa64c010b36df6e7ff8608987528097fecc",
+      "path": "internal/quality/template.go",
+      "start": 70,
+      "end": 80,
+      "digest": "sha256:cb102b96da438edc9be42988c42bc5a2d75e7ee651d37daa4538cc363a8ab55a"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/quality/template.go",
+      "start": 92,
+      "end": 127,
+      "digest": "sha256:4eca49053d62d26db981cdc89af711288b1434bbfb51fbe18763804ae2a3e581"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/review_test_plan.go",
+      "start": 191,
+      "end": 749,
+      "digest": "sha256:5cac8728c80ca86efa7a1b806ae2d5b6487d9b9b123e2afdec4b881b7472c9d7"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/quality_record_changes.go",
+      "start": 18,
+      "end": 60,
+      "digest": "sha256:43f8e8f48f119b84df2985e3a7162a550b0176306cf23ab2131571ce7a251c02"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/livingapp/quality_record_changes.go",
+      "start": 64,
+      "end": 94,
+      "digest": "sha256:24958e9b008734aa28ce8d1d8809ecb7dae5ea25febbfdd4699431415c1a68cc"
+    },
+    {
+      "commit": "8b1efb558538f0b4c929525623dce3303f28c65d",
+      "path": "internal/quality/template.go",
+      "start": 59,
+      "end": 70,
+      "digest": "sha256:8488c04818eaa28c14c878ab90879a64324ec0b70d721f672e49e80f85efb377"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:quality-execution-selection:evidence:bank-implementation-under-test"
+  ],
+  "created_at": "2026-12-11T20:00:22Z"
+}

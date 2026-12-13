@@ -64,6 +64,8 @@ func (t Transform) local(p Point) Point { return Point{(p.X - t.X) / t.ScaleX, (
 // Instance identifies a particular appearance, even when a source is repeated.
 // From/To/About are canonical board paths; Bounds and Transform are board-space.
 type Instance struct {
+	Intent      string               `json:"intent"`
+	Stories     []string             `json:"stories"`
 	Abstraction *AbstractionInstance `json:"abstraction_state,omitempty"`
 	Path        string               `json:"path"`
 	Parent      string               `json:"parent,omitempty"`
@@ -149,6 +151,9 @@ func validateCompositionElement(e Element, fail func(string, ...any)) {
 	if e.DetailScale != 0 && e.Kind != "frame" {
 		fail("detail_scale applies only to frames")
 	}
+	if e.ViewportWidth != 0 && e.Kind != "prototype" {
+		fail("viewport_width applies only to prototypes")
+	}
 	if e.Kind == "frame" {
 		if e.Decorative {
 			fail("frame sources must remain semantic; decorative frames are not supported")
@@ -176,8 +181,8 @@ func validateCompositionElement(e Element, fail func(string, ...any)) {
 		if len(e.Points) > 0 || e.Path != "" || e.Shape != "" {
 			fail("connection uses optional bends, not points, path, or shape")
 		}
-		if e.HeadSize < 0 || e.HeadSize > 100 {
-			fail("head_size must be 0-100")
+		if e.HeadSize < 0 || e.HeadSize > MaxFontSize {
+			fail("head_size must be 0-%d", MaxFontSize)
 		}
 		if e.Label != "" && e.LabelBox == nil {
 			fail("connection label requires label_box")
@@ -441,11 +446,13 @@ func (c *Composition) Describe(focus string) (CompositionDescription, error) {
 			states[state.Path] = state
 		}
 	}
+	metadata := c.SemanticMetadata()
 	selected := func(p string) bool { return focus == "" || p == focus || strings.HasPrefix(p, focus+"/") }
 	for _, i := range c.instances {
 		if i.Element.Decorative {
 			continue
 		}
+		i.Intent, i.Stories = metadata[i.Path].Intent, metadata[i.Path].Stories
 		i.Abstraction = states[i.Path]
 		// Remove drawing-only fragments from the inspection projection.
 		i.Element.Fragment = ""

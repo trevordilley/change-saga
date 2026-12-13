@@ -84,7 +84,11 @@ func AuditPins(root string) (*Pins, error) {
 		if !typed {
 			return nil
 		}
-		if err := Decode(data, &object); err != nil {
+		// The object is already parsed; only the strict checks remain.
+		if len(data) > MaxBytes {
+			return fmt.Errorf("%s: record exceeds %d bytes", path, MaxBytes)
+		}
+		if err := CheckStrictJSON(data); err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
 		p.files[path] = data

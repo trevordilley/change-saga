@@ -41,23 +41,22 @@ type appGraph struct {
 	// inbound and outbound are the active relations by endpoint.
 	inbound  map[string][]requirements.Relation
 	outbound map[string][]requirements.Relation
-	// Whiteboard labels share this loaded graph's snapshot. In particular, a
-	// legacy pin audit must not rescan the Saga once per relation or element.
-	whiteboards sync.Map // map[string]*graphWhiteboard
-}
-
-type graphWhiteboard struct {
-	once  sync.Once
-	value *requirements.WhiteboardRevision
+	// files is the snapshot whiteboard labels are read from. A graph built
+	// without one keeps its own: a legacy pin audit must not rescan the Saga
+	// once per relation or element. That private snapshot is fingerprinted
+	// only by the graph, which is built from one read of the files.
+	files     *sagaFiles
+	filesOnce sync.Once
 }
 
 func (graph *appGraph) whiteboard(sagaID, id string) *requirements.WhiteboardRevision {
-	entry, _ := graph.whiteboards.LoadOrStore(sagaID+":"+id, &graphWhiteboard{})
-	board := entry.(*graphWhiteboard)
-	board.once.Do(func() {
-		board.value, _ = requirements.LoadWhiteboard(graph.document.Root, sagaID, id, "")
+	graph.filesOnce.Do(func() {
+		if graph.files == nil {
+			graph.files = &sagaFiles{root: graph.document.Root, fingerprint: "graph"}
+		}
 	})
-	return board.value
+	board, _ := graph.files.board(sagaID, id, "")
+	return board
 }
 
 func newAppGraph(document *saga.Saga, records requirements.Document, tests quality.Document) *appGraph {

@@ -47,6 +47,10 @@ const diagramTracingJavaScript = `
     let hovered = null, focused = null, dismissed = null;
     const paused = () => interactionRoot.dataset.whiteboardInteracting === 'true';
     const available = node => node && !node.closest('[aria-hidden="true"],[hidden],[inert],[data-abstraction-interactive="false"]');
+    // Only a level of abstraction removes an edge from the trace. An edge in a
+    // collapsed or off-screen frame still mutes, so it reads correctly the
+    // moment that frame's detail is shown again.
+    const projectedAway = edge => Boolean(edge.closest('[data-abstraction-interactive="false"]'));
     const targetFor = target => {
       // The controls and note live outside the SVG. They still belong to the
       // same instance, so entering them must not drop its relationship trace.
@@ -58,7 +62,7 @@ const diagramTracingJavaScript = `
       const owner = paused() ? null : available(hovered) ? hovered : available(focused) ? focused : null;
       const active = owner && owner !== dismissed ? (edgeSet.has(owner) ? new Set([owner]) : incidents.get(owner) || new Set()) : null;
       for (const edge of edges) {
-        const state = active && available(edge) ? (active.has(edge) ? 'active' : 'muted') : null;
+        const state = active && !projectedAway(edge) ? (active.has(edge) ? 'active' : 'muted') : null;
         if (state === null) edge.removeAttribute('data-diagram-trace');
         else if (edge.dataset.diagramTrace !== state) edge.setAttribute('data-diagram-trace',state);
       }

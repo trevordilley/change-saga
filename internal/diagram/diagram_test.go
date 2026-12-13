@@ -93,9 +93,18 @@ func TestValidateReportsEveryProblem(t *testing.T) {
 
 func TestFragmentAllowlist(t *testing.T) {
 	for _, fragment := range []string{
-		`<script>alert(1)</script>`, `<rect id="author" width="1" height="1"/>`, `<rect style="fill:red" width="1" height="1"/>`,
+		`<script>alert(1)</script>`, `<rect style="fill:red" width="1" height="1"/>`,
 		`<rect fill="url(#x)" width="1" height="1"/>`, `<image href="x.png"/>`, `<a href="javascript:x"><rect/></a>`,
 		`<rect onclick="x"/>`, `<!-- note --><rect/>`, `stray text`, `<rect xlink:href="x"/>`,
+		// Local references only: ids must exist in the same fragment and be safe names.
+		`<rect id="a_b" width="1" height="1"/>`, `<rect id="a"/><rect id="a"/>`,
+		`<rect fill="url(http://x/y.svg#g)"/>`, `<use href="http://x/y.svg#g"/>`, `<use href="#missing"/>`,
+		`<rect filter="url(#f)"/>`, `<filter id="f"><feImage href="x.png"/></filter>`,
+		`<foreignObject><div/></foreignObject>`, `<rect fill="@not-a-token"/>`,
+		// Reference chains may not multiply.
+		`<defs><g id="a"><rect width="1" height="1"/></g><g id="b"><use href="#a"/><use href="#a"/></g></defs><use href="#b"/>`,
+		`<defs><pattern id="p" width="1" height="1"><rect width="1" height="1"/></pattern><pattern id="q" width="2" height="2"><rect width="2" height="2" fill="url(#p)"/></pattern></defs>`,
+		`<defs><rect id="r" width="1" height="1"/></defs>` + strings.Repeat(`<use href="#r"/>`, 65),
 	} {
 		if _, err := parseFragment(fragment); err == nil {
 			t.Errorf("fragment accepted: %s", fragment)
@@ -104,6 +113,36 @@ func TestFragmentAllowlist(t *testing.T) {
 	children, err := parseFragment(`<g transform="translate(1 2)"><circle r="3" fill="currentColor"/><text x="1" font-size="12">Hi</text></g>`)
 	if err != nil || len(children) != 1 || len(children[0].children) != 2 || children[0].children[1].text != "Hi" {
 		t.Fatalf("valid fragment rejected or mangled: %v", err)
+	}
+}
+
+func TestFragmentGradientsFiltersAndTokensRenderWithElementScopedIDs(t *testing.T) {
+	fragment := `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="@diagram-blue-accent"/><stop offset="1" stop-color="rgba(0, 0, 0, 0.5)"/></linearGradient>` +
+		`<filter id="shadow"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity=".3"/></filter></defs>` +
+		`<rect id="r" width="40" height="40" rx="8" fill="url(#g)" filter="url(#shadow)" vector-effect="non-scaling-stroke"/><use href="#r" x="50"/>`
+	if _, err := parseFragment(fragment); err != nil {
+		t.Fatalf("gradient/filter fragment rejected: %v", err)
+	}
+	d := New()
+	d.Elements = []Element{
+		{ID: "one", Kind: "graphic", X: 10, Y: 10, Width: 100, Height: 50, Fragment: fragment, Style: "normal"},
+		{ID: "two", Kind: "graphic", X: 10, Y: 100, Width: 100, Height: 50, Fragment: fragment, Style: "normal"},
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	svg, err := Render(d, Options{Title: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(svg)
+	for _, want := range []string{`id="one_g"`, `id="two_g"`, `fill="url(#one_g)"`, `fill="url(#two_g)"`, `filter="url(#two_shadow)"`, `href="#one_r"`, `var(--diagram-blue-accent`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("rendered SVG lacks %s", want)
+		}
+	}
+	if strings.Contains(out, `id="g"`) || strings.Contains(out, `url(#g)`) {
+		t.Error("fragment ids must be renamed per element")
 	}
 }
 
@@ -257,7 +296,7 @@ func TestReviewRegressions(t *testing.T) {
 		"url in transform":    `<g transform="translate(url(#x))"><rect/></g>`,
 		"duplicate attribute": `<rect x="1" x="2" width="3" height="4"/>`,
 		"mixed content":       `<text>a<tspan>b</tspan>c</text>`,
-		"named color call":    `<rect fill="rgb(1,2,3)" width="1" height="1"/>`,
+		"external color call": `<rect fill="url(https://x/y#z)" width="1" height="1"/>`,
 	} {
 		if _, err := parseFragment(fragment); err == nil {
 			t.Errorf("%s accepted: %s", name, fragment)

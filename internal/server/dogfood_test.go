@@ -96,7 +96,7 @@ func dogfoodGraph(t *testing.T) (*appGraph, []documentedCode) {
 	t.Helper()
 	requireDogfoodSaga(t)
 	dogfoodLinks.once.Do(func() {
-		dogfoodLinks.graph, dogfoodLinks.code, dogfoodLinks.err = loadObserveGraph(dogfoodSaga)
+		dogfoodLinks.graph, dogfoodLinks.code, dogfoodLinks.err = loadObserveGraph(&sagaFiles{root: dogfoodSaga})
 	})
 	if dogfoodLinks.err != nil {
 		t.Fatal(dogfoodLinks.err)

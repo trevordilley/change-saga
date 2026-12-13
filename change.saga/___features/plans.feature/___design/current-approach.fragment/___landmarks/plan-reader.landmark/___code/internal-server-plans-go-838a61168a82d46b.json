@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "9a1a8934a8a535a79a1689943654b9a474a0198b",
+      "commit": "f5d4ea93ed75991ebb396ca1a4c1261cb54ea6f8",
       "path": "internal/server/plans.go",
-      "start": 305,
-      "end": 431,
-      "digest": "sha256:b7c8c22377f0dfe91749f250125d35461aefc27f6d25505b5d2837b132409141",
+      "start": 307,
+      "end": 442,
+      "digest": "sha256:a8ba2bee6d0a03799c2157e502c039109d3b5b11b4f8506d001a705323e6ea96",
       "note": "Sidebar destinations put Walkthrough before Work Plan, with Overview prototype listing without slides and the full Tasks board projection."
     },
     {
@@ -18,11 +18,11 @@
       "note": "Plan reader projections join Tasks, stories, prototypes, slides and Reviews."
     },
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "f5d4ea93ed75991ebb396ca1a4c1261cb54ea6f8",
       "path": "internal/server/plans.go",
-      "start": 1141,
-      "end": 1198,
-      "digest": "sha256:ca25d1911b34312d996e0e016c068f498fe8f2382ff73b6b24e5edaea0178f57",
+      "start": 1152,
+      "end": 1209,
+      "digest": "sha256:b81ed07cb24295ad43adf38f9c454b2713269ad08fbdb6c6ae765eb6aef52943",
       "note": "Task page joins essay, story chain, dependencies, reverse walkthrough links, assumptions, exact code and full-board selection."
     },
     {

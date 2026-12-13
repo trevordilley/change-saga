@@ -309,12 +309,12 @@
                 "note": "Changed lines of internal/cli/cli.go explained by this Item."
               },
               {
-                "commit": "c7d82e986ae2053f70fa858e751bb1b3b5c20b8d",
+                "commit": "3a562ec20fe9f540890452bd9c1cb0f1618d42fa",
                 "path": "internal/cli/cli.go",
-                "start": 1416,
-                "end": 1465,
-                "digest": "sha256:b58402f297bcee8b4bb9ca672b203de91cc4cb1ec24377bfabd377981b921ee2",
-                "note": "Changed lines of internal/cli/cli.go explained by this Item."
+                "start": 1471,
+                "end": 1478,
+                "digest": "sha256:9d84cf83477cd6014c345d9e6560037b26290af5b61eb7652f7b67c4663fb7be",
+                "note": "The technical_inventory capability block in the spec reports delivery, intent and format rules once."
               }
             ]
           },

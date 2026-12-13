@@ -140,7 +140,7 @@ func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
 		// from Git. A stale current page still receives a conflict below.
 		selected = digest
 	}
-	revision, err := requirements.LoadWhiteboard(a.root, document.Manifest.ID, boardID, selected)
+	revision, err := a.sagaFiles(r.Context()).board(document.Manifest.ID, boardID, selected)
 	if err != nil || revision == nil {
 		http.Error(w, "The whiteboard is unavailable. Nothing was substituted.", 404)
 		return
@@ -197,7 +197,9 @@ func (a *app) whiteboardElement(w http.ResponseWriter, r *http.Request) {
 		view.CodeHref = "/api/whiteboard-element?" + query.Encode()
 	}
 	if e.Record != "" {
-		link := newAppGraph(document, records, quality.Document{}).link(e.Record)
+		graph := newAppGraph(document, records, quality.Document{})
+		graph.files = a.sagaFiles(r.Context())
+		link := graph.link(e.Record)
 		view.RecordLink = &link
 	}
 	writeIncrementalHeaders(w, "text/html; charset=utf-8")

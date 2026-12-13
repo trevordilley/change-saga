@@ -19,9 +19,11 @@ const openFeatures = (page: Page) => page.locator("#nav-features > .doc-node:has
 test("@critical lists every feature and opens only the one being read", async ({ page, saga }) => {
   const contents = page.getByRole("navigation", { name: "Contents" });
 
-  // Project destinations are peers; prose stays on Overview's page.
+  // Project destinations are peers; prose stays on Overview's page. Project
+  // Quality always sits under Overview, beside the vocabulary.
   const places = contents.locator(":scope > .doc-node:not([hidden]) > .doc-row > .doc-link");
-  await expect(places).toHaveText(["Terms and vocabulary", "Personas", "Technical design", "Feature flags", "Features", "Roadmap"]);
+  await expect(places).toHaveText(["Terms and vocabulary", "Quality", "Personas", "Technical design", "Feature flags", "Features", "Roadmap"]);
+  await expect(places.filter({ hasText: /^Quality$/ })).toHaveAttribute("href", "/quality");
   await expect(places.filter({ hasText: /^Features$/ })).toHaveAttribute("href", "/features");
   await expect(places.last()).toHaveAttribute("href", "/roadmap");
   // Terms stay shut until they are opened, and the header is still the way in.
@@ -42,8 +44,9 @@ test("@critical lists every feature and opens only the one being read", async ({
     "Architecture Diagram", "Interactive Demo", "Raster Preview",
     "Architecture"
   ]);
-  // The closed features show nothing of their places: one row each.
-  await expect(contents.getByRole("button", { name: /^Toggle (Stories|Prototypes|UX|UI|Technical|Quality)$/ })).toHaveCount(0);
+  // The closed features show nothing of their places: one row each. (Project
+  // Quality under Overview is not a feature place.)
+  await expect(page.locator("#nav-features").getByRole("button", { name: /^Toggle (Stories|Prototypes|UX|UI|Technical|Quality)$/ })).toHaveCount(0);
   // Decorative icons remain in the shared markup, but the outline suppresses them.
   const ordinaryRows = contents.locator(".doc-row > .doc-link");
   await expect(ordinaryRows.locator(":scope > svg.i")).toHaveCount(await ordinaryRows.count());

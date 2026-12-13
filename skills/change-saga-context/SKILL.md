@@ -47,7 +47,17 @@ ordinary context gathering does not require installation or repair.
 
 Use the installed CLI's help and `change-saga query schema <operation>` to
 discover supported flags and response paths. `query`, `diagram describe` and
-`whiteboard describe --id ID` provide useful semantic views. You may also open,
+`whiteboard describe --id ID` provide useful semantic views.
+
+Read diagrams and whiteboards progressively, the way a person zooms. Describe
+returns an outline: one entry per concept, nested by what contains it, with
+notes, fields, source pins and relationships. A diagram with levels of
+abstraction opens at its top level and marks what each concept hides
+(`▸ N more inside … --inside PATH`); follow the `Next:` line, `--level ID` or
+`--inside PATH` only into the parts your question needs. This costs a small
+fraction of the SVG, `whiteboard get` or `--view full`; use those only when you
+need exact geometry or are about to edit the source. Add `--format json` (with
+`--view outline` for whiteboards) when a tool needs structure. You may also open,
 search and inspect raw metadata with ordinary file tools. Use `spec --json`, the
 record's `$schema`, matching JSON schemas and `SPEC.md` to understand storage;
 query schema describes query responses rather than persisted records.
@@ -68,8 +78,8 @@ authoring boundary; use the schema, Git and judgment, then validate and render.
 | What is the exact intent behind one story? | `change-saga query context --saga PATH --feature ID --expand STORY_ID` |
 | What behavior is required, and for whom? | `query requirements` and `query personas` for the relevant identities |
 | What does this term or component mean? | `query terms` or `query inventory` |
-| How does this part work? | `change-saga diagram describe --slide TARGET PATH`, or `query fragment` for design prose |
-| How does this technical design fit together? | Read the technical-design approach essay and supporting pages, then `change-saga whiteboard describe --id ID --format json PATH` for `data-model`, `infrastructure`, and `data-flows`; add `--focus INSTANCE_PATH` for a section and use `query history --node URN` or a real Git commit view for saved history |
+| How does this part work? | `change-saga diagram describe --slide TARGET PATH` (then `--inside PATH` for one element), or `query fragment` for design prose |
+| How does this technical design fit together? | Read the technical-design approach essay and supporting pages, then `change-saga whiteboard describe --id ID PATH` for `data-model`, `infrastructure`, `data-flows` and `architecture`; drill in with `--level ID` or `--inside PATH` as its `Next:` line suggests, use `--focus INSTANCE_PATH` inside an embedded frame, and `query history --node URN` or a real Git commit view for saved history |
 | What stories and cases relate to this source location? | `story list --ref COMMIT:PATH#L42 --json PATH` or `quality list --ref ...`; bank-aware recorded ownership, provenance and gaps |
 | What design and narrative evidence relate to this code? | `query traceability --ref LOCATION`; a separate projection that does not include every Quality bank path |
 | Which cases and runnable instructions relate to a diff/story? | `quality list --against BASE --head HEAD --json PATH` or `--story ID`; `quality exec` interpolates the bank-owned template and emits instructions, never executes them |
@@ -143,3 +153,43 @@ stale, missing and provisional assertions remain explicitly qualified. No record
 means “no recorded deprecation”, not “not deprecated”. Optional story relations
 may be historical or retired; neither their existence nor activity is required.
 This read-only skill never withdraws or revises an assertion on its own.
+
+
+## Story scope and implementation intent
+
+When drafting a technical design, mark plain semantic diagram elements with
+`"intent": "proposed"` or `"intent": "implemented"` and link the actual story URNs
+in `"stories": ["urn:change-saga:<saga>:story:<id>"]`. No Component, System or data
+entity is required. A group's, section's or frame's intent applies to descendants;
+a descendant can override it. Omission without an ancestor means unspecified.
+Story links do not inherit or propagate from hidden descendants to containers.
+Link overview containers explicitly when they should match alongside their details. Existing `criterion_links` and
+`record` pointing at a story also count. Keep decorative elements unannotated.
+Publish whiteboards with `whiteboard publish --id ID --from board.json --repo .
+change.saga`; linked stories must exist in the Saga. Pin actual code evidence
+separately when explaining implementation; intent never changes story lifecycle.
+
+Read with **Filters** in the whiteboard toolbar. Focus **Search features** to
+open its multi-select combobox, then type to search and choose one or more
+features. Each feature includes its currently owned stories referenced on the
+board. The reader keeps this picker features-only, without a grouping switch or
+individual story choices. Searching changes the results list without changing
+active selections. Use arrow keys to navigate, Enter to toggle a choice, and
+Escape or Tab to close the dropdown. Each selected feature has an **×** button
+that removes only that feature. **Close** dismisses the filter panel while keeping
+the filter active; Escape again or clicking outside also closes it.
+Proposed / Implemented / Unspecified further narrows the
+result; no checked intent includes every intent. Empty selections include the
+whole board. Membership follows current story ownership, without new diagram
+fields or inventory dependencies.
+Nonmatches dim, connections must match themselves and both endpoints, and the count
+reflects the current level of abstraction. Geometry, level and camera stay stable;
+**Clear filters** restores everything. All controls support keyboard navigation.
+Agents can use `whiteboard describe --id ID --story URN --intent proposed
+change.saga` or `diagram describe --slide TARGET --story URN --intent implemented
+change.saga`; repeat either flag to combine values. Outlines include effective
+intent and direct story links. To read a feature through the CLI, obtain its
+story URNs with `query context --feature ID --saga change.saga`, then repeat
+`--story` for the stories you need; describe has no `--feature` flag. `whiteboard check --id ID change.saga` reports
+possible lifecycle/intent inconsistencies as warnings for reassessment, never
+as publication blockers or automatic lifecycle updates.

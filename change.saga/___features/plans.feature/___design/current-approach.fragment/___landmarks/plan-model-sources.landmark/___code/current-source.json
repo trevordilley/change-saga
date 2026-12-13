@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
       "path": "internal/server/plan_model_sources.go",
       "start": 14,
-      "end": 78,
-      "digest": "sha256:bf28ab425249a55f2a71af26d4bed0f5f688dbb3ba9b92810e89ed7f50b0e288",
+      "end": 79,
+      "digest": "sha256:00afb2245a4c2d33381212f71b0e5f0899059aa5ef6a861f5fd235924b54bdeb",
       "note": "Resolve exact canonical entity/relationship source pins; only matching overall-ERD appearances receive digest- and instance-pinned navigation."
     }
   ]

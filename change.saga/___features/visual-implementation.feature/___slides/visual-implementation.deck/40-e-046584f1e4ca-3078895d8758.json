@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+      "commit": "aa0d8957b0d791a84bb54c01cc70b042fda17ac0",
       "path": "internal/server/storylinks_test.go",
       "start": 13,
       "end": 76,
-      "digest": "sha256:ff5b8e1029d1d5cf363978fb463b90892c589a2040e35dd34d8ea75456714628",
+      "digest": "sha256:2fe572dc1cb5d0fd4bdd5e2d3a8ffb6b07067e0b626a6b796233a4bb578a82ba",
       "note": "Server tests assert deduplication, exact ownership, legacy exclusion, drawer content, and stale or invalid currency."
     }
   ]

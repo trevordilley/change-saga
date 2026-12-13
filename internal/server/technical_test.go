@@ -203,7 +203,7 @@ func TestTechnicalUsagesFollowItemPins(t *testing.T) {
 	inventory := requirements.Inventory{SagaID: "test", Records: []requirements.TechnicalRecord{{Kind: "component", Target: target,
 		Revisions:       []requirements.TechnicalRevision{{ID: "sha256-" + strings.Repeat("a", 64)}, {ID: "sha256-" + strings.Repeat("b", 64)}},
 		CurrentRevision: &requirements.TechnicalRevision{ID: "sha256-" + strings.Repeat("b", 64)}, CurrentLifecycle: &requirements.TechnicalEvent{State: "active"}}}}
-	view := indexTechnicalUsages(document, inventory).view(target)
+	view := indexTechnicalUsages(nil, document, inventory).view(target)
 	if view.Total != 3 || view.Current != 2 || len(view.Usages) != 3 {
 		t.Fatalf("usages: %#v", view)
 	}

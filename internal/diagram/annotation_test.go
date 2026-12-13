@@ -194,26 +194,39 @@ func TestBoardDescribe(t *testing.T) {
 Sections:
   ingest "Ingest"
     members: queue, retry
+    intent=unspecified stories=
   retry "Retry" in=ingest
     members: backoff, focus
+    intent=unspecified stories=
 
 Nodes:
   queue "Queue" shape=rect in=ingest
+    intent=unspecified stories=
   backoff "Backoff" shape=rect in=retry
+    intent=unspecified stories=
   store "Store" shape=datastore
+    intent=unspecified stories=
 
 Edges:
   write: backoff -> store
+    intent=unspecified stories=
 
 Notes:
   why: sticky about store "Writes are keyed by batch, so a retry overwrites itself."
     note: The key is the batch digest.
+    intent=unspecified stories=
   hot: bubble about store "Hot path"
+    intent=unspecified stories=
   slow: bubble about write "Waits up to 30s"
+    intent=unspecified stories=
   first: pin about queue "1"
+    intent=unspecified stories=
   second: pin about backoff "2"
+    intent=unspecified stories=
   focus: highlight about backoff in=retry
+    intent=unspecified stories=
   span: bracket about store "One record"
+    intent=unspecified stories=
 
 Showing elements 1-13 of 13.
 `
@@ -222,9 +235,9 @@ Showing elements 1-13 of 13.
 	}
 	data, _ := json.Marshal(Describe(board(), 0, 30))
 	for _, want := range []string{
-		`{"id":"ingest","kind":"group","shape":"section","label":"Ingest","members":["queue","retry"]}`,
-		`{"id":"first","kind":"annotation","shape":"pin","label":"1","about":"queue"}`,
-		`{"id":"why","kind":"sticky","label":"Writes are keyed by batch, so a retry overwrites itself.","note":"The key is the batch digest.","about":"store"}`,
+		`{"intent":"unspecified","stories":[],"id":"ingest","kind":"group","shape":"section","label":"Ingest","members":["queue","retry"]}`,
+		`{"intent":"unspecified","stories":[],"id":"first","kind":"annotation","shape":"pin","label":"1","about":"queue"}`,
+		`{"intent":"unspecified","stories":[],"id":"why","kind":"sticky","label":"Writes are keyed by batch, so a retry overwrites itself.","note":"The key is the batch digest.","about":"store"}`,
 	} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("describe JSON lacks %s in %s", want, data)
