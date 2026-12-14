@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, expectNoSeriousAccessibilityViolations, test, waitForSettledSaga } from "../support/test.js";
 import { runCLI, startSagaServer, stopSagaServer } from "../support/fixture-builder.js";
@@ -17,6 +17,14 @@ test("sidebar owns one set of workspace controls through decks, code, history an
       diagram: { version: 1, width: 1280, height: 720, elements: [{ id: "navigation", kind: "node", shape: "rect", style: "normal", label: "Sidebar navigation", x: 100, y: 150, width: 420, height: 120 }] },
       items: [{ id: "navigation", rank: 10, kind: "node", label: "Navigation", description: "The sidebar owns navigation and view controls.", selector: { type: "element", element_id: "navigation" } }] }));
     cli("apply-slide", "--from", request);
+    if (owner === "review") {
+      const original = JSON.parse(readFileSync(request, "utf8"));
+      for (const [index, id] of ["details", "edge", "last"].entries()) {
+        const extra = { ...original, request_id: "review-" + id, slide: { ...original.slide, id, title: id === "last" ? "Last slide" : id, rank: 20 + index * 10 } };
+        writeFileSync(request, JSON.stringify(extra));
+        cli("apply-slide", "--from", request);
+      }
+    }
   }
   const server = await startSagaServer(repo);
   const go = async (path: string) => { await page.goto(server.baseURL + path); await waitForSettledSaga(page); };
@@ -44,6 +52,10 @@ test("sidebar owns one set of workspace controls through decks, code, history an
     await waitForSettledSaga(page);
     await uniqueControls();
     await expect(page.locator(".review-deck-rail #workspace-controls")).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await page.getByRole("button", { name: "Show slide: Last slide", exact: true }).click();
+    await expect(page.locator('[data-deck-slide].active')).toHaveAttribute("data-slide-title", "Last slide");
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole("tab", { name: "Code Diff", exact: true }).click();
     await expect(page.locator(".sidebar #workspace-controls")).toBeVisible();
     await uniqueControls();

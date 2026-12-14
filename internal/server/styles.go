@@ -138,10 +138,11 @@ body.presentation-mode .deck-viewer-stage:hover .slide-exit-presentation,body.pr
 .workspace-status{display:flex;align-items:center;gap:6px;margin-top:8px;min-width:0}
 .workspace-status .opening-badge{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;margin:0;padding:4px 0;border:0;background:transparent;font-size:10px;line-height:1.4}
 .workspace-status .theme-toggle{flex:none;width:28px;height:28px;margin-left:auto}
-.workspace-controls-slot{position:sticky;bottom:0;z-index:5;margin:16px -10px -32px;margin-top:auto;flex:none;background:var(--bg-subtle)}
+.workspace-controls-slot{margin:0 -10px calc(-1 * var(--rail-padding-bottom,32px));flex:none;background:var(--bg-subtle)}
 .workspace-controls-slot:empty{display:none}
-.review-deck-rail:has([data-workspace-controls-slot]){display:flex;flex-direction:column}
+.review-deck-rail:has([data-workspace-controls-slot]){display:flex;flex-direction:column;overflow:hidden}
 .review-deck-rail:has([data-workspace-controls-slot])>*{flex-shrink:0}
+.review-deck-rail:has([data-workspace-controls-slot])>.review-outline-scroll{min-height:0;overflow:auto;flex:1;padding-bottom:16px}
 /* Primary sections stay visible; the contextual outline changes below them. */
 .side-tabs{display:grid;gap:3px;padding:0 0 16px;margin:0 14px 12px;border-bottom:1px solid var(--line)}
 .side-tab{display:flex;align-items:center;gap:11px;min-height:36px;padding:8px 11px;border:1px solid transparent;border-radius:var(--radius);color:var(--muted);font:550 13px/1.4 var(--ui);text-decoration:none}
@@ -1016,7 +1017,7 @@ a.layer-changed{font-weight:600}a.layer-affected{font-style:italic}
 .workspace-controls .view-tabs{flex-direction:row;flex-wrap:wrap;gap:3px}
 .workspace-controls .view-tab{padding:6px 8px;min-height:30px;font-size:12px}
 .review-deck-rail .workspace-controls .view-tabs{flex-direction:column;flex-wrap:nowrap}
-.workspace-controls-slot{margin-inline:-6px}
+.workspace-controls-slot{margin-inline:-6px;--rail-padding-bottom:24px}
 .workspace-status{margin-top:4px}
 .side-tab{padding:8px 0;font-size:12px}
 .side-tabs{display:flex;flex-wrap:wrap;gap:3px;padding-bottom:10px;margin-inline:12px}.side-tab{min-height:32px;padding:6px 8px;font-size:12px;gap:6px}.side-tab .i{width:14px;height:14px}

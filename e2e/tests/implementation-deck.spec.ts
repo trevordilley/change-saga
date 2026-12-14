@@ -89,7 +89,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await expect(linkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
   await expect(linkedItem.locator(".landmark-affordance")).toHaveCSS("opacity", "1");
   await expect(unlinkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect(linkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
   const surpriseControl = linkedItem.locator(".surprise-note-trigger");
   const surpriseDetail = page.locator("#element-note-popover");
@@ -110,7 +110,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await slideStories.hover();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
   await expect(linkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
   await slideStories.focus();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
