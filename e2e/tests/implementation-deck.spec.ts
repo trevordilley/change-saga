@@ -161,6 +161,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   // opening the drawer again, as a reader would.
   await storiesDrawer.getByRole("button", { name: "Close linked stories" }).click();
   await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  await surpriseControl.click();
   await surpriseDetail.locator(".stories-button").click();
   await expect(storiesDrawer).toHaveCSS("transform", "none");
   await page.screenshot({ path: test.info().outputPath("element-story-links-dark.png") });
