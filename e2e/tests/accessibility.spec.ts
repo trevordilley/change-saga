@@ -24,7 +24,7 @@ async function focusableDescendants(locator: import("@playwright/test").Locator,
 test("@critical exposes each side's views as a real tablist with selection and keyboard movement", async ({ page, saga }) => {
   // The header's first control is the distinction between the two sides, and
   // each side's views are the tablist beside it.
-  await expect(page.getByRole("link", { name: "Documentation" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("tablist", { name: "Documentation" }).getByRole("tab")).toHaveText([/Saga/, /Documented code/]);
 
   await openReviewSide(page);

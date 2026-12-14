@@ -26,6 +26,28 @@ const deckOverviewJavaScript = `
       if (current) selected = thumbnail;
     });
     if (!selected) return;
+    // A hash can open a feature deck from the project URL. Refine the primary
+    // section with the same canonical outline that resolves its slide.
+    const sectionRoot = selected.closest('.doc-tree > .doc-node');
+    if (sectionRoot) {
+      const sectionOf = node => {
+        const id = q(':scope > [data-nav-row]', node)?.dataset.navRow || '';
+        if (id === 'nav-features') return 'features';
+        if (id === 'nav-roadmap') return 'roadmap';
+        if (id.startsWith('nav-plan-') || id === 'nav-plans-delivered') return 'plans';
+        if (id.startsWith('nav-review-') || id === 'nav-reviews-merged') return 'review';
+        return 'documentation';
+      };
+      const section = sectionOf(sectionRoot);
+      qa('.doc-tree > .doc-node').forEach(node => { node.hidden = sectionOf(node) !== section; });
+      qa('.sidebar [data-side]').forEach(link => {
+        const current = link.dataset.side === section;
+        link.classList.toggle('current', current);
+        if (current) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+      });
+      const label = q('[data-project-label]');
+      if (label) label.hidden = section !== 'documentation';
+    }
     qa('.doc-tree .doc-row').forEach(row => {
       const current = row.contains(selected) || (row.parentElement.classList.contains('doc-deck') && row.parentElement.contains(selected));
       row.classList.toggle('current', current);

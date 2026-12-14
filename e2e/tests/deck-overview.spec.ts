@@ -82,11 +82,13 @@ test("@critical feature headers open essays and select and expand their own navi
   // restores its selection. History must restore the feature and face too.
   await rootOverview.click();
   await expect(rootOverview).toHaveAttribute("aria-current", "page");
+  await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
   await feature.locator(':scope > .doc-row > [data-doc-twisty]').click();
   await overviewLink.click();
   await expectFeatureOverview();
   await page.goBack();
-  await expect(rootOverview).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(saga.baseURL + "/features");
+  await expect(page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goForward();
   await expectFeatureOverview();
 

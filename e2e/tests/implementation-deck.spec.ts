@@ -190,6 +190,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await page.getByRole("tab", { name: "Saga" }).click();
   await page.getByRole("heading", { name: "Wave One Review", exact: true }).click();
   await page.keyboard.press("ArrowLeft");
+  await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
   await page.getByRole("button", { name: "Toggle Wave One", exact: true }).click();
   await failureDeckNode.getByRole("button", { name: "Show slide: Failure path" }).click();
   await expect(slidePanel.locator('[data-deck-slide][data-slide-title="Failure path"]')).toBeVisible();

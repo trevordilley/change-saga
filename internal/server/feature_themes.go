@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
 	"github.com/twentyideas/changesaga/internal/requirements"
@@ -14,7 +15,7 @@ import (
 func featureThemeHref(id string) string { return "/feature-themes/" + url.PathEscape(id) }
 
 func validFeatureGrouping(value string) bool {
-	return value == "all" || value == "theme" || value == "persona" || value == "label" || value == "milestone"
+	return value == "priority" || value == "all" || value == "theme" || value == "persona" || value == "label" || value == "milestone"
 }
 
 type featureGroupingView struct {
@@ -55,10 +56,7 @@ func featureCollectionGrouping(r *http.Request, document *saga.Saga, planned boo
 	if cookie, err := r.Cookie(featureGroupingCookie(planned)); err == nil && available(cookie.Value) {
 		return cookie.Value
 	}
-	if len(document.FeatureThemes) > 0 {
-		return "theme"
-	}
-	return "all"
+	return "priority"
 }
 
 func featurePresentationPlan(document *saga.Saga, plan applayout.FeaturePlan) applayout.FeaturePlan {
@@ -81,7 +79,29 @@ type featureGroup struct {
 func featureGroups(document *saga.Saga, records requirements.Document, mode string) []featureGroup {
 	groups := []featureGroup{}
 	seen := map[string]bool{}
-	if mode == "theme" {
+	if mode == "priority" {
+		byPriority := map[int]*featureGroup{}
+		for _, feature := range document.Features {
+			priority := feature.Plan.Priority
+			group := byPriority[priority]
+			if group == nil {
+				title := "Unranked"
+				if priority > 0 {
+					title = "Priority " + strconv.Itoa(priority)
+				}
+				group = &featureGroup{ID: "priority-" + strconv.Itoa(priority), Title: title}
+				byPriority[priority] = group
+			}
+			group.Features = append(group.Features, feature)
+			seen[feature.ID] = true
+		}
+		for _, group := range byPriority {
+			groups = append(groups, *group)
+		}
+		sort.Slice(groups, func(i, j int) bool {
+			return applayout.PriorityBefore(groups[i].Features[0].Plan.Priority, groups[j].Features[0].Plan.Priority)
+		})
+	} else if mode == "theme" {
 		for _, theme := range document.FeatureThemes {
 			group := featureGroup{ID: "theme-" + theme.ID, Title: theme.Title, Href: featureThemeHref(theme.ID)}
 			members := map[string]bool{}
@@ -190,7 +210,10 @@ func cloneGroupNav(node *navNodeView, prefix string) *navNodeView {
 
 func groupedFeaturesDirectory(document *saga.Saga, graph *appGraph, current, query, mode string, planned ...bool) *directoryView {
 	view := featuresDirectory(document, graph, current, "", planned...)
-	if mode == "all" {
+	if mode == "all" || mode == "priority" {
+		if mode == "priority" {
+			view.Lede += " Lower priority numbers come first; unranked features follow."
+		}
 		view.apply(query)
 		return view
 	}

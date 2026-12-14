@@ -93,6 +93,8 @@ test("Code Diff gets its own full workspace and returns to the same review slide
     expect(narrow!.x).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: test.info().outputPath("review-code-narrow.png") });
+    // View controls now live in the sidebar, which this flow explicitly hid.
+    await toggle.click();
     await page.getByRole("tab", { name: "Deck", exact: true }).click();
     await expect(page.locator('[data-deck-slide][data-slide-target$=":slide:theme"]')).toBeVisible();
     expect(new URL(page.url()).hash).toBe(slideHash);

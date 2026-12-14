@@ -83,7 +83,7 @@ func TestEachDirectoryRendersAsATableOfCounts(t *testing.T) {
 	for _, page := range []struct{ path, id, column string }{
 		{"/terms", "terms", `<th scope="col">Defined in code</th>`},
 		{"/personas", "personas", `<th scope="col" class="numeric">Stories served</th>`},
-		{"/features", "features", `<th scope="col" class="numeric">Accepted</th>`},
+		{"/features", "features", `<th scope="col" class="numeric">Stories</th>`},
 		{"/reviews", "reviews", `<th scope="col" class="numeric">Decisions</th>`},
 	} {
 		body := dogfoodOK(t, page.path)

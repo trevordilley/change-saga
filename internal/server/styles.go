@@ -56,7 +56,7 @@ var pageStyles = `
 
 
 
-:root{` + lightTokens + `;--sidebar-width:300px}
+:root{` + lightTokens + `;--sidebar-width:280px}
 /* Dark mode. The OS preference decides unless the reviewer has pinned a theme,
    which is why the media rule excuses an explicit light choice. ------------ */
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){` + darkTokens + `}}
@@ -114,7 +114,7 @@ a{color:var(--accent)}
 .slide-step:disabled{visibility:hidden}.slide-step[data-slide-previous]{left:12px}.slide-step[data-slide-next]{right:12px}
 .slide-exit-presentation{position:absolute;z-index:10;right:16px;bottom:16px;padding:7px 11px;border:1px solid #ffffff55;border-radius:6px;background:#111b;color:#fff;opacity:0;transition:opacity .15s}
 body.presentation-mode{overflow:hidden;background:#000}
-body.presentation-mode>.topbar,body.presentation-mode .manifest-view,body.presentation-mode .change-view{display:none}
+body.presentation-mode .workspace-controls,body.presentation-mode .manifest-view,body.presentation-mode .change-view{display:none}
 body.presentation-mode .diff-drawer,body.presentation-mode .drawer-backdrop{display:none}
 body.presentation-mode .deck-viewer{grid-template-rows:minmax(0,1fr)}
 body.presentation-mode .deck-viewer-header{display:none}
@@ -125,27 +125,34 @@ body.presentation-mode .deck-viewer-stage:hover .slide-step,body.presentation-mo
 body.presentation-mode .deck-viewer-stage:hover .slide-exit-presentation,body.presentation-mode .slide-exit-presentation:focus-visible{opacity:1}
 @media(max-width:780px){.deck-viewer-header{padding:8px;gap:6px 10px}.deck-viewer-header strong{display:none}.slide-step{width:30px;height:46px}.slide-step[data-slide-previous]{left:6px}.slide-step[data-slide-next]{right:6px}}
 
-/* Top bar ---------------------------------------------------------------- */
-.topbar{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:6px;color:var(--muted);font:600 11px var(--mono);letter-spacing:.04em}
-.brand .i{width:14px;height:14px}
-.view-tabs{display:flex;align-self:stretch;gap:2px}
-.view-tab{display:flex;align-items:center;gap:6px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 10px;background:transparent;color:var(--muted);font-size:12.5px}
-.view-tab:hover{color:var(--ink);background:var(--bg-subtle)}
-.view-tab.active{color:var(--ink);border-color:var(--accent);font-weight:600}
-/* The two sides live with the navigation they switch:
-Documentation is what the app is and does, Review what is being changed about
-it. The top-bar view tabs belong to whichever side is open. */
-.side-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px 16px;padding:0;margin:0 16px 12px;border-bottom:1px solid var(--line)}
-.side-tab{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:2px solid transparent;color:var(--muted);font:500 12px var(--ui);text-decoration:none}
-.side-tab:hover{color:var(--ink);background:var(--bg-subtle)}
-.side-tab.current{color:var(--ink);border-color:var(--accent);font-weight:650}
-.side-tab .i{display:none}
+/* Contextual views stay with the sidebar, leaving the whole pane for content. */
+.view-tabs{display:flex;flex-direction:column;gap:2px}
+.view-tab{display:flex;align-items:center;gap:8px;min-height:32px;border:0;border-radius:var(--radius);padding:6px 10px;background:transparent;color:var(--muted);font-size:12.5px;text-align:left}
+.view-tab:hover{color:var(--ink);background:var(--bg-inset)}
+.view-tab.active{color:var(--accent);background:var(--sel);font-weight:600}
+.workspace-controls-home{flex:none;min-width:0}
+.workspace-controls{padding:10px 14px 12px;border-top:1px solid var(--line);background:var(--bg-subtle)}
+.workspace-controls .workspace-views-label{margin:0 10px 6px}
+.workspace-controls:has(.view-tabs>:only-child) .workspace-views-label,.workspace-controls .view-tabs:has(>:only-child){display:none}
+.workspace-controls .slide-present{justify-content:center;margin:6px 0 0;width:100%;height:30px;min-height:30px;border:1px solid var(--line)}
+.workspace-status{display:flex;align-items:center;gap:6px;margin-top:8px;min-width:0}
+.workspace-status .opening-badge{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;margin:0;padding:4px 0;border:0;background:transparent;font-size:10px;line-height:1.4}
+.workspace-status .theme-toggle{flex:none;width:28px;height:28px;margin-left:auto}
+.workspace-controls-slot{position:sticky;bottom:0;z-index:5;margin:16px -10px -32px;margin-top:auto;flex:none;background:var(--bg-subtle)}
+.workspace-controls-slot:empty{display:none}
+.review-deck-rail:has([data-workspace-controls-slot]){display:flex;flex-direction:column}
+.review-deck-rail:has([data-workspace-controls-slot])>*{flex-shrink:0}
+/* Primary sections stay visible; the contextual outline changes below them. */
+.side-tabs{display:grid;gap:3px;padding:0 0 16px;margin:0 14px 12px;border-bottom:1px solid var(--line)}
+.side-tab{display:flex;align-items:center;gap:11px;min-height:36px;padding:8px 11px;border:1px solid transparent;border-radius:var(--radius);color:var(--muted);font:550 13px/1.4 var(--ui);text-decoration:none}
+.side-tab:hover{color:var(--ink);background:var(--bg-inset)}
+.side-tab.current{color:var(--accent);background:var(--sel);border-color:var(--accent-line);font-weight:650}
+.side-tab .i{width:16px;height:16px;opacity:.85}
 .review-coverage-surface{padding:18px 20px 40px}
 .review-coverage-surface .review-coverage{margin-top:8px}
 .top-meta{margin-left:auto;color:var(--faint);font:11px var(--mono)}
 .top-meta[hidden]{display:none}
-.theme-toggle{margin-left:8px;width:30px;height:30px;border-radius:8px}
+.theme-toggle{margin-left:auto;width:30px;height:30px;border-radius:8px}
 .theme-toggle:hover{background:var(--panel, rgba(127,127,127,.12));color:var(--ink)}
 .theme-toggle .i{width:18px;height:18px}
 .theme-toggle>span{display:inline-grid}
@@ -160,17 +167,17 @@ it. The top-bar view tabs belong to whichever side is open. */
 .tree-hidden .sidebar{overflow:hidden;padding-inline:0;border:0}
 .sidebar-title{display:flex;align-items:center;gap:7px;padding:8px 4px 16px;margin-bottom:0;color:var(--ink);text-decoration:none;font-weight:650;font-size:15px;border-radius:var(--radius)}
 .sidebar-title:hover{background:var(--bg-inset)}
-.sidebar-title .i{display:none}
-.sidebar>.sidebar-title,.review-sidebar-header>.sidebar-title{flex:none;margin:0;padding:20px 20px 12px}
+.sidebar-title .i{display:block;width:26px;height:26px;padding:5px;border:1px solid var(--line);border-radius:var(--radius);color:var(--accent);background:var(--bg)}
+.sidebar>.sidebar-title,.review-sidebar-header>.sidebar-title{flex:none;margin:0;padding:24px 22px 22px}
 .sidebar>#sidebar-tabs{flex:none}
-.sidebar>#sidebar-tabs .side-tabs,.review-sidebar-header>.side-tabs{margin-inline:20px}
+.sidebar>#sidebar-tabs .side-tabs,.review-sidebar-header>.side-tabs{margin-inline:14px}
 .saga-side,.code-side{min-height:0;overflow:auto;padding:0 12px 32px;flex:1}
 .sidebar-group-label{margin:14px 8px 6px;color:var(--muted);font:650 11px var(--ui);letter-spacing:.07em;text-transform:uppercase}
 .side-label{margin:14px 6px 4px;color:var(--faint);font:600 11px var(--ui);letter-spacing:.02em}
 
 /* Documentation navigation tree ------------------------------------------ */
 .doc-tree{display:block}
-.doc-row{display:flex;align-items:center;min-height:26px;border-radius:var(--radius)}
+.doc-row{display:flex;align-items:center;min-height:30px;border-radius:var(--radius)}
 .doc-row:hover{background:var(--bg-inset)}
 .doc-row.current{background:var(--sel)}
 .doc-row.current>.doc-link{color:var(--accent);font-weight:600}
@@ -224,12 +231,12 @@ it. The top-bar view tabs belong to whichever side is open. */
 .doc-tree .doc-link>.i,.doc-tree .doc-link>.icon-placeholder{display:none}
 .doc-tree .doc-link{padding-block:6px;line-height:1.4}
 .doc-tree>.doc-node>.doc-children{margin-left:0;padding-left:0}
-.doc-tree>.doc-node:has(>[data-nav-row="nav-features"]){margin-top:18px}
-[data-nav-row="nav-features"]>.doc-link{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.doc-tree>.doc-node:has(>[data-nav-row="nav-features"]){margin-top:0}
+[data-nav-row="nav-features"]>.doc-link,[data-nav-row="nav-roadmap"]>.doc-link{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 #nav-features>.doc-node>.doc-row>.doc-link{color:var(--ink);font-size:13px;font-weight:550}
-#nav-features>.doc-node:has(>.doc-children:not([hidden])){margin-block:6px 12px;padding-block:5px;border-block:1px solid var(--line-soft)}
-#nav-features>.doc-node:has(>.doc-children:not([hidden]))>.doc-row>.doc-link{font-weight:650}
-#nav-features>.doc-node>.doc-children>.doc-group>.doc-row>.doc-link{font:600 11px/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+#nav-features .doc-feature:has(>.doc-children:not([hidden])){margin-block:6px 12px;padding-block:5px;border-block:1px solid var(--line-soft)}
+#nav-features .doc-feature:has(>.doc-children:not([hidden]))>.doc-row>.doc-link{font-weight:650}
+#nav-features>.doc-node>.doc-children>.doc-group:not(.doc-feature)>.doc-row>.doc-link{font:600 11px/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:10px}
 .doc-tree .doc-row.current>.doc-link,.doc-tree .doc-link[aria-current=page]{color:var(--accent);font-weight:600}
 .doc-row.current{box-shadow:inset 2px 0 var(--accent)}
 
@@ -260,9 +267,9 @@ it. The top-bar view tabs belong to whichever side is open. */
 .directory-filter{display:flex;align-items:center;gap:8px;margin:0 0 10px;max-width:520px}
 .directory-search{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 .directory-search-label{color:var(--muted);font:12px var(--ui);white-space:nowrap}
-.directory-filter input[type=search]{min-width:0;width:100%;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--ink);font-size:13px}
+.directory-filter input[type=search]{min-width:0;width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--ink);font-size:13px}
 .directory-filter input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
-.directory-filter-go{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-subtle);color:var(--ink);font:13px var(--ui);cursor:pointer}
+.directory-filter-go{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-subtle);color:var(--ink);font:13px var(--ui);cursor:pointer}
 .directory-filter-go:hover{background:var(--bg-inset)}
 .directory-filter-clear{color:var(--muted);font-size:12px;text-decoration:none}
 .directory-load{display:inline-block;width:1px;height:1px;vertical-align:top}
@@ -270,10 +277,10 @@ it. The top-bar view tabs belong to whichever side is open. */
 .directory-filter-clear:hover{color:var(--accent)}
 .directory-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;background:linear-gradient(to right,var(--bg) 40%,transparent) left/28px 100% no-repeat local,linear-gradient(to left,var(--bg) 40%,transparent) right/28px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 16%,transparent),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 16%,transparent),transparent) right/10px 100% no-repeat scroll}
 .directory-table{width:100%;border-collapse:collapse;font:13px/1.45 var(--ui);table-layout:auto}
-.directory-table caption{caption-side:top;margin-bottom:6px;color:var(--faint);font:11px var(--mono);text-align:left}
-.directory-table th,.directory-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:break-word}
-.directory-table thead th{position:sticky;top:0;background:var(--bg);color:var(--muted);font:600 11px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
-.directory-table tbody th{min-width:14ch;font-weight:600}
+.directory-table caption{caption-side:top;margin-bottom:6px;color:var(--faint);font:12px var(--ui);text-align:left}
+.directory-table th,.directory-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:break-word}
+.directory-table thead th{position:sticky;top:0;background:var(--bg-subtle);color:var(--muted);font:600 11px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.directory-table tbody th{min-width:18ch;font-weight:600}
 .directory-table tbody tr:hover{background:var(--bg-subtle)}
 .directory-table tr.current{background:var(--bg-subtle)}
 .directory-table tr.current > th{box-shadow:inset 2px 0 0 var(--accent)}
@@ -281,7 +288,7 @@ it. The top-bar view tabs belong to whichever side is open. */
 .directory-table .numeric{width:1%;text-align:right;font:12px var(--mono);white-space:nowrap}
 .directory-table a{color:var(--accent);text-decoration:none}
 .directory-table a:hover{text-decoration:underline}
-.directory-note{display:block;color:var(--faint);font:11px var(--mono)}
+.directory-note{display:block;color:var(--faint);font:11px var(--ui);margin-top:3px}
 .directory-gap{color:var(--faint);font-style:italic}
 .directory-none{margin:10px 0 0;color:var(--muted);font-size:13px}
 .directory-growth{margin:10px 0 0;max-width:70ch}
@@ -307,7 +314,7 @@ it. The top-bar view tabs belong to whichever side is open. */
 .file-tree .counts{margin-left:auto;padding-left:8px;color:var(--faint);font:11px var(--mono)}
 
 /* Content ---------------------------------------------------------------- */
-.content{width:min(1080px,100%);padding:26px clamp(16px,3vw,40px) 96px}
+.content{width:min(1280px,100%);padding:36px clamp(16px,3vw,40px) 96px}
 .shell.slide-mode{height:calc(100vh - var(--top));min-height:0;overflow:hidden}
 .shell.slide-mode>.sidebar{position:relative;top:auto;height:100%}
 .shell.slide-mode>.content{width:100%;height:100%;padding:0;overflow:hidden}
@@ -318,7 +325,7 @@ it. The top-bar view tabs belong to whichever side is open. */
 .view{display:none}
 .view.active{display:block}
 .page-heading{margin:0 0 18px}
-.page-heading h1,.page-heading h2{margin:0;font:600 22px/1.25 var(--ui);letter-spacing:-.01em}
+.page-heading h1,.page-heading h2{margin:0;font:650 26px/1.25 var(--ui);letter-spacing:-.03em}
 .coverage-totals{margin:6px 0 0;color:var(--faint);font:11px var(--mono)}
 .coverage-totals .gap{color:var(--red);font-weight:600}
 .fragment-placeholder,.section-placeholder{margin:0;padding:8px 10px;color:var(--faint);font:11px var(--mono)}
@@ -334,6 +341,7 @@ it. The top-bar view tabs belong to whichever side is open. */
 .requirements-page{max-width:940px;margin:0 auto}
 .terms-page{max-width:940px;margin:0 auto}
 .app-page{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;max-width:940px;margin:0 auto}
+.app-page:has(.directory){max-width:none}
 .app-page .term-code{overflow-x:auto}
 .test-case-page .term-code-list>h3::first-letter{text-transform:uppercase}
 .app-page-kind{margin:0 0 4px;color:var(--muted);font:650 11px/1.3 var(--ui);letter-spacing:.04em;text-transform:uppercase}
@@ -632,12 +640,14 @@ a.layer-changed{font-weight:600}a.layer-affected{font-style:italic}
 .essay-subtext.essay-body{margin:8px 0 0}.essay-subtext .fragment-markdown{font:400 15px/1.5 var(--ui);color:var(--muted)}
 
 .feature-plan{display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0;color:var(--ink)}.feature-plan dt{font-size:12px;color:var(--muted)}.feature-plan dd{margin:4px 0 0;font-size:14px}
-.doc-tree>.doc-node:has(>[data-nav-row="nav-roadmap"]){margin-top:18px}
+.doc-tree>.doc-node:has(>[data-nav-row="nav-roadmap"]){margin-top:0}
 [data-nav-row="nav-roadmap"]>.doc-link{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 #nav-roadmap>.doc-node>.doc-row>.doc-link{color:var(--ink);font-size:13px;font-weight:550}
-#nav-roadmap>.doc-node:has(>.doc-children:not([hidden])){margin-block:6px 12px;padding-block:5px;border-block:1px solid var(--line-soft)}
-#nav-roadmap>.doc-node:has(>.doc-children:not([hidden]))>.doc-row>.doc-link{font-weight:650}
-#nav-roadmap>.doc-node>.doc-children>.doc-group>.doc-row>.doc-link{font:600 11px/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+#nav-roadmap .doc-feature:has(>.doc-children:not([hidden])){margin-block:6px 12px;padding-block:5px;border-block:1px solid var(--line-soft)}
+#nav-roadmap .doc-feature:has(>.doc-children:not([hidden]))>.doc-row>.doc-link{font-weight:650}
+#nav-roadmap>.doc-node>.doc-children>.doc-group:not(.doc-feature)>.doc-row>.doc-link{font:600 11px/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+
+.doc-tree .doc-feature>.doc-row>.doc-link{color:var(--ink);font-size:13px;font-weight:550;letter-spacing:normal;text-transform:none;padding-block:7px}
 
 /* Sections and fragments ------------------------------------------------- */
 .section{scroll-margin-top:calc(var(--top) + 12px);margin:22px 0}
@@ -1001,13 +1011,15 @@ a.layer-changed{font-weight:600}a.layer-affected{font-style:italic}
 .diff-surface[data-layout=split] .diff-column-head{display:none}
 }
 @media(max-width:780px){
-.topbar{max-width:100%;padding:0 8px;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-.topbar::-webkit-scrollbar{display:none}
-.topbar>*{flex:none}
-.brand span{display:none}
-.view-tab{padding:0 8px}
+.workspace-controls{padding:8px 12px}
+.workspace-controls .workspace-views-label{display:none}
+.workspace-controls .view-tabs{flex-direction:row;flex-wrap:wrap;gap:3px}
+.workspace-controls .view-tab{padding:6px 8px;min-height:30px;font-size:12px}
+.review-deck-rail .workspace-controls .view-tabs{flex-direction:column;flex-wrap:nowrap}
+.workspace-controls-slot{margin-inline:-6px}
+.workspace-status{margin-top:4px}
 .side-tab{padding:8px 0;font-size:12px}
-.side-tabs{gap:2px 12px;margin-inline:4px}
+.side-tabs{display:flex;flex-wrap:wrap;gap:3px;padding-bottom:10px;margin-inline:12px}.side-tab{min-height:32px;padding:6px 8px;font-size:12px;gap:6px}.side-tab .i{width:14px;height:14px}
 .shell,.shell.code-mode{display:block}
 .shell.surface-mode{min-height:0}
 .manifest-view,.change-view{position:static}

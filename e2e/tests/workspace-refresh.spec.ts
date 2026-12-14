@@ -1,0 +1,61 @@
+import { expect, expectNoSeriousAccessibilityViolations, test, waitForSettledSaga } from "../support/test.js";
+import { runCLI, startSagaServer, stopSagaServer } from "../support/fixture-builder.js";
+
+test("primary sections, priority defaults and task readiness stay clear across navigation", async ({ page, sagaRepositories: repo }, testInfo) => {
+  const cli = (...args: string[]) => {
+    const result = runCLI(repo, [...args, repo.sagaRoot]);
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+  };
+  cli("feature", "set-plan", "--feature", "wave-one", "--priority", "2");
+  cli("feature", "set-plan", "--feature", "tide-charts", "--priority", "1");
+  cli("feature", "add", "--id", "forecast", "--title", "Tide forecasts", "--status", "planned", "--priority", "1");
+  cli("feature", "add", "--id", "alerts", "--title", "Harbor alerts", "--status", "planned");
+  cli("feature-theme", "add", "--id", "planning", "--title", "Better planning", "--text", "Support the next voyage.", "--feature", "forecast");
+  cli("plan", "create", "--id", "forecast", "--title", "Deliver tide forecasts");
+  cli("task", "add", "--plan", "forecast", "--id", "deliver", "--title", "Show forecast", "--story", "urn:change-saga:wave-one:story:read-the-tide");
+  cli("task", "add", "--plan", "forecast", "--id", "source", "--title", "Connect forecast source", "--unblocks", "deliver");
+  const server = await startSagaServer(repo);
+  const go = async (path: string) => { await page.goto(server.baseURL + path); await waitForSettledSaga(page); };
+  const primary = page.getByRole("navigation", { name: "Workspace sections" });
+  try {
+    await go("/features");
+    await expect(primary.getByRole("link")).toHaveText(["Documentation", "Features", "Roadmap", "Plans", "Reviews"]);
+    await expect(primary.getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('[data-directory="features"] tbody tr > th a')).toHaveText(["Tide Charts", "Wave One", "Harbor Lights"]);
+    await expect(page.locator('#nav-features').getByRole('button', { name: 'Priority 1', exact: true })).toBeVisible();
+    await expect(page.locator('#nav-features')).toContainText("Unranked");
+    await expectNoSeriousAccessibilityViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("features-light.png"), fullPage: true });
+    await primary.getByRole("link", { name: "Roadmap", exact: true }).click();
+    await waitForSettledSaga(page);
+    await expect(page.locator('[data-directory="roadmap"] tbody tr > th a')).toHaveText(["Tide forecasts", "Harbor alerts"]);
+    await page.locator('#nav-roadmap').getByRole("link", { name: "Tide forecasts", exact: true }).click();
+    await expect(primary.getByRole("link", { name: "Roadmap", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.goBack(); await waitForSettledSaga(page);
+    await expect(primary.getByRole("link", { name: "Roadmap", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.screenshot({ path: testInfo.outputPath("roadmap-light.png"), fullPage: true });
+    await go("/plans/forecast");
+    await expect(page.getByRole("navigation", { name: "Plan work" })).toContainText("Can start now");
+    await page.getByRole("link", { name: "Open tasks", exact: false }).click();
+    await waitForSettledSaga(page);
+    await page.locator('[data-plan-task-list] summary').click();
+    const taskList = page.locator('[data-plan-task-list]');
+    await expect(taskList.getByRole("link", { name: "Connect forecast source", exact: true }).first()).toBeVisible();
+    await expect(taskList).toContainText("Can start now");
+    await expect(taskList).toContainText("Waiting");
+    await expectNoSeriousAccessibilityViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("tasks-light.png"), fullPage: true });
+    await page.locator('[data-plan-task-list] summary').click();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expectNoSeriousAccessibilityViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("tasks-dark.png"), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go("/features");
+    await expect(primary.getByRole("link", { name: "Roadmap", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expectNoSeriousAccessibilityViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("features-mobile.png"), fullPage: true });
+    await go("/reviews");
+    await expect(primary.getByRole("link", { name: "Reviews", exact: true })).toHaveAttribute("aria-current", "page");
+  } finally { await stopSagaServer(server); }
+});

@@ -10,6 +10,19 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+### Changed
+
+- The sidebar keeps Documentation, Features, Roadmap, Plans, and Reviews directly
+  reachable, with a focused outline for the selected section. Contextual views
+  and theme controls live in its footer, replacing the global header. Features and
+  Roadmap default to priority grouping, with unranked work last; other grouping
+  preferences remain available.
+- A refreshed default light/dark theme brings slate surfaces, an indigo accent,
+  clearer navigation states, and more readable directories. Custom Saga themes
+  continue to override the shared tokens.
+- Plan overviews show task readiness and link directly to Tasks & dependencies,
+  where a task list complements the dependency board.
+
 ## [0.12.0] - 2026-12-12
 
 ### Added

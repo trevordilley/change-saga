@@ -114,7 +114,7 @@ func TestResolvedFollowsTheCascade(t *testing.T) {
 		t.Fatal(problems)
 	}
 	light, dark := file.Resolved("light"), file.Resolved("dark")
-	if light["bg"] != "#111111" || light["ink"] != "#1f2328" {
+	if light["bg"] != "#111111" || light["ink"] != "#202536" {
 		t.Errorf("light resolved bg %s ink %s", light["bg"], light["ink"])
 	}
 	// A light override of a token with a default dark value does not reach

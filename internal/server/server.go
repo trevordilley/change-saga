@@ -235,13 +235,31 @@ func oobPart(data any, swap bool) (oobView, error) {
 	return oobView{}, fmt.Errorf("oob: %T is not a page", data)
 }
 
-// Side names the header side the page is on, for the side tabs.
+type workspaceSectionLink struct {
+	ID, Href, Icon, Title string
+	Current               bool
+}
+
+func sectionLink(current, id, href, icon, title string) workspaceSectionLink {
+	return workspaceSectionLink{ID: id, Href: href, Icon: icon, Title: title, Current: current == id}
+}
+
+// Side identifies the primary workspace section, including on record deep links.
 func (data *pageData) Side() string {
 	switch {
 	case data.ReviewSide:
 		return "review"
 	case data.PlanSide:
 		return "plans"
+	case data.Features != nil && data.Features.Action == "/roadmap":
+		return "roadmap"
+	case data.PageFeature != "":
+		if feature := data.Saga.FindFeature(data.PageFeature); feature != nil && feature.Plan.Planned() {
+			return "roadmap"
+		}
+		return "features"
+	case data.Features != nil || data.FeatureTheme != nil || data.FeatureThemes != nil:
+		return "features"
 	}
 	return "documentation"
 }
@@ -315,6 +333,7 @@ func makeCoverageTotals(manifest *CoverageManifestView) *coverageTotalsView {
 // navNodeView is the sidebar documentation tree. It exposes titles, links and a
 // quiet review state only: never counts, never the storage hierarchy.
 type navNodeView struct {
+	Feature         bool
 	FeatureGrouping *featureGroupingView
 	Title           string
 	Href            string
@@ -1077,6 +1096,7 @@ func templateFuncs() template.FuncMap {
 		"oob":                  oobPart,
 		"navState":             navState,
 		"sidebarOutline":       sidebarOutline,
+		"sectionLink":          sectionLink,
 		"reviewDiffSurface": func(path, codeHref string, refs ...string) reviewDiffSurfaceView {
 			view := reviewDiffSurfaceView{Path: path, CodeHref: codeHref}
 			if len(refs) > 0 {
@@ -1604,7 +1624,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 				return route.id
 			}
 			return ""
-		}(), pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
+		}(), pageFeature: data.PageFeature, featureGrouping: data.FeatureGrouping, roadmapGrouping: roadmapGrouping, area: data.Side(), reviewSide: data.ReviewSide, planSide: data.PlanSide, mergedReviews: merged,
 		technical: technicalRows,
 	})
 	// The sidebar is the same on every page, so it outlives the page it was

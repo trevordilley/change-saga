@@ -57,20 +57,32 @@ to a neutral document outline rather than guessing.
 
 ## Navigation
 
-Documentation and Reviews are route links styled as tabs within the sidebar.
-Both sides keep the Saga title above the tabs; a review title appears below
-them. The top bar holds the views for the selected side. The switcher remains
-reachable from review decks, Code Diff, Coverage, and Documented code.
-The Reviews sidebar lists reviews directly below the tabs, without a second
-Reviews heading or disclosure; project references and features belong
-to Documentation. Project-wide destinations form a flat group; Overview's prose stays on its
-page. Features use stronger type, their Stories/Design/Quality/Technical
-sections use small quiet labels, and slides use compact numbered rows.
-Stories sit directly under the Stories heading, with acceptance criteria beneath each story.
-Overview rows use the same selected-state treatment as slide rows.
-Expansion, active links, and stable deep links retain their existing behavior.
-Sidebar colors, fonts, selection, and borders use the shared theme tokens,
-including custom Saga theme files; never introduce a separate sidebar palette.
+Documentation, Features, Roadmap, Plans, and Reviews are five persistent primary
+links in the sidebar. They remain visible even when a collection is empty and
+from review and Plan decks. Documentation holds project-wide knowledge; Features
+holds built capabilities; Roadmap holds planned capabilities; Plans holds delivery
+work and its Tasks; Reviews holds proposed and completed changes. The Saga title
+stays above these links. The selected section's outline sits below them. Contextual view switches, presentation, comparison status, and the theme toggle
+live in the sidebar footer. There is no global header band; content and slides
+use the full viewport height. The same single set of controls follows the active
+review or Plan rail and stays available when returning to Code Diff or Coverage. Project references and feature outlines do
+not leak into Reviews or Plans.
+
+Features and Roadmap default to grouping by numeric product priority, with lower
+positive numbers first and Unranked last. Preserve authored order within a
+priority and never infer a priority from themes or prose. Explicit theme, persona,
+label, milestone, and ungrouped views remain available as reader preferences.
+Feature and story deep links select the owning collection; a slide or Overview
+hash refines the section and expands the full feature/deck path. All routes and
+stable identities retain their existing behavior.
+
+Project-wide destinations form a flat group; Overview's prose stays on its page.
+Features use stronger type, their Stories/Design/Quality/Technical sections use
+small quiet labels, and slides use compact numbered rows. Stories sit directly
+under the Stories heading, with acceptance criteria beneath each story. Overview
+rows use the same selected-state treatment as slide rows. The sidebar uses the
+shared theme tokens, including custom Saga theme files. The default theme uses
+slate surfaces and an indigo accent in light and dark mode.
 
 V4 is a native presentation. A compact numbered outline groups authored slides by deck;
 Previous/Next and unmodified arrow or Page keys move through the sequence. The
@@ -123,8 +135,10 @@ embedded as a graph in every review shell.
 ## Plan reading
 
 A Plan's Overview essay, Assumptions & Expectations, Data Model assessment,
-Walkthrough and Work Plan board are sidebar destinations in that order.
-Work Plan shows the Tasks and their dependencies. Walkthrough slides
+Walkthrough and Tasks & dependencies are sidebar destinations in that order.
+Tasks & dependencies shows the task graph and a keyboard-accessible task list,
+including status, phase, and prerequisites. Plan Overview links directly to this
+work and shows the task count, tasks that can start now, and tasks done. Walkthrough slides
 list the Tasks explicitly named by their Items; full Task pages and drawers link
 back to every such slide. Count a Task once on a slide even when several elements
 name it. Keep existing Plan and Task identities and bookmarked slide links valid.

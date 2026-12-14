@@ -36,7 +36,7 @@ func TestTokensAreUniqueAndWellFormed(t *testing.T) {
 
 func TestDeclarationsCoverEachScheme(t *testing.T) {
 	light, dark := Declarations("light"), Declarations("dark")
-	for _, want := range []string{"--bg:#ffffff;", "--ink:#1f2328;", "--ui:", "--diagram-canvas:#fafaf8;", "--diagram-yellow-sticky:#fff3a3;"} {
+	for _, want := range []string{"--bg:#ffffff;", "--ink:#202536;", "--ui:", "--diagram-canvas:#fafaf8;", "--diagram-yellow-sticky:#fff3a3;"} {
 		if !strings.Contains(light, want) {
 			t.Errorf("light declarations lack %s", want)
 		}

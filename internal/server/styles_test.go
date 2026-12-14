@@ -81,3 +81,15 @@ func relativeLuminance(t *testing.T, value string) float64 {
 	}
 	return 0.2126*channels[0] + 0.7152*channels[1] + 0.0722*channels[2]
 }
+
+// Small navigation metadata must remain readable over the selected row too.
+func TestDefaultNavigationMetadataContrast(t *testing.T) {
+	for scheme, declarations := range map[string]string{"light": lightTokens, "dark": darkTokens} {
+		tokens := cssCustomProperties(declarations)
+		for _, background := range []string{"--bg", "--bg-subtle", "--sel"} {
+			if ratio := contrastRatio(t, tokens["--faint"], tokens[background]); ratio < 4.5 {
+				t.Errorf("%s metadata on %s is %.2f:1; want at least 4.5:1", scheme, background, ratio)
+			}
+		}
+	}
+}

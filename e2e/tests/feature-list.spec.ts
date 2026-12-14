@@ -19,16 +19,14 @@ const openFeatures = (page: Page) => page.locator("#nav-features > .doc-node:has
 test("@critical lists every feature and opens only the one being read", async ({ page, saga }) => {
   const contents = page.getByRole("navigation", { name: "Contents" });
 
-  // Project destinations are peers; prose stays on Overview's page. Project
-  // Quality always sits under Overview, beside the vocabulary.
+  // Five primary sections remain available; feature context has its own outline.
+  const sections = page.getByRole("navigation", { name: "Workspace sections" });
+  await expect(sections.getByRole("link")).toHaveText(["Documentation", "Features", "Roadmap", "Plans", "Reviews"]);
+  await expect(sections.getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
   const places = contents.locator(":scope > .doc-node:not([hidden]) > .doc-row > .doc-link");
-  await expect(places).toHaveText(["Terms and vocabulary", "Quality", "Personas", "Technical design", "Feature flags", "Features", "Roadmap"]);
-  await expect(places.filter({ hasText: /^Quality$/ })).toHaveAttribute("href", "/quality");
-  await expect(places.filter({ hasText: /^Features$/ })).toHaveAttribute("href", "/features");
-  await expect(places.last()).toHaveAttribute("href", "/roadmap");
-  // Terms stay shut until they are opened, and the header is still the way in.
-  await expect(contents.getByRole("button", { name: "Toggle Terms and vocabulary" })).toHaveAttribute("aria-expanded", "false");
-  await expect(contents.getByRole("link", { name: "Terms and vocabulary", exact: true })).toHaveAttribute("href", "/terms");
+  await expect(places).toHaveText(["Built features"]);
+  await expect(places.first()).toHaveAttribute("href", "/features");
+  await expect(contents.getByRole("link", { name: "Terms and vocabulary", exact: true })).toBeHidden();
 
   // Every feature is a row of its own, in creation order, linking to its page.
   await expect(featureRows(page).locator(":scope > .doc-row > .doc-link")).toHaveText(["Wave One", "Tide Charts", "Harbor Lights"]);
@@ -107,7 +105,7 @@ test("@critical the list is plain links, so it works with JavaScript disabled", 
     }
 
     // The Features header still opens the table of all of them.
-    await contents.getByRole("link", { name: "Features", exact: true }).click();
+    await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
     await expect(page).toHaveURL(`${saga.baseURL}/features`);
     await expect(page.locator('[data-directory-page="features"]').getByRole("link", { name: "Harbor Lights", exact: true })).toBeVisible();
     // Reading it stored nothing.
