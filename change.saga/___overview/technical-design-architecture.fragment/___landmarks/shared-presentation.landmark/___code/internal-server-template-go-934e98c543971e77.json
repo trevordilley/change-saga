@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "7123d6bf9408551cf73ce480fcbdae95365b7438",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/template.go",
       "start": 22,
       "end": 30,
-      "digest": "sha256:d4958e31b82be48505c1cca4ea7b334afb6a47d6ff4a8027e7f1113ed13065a9",
+      "digest": "sha256:4eae756a1ea6758fd1cd2d0a65eabbbcd40a48614594546a10a5f93c90bf5aa7",
       "note": "Source for the shared presentation explanation."
     }
   ]

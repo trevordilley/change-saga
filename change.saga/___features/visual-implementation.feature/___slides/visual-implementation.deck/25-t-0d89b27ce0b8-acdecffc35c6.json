@@ -168,11 +168,11 @@
                 "note": "shellVersion, the header the script sends, and the out-of-band parts."
               },
               {
-                "commit": "be5c4bcc28b3313ed11658ac9be7109ed52b0078",
+                "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
                 "path": "internal/server/template.go",
                 "start": 53,
-                "end": 53,
-                "digest": "sha256:c78003f8de51e84c7b83193e05a8f22831cd3b30bff10f90535974dbffcb818b",
+                "end": 55,
+                "digest": "sha256:6e228cc80a2eb8ddb91da8432319305afc0085aa2602c82ed62e23678f5f126e",
                 "note": "shellVersion, the header the script sends, and the out-of-band parts."
               }
             ]

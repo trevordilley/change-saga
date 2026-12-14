@@ -1,0 +1,29 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-5f6d4064287b",
+  "test_case": "urn:change-saga:change-saga:test-case:review-story-summary-preview",
+  "test_revision": "sha256:9de5b41b6c0db8b6255d48b9d9d070c3836b49953e7be327aac381c688cee4b1",
+  "role": "test_implementation",
+  "steps": [
+    "hover",
+    "unhover",
+    "focus"
+  ],
+  "code": [
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "e2e/tests/implementation-deck.spec.ts",
+      "start": 105,
+      "end": 116,
+      "digest": "sha256:2826587dfe47d61afc6520d9d1192541528f04eed799c996cbcb51e2f5107255"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:review-story-summary-preview:evidence:e2e-review-implementation-decks-story-summary-preview-1"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-5f6d4064287b"
+}

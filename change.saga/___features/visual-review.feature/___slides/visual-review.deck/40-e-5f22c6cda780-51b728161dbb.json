@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "f4f602334d96f47625b4d907aec058d421b1003e",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/reviews.go",
-      "start": 610,
-      "end": 690,
-      "digest": "sha256:8f7c5415c7adcdcfc0bcebd80412fe180c3d66a939a14e5329e4afa8f869e8ea",
+      "start": 625,
+      "end": 705,
+      "digest": "sha256:b63e630cdbaab1bf329fa603a107e2bfdc90c816f72ef035825fb10ec781172b",
       "note": "Composes each review slide, visual, Item, diff, decision, and thread into the browser surface."
     }
   ]

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-5b1cffca53a6",
+  "test_case": "urn:change-saga:change-saga:test-case:core-feature-grouping",
+  "test_revision": "sha256:f99de2bd80a79daadb149032eef20fe0896163c050f28bce873082f352c636a5",
+  "role": "test_implementation",
+  "steps": [
+    "check-independent-preferences"
+  ],
+  "code": [
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "e2e/tests/feature-organization.spec.ts",
+      "start": 16,
+      "end": 29,
+      "digest": "sha256:952ebb363920d925398d9c1b93349191c44268a78b2bd97ee014c39fea1eaf24"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:core-feature-grouping:evidence:e2e-product-plans-feature-organization-check-independent-preferences"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-5b1cffca53a6"
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-d8a98c4c8cf3",
+  "test_case": "urn:change-saga:change-saga:test-case:core-feature-grouping",
+  "test_revision": "sha256:f99de2bd80a79daadb149032eef20fe0896163c050f28bce873082f352c636a5",
+  "role": "test_implementation",
+  "steps": [
+    "check-find-shared-names"
+  ],
+  "code": [
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "e2e/tests/feature-organization.spec.ts",
+      "start": 29,
+      "end": 35,
+      "digest": "sha256:cb13520a226b82faba37ff284d1073bad22264b30b1fcc47c607753ad3946c9e"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:core-feature-grouping:evidence:check-find-shared-names-assertions"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-d8a98c4c8cf3"
+}

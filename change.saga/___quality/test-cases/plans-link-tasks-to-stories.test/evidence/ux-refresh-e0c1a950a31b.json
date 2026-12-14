@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-e0c1a950a31b",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-link-tasks-to-stories",
+  "test_revision": "sha256:72a00fd5fa61f6d535a956c6da80c0ee532a370b00d08a6c36a63fb1e72dd6d3",
+  "role": "test_implementation",
+  "steps": [
+    "follow-the-chain"
+  ],
+  "code": [
+    {
+      "commit": "447256cce540a956901e94436e82ea57be1ea5e9",
+      "path": "internal/server/plans_test.go",
+      "start": 198,
+      "end": 242,
+      "digest": "sha256:72871ea9b42dc38c06bf476a023151b52a9e6259bc3eea0ea8dab605a1c26cf2"
+    },
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "internal/server/plans_test.go",
+      "start": 244,
+      "end": 286,
+      "digest": "sha256:e0d4fe43923392ff55ff533dba4dd967939292d867847f64c4927ecd9b83a748"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-link-tasks-to-stories:evidence:evidence-follow-the-chain-peer-tasks"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-e0c1a950a31b"
+}
