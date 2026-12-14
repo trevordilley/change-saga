@@ -157,10 +157,15 @@ test("a Saga opens several implementation decks without paginating its documenta
   await expect(storiesDrawer.getByText("The source implements this intent.", { exact: true })).toBeVisible();
   await expect(storiesDrawer).toHaveCSS("transform", "none");
   await page.screenshot({ path: test.info().outputPath("element-story-links.png") });
-  await page.getByRole("button", { name: "Toggle dark mode" }).click();
-  await page.screenshot({ path: test.info().outputPath("element-story-links-dark.png") });
-  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  // The modal backdrop covers the sidebar controls. Change the theme before
+  // opening the drawer again, as a reader would.
   await storiesDrawer.getByRole("button", { name: "Close linked stories" }).click();
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  await surpriseDetail.locator(".stories-button").click();
+  await expect(storiesDrawer).toHaveCSS("transform", "none");
+  await page.screenshot({ path: test.info().outputPath("element-story-links-dark.png") });
+  await storiesDrawer.getByRole("button", { name: "Close linked stories" }).click();
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
   await surpriseControl.click();
   await surpriseDetail.locator(".diff-button").click();
   await expect(linkedCodeDrawer).toHaveAttribute("aria-hidden", "false");

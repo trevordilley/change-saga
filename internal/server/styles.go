@@ -342,7 +342,7 @@ body.presentation-mode .deck-viewer-stage:hover .slide-exit-presentation,body.pr
 .requirements-page{max-width:940px;margin:0 auto}
 .terms-page{max-width:940px;margin:0 auto}
 .app-page{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;max-width:940px;margin:0 auto}
-.app-page:has(.directory){max-width:none}
+.app-page:has(.directory),.terms-page:has(.directory){max-width:none}
 .app-page .term-code{overflow-x:auto}
 .test-case-page .term-code-list>h3::first-letter{text-transform:uppercase}
 .app-page-kind{margin:0 0 4px;color:var(--muted);font:650 11px/1.3 var(--ui);letter-spacing:.04em;text-transform:uppercase}

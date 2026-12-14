@@ -35,8 +35,8 @@ func TestStyleColoursMayReferenceColourTokens(t *testing.T) {
 	out := string(svg)
 	for _, want := range []string{
 		// An author's token reference resolves to its light value and a var().
-		`fill="#edf5ff" stroke="#0969da" stroke-width="2" style="fill:var(--diagram-primary-fill,#edf5ff);stroke:var(--accent,#0969da)"`,
-		`fill="#1f2328" xml:space="preserve" style="fill:var(--ink,#1f2328)"`,
+		`fill="#edf5ff" stroke="#4657bd" stroke-width="2" style="fill:var(--diagram-primary-fill,#edf5ff);stroke:var(--accent,#4657bd)"`,
+		`fill="#202536" xml:space="preserve" style="fill:var(--ink,#202536)"`,
 		// A custom hex colour stays exactly as authored.
 		`fill="#123456" stroke="none" stroke-width="1"/>`,
 		// The default canvas, markers, palette, and white-on-accent text all read tokens.
