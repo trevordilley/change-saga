@@ -161,7 +161,7 @@ func TestEachSideListsWhatItIsAbout(t *testing.T) {
 		{ReviewManifest: saga.ReviewManifest{ID: "untitled"}},
 	}
 
-	if got, want := topTitles(shownNav(makeAppNavTree(sources))), "Overview|Features|Roadmap"; got != want {
+	if got, want := topTitles(shownNav(makeAppNavTree(sources))), "Features"; got != want {
 		t.Fatalf("documentation sidebar = %s, want %s", got, want)
 	}
 

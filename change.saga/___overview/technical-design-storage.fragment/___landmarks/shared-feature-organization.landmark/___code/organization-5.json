@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "013e98e401b6a188ec2b34744f91dde00d08320c",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/roadmap.go",
-      "start": 9,
-      "end": 29,
-      "digest": "sha256:3bb161ccba439da10d96f23927cc7bc0dfa4bff3746fc4ff1c9c754c4552055e",
+      "start": 10,
+      "end": 28,
+      "digest": "sha256:9b1305d8b60223eb1444018e92a5c5152e6f0c118e441e8bb18583987d26dc55",
       "note": "Built and planned collections project the same records, preserve identity and sort Roadmap by priority."
     }
   ]

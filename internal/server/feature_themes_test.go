@@ -100,12 +100,12 @@ func TestFeaturePersonaGroupingUsesCurrentProposedStories(t *testing.T) {
 func TestFeatureGroupingDefaultsAndPreference(t *testing.T) {
 	doc := &saga.Saga{Features: make([]*saga.Feature, 4)}
 	request := httptest.NewRequest(http.MethodGet, "/features", nil)
-	if featureGrouping(request, doc) != "all" {
-		t.Fatal("legacy default changed")
+	if featureGrouping(request, doc) != "priority" {
+		t.Fatal("default must use product priority")
 	}
 	doc.FeatureThemes = []*saga.FeatureTheme{{}}
-	if featureGrouping(request, doc) != "theme" {
-		t.Fatal("themes do not default to theme grouping")
+	if featureGrouping(request, doc) != "priority" {
+		t.Fatal("themes must not override product priority")
 	}
 	request.AddCookie(&http.Cookie{Name: "saga-feature-group", Value: "persona"})
 	if featureGrouping(request, doc) != "persona" {

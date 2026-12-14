@@ -59,11 +59,11 @@ test("@critical every section header opens its page rather than only expanding",
   await expectNoSeriousAccessibilityViolations(page);
 
   // Features: counts of what each feature holds, and never a verdict on them.
-  await contents.getByRole("link", { name: "Features", exact: true }).click();
+  await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
   await expect(page).toHaveURL(`${saga.baseURL}/features`);
   await waitForSettledSaga(page);
   const features = page.locator('[data-directory="features"]');
-  await expect(features.getByRole("columnheader")).toHaveText(["Feature", "Description", "Milestone", "Labels", "Stories", "Accepted", "With design", "Test cases", "Slides"]);
+  await expect(features.getByRole("columnheader")).toHaveText(["Feature", "Priority", "Milestone", "Labels", "Stories", "Test cases"]);
   await expect(features.getByRole("row", { name: /Tide Charts/ })).toContainText("1");
   await expectNoSeriousAccessibilityViolations(page);
 

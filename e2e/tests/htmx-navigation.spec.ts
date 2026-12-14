@@ -66,7 +66,7 @@ test("@critical following links swaps the page and keeps everything already load
   });
   const contents = page.getByRole("navigation", { name: "Contents" });
   await expect(page.locator(".topbar [data-side]")).toHaveCount(0);
-  await expect(page.locator('.sidebar [data-side="documentation"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('.sidebar [data-side="features"]')).toHaveAttribute("aria-current", "page");
 
   // Another feature: its page, its row current and open, the first shut.
   await follow(page, contents.getByRole("link", { name: "Tide Charts", exact: true }));
@@ -82,7 +82,8 @@ test("@critical following links swaps the page and keeps everything already load
   await expect(page).toHaveURL(`${saga.baseURL}/requirements/read-the-tide`);
   await expect(pageHeading(page)).toBeFocused();
 
-  // The personas, and one persona.
+  // The personas, and one persona, live under Documentation.
+  await follow(page, page.getByRole("link", { name: "Documentation", exact: true }));
   await follow(page, contents.getByRole("link", { name: "Personas", exact: true }));
   await expect(pageHeading(page)).toHaveText("Personas");
   await follow(page, page.locator("#page").getByRole("link", { name: "Skipper", exact: true }));
@@ -109,7 +110,7 @@ test("@critical following links swaps the page and keeps everything already load
 
   await follow(page, page.getByRole("link", { name: "Documentation", exact: true }));
   await expect(contents.getByRole("link", { name: "Personas", exact: true })).toBeVisible();
-  await expect(contents.getByRole("link", { name: "Features", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true })).toBeVisible();
   await expect(page.locator("[data-project-label]")).toBeVisible();
 
   // Nothing was loaded again: no new document, no script or stylesheet, and
@@ -152,7 +153,7 @@ test("back and forward restore each page and its sidebar", async ({ page, saga }
   const waveOne = await sidebarState(page);
   await follow(page, contents.getByRole("link", { name: "Tide Charts", exact: true }));
   const tideCharts = await sidebarState(page);
-  await follow(page, contents.getByRole("link", { name: "Features", exact: true }));
+  await follow(page, page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }));
   await expect(pageHeading(page)).toHaveText("Features");
 
   await page.goBack();
@@ -177,6 +178,7 @@ test("back and forward restore each page and its sidebar", async ({ page, saga }
 test("a page reached by a link is the page a deep link or a refresh renders", async ({ page, saga }) => {
   const contents = page.getByRole("navigation", { name: "Contents" });
   for (const title of ["Tide Charts", "Personas", "Terms and vocabulary"]) {
+    if (title === "Personas") await follow(page, page.getByRole("link", { name: "Documentation", exact: true }));
     await follow(page, contents.getByRole("link", { name: title, exact: true }));
     const swapped = { url: page.url(), title: await page.title(), heading: await pageHeading(page).textContent(), sidebar: await sidebarState(page) };
     await page.reload();
@@ -192,6 +194,7 @@ test("a Saga edited while it is read reaches the kept sidebar on the next page",
   await expect(contents.locator('a[href="/personas/navigator"]')).toHaveCount(0);
   run(saga, "persona", "add", "--id", "navigator", "--name", "Navigator", "--description", "Plots the course.", saga.sagaRoot);
 
+  await follow(page, page.getByRole("link", { name: "Documentation", exact: true }));
   await follow(page, contents.getByRole("link", { name: "Personas", exact: true }));
   // The page and the sidebar both show the Saga as it is now, without a
   // new document.

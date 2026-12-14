@@ -1,0 +1,34 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-01cc3c48550f",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-map-task-dependencies",
+  "test_revision": "sha256:c7a9eefd39af97170d8a0a83df464efb2f3c9240b87842cd056a6779c4ed9103",
+  "role": "test_implementation",
+  "steps": [
+    "graph-shows-parallel"
+  ],
+  "code": [
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "internal/server/plans_test.go",
+      "start": 244,
+      "end": 286,
+      "digest": "sha256:e0d4fe43923392ff55ff533dba4dd967939292d867847f64c4927ecd9b83a748"
+    },
+    {
+      "commit": "44c095ef6ee8e255a781fe73329640a4343d9b3f",
+      "path": "internal/cli/plans_test.go",
+      "start": 120,
+      "end": 157,
+      "digest": "sha256:5872e17ae2924365e9464d1340be64e822fdd6172f06f2a7e7a7b7f01cc2d9db"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-map-task-dependencies:evidence:evidence-graph-shows-parallel"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-01cc3c48550f"
+}

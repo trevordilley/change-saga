@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "336bf4986f5c72a9b2a782d014fb11d654b70f9a",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/styles.go",
       "start": 90,
       "end": 125,
-      "digest": "sha256:2dcc0f364bf27dc0a76f100ebbe3a8509806406d30c9251da41b73c06ebdda95",
+      "digest": "sha256:200a83db9d7411ae3411ec2a3dff7bd9ce319a586ea3222145efcce15bbf6aa2",
       "note": "Viewer and presentation styles isolate the active slide and hide documentation chrome and Item hotspots."
     }
   ]

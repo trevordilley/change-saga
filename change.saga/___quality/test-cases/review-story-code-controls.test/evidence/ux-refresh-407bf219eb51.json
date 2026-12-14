@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-407bf219eb51",
+  "test_case": "urn:change-saga:change-saga:test-case:review-story-code-controls",
+  "test_revision": "sha256:87ab037b99f376170ece30001d43951ebb93403b203aa99479270713252cd12a",
+  "role": "test_implementation",
+  "steps": [
+    "code"
+  ],
+  "code": [
+    {
+      "commit": "ba9cd815aa7cecb8bcb0b0fd955b89e0bde0af03",
+      "path": "e2e/tests/implementation-deck.spec.ts",
+      "start": 168,
+      "end": 173,
+      "digest": "sha256:5c35d878d9d1f7bda037d6e583fbf349dddc707132593fa17f4c6602b1844af3"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:review-story-code-controls:evidence:e2e-review-implementation-decks-story-code-controls-2"
+  ],
+  "created_at": "2026-12-14T17:27:47Z",
+  "request_id": "ux-refresh-evidence-407bf219eb51"
+}

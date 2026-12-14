@@ -82,11 +82,13 @@ test("@critical feature headers open essays and select and expand their own navi
   // restores its selection. History must restore the feature and face too.
   await rootOverview.click();
   await expect(rootOverview).toHaveAttribute("aria-current", "page");
+  await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
   await feature.locator(':scope > .doc-row > [data-doc-twisty]').click();
   await overviewLink.click();
   await expectFeatureOverview();
   await page.goBack();
-  await expect(rootOverview).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(saga.baseURL + "/features");
+  await expect(page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goForward();
   await expectFeatureOverview();
 
@@ -186,7 +188,7 @@ test("legacy implementation deck keeps Back and offers generated directory and t
   await expect(slide.locator(".fragment")).toBeVisible();
   await expectSeparateDeckControls(page, viewer);
   await slide.hover();
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect.poll(() => slide.locator(".fragment").evaluate(node => {
     const opacities = [];
     for (let current: Element | null = node; current; current = current.parentElement) opacities.push(getComputedStyle(current).opacity);
@@ -221,7 +223,7 @@ test("one implementation citation offers both linked stories and exact code with
   const viewer = page.locator("#view-slides [data-deck-viewer]");
   const frame = viewer.locator('[data-slide-title="Technical request"] iframe.fragment-frame');
   await frame.hover();
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect.poll(() => frame.evaluate(node => {
     for (let current: Element | null = node; current; current = current.parentElement) {
       if (getComputedStyle(current).opacity !== "1") return false;

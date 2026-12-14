@@ -1568,6 +1568,23 @@ var appJavaScript = `(() => {
     }
   }
 
+  function placeWorkspaceControls(homeOnly = false) {
+    const controls = q('#workspace-controls');
+    const home = q('[data-workspace-controls-home]');
+    if (!controls || !home) return;
+    const slot = !homeOnly && q('[data-shell].slide-mode[data-review-deck-shell]')
+      ? q('#view-saga.active [data-workspace-controls-slot]') : null;
+    const destination = slot || home;
+    const focused = controls.contains(document.activeElement) ? document.activeElement : null;
+    if (controls.parentElement !== destination) {
+      destination.append(controls);
+      focused?.focus({preventScroll:true});
+    }
+    qa('[role="tablist"]', controls).forEach(tabs => {
+      tabs.setAttribute('aria-orientation', getComputedStyle(tabs).flexDirection === 'column' ? 'vertical' : 'horizontal');
+    });
+  }
+
   let reviewDeckHash = location.hash;
   function setView(name, updateURL = true) {
     const wasDeckActive = deckViewerActive();
@@ -1595,6 +1612,7 @@ var appJavaScript = `(() => {
       shell.classList.toggle('surface-mode', name === 'manifest' || name === 'change');
       shell.classList.toggle('slide-mode', name === 'slides' || (name === 'saga' && shell.hasAttribute('data-review-deck-shell')));
     }
+    placeWorkspaceControls();
     const slideView = slideViewName();
     qa('[data-slide-present]').forEach(button => { button.hidden = name !== slideView; });
     // A hidden view measures as zero, so hotspots are placed once the saga
@@ -2873,10 +2891,10 @@ var appJavaScript = `(() => {
       return;
     }
     const workspaceTab = event.target.closest?.('[data-view-tab]');
-    if (workspaceTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+    if (workspaceTab && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
       const tabs = qa('[data-view-tab]');
       const index = tabs.indexOf(workspaceTab);
-      const step = event.key === 'ArrowLeft' ? -1 : 1;
+      const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
       const next = event.key === 'Home' ? tabs[0]
         : event.key === 'End' ? tabs[tabs.length - 1]
         : tabs[(index + step + tabs.length) % tabs.length];
@@ -3357,6 +3375,8 @@ var appJavaScript = `(() => {
   // leavePage lets go of what the page on screen started, before the next
   // one replaces it.
   function leavePage() {
+    // Keep shell controls outside the page that htmx is about to replace.
+    placeWorkspaceControls(true);
     closeDrawer();
     pageScope.abort();
     pageScope = new AbortController();
@@ -3630,7 +3650,7 @@ var appJavaScript = `(() => {
     decksArrival?.resolve();
   }
 
-  addEventListener('resize', () => { applyDiffLayout(diffLayout); positionLandmarkHotspots(); });
+  addEventListener('resize', () => { placeWorkspaceControls(); applyDiffLayout(diffLayout); positionLandmarkHotspots(); });
   document.addEventListener('fullscreenchange', syncSlidePresentation);
   addEventListener('hashchange', () => {
     if (!onRenderedPage()) return;

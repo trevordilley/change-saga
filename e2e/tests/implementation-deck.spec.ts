@@ -89,7 +89,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await expect(linkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
   await expect(linkedItem.locator(".landmark-affordance")).toHaveCSS("opacity", "1");
   await expect(unlinkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect(linkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
   const surpriseControl = linkedItem.locator(".surprise-note-trigger");
   const surpriseDetail = page.locator("#element-note-popover");
@@ -110,7 +110,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await slideStories.hover();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
   await expect(linkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
-  await page.locator(".brand").hover();
+  await page.locator(".sidebar > .sidebar-title").hover();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
   await slideStories.focus();
   await expect(unlinkedItem).toHaveCSS("border-color", "rgb(211, 148, 24)");
@@ -157,10 +157,16 @@ test("a Saga opens several implementation decks without paginating its documenta
   await expect(storiesDrawer.getByText("The source implements this intent.", { exact: true })).toBeVisible();
   await expect(storiesDrawer).toHaveCSS("transform", "none");
   await page.screenshot({ path: test.info().outputPath("element-story-links.png") });
-  await page.getByRole("button", { name: "Toggle dark mode" }).click();
-  await page.screenshot({ path: test.info().outputPath("element-story-links-dark.png") });
-  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  // The modal backdrop covers the sidebar controls. Change the theme before
+  // opening the drawer again, as a reader would.
   await storiesDrawer.getByRole("button", { name: "Close linked stories" }).click();
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  await surpriseControl.click();
+  await surpriseDetail.locator(".stories-button").click();
+  await expect(storiesDrawer).toHaveCSS("transform", "none");
+  await page.screenshot({ path: test.info().outputPath("element-story-links-dark.png") });
+  await storiesDrawer.getByRole("button", { name: "Close linked stories" }).click();
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
   await surpriseControl.click();
   await surpriseDetail.locator(".diff-button").click();
   await expect(linkedCodeDrawer).toHaveAttribute("aria-hidden", "false");
@@ -190,6 +196,7 @@ test("a Saga opens several implementation decks without paginating its documenta
   await page.getByRole("tab", { name: "Saga" }).click();
   await page.getByRole("heading", { name: "Wave One Review", exact: true }).click();
   await page.keyboard.press("ArrowLeft");
+  await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true }).click();
   await page.getByRole("button", { name: "Toggle Wave One", exact: true }).click();
   await failureDeckNode.getByRole("button", { name: "Show slide: Failure path" }).click();
   await expect(slidePanel.locator('[data-deck-slide][data-slide-title="Failure path"]')).toBeVisible();

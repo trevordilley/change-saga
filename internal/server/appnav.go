@@ -11,44 +11,16 @@ import (
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
-// The Documentation sidebar lists the app overview and its project-wide
-// references, then features. The Reviews sidebar lists only reviews. The side
-// tabs let a reader switch between learning the app and reviewing changes.
-//
-// No header in this list is a row that only expands. A section header opens
-// the section: the project title opens its essay and directory, Terms and
-// vocabulary opens the table of terms, Onboarding opens the deck essay, and
-// Features opens its table. Reviews opens its table from the side
-// tab, with each review listed directly below it. The disclosure beside a
-// header is how a reader reaches one row inside the section without leaving
-// where they are; it is not the only way in.
-//
-// Every feature is listed, one row each, in the order an author introduced them.
-// The row links to the feature's page, which is the directory of that feature's
-// stories, design, quality, and implementation, so a reader reaches any feature
-// in one click and reads the whole of it on a page.
-//
-// One of those rows opens: the feature whose content the reader is looking at,
-// whether that is the feature's own page or a story, criterion, test case, slide,
-// or chapter inside it. Every other feature stays shut, a single row. Listing
-// every feature expanded put this repository's own sidebar at 238 rows, which is
-// a wall rather than an architecture; listing them shut costs one row each, and
-// the one feature the reader is already in is the only one that spends more.
-//
-// The sidebar is loaded once and kept while the reader moves between pages, so
-// it holds every feature's places whichever page it was loaded with; a page
-// only says which rows are current and which are open. A shut feature's places
-// are there to disclose, like any other section's.
-//
-// Within the open feature, Technical is the deck and opens all the way to
-// its slides. Other authored places stay shut until something inside is active;
-// empty places are omitted.
-//
-// Nothing about which feature is open is stored. It is a fact about the page
-// being read, not a preference about the reader.
+// Five primary links stay visible across the workspace. This tree supplies
+// the selected section's contextual outline: project references, built features,
+// planned features, delivery Plans, or Reviews. All outlines remain in the kept
+// shell so ordinary navigation changes state rather than rebuilding the tree.
+// A feature opens only while reading its own content; everything else stays a
+// compact row with stable links into its authored places.
 
 // appNavSources is everything the app-level list reads, already loaded.
 type appNavSources struct {
+	area          string
 	document      *saga.Saga
 	requirements  requirements.Document
 	page          *requirementsPageView
@@ -155,31 +127,47 @@ func makeAppNavTree(sources appNavSources) []*navNodeView {
 		}
 		overview.Children = append(overview.Children, navSection("Product themes", "/feature-themes", "nav-feature-themes", "product", themes))
 	}
-	// Both sides remain in the persistent shell; navigation state hides the
-	// other side's rows when the reader switches tabs.
+	// Every section remains in the persistent shell; page state chooses its outline.
 	features, reviews := makeFeaturesNav(sources, deckRows), makeReviewsNav(document, sources.mergedReviews)
 	plans := makePlansNav(document)
 	roadmap := makeFeatureCollectionNav(sources, deckRows, true)
-	documentationSide := !sources.reviewSide && !sources.planSide
+	area := sources.area
+	if area == "" {
+		switch {
+		case sources.reviewSide:
+			area = "review"
+		case sources.planSide:
+			area = "plans"
+		case sources.pageFeature != "":
+			area = "features"
+			if feature := document.FindFeature(sources.pageFeature); feature != nil && feature.Plan.Planned() {
+				area = "roadmap"
+			}
+		default:
+			area = "documentation"
+		}
+	}
 	dormant := func(section *navNodeView) {
 		section.Hidden, section.dormant = true, true
+		section.Expanded, section.Active = false, false
 		clearActiveNav(section.Children)
 	}
-	if !documentationSide {
-		dormant(roadmap)
-		dormant(features)
-		overview.Hidden, overview.dormant = true, true
-		overview.Expanded, overview.Active = false, false
-		clearActiveNav(overview.Children)
-		// Project references are flattened into sibling rows by sidebarOutline.
+	if area != "documentation" {
+		dormant(overview)
 		for _, child := range overview.Children {
 			child.Hidden = true
 		}
 	}
-	if !sources.reviewSide {
+	if area != "features" {
+		dormant(features)
+	}
+	if area != "roadmap" {
+		dormant(roadmap)
+	}
+	if area != "review" {
 		dormant(reviews)
 	}
-	if !sources.planSide {
+	if area != "plans" {
 		dormant(plans)
 	}
 	navigation := []*navNodeView{overview}
@@ -294,16 +282,14 @@ func makeFeatureCollectionNav(sources appNavSources, deckRows map[string]*navNod
 			}
 		}
 		node := makeFeatureNav(sources, feature, rows)
-		if planned {
-			if feature.Plan.Priority > 0 {
-				node.Note = "Priority " + strconv.Itoa(feature.Plan.Priority)
+		if feature.Plan.Priority > 0 && sources.featureGrouping != "priority" {
+			node.Note = "Priority " + strconv.Itoa(feature.Plan.Priority)
+		}
+		if feature.Plan.Milestone != "" {
+			if node.Note != "" {
+				node.Note += " · "
 			}
-			if feature.Plan.Milestone != "" {
-				if node.Note != "" {
-					node.Note += " · "
-				}
-				node.Note += document.Classifications.Title(document.Manifest.ID, "milestone", feature.Plan.Milestone)
-			}
+			node.Note += document.Classifications.Title(document.Manifest.ID, "milestone", feature.Plan.Milestone)
 		}
 		if prefix != "" {
 			node = cloneGroupNav(node, prefix)
@@ -316,7 +302,16 @@ func makeFeatureCollectionNav(sources appNavSources, deckRows map[string]*navNod
 	}
 	mode := sources.featureGrouping
 	if validFeatureGrouping(mode) && mode != "all" {
-		for _, group := range featureGroups(document, sources.requirements, mode) {
+		groups := featureGroups(document, sources.requirements, mode)
+		// A wholly unranked collection needs no redundant level of nesting.
+		if mode == "priority" && len(groups) == 1 && groups[0].ID == "priority-0" {
+			for _, feature := range groups[0].Features {
+				add(section, feature, "")
+			}
+			section.Expanded = true
+			return section
+		}
+		for _, group := range groups {
 			prefix := "group-" + domID(group.ID) + "--"
 			if planned {
 				prefix = "roadmap-" + prefix
@@ -431,7 +426,7 @@ func makeFeatureNav(sources appNavSources, feature *saga.Feature, deckRows map[s
 		implementation: implementation,
 	})
 	// The feature row opens the feature's page; its places disclose beneath it.
-	node := &navNodeView{Title: featureTitle(feature), Href: featureHref(feature.ID), NodeID: prefix, Icon: "product", Group: true, Expanded: true}
+	node := &navNodeView{Feature: true, Title: featureTitle(feature), Href: featureHref(feature.ID), NodeID: prefix, Icon: "product", Group: true, Expanded: true}
 	var report []*navNodeView
 	for _, row := range reportRootNav(feature.Report) {
 		if essay := feature.Overview(); essay != nil && row.NodeID == "nav-"+domID(essay.Target) {

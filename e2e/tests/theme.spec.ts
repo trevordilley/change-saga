@@ -79,7 +79,8 @@ test("a theme file recolours the reviewer and a slide in light and dark mode", a
     await expect(rail).toHaveCSS("background-color", "rgb(238, 232, 213)");
     await expect(selectedSlide).toHaveCSS("background-color", "rgb(217, 232, 220)");
     await expect(selectedSlide).toHaveCSS("color", "rgb(0, 95, 135)");
-    await expect(rail.locator(".side-tab.current")).toHaveCSS("border-bottom-color", "rgb(0, 95, 135)");
+    await expect(rail.locator(".side-tab.current")).toHaveCSS("color", "rgb(0, 95, 135)");
+    await expect(rail.locator(".side-tab.current")).toHaveCSS("background-color", "rgb(217, 232, 220)");
     await expect(rail.locator(".slide-thumbnail-title")).toHaveCSS("font-family", "Georgia, serif");
     await expect(page.locator(".topbar .side-tabs")).toHaveCount(0);
 

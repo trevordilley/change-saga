@@ -224,10 +224,9 @@ func featuresDirectory(document *saga.Saga, graph *appGraph, current, query stri
 		Lede:  "Features that have been built. Each feature holds its essay, stories, design, quality, and implementation.",
 		Label: "Filter features", Noun: "feature", Nouns: "features",
 		Columns: []directoryColumn{
-			{Title: "Feature"}, {Title: "Description", Wide: true}, {Title: "Milestone"}, {Title: "Labels"},
-			{Title: "Stories", Numeric: true}, {Title: "Accepted", Numeric: true},
-			{Title: "With design", Numeric: true}, {Title: "Test cases", Numeric: true},
-			{Title: "Slides", Numeric: true},
+			{Title: "Feature", Wide: true}, {Title: "Priority", Numeric: true},
+			{Title: "Milestone"}, {Title: "Labels"}, {Title: "Stories", Numeric: true},
+			{Title: "Test cases", Numeric: true},
 		},
 		Empty:   "No features yet.",
 		Command: "change-saga feature add",
@@ -235,31 +234,29 @@ func featuresDirectory(document *saga.Saga, graph *appGraph, current, query stri
 	if roadmap {
 		view.ID, view.Title, view.Action = "roadmap", "Roadmap", "/roadmap"
 		view.Label = "Filter roadmap"
-		view.Lede = "Features we plan to build, in product priority order. Lower priority numbers come first; unranked work follows. Milestones are optional targets."
+		view.Lede = "Upcoming capabilities, ordered by product priority. Milestones mark optional targets."
 		view.Empty = "No planned features yet."
 		view.Command = "change-saga feature add --status planned"
-		view.Columns = []directoryColumn{{Title: "Feature"}, {Title: "Extends"}, {Title: "Priority", Numeric: true}, {Title: "Milestone"}, {Title: "Labels"}, {Title: "Description", Wide: true}, {Title: "Stories", Numeric: true}}
+		view.Columns = []directoryColumn{{Title: "Feature", Wide: true}, {Title: "Priority", Numeric: true}, {Title: "Milestone"}, {Title: "Extends"}, {Title: "Labels"}, {Title: "Stories", Numeric: true}}
 	}
 	for _, row := range featureRows(document, graph, current) {
-		cells := []directoryCell{{Text: row.Title, Href: row.Href, Note: row.ID}, textCell(summarise(row.Description, 120)), textCell(row.Plan.Milestone), listCell(row.Plan.Labels, "Unlabeled"), countCell(row.Stories), countCell(row.Accepted), countCell(row.WithDesign), countCell(row.TestCases), countCell(row.Slides)}
+		feature := directoryCell{Text: row.Title, Href: row.Href, Note: summarise(row.Description, 120)}
+		priority := gapCell("Unranked")
+		if row.Plan.Priority > 0 {
+			priority = countCell(row.Plan.Priority)
+		}
+		milestone := gapCell("Not assigned")
+		if row.Plan.Milestone != "" {
+			milestone = textCell(row.Plan.Milestone)
+		}
+		labels := listCell(row.Plan.Labels, "Unlabeled")
+		cells := []directoryCell{feature, priority, milestone, labels, countCell(row.Stories), countCell(row.TestCases)}
 		if roadmap {
-			priority := gapCell("Unranked")
-			if row.Plan.Priority > 0 {
-				priority = countCell(row.Plan.Priority)
-			}
-			milestone := textCell(row.Plan.Milestone)
-			if row.Plan.Milestone == "" {
-				milestone = gapCell("Not assigned")
-			}
-			// A Roadmap feature that augments an existing one is delivered
-			// into it rather than becoming a feature of its own.
 			extends := gapCell("New feature")
-			// The Roadmap projection holds only planned features, so the
-			// target is found in the complete document.
 			if target := augmentedFeature(graph.document, row.Plan.Augments); target != nil {
 				extends = directoryCell{Text: "→ extends " + target.Title, Href: featureHref(target.ID), Target: target.Target}
 			}
-			cells = []directoryCell{cells[0], extends, priority, milestone, cells[3], cells[1], cells[4]}
+			cells = []directoryCell{feature, priority, milestone, extends, labels, countCell(row.Stories)}
 		}
 		view.addRow(directoryRow{Key: row.ID, Current: row.Current, Cells: cells})
 	}

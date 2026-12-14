@@ -1,7 +1,9 @@
 import { runCLI } from "../support/fixture-builder.js";
-import { expectNoSeriousAccessibilityViolations, expect, test } from "../support/test.js";
+import { expectNoSeriousAccessibilityViolations, expect, test, waitForSettledSaga } from "../support/test.js";
 
 test("project destinations stay visible, and a term links its code and stories both ways", async ({ page, saga }) => {
+  await page.getByRole("link", { name: "Documentation", exact: true }).click();
+  await waitForSettledSaga(page);
   const contents = page.getByRole("navigation", { name: "Contents" });
   await expect(page.locator("[data-project-home]")).toBeVisible();
   await expect(contents.getByRole("link", { name: "Terms and vocabulary", exact: true })).toBeVisible();

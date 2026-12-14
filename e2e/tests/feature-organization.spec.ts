@@ -18,7 +18,7 @@ test("shared labels and milestones group built and planned features independentl
   await go('/roadmap?group=milestone');
   await expect(selected('features','label')).toHaveAttribute('aria-current','true');
   await expect(selected('roadmap','milestone')).toHaveAttribute('aria-current','true');
-  await expect(page.locator('#nav-features').getByRole('button',{name:'DevOps',exact:true})).toBeVisible();
+  await expect(page.locator('#nav-features').getByRole('button',{name:'DevOps',exact:true})).toBeHidden();
   await expect(page.locator('#nav-roadmap').getByRole('button',{name:'Version 2',exact:true})).toBeVisible();
   await expect(page.locator('[data-directory="roadmap"]')).toContainText('No milestone');
   await expect(page.locator('#nav-features').getByRole('link',{name:'Future capability',exact:true})).toHaveCount(0);
@@ -32,7 +32,7 @@ test("shared labels and milestones group built and planned features independentl
   await page.reload();await waitForSettledSaga(page);
   await expect(page.locator('[data-feature-plan]')).toContainText('Platform operations');
   await expect(page.locator('[data-feature-plan]')).toContainText('Summer launch');
-  await expect(page.locator('#nav-features').getByRole('button',{name:'Platform operations',exact:true})).toBeVisible();
+  await expect(page.locator('#nav-features').getByRole('button',{name:'Platform operations',exact:true})).toBeHidden();
   await expect(page.locator('#nav-roadmap').getByRole('button',{name:'Summer launch',exact:true})).toBeVisible();
   await go('/roadmap?group=label');
   await expect(page.locator('#nav-roadmap').getByRole('link',{name:'Future capability',exact:true})).toHaveCount(2);

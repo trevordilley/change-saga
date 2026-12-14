@@ -36,7 +36,7 @@ test("@navigation-performance a 104-slide Saga keeps ordinary navigation bounded
       const clicks: { path: string; milliseconds: number }[] = [];
       const measured = { phase, slides: 104, rootMs, documentBytes: (await response!.body()).length, clicks, elements: await page.locator("*").count() };
       metrics.push(measured);
-      for (const path of ["/features", "/technical", "/features"]) {
+      for (const path of ["/features", "/", "/technical", "/features"]) {
         const start = Date.now();
         try {
           await page.locator(`a[href="${path}"]:visible`).first().click();

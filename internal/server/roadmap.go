@@ -1,9 +1,10 @@
 package server
 
 import (
+	"sort"
+
 	"github.com/twentyideas/changesaga/internal/applayout"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"sort"
 )
 
 // featureCollection changes only the projection. Every feature, story, essay,
@@ -17,11 +18,9 @@ func featureCollection(document *saga.Saga, planned bool) *saga.Saga {
 			view.Features = append(view.Features, feature)
 		}
 	}
-	if planned {
-		sort.SliceStable(view.Features, func(i, j int) bool {
-			return applayout.PriorityBefore(view.Features[i].Plan.Priority, view.Features[j].Plan.Priority)
-		})
-	}
+	sort.SliceStable(view.Features, func(i, j int) bool {
+		return applayout.PriorityBefore(view.Features[i].Plan.Priority, view.Features[j].Plan.Priority)
+	})
 	return &view
 }
 

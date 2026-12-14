@@ -60,7 +60,7 @@ test("@critical navigates the saga, linked code, code tree, and coverage in both
   await expect(page.locator("aside.diff-drawer")).toHaveAttribute("aria-hidden", "true");
 
   await related.locator("a.related-chapter-link").first().click();
-  await expect(page.getByRole("link", { name: "Documentation" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Features", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("tab", { name: "Saga" })).toHaveAttribute("aria-selected", "true");
   await expect(overview).toBeVisible();
 

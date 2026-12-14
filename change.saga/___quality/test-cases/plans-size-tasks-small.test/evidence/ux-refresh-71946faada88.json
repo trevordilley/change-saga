@@ -1,0 +1,27 @@
+{
+  "$schema": "https://changesaga.dev/schema/v5/quality-evidence.schema.json",
+  "version": 5,
+  "id": "ux-refresh-71946faada88",
+  "test_case": "urn:change-saga:change-saga:test-case:plans-size-tasks-small",
+  "test_revision": "sha256:f5f22f029f77ca9f137778c3bf91becfa5322fa7e5cb03d3a45c00f3d73c0135",
+  "role": "test_implementation",
+  "steps": [
+    "unsized-stands-out"
+  ],
+  "code": [
+    {
+      "commit": "9c71e4aef1751f2bf60fd23fe9beb90cbe0978ca",
+      "path": "internal/server/plans_test.go",
+      "start": 244,
+      "end": 286,
+      "digest": "sha256:e0d4fe43923392ff55ff533dba4dd967939292d867847f64c4927ecd9b83a748"
+    }
+  ],
+  "verifications": [],
+  "citations": [],
+  "supersedes": [
+    "urn:change-saga:change-saga:test-case:plans-size-tasks-small:evidence:evidence-unsized-stands-out"
+  ],
+  "created_at": "2026-12-14T17:23:33Z",
+  "request_id": "ux-refresh-evidence-71946faada88"
+}

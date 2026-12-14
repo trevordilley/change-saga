@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "ee5b334c60ea39a0ca01e9858cf9f068a57149a1",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/feature_themes.go",
-      "start": 36,
-      "end": 72,
-      "digest": "sha256:3b421a3399860e739d7f819da66dcb2c3dc2a4b75ca0eac603f58e86f944ac8f",
+      "start": 37,
+      "end": 70,
+      "digest": "sha256:dce7835a068a5c05ada13d614ae4e3a4e87d7fd162b49096a8a82460fd3b51b9",
       "note": "Grouping projects canonical feature memberships and shared classification names."
     },
     {
@@ -18,11 +18,11 @@
       "note": "Grouping projects canonical feature memberships and shared classification names."
     },
     {
-      "commit": "ee5b334c60ea39a0ca01e9858cf9f068a57149a1",
+      "commit": "3d175b19efb126ba5483339a1b43331a68c2b8b2",
       "path": "internal/server/feature_themes.go",
-      "start": 191,
-      "end": 215,
-      "digest": "sha256:ad39bac19b42f260b1ae98cacf572816202742ae24e445a2ffb489ce330ba2c3",
+      "start": 211,
+      "end": 238,
+      "digest": "sha256:1c9079bb00d30e07e840d7aea5457d347f59d6f60df0346e7bf2d894ec1beba7",
       "note": "Grouping projects canonical feature memberships and shared classification names."
     }
   ]

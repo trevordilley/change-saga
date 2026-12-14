@@ -77,7 +77,7 @@ func TestRoadmapAndFeaturePageLinkAugmentingFeatures(t *testing.T) {
 	catalog.Plan = applayout.FeaturePlan{Status: "planned", Augments: billing.Target}
 	graph := newAppGraph(doc, sources.requirements, quality.Document{})
 	roadmap := featureCollectionDirectory(doc, graph, "", "", "all", true)
-	if len(roadmap.Rows) != 1 || roadmap.Rows[0].Cells[1].Text != "→ extends Billing" || roadmap.Rows[0].Cells[1].Href != featureHref("billing") {
+	if len(roadmap.Rows) != 1 || roadmap.Rows[0].Cells[3].Text != "→ extends Billing" || roadmap.Rows[0].Cells[3].Href != featureHref("billing") {
 		t.Fatalf("roadmap must show what the planned feature extends: %+v", roadmap.Rows)
 	}
 	page, err := graph.featurePage("billing")

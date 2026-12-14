@@ -14,7 +14,7 @@ test("product themes preserve shared feature links, grouping preference and rati
   cli("add-item", "--slide", "reason", "--id", "point", "--kind", "node", "--label", "Tide charts", "--description", "Timely information supports continuous work.", "--element-id", "slide-title", "--record", "urn:change-saga:wave-one:feature:tide-charts", repo.sagaRoot);
   const server = await startSagaServer(repo);
   try {
-    await page.goto(`${server.baseURL}/features`);
+    await page.goto(`${server.baseURL}/features?group=theme`);
     await waitForSettledSaga(page);
     const sidebar = page.locator("#nav-features");
     const options = page.locator('[data-nav-row="nav-features"] [data-feature-group-control]');
@@ -58,7 +58,7 @@ test("product themes preserve shared feature links, grouping preference and rati
     await expect(sidebar.getByRole("link", { name: "Tide Charts", exact: true })).toHaveCount(1);
     await page.locator("#sidebar-tabs").getByRole("link", { name: "Reviews", exact: true }).click();
     await expect(page.locator("[data-feature-group-control]")).toBeHidden();
-    await page.locator("#sidebar-tabs").getByRole("link", { name: "Documentation", exact: true }).click();
+    await page.locator("#sidebar-tabs").getByRole("link", { name: "Features", exact: true }).click();
     await expect(page.locator("[data-feature-group-control]")).toBeVisible();
     await page.goto(`${server.baseURL}/feature-themes/t1`);
     await expect(page.locator("[data-theme-overview] strong")).toHaveText("Continuity");

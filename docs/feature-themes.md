@@ -13,7 +13,7 @@ optional follow-up when it would help explain related features, and continue
 creating or revising the requested stories without waiting for that decision.
 Create themes and their rationale decks only when the user requests them or
 accepts the offer; prior authorization counts. Existing themes can be reused.
-The viewer defaulting to Theme grouping does not imply automatic theme creation.
+The viewer defaults to Priority grouping; themes remain an optional reading view.
 
 When themes are requested, create a theme with an authored Markdown overview,
 then author its rationale deck using the ordinary deck, slide, and Item commands:
@@ -64,8 +64,9 @@ root and uses the existing v4 deck/slide/Item format with role `feature-theme`.
 The UI shows an explicit gap until the deck is authored.
 
 For every nonempty collection, the menu beside Features or Roadmap controls
-grouping for its directory and sidebar: None, Theme (when themes exist),
-Persona, Label, or Milestone. Theme is the default when available. Each section
+grouping for its directory and sidebar: Priority (the default), None, Theme (when themes exist),
+Persona, Label, or Milestone. Lower positive priority numbers come first, and
+unranked features follow; authored order is preserved within each priority. Each section
 remembers its grouping independently, including on feature deep links. Labels and
 milestones are shared entities referenced by features; see
 [feature organization](feature-story-reading.md#roadmap-and-built-features).
