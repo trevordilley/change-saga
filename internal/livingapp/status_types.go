@@ -110,8 +110,8 @@ type StatusInputs struct {
 	Decks              []*saga.Deck
 	WhiteboardItems    []*saga.Item
 	WhiteboardProblems map[string][]string
-	// RecordDecks are the onboarding and theme decks, whose Items explain
-	// records rather than code.
+	// RecordDecks are the onboarding, theme and review decks whose Items can
+	// retain record links, including delivery links to removed Plan Tasks.
 	RecordDecks []*saga.Deck
 	// Plans are the Plans whose Tasks name user stories.
 	Plans []*saga.Plan
@@ -165,7 +165,7 @@ type Status struct {
 	Quality        QualityStatus           `json:"quality"`
 	Stale          []StaleRecord           `json:"stale"`
 	// Dangling lists current records that still point at a removed story,
-	// criterion, persona, feature, flag, or term, each with how to fix it.
+	// criterion, persona, feature, flag, term, or Plan Task, each with how to fix it.
 	Dangling []DanglingReference `json:"dangling"`
 	// OverviewRevisions lists features whose overview essay predates stories
 	// feature deliver moved into them; each is unhealthy until the essay is
