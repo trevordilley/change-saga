@@ -188,7 +188,7 @@ var commandUsage = map[string]string{
 	"design-add-fragment":           "change-saga design add-fragment (--feature ID | --section TARGET) [flags] <saga>",
 	"design-set-fragment-content":   "change-saga design set-fragment-content --target TARGET --source FILE|- [--feature ID] [--json|--quiet] <saga>",
 	"task":                          "change-saga task <add|depend|set|done|remove|list> [flags] <saga>",
-	"plan":                          "change-saga plan <create|list|guide|set|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
+	"plan":                          "change-saga plan <create|list|guide|set|remove|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
 	"quality":                       "change-saga quality <list|exec|coverage|bank|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
 	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--repo PATH] [--bank ID|URN] [--platform ID] [--json] <saga>",
 	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--bank ID|URN] [--platform ID] [--repo PATH] <saga>",
@@ -1532,6 +1532,7 @@ func Spec(args []string, out io.Writer) error {
 				"task_states": []string{saga.TaskPlanned, saga.TaskInProgress, saga.TaskDone},
 				"checkpoints": "optional checkpoint phases hold later Tasks until an explicit pass; expectations, pass judgments and review links are preserved; Git owns content history",
 				"story_rule":  "every Task names a user story or unblocks a Task that leads to one; a write that would leave a Task with no path to a story is refused",
+				"removal":     "plan remove --plan ID|URN [--dry-run] [--json] deletes the whole undelivered Plan and owned Tasks, checkpoints, assumptions, Data Model and walkthrough across all features; preserves stories, features, prototypes and Reviews; reports retained incoming Task links; never detaches from one feature",
 				"delivered":   "plan deliver is explicit and refused until every Task is done and every linked Review has merged; a delivered Plan is hidden by default and refuses edits",
 			},
 			"reviews": map[string]any{

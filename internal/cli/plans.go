@@ -26,7 +26,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
-var planOperations = []string{"create", "list", "guide", "set", "add-phase", "remove-phase", "add-prototype", "link-review", "checkpoint", "expect", "pass", "widen", "deliver"}
+var planOperations = []string{"create", "list", "guide", "set", "remove", "add-phase", "remove-phase", "add-prototype", "link-review", "checkpoint", "expect", "pass", "widen", "deliver"}
 
 // Plan dispatches the Plan commands.
 func Plan(ctx context.Context, args []string, out io.Writer) error {
@@ -40,6 +40,8 @@ func Plan(ctx context.Context, args []string, out io.Writer) error {
 	switch args[0] {
 	case "create":
 		err = planCreate(ctx, args[1:], out)
+	case "remove":
+		err = planRemove(ctx, args[1:], out)
 	case "list":
 		err = planList(ctx, args[1:], out)
 	case "guide":

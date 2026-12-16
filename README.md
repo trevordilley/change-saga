@@ -846,6 +846,7 @@ remain separate from documentation inspection pins.
 | Command | What it does |
 | --- | --- |
 | `plan create` / `list` / `guide` | Start a Plan, list Plans (`--all` includes delivered ones), and see the workflow or what a Plan still needs. |
+| `plan remove` | Preview (`--dry-run`) or delete a whole undelivered Plan across features, including its Tasks and walkthrough; preserve feature/story content and report incoming Task links to adjust. |
 | `plan add-phase` / `remove-phase` / `add-prototype` | Add or remove a phase, a set of Tasks that can run in parallel, and attach a prototype. |
 | `apply-slide --plan` / `deck overview --plan` | Author the Plan's deck, the technical design for the work. |
 | `plan link-review` / `deliver` | Link a pull request review that implements the Plan, and mark the Plan delivered once every Task is done and every linked review has merged. |

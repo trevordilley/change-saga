@@ -2410,6 +2410,33 @@ A delivered Plan is hidden by default, as a merged review is: `plan list --all`,
 `plan list --json`, and the reader's delivered filter show it, and it still reads.
 Every edit to it, including its deck, is refused. Further work gets a new Plan.
 
+### Removal
+
+`plan remove --plan ID|URN [--dry-run] [--json] <saga>` deletes an
+undelivered Plan as a whole, including its Tasks and essays, dependency graph,
+phases and checkpoints, Assumptions and Expectations, Data Model, and walkthrough
+with its assets. Git retains their history. Delivered Plans refuse removal,
+consistent with their immutability.
+
+This removes the Plan from every derived feature and story listing. It does not
+detach the Plan from just one feature: membership comes from Task story links,
+and one Plan can span features. To change that membership while retaining the
+Plan, revise its Tasks and their story links with `task set` or `task remove`,
+respecting dependency and walkthrough constraints. Feature `plan.json` Roadmap
+metadata is a separate record and is not removed by this command.
+
+Features, stories, other Plans, linked prototypes and Reviews remain intact.
+Pure linking records about the removed Plan are removed with it. Review Items
+that delivered its Tasks retain their own content and evidence; the removal
+report and `status` / `check --covers health` name their dangling Task links and
+how to adjust them. Arbitrary links in Markdown prose are not scanned or repaired.
+`--dry-run` previews the same removed paths and incoming links without writing;
+`--json` uses the shared removal result (`resource`, `removed`, `changed`, `adjust`
+and `dry_run`). Removal holds the Saga writer lock and rolls back if it introduces
+structural validation errors. The native reader remains read-only; it reflects
+the canonical deletion on navigation or reload, and removed Plan/Task URLs return
+not found.
+
 ### Plans and coverage
 
 Plans never count toward coverage. A Plan deck joins no feature, so its slides are

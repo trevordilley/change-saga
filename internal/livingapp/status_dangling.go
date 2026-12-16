@@ -1,6 +1,7 @@
 package livingapp
 
 import (
+	"path"
 	"sort"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/qualityid"
 	"github.com/twentyideas/changesaga/internal/requirements"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 // danglingReferences finds the current records that still point at a removed
@@ -44,6 +46,11 @@ func danglingReferences(in StatusInputs) []DanglingReference {
 	for _, term := range in.Terms {
 		urn, _ := requirements.TermURN(in.SagaID, term.Identity.ID)
 		exists[urn] = true
+	}
+	for _, plan := range in.Plans {
+		for _, task := range plan.Tasks {
+			exists[task.Target] = true
+		}
 	}
 	missing := func(values ...string) []string {
 		var result []string
@@ -132,8 +139,18 @@ func danglingReferences(in StatusInputs) []DanglingReference {
 				if !recordReference(in.SagaID, item.Record) {
 					continue
 				}
+				if deck.Role == saga.DeckRoleReview && saga.PlanIDOf(item.Record) == "" {
+					continue
+				}
+				fix := "change-saga revise-item --item " + item.Target + " --record CURRENT_URN, or remove-item"
+				if deck.Role == saga.DeckRoleReview {
+					fix = "change-saga revise-item --review " + saga.ReviewIDOf(slide.Target) + " --slide " + slide.ID + " --item " + item.ID + " --record CURRENT_URN (or --record '' to clear the link)"
+					if strings.HasPrefix(path.Base(slide.Path), "25-t-") {
+						fix = "change-saga apply-slide --print-current " + slide.Target + "; replace or clear the Item's record link, preserving other Items and evidence, then apply-slide --from REQUEST.json"
+					}
+				}
 				add(DanglingReference{Record: item.Target, Kind: deck.Role + "_item", Path: item.Path, Missing: missing(item.Record),
-					Fix: "change-saga revise-item --item " + item.Target + " --record CURRENT_URN, or remove-item"})
+					Fix: fix})
 			}
 		}
 	}
@@ -148,8 +165,12 @@ func danglingReferences(in StatusInputs) []DanglingReference {
 }
 
 // recordReference reports a record URN this check can resolve: a story,
-// persona, or feature.
+// persona, feature, or Plan Task.
 func recordReference(sagaID, value string) bool {
+	if planID := saga.PlanIDOf(value); planID != "" {
+		id, ok := strings.CutPrefix(value, saga.PlanTarget(sagaID, planID)+":task:")
+		return ok && saga.ValidID(id)
+	}
 	prefix := "urn:change-saga:" + sagaID + ":"
 	for _, kind := range []string{"story:", "persona:", "feature:"} {
 		if strings.HasPrefix(value, prefix+kind) {
@@ -177,6 +198,7 @@ func DanglingReferences(in StatusInputs, removed ...string) []DanglingReference 
 	in.Terms = keep(in.Terms, func(value requirements.Term) bool { return !gone[urn("term", value.Identity.ID)] })
 	in.Citations = keep(in.Citations, func(value requirements.Citation) bool { return !gone[urn("citation", value.ID)] })
 	in.Features = keep(in.Features, func(value applayout.Feature) bool { return !gone[urn("feature", value.ID)] })
+	in.Plans = keep(in.Plans, func(value *saga.Plan) bool { return !gone[value.Target] })
 	return danglingReferences(in)
 }
 
