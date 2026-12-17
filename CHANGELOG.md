@@ -10,6 +10,12 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Documentation deck viewers use valid HTTP cache validators. Compiled read
+  caches support Windows drives independently of the Saga location, detect
+  timestamp-preserving edits, and bound portable freshness-check allocations.
+
 ### Added
 
 - Experimental immutable, indexed Saga read images for local queries and

@@ -49,7 +49,13 @@ func (state *sagaState) outlineKey() (string, error) {
 
 // documentationKey is the documentation files' key.
 func (state *sagaState) documentationKey() (string, error) {
-	return state.documentation + "\x00" + state.sagaHead, state.err
+	if state.err != nil {
+		return "", state.err
+	}
+	// This key also becomes the deck viewer's HTTP ETag. Keep the history
+	// boundary in the identity without exposing its NUL separator in headers.
+	digest := sha256.Sum256([]byte(state.documentation + "\x00" + state.sagaHead))
+	return hex.EncodeToString(digest[:]), nil
 }
 
 // filesKey commits to every file of the Saga. It needs a full check.

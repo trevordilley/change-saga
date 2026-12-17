@@ -56,12 +56,16 @@ func (c *Cache) Open(ctx context.Context, inputs Inputs, compile func(context.Co
 	if err != nil {
 		return nil, err
 	}
-	rel, err := filepath.Rel(realSaga, c.Root())
-	if err != nil {
-		return nil, err
-	}
-	if rel == "." || rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return nil, fmt.Errorf("compiled cache must be outside the Saga")
+	// Different Windows drives/shares cannot contain one another. Rel rejects
+	// that valid arrangement, so only ask for a relative path on one volume.
+	if strings.EqualFold(filepath.VolumeName(realSaga), filepath.VolumeName(c.Root())) {
+		rel, err := filepath.Rel(realSaga, c.Root())
+		if err != nil {
+			return nil, err
+		}
+		if rel == "." || rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return nil, fmt.Errorf("compiled cache must be outside the Saga")
+		}
 	}
 	key := cacheKey(inputs)
 	open := func() (*Reader, bool) {

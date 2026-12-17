@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -34,6 +35,22 @@ func git(ctx context.Context, root string, args ...string) ([]byte, error) {
 // content-hashed, including ignored/untracked files; metadata alone is never a
 // persistent cache identity. HEAD also bounds historical content-pin resolution.
 func Identify(ctx context.Context, root string, source SourceContext) (Inputs, error) {
+	return identify(ctx, root, source, gitStatProofAvailable())
+}
+
+// Git for Windows cannot use change time to detect same-size edits whose
+// modification time was restored. Such platforms always identify the actual
+// working bytes, even when Git reports a clean index.
+func gitStatProofAvailable() bool {
+	switch runtime.GOOS {
+	case "darwin", "linux", "freebsd", "openbsd", "netbsd", "dragonfly":
+		return true
+	default:
+		return false
+	}
+}
+
+func identify(ctx context.Context, root string, source SourceContext, trustGitStat bool) (Inputs, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return Inputs{}, err
@@ -92,7 +109,7 @@ func Identify(ctx context.Context, root string, source SourceContext) (Inputs, e
 				safe = false
 			}
 		}
-		if statusErr == nil && len(status) == 0 && safe {
+		if trustGitStat && statusErr == nil && len(status) == 0 && safe {
 			prefix, err := git(ctx, root, "rev-parse", "--show-prefix")
 			if err != nil {
 				return Inputs{}, err
