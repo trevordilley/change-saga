@@ -18,11 +18,11 @@
       "note": "Compiled read images identify exact inputs and reuse immutable indexed state; documentation retains a generation-owned reader with an authored fallback."
     },
     {
-      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "commit": "85cb8b7bdbc53378e980970c572bff0b5f5956dc",
       "path": "internal/compiledsaga/inputs.go",
-      "start": 17,
-      "end": 80,
-      "digest": "sha256:464d5a9fae0d3697e05399c01174e4a98eb59d0d9ed392c25c7078d9733b834b",
+      "start": 18,
+      "end": 97,
+      "digest": "sha256:ee7e09553f33417c40baad0de8f21cd4e210af364655e3a1d9b38e94d5906093",
       "note": "Compiled read images identify exact inputs and reuse immutable indexed state; documentation retains a generation-owned reader with an authored fallback."
     }
   ]
