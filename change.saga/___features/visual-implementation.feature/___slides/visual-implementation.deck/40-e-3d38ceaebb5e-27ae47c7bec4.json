@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "cc583f19d82e565907772dbc3e2c190ef251aefa",
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
       "path": "internal/server/server.go",
-      "start": 1791,
-      "end": 1813,
-      "digest": "sha256:71b9d3d9ee88cc8e8963318436943d3fa65b3e2141d13963a5873f89beb95253",
+      "start": 2125,
+      "end": 2151,
+      "digest": "sha256:a52a77030f9b5d8baa2f64d878ff7560fd043222e3beb05c5f3bdf97c0bfdcdc",
       "note": "Selects interactive rendering for SVG and HTML and image rendering for the remaining image media types."
     }
   ]

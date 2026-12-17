@@ -2,12 +2,20 @@
   "version": 2,
   "references": [
     {
-      "commit": "be5c4bcc28b3313ed11658ac9be7109ed52b0078",
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "path": "internal/livingapp/compiled.go",
+      "start": 58,
+      "end": 112,
+      "digest": "sha256:810ed2d1d4b2597c3913661aef50b212485f38ad982390178bbba1d1f1500213",
+      "note": "Identifies exact inputs, opens an immutable compiled image, and compiles through the authored semantic model on a miss."
+    },
+    {
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
       "path": "internal/livingapp/session.go",
-      "start": 37,
-      "end": 84,
-      "digest": "sha256:1357b06ca6af7312e03710579b22055ceddb3dd4ff6c092ae1563754614f995e",
-      "note": "Opens one safe, validated snapshot and composes Saga, quality, and requirements state."
+      "start": 45,
+      "end": 92,
+      "digest": "sha256:d4bc9eccdcf5bea3876eb68784e3ef38f2591e96b9c99c98f01c4278cb45d112",
+      "note": "Authored validation and semantic composition used on a compiled-image miss."
     }
   ]
 }

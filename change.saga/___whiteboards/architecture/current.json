@@ -2470,11 +2470,11 @@
               "note": "The shared reference inventory includes native direct evidence and exact selected code with element ownership."
             },
             {
-              "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+              "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
               "path": "internal/livingapp/whiteboard_evidence.go",
               "start": 9,
-              "end": 34,
-              "digest": "sha256:55dc7ea160cba3e1e161a942db87cf27ba45716e4af0a9a348ee775a625a864a",
+              "end": 45,
+              "digest": "sha256:53315c69df6cde7932275a3231beb3b45100d7bf2e47ece64bb401a98616dcab",
               "note": "Story-to-code and reverse-code queries include current native evidence and selected ranges without creating a slide identity."
             }
           ],

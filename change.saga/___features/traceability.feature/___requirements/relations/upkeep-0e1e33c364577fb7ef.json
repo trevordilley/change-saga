@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:slide:traceability-query-runtime:item:shared-snapshot",
   "to": "urn:change-saga:change-saga:story:product-intent-path",
   "scope": "self",
-  "rationale": "One shared snapshot composes current relations and exact source mapping into deterministic, bounded intent paths.",
+  "rationale": "The reassessed runtime explanation preserves deterministic Saga/source snapshot identity across compiled product queries and reviewapp audit/fallback sessions, so intent paths still join current relations to exact implementation evidence.",
   "to_revision": "sha256:536b431800e4a2023ee62ecacc12fcc24305cd29de9ab8c64a6e4aaadf1f21e1",
-  "from_content_digest": "sha256:8fb371f57eeaa1f861d452bb96d8d0b207999b6f213395c28a9cdac66e6c841f",
+  "from_content_digest": "sha256:12936c8ec54baf4bd43ff3c96f4dc4ce6958336112d3b5ac00812ec435f44e52",
   "state": "active",
   "created_at": "2026-11-26T03:51:22.358133Z"
 }

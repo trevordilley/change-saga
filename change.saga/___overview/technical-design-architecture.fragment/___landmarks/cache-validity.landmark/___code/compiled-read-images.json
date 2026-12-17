@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "path": "internal/livingapp/compiled.go",
+      "start": 58,
+      "end": 112,
+      "digest": "sha256:810ed2d1d4b2597c3913661aef50b212485f38ad982390178bbba1d1f1500213",
+      "note": "Compiled read images identify exact inputs and reuse immutable indexed state; documentation retains a generation-owned reader with an authored fallback."
+    },
+    {
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "path": "internal/server/sagafiles.go",
+      "start": 240,
+      "end": 256,
+      "digest": "sha256:f89904ac9c08ed9b18723aaf3715c03dc0603ad38fc27b22578be6164bb9eed5",
+      "note": "Compiled read images identify exact inputs and reuse immutable indexed state; documentation retains a generation-owned reader with an authored fallback."
+    },
+    {
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "path": "internal/compiledsaga/inputs.go",
+      "start": 17,
+      "end": 80,
+      "digest": "sha256:464d5a9fae0d3697e05399c01174e4a98eb59d0d9ed392c25c7078d9733b834b",
+      "note": "Compiled read images identify exact inputs and reuse immutable indexed state; documentation retains a generation-owned reader with an authored fallback."
+    }
+  ]
+}
