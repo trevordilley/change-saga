@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 
+	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/saga"
 )
 
@@ -37,6 +38,10 @@ func (a *app) fullDocument(ctx context.Context) *saga.Saga {
 }
 
 func loadFullDocument(root string) *saga.Saga {
+	var compiled *saga.Saga
+	if err := livingapp.LoadCachedRecord(context.Background(), root, "saga", &compiled); err == nil {
+		return compiled
+	}
 	document, validation, err := saga.Load(root)
 	if err != nil || !validation.Valid {
 		return nil

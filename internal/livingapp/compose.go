@@ -341,7 +341,7 @@ func (s *session) reviewEvidenceIndex() (map[string][]reviewEvidence, []reviewEv
 			}
 		}
 	}
-	for _, value := range whiteboardReviewEvidence(s.saga) {
+	for _, value := range s.whiteboardEvidence() {
 		byTarget[value.Item] = append(byTarget[value.Item], value)
 		all = append(all, value)
 	}

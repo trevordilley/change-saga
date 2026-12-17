@@ -29,14 +29,15 @@ import (
 	"github.com/twentyideas/changesaga/internal/applayout"
 	"github.com/twentyideas/changesaga/internal/changeview"
 	"github.com/twentyideas/changesaga/internal/diagram"
+	"github.com/twentyideas/changesaga/internal/docmarkdown"
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
+	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/reviewstate"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
-	"github.com/twentyideas/changesaga/internal/store"
 )
 
 type app struct {
@@ -807,6 +808,16 @@ func (a *app) sectionBody(w http.ResponseWriter, r *http.Request) {
 // separate lazy surface: reading prose must never start or wait for a source
 // comparison or coverage build.
 func (a *app) fragmentContent(w http.ResponseWriter, r *http.Request) {
+	target := r.URL.Query().Get("target")
+	if !strings.Contains(target, ":slide:") {
+		if compiled, err := livingapp.LoadCachedFragment(r.Context(), a.root, target); err == nil {
+			scope := viewScope{compiled: true, content: compiled.Body, compiledHTML: template.HTML(compiled.HTML)} // #nosec G203 -- compiler uses the shared safe Markdown renderer
+			view := makeFragmentView(compiled.Fragment, scope)
+			writeIncrementalHeaders(w, "text/html; charset=utf-8")
+			renderHTML(w, a.template, "fragment", view, "The explanation could not be rendered.")
+			return
+		}
+	}
 	files := a.sagaFiles(r.Context())
 	document := files.narrative()
 	if document == nil {
@@ -1386,8 +1397,7 @@ func (a *app) shell(r *http.Request) (*pageData, error) {
 	if err != nil {
 		tests = quality.Document{SagaID: document.Manifest.ID}
 	}
-	graph := newAppGraph(document, requirementsDocument, tests)
-	graph.files = files
+	graph := files.appGraph(r.Context(), document, requirementsDocument, tests)
 	// A feature's chapters and explanations belong to its page, and the design
 	// system's to its own; the overview holds only the app's own.
 	appReport := *reportRoot
@@ -2007,8 +2017,11 @@ func withoutRedundantLead(nodes []*navNodeView, label string) []*navNodeView {
 // /api/section reuses the page's own scope so a chapter body is built by
 // exactly the code that built the page around it.
 type viewScope struct {
-	changes  map[string][]gitdiff.Atom
-	snapshot *reviewSnapshot
+	compiled     bool
+	content      []byte
+	compiledHTML template.HTML
+	changes      map[string][]gitdiff.Atom
+	snapshot     *reviewSnapshot
 	// summary stops the render at this section's own head: its body arrives
 	// from /api/section when a reviewer opens it.
 	summary bool
@@ -2103,19 +2116,29 @@ func makeFragmentView(fragment *saga.Fragment, scope viewScope) *fragmentView {
 		view.LandmarkViews = append(view.LandmarkViews, landmarkView)
 	}
 	view.ElementNotes = notes.unbound(bound)
+	readContent := func() ([]byte, error) {
+		if scope.compiled {
+			return scope.content, nil
+		}
+		return os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint)))
+	}
 	switch fragment.MediaType {
 	case "text/markdown":
-		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
-			view.Markdown = markdownWithAnchors(string(data), view.DOMID)
+		if data, err := readContent(); err == nil {
+			if scope.compiled {
+				view.Markdown = scope.compiledHTML
+			} else {
+				view.Markdown = markdownWithAnchors(string(data), view.DOMID)
+			}
 		}
 	case "text/plain":
-		if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
+		if data, err := readContent(); err == nil {
 			view.Plain = string(data)
 		}
 	case "text/html", "image/svg+xml":
 		view.Interactive, view.Paper = true, fragmentPaper(fragment)
 		if fragment.MediaType == "image/svg+xml" {
-			if data, err := os.ReadFile(filepath.Join(fragment.Directory, filepath.FromSlash(fragment.Entrypoint))); err == nil {
+			if data, err := readContent(); err == nil {
 				view.AspectRatio = svgAspectRatio(string(data))
 				if view.AspectRatio != "" {
 					view.URL += "?saga_aspect=" + url.QueryEscape(view.AspectRatio)
@@ -2448,8 +2471,7 @@ func hasReservedPart(path string) bool {
 }
 
 func domID(value string) string {
-	digest := sha256.Sum256([]byte(value))
-	return fmt.Sprintf("target-%s-%x", store.Slug(value), digest[:6])
+	return docmarkdown.DOMID(value)
 }
 
 func sagaHref(target string) string { return "#" + domID(target) }

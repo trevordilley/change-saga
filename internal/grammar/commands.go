@@ -809,6 +809,12 @@ var commands = []Command{
 		Positionals: []string{"[<saga>]"},
 	},
 	{
+		Name: "compile", Status: StatusImplemented, Usage: "change-saga compile [--inspect|--discard] [--keep N] [--repo PATH --head REV --against REV] [--json] <saga>",
+		Summary:     "Compile or inspect a disposable indexed read image outside the authored Saga.",
+		Flags:       []Flag{jsonFlag, optional("inspect", "", "validate and describe the current image"), optional("discard", "", "discard compiled generations"), optional("keep", "N", "keep this many newest generations"), optional("audit", "", "include coverage exceptions"), optional("repo", "PATH", "source repository"), optional("head", "REV", "source revision"), optional("against", "REV", "source comparison base")},
+		Positionals: sagaOnly,
+	},
+	{
 		Name: "validate", Status: StatusImplemented, Usage: "change-saga validate [--json] [--fix] <saga>",
 		Summary:     "check every structural invariant without writing",
 		Flags:       []Flag{jsonFlag, optional("fix", "", "add missing stable Markdown heading anchors")},

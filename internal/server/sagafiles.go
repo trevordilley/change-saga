@@ -3,11 +3,14 @@ package server
 import (
 	"context"
 	"errors"
+	"github.com/twentyideas/changesaga/internal/compiledsaga"
 	"html/template"
+	"runtime"
 	"slices"
 	"sync"
 
 	"github.com/twentyideas/changesaga/internal/deprecationview"
+	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/requirements"
 	"github.com/twentyideas/changesaga/internal/saga"
@@ -30,6 +33,8 @@ type sagaFilesCache struct {
 // is read changes the next request's fingerprint and is never served from
 // here. Callers only read what it holds.
 type sagaFiles struct {
+	graphOnce   sync.Once
+	graph       *appGraph
 	root        string
 	fingerprint string
 
@@ -112,6 +117,11 @@ func (a *app) sagaFilesAt(state *sagaState) *sagaFiles {
 // not load valid.
 func (files *sagaFiles) narrative() *saga.Saga {
 	files.narrativeOnce.Do(func() {
+		var compiled *saga.Saga
+		if err := livingapp.LoadCachedRecord(context.Background(), files.root, "narrative", &compiled); err == nil {
+			files.narrativeDoc = compiled
+			return
+		}
 		document, validation, err := saga.LoadNarrative(files.root)
 		if err == nil && validation.Valid {
 			files.narrativeDoc = document
@@ -125,6 +135,9 @@ func (files *sagaFiles) narrative() *saga.Saga {
 func (files *sagaFiles) records(sagaID string) (requirements.Document, error) {
 	files.recordsOnce.Do(func() {
 		files.recordsID = sagaID
+		if err := livingapp.LoadCachedRecord(context.Background(), files.root, "requirements", &files.recordsDoc); err == nil && files.recordsDoc.SagaID == sagaID {
+			return
+		}
 		files.recordsDoc, files.recordsErr = requirements.Load(files.root, sagaID)
 	})
 	if files.recordsID != sagaID {
@@ -141,6 +154,9 @@ func (files *sagaFiles) records(sagaID string) (requirements.Document, error) {
 func (files *sagaFiles) projectedRecords(sagaID string) (requirements.Document, error) {
 	files.projectedOnce.Do(func() {
 		files.projectedID = sagaID
+		if err := livingapp.LoadCachedRecord(context.Background(), files.root, "projected", &files.projectedDoc); err == nil && files.projectedDoc.SagaID == sagaID {
+			return
+		}
 		files.projectedDoc, files.projectedErr = files.records(sagaID)
 		if files.projectedErr != nil {
 			return
@@ -184,6 +200,9 @@ func (files *sagaFiles) mutation() (saga.MutationIndex, saga.Validation, error) 
 
 func (files *sagaFiles) tests() (quality.Document, error) {
 	files.testsOnce.Do(func() {
+		if err := livingapp.LoadCachedRecord(context.Background(), files.root, "quality", &files.testsDoc); err == nil {
+			return
+		}
 		files.testsDoc, files.testsErr = quality.Load(files.root)
 	})
 	return files.testsDoc, files.testsErr
@@ -218,4 +237,20 @@ func (files *sagaFiles) contentDeprecations(document requirements.Document) *dep
 		})
 	})
 	return files.deprecationsView
+}
+
+// appGraph retains the presentation indexes and read image for this verified
+// file generation. Calls share immutable data, so navigation does not reopen,
+// checksum and reconstruct the same indexes on every request.
+func (files *sagaFiles) appGraph(ctx context.Context, document *saga.Saga, records requirements.Document, tests quality.Document) *appGraph {
+	files.graphOnce.Do(func() {
+		view, _ := livingapp.OpenCachedView(ctx, files.root)
+		graph := newIndexedAppGraph(document, records, tests, view)
+		graph.files = files
+		if view != nil {
+			runtime.AddCleanup(graph, func(v compiledsaga.View) { _ = v.Close() }, view)
+		}
+		files.graph = graph
+	})
+	return files.graph
 }

@@ -350,7 +350,7 @@ func (s *Store) publish(key Key, stage, final string) error {
 		return nil
 	}
 	if _, ok := s.Lookup(key); ok {
-		return nil
+		return os.RemoveAll(stage)
 	}
 	if _, statErr := os.Lstat(final); statErr != nil {
 		// The name is not taken, so the rename failed for some other reason and
@@ -364,7 +364,7 @@ func (s *Store) publish(key Key, stage, final string) error {
 		// A concurrent writer may have taken the name between the removal and
 		// the retry. Its generation is built from the same inputs, so it stands.
 		if _, ok := s.Lookup(key); ok {
-			return nil
+			return os.RemoveAll(stage)
 		}
 		return retryErr
 	}
@@ -474,4 +474,19 @@ func syncTree(root string) error {
 		}
 	}
 	return nil
+}
+
+// HasSaga is a cheap hint for bounded consumers that only use already-built
+// generations. It never traverses the authored Saga or starts a build.
+func (s *Store) HasSaga(saga string) bool {
+	entries, err := os.ReadDir(filepath.Join(s.root, (Key{Saga: saga}).bucket()))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".change-saga-") {
+			return true
+		}
+	}
+	return false
 }

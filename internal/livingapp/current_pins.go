@@ -26,6 +26,9 @@ func (s *session) currentContentPin(target string, content any) string {
 		return ""
 	}
 	pin := requirements.ContentPin(target, id)
+	if s.compiledPins != nil {
+		return s.compiledPins[pin]
+	}
 	if currentrecord.ValidDigest(pin) {
 		return pin
 	}

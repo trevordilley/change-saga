@@ -9,10 +9,6 @@ import (
 	"github.com/twentyideas/changesaga/internal/prototypes"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/saga"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
 )
 
 // recordLinkPrefix is where an essay's link to a record goes. Markdown renders
@@ -22,23 +18,6 @@ const (
 	recordURNPrefix  = "urn:change-saga:"
 	recordLinkPrefix = "/records/"
 )
-
-// recordLinkTransformer turns [text](urn:change-saga:...) into a link that opens
-// the record. The browser could do nothing with the URN itself.
-type recordLinkTransformer struct{}
-
-func (recordLinkTransformer) Transform(document *ast.Document, _ text.Reader, _ parser.Context) {
-	_ = ast.Walk(document, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
-		if link, ok := node.(*ast.Link); ok && entering && strings.HasPrefix(string(link.Destination), recordURNPrefix) {
-			link.Destination = []byte(recordLinkPrefix + url.PathEscape(string(link.Destination)))
-		}
-		return ast.WalkContinue, nil
-	})
-}
-
-func recordLinkTransformerOption() parser.Option {
-	return parser.WithASTTransformers(util.Prioritized(recordLinkTransformer{}, 100))
-}
 
 // followRecordLink sends the reader to a record's page. A record with no page
 // here, including one in another Saga, says so rather than opening a wrong one.

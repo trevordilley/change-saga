@@ -13,6 +13,17 @@ func whiteboardReviewEvidence(document *saga.Saga) []reviewEvidence {
 		return nil
 	}
 	items, _ := requirements.CurrentWhiteboardItems(document.Root, document.Manifest.ID)
+	return whiteboardItemEvidence(items)
+}
+
+func (s *session) whiteboardEvidence() []reviewEvidence {
+	if s.compiledBoards != nil {
+		return whiteboardItemEvidence(s.compiledBoards)
+	}
+	return whiteboardReviewEvidence(s.saga)
+}
+
+func whiteboardItemEvidence(items []*saga.Item) []reviewEvidence {
 	var result []reviewEvidence
 	for _, item := range items {
 		add := func(reference coderef.Reference, file string) {

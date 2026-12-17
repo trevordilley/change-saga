@@ -1,0 +1,20 @@
+File: server.test
+Type: cpu
+Time: 2026-12-16 22:33:12 PST
+Duration: 54.32s, Total samples = 69.95s (128.77%)
+Showing nodes accounting for 56.85s, 81.27% of 69.95s total
+Dropped 907 nodes (cum <= 0.35s)
+Showing top 12 nodes out of 281
+      flat  flat%   sum%        cum   cum%
+    14.91s 21.32% 21.32%     14.91s 21.32%  syscall.rawsyscalln
+    11.57s 16.54% 37.86%     11.70s 16.73%  runtime.tryDeferToSpanScan
+     9.13s 13.05% 50.91%      9.13s 13.05%  runtime.memmove
+     6.17s  8.82% 59.73%      6.17s  8.82%  runtime.memclrNoHeapPointers
+     4.18s  5.98% 65.70%      4.18s  5.98%  runtime.kevent
+     4.04s  5.78% 71.48%      4.04s  5.78%  runtime.(*spanInlineMarkBits).init
+     2.55s  3.65% 75.13%      2.55s  3.65%  runtime.pthread_cond_wait
+     0.98s  1.40% 76.53%      0.98s  1.40%  runtime.pthread_cond_signal
+     0.95s  1.36% 77.88%      0.95s  1.36%  internal/runtime/atomic.(*UnsafePointer).StoreNoWB
+     0.85s  1.22% 79.10%      0.85s  1.22%  runtime.markBits.setMarked
+     0.83s  1.19% 80.29%      0.83s  1.19%  cmpbody
+     0.69s  0.99% 81.27%      0.69s  0.99%  runtime.usleep

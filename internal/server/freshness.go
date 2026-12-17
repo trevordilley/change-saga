@@ -49,7 +49,7 @@ func (state *sagaState) outlineKey() (string, error) {
 
 // documentationKey is the documentation files' key.
 func (state *sagaState) documentationKey() (string, error) {
-	return state.documentation, state.err
+	return state.documentation + "\x00" + state.sagaHead, state.err
 }
 
 // filesKey commits to every file of the Saga. It needs a full check.
@@ -248,6 +248,7 @@ func sagaFingerprints(root string, full bool) (outline, documentation, files str
 			}
 			line := func(digest hash.Hash) {
 				fmt.Fprintf(digest, "f\x00%s\x00%d\x00%d\x00", path, entry.size, entry.modTime)
+				fmt.Fprintf(digest, "%s\x00", entry.change)
 			}
 			line(filesDigest)
 			if documentationOn {
@@ -273,6 +274,7 @@ type sagaEntry struct {
 	dir     bool
 	size    int64
 	modTime int64
+	change  string
 }
 
 // sagaListers is how many directories a check lists at once. Listing is
@@ -324,6 +326,7 @@ func listSaga(root string, full bool) (map[string][]sagaEntry, error) {
 				}
 				if err = infoErr; err == nil {
 					item.size, item.modTime = info.Size(), info.ModTime().UnixNano()
+					item.change, err = changeStamp(filepath.Join(root, filepath.FromSlash(rel), entry.Name()), info)
 				}
 			}
 			listed = append(listed, item)

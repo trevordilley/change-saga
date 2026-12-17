@@ -1,0 +1,9 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/twentyideas/changesaga/internal/server
+cpu: Apple M3 Pro
+BenchmarkFeaturePageCompiled-11    	       1	2993905125 ns/op	402754536 B/op	 2933539 allocs/op
+--- BENCH: BenchmarkFeaturePageCompiled-11
+    compiled_test.go:73: initial related-navigation compilation/page: 31.388162791s
+PASS
+ok  	github.com/twentyideas/changesaga/internal/server	41.191s

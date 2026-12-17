@@ -27,18 +27,22 @@ import (
 )
 
 type session struct {
-	pinMu        sync.Mutex
-	pins         *currentrecord.Pins
-	snapshot     string
-	requirements requirements.Document
-	saga         *saga.Saga
-	quality      quality.Document
-	currency     []requirements.RelationCurrency
-	exceptions   []coverage.Exception
-	adopted      bool
+	designDigests  map[string]string
+	validation     saga.Validation
+	pinMu          sync.Mutex
+	pins           *currentrecord.Pins
+	compiledPins   map[string]string
+	compiledBoards []*saga.Item
+	snapshot       string
+	requirements   requirements.Document
+	saga           *saga.Saga
+	quality        quality.Document
+	currency       []requirements.RelationCurrency
+	exceptions     []coverage.Exception
+	adopted        bool
 }
 
-func Open(_ context.Context, options OpenOptions) (Session, error) {
+func openAuthored(_ context.Context, options OpenOptions) (Session, error) {
 	if strings.TrimSpace(options.SagaRoot) == "" {
 		return nil, appError(CodeInvalidArgument, "saga_root is required", false, nil, nil)
 	}
@@ -84,7 +88,7 @@ func Open(_ context.Context, options OpenOptions) (Session, error) {
 			return nil, appError(CodeInvalidSaga, "the coverage exceptions could not be loaded", false, nil, err)
 		}
 	}
-	return &session{snapshot: snapshot, requirements: graph.requirements, saga: doc, quality: qualityDocument, currency: graph.currency, exceptions: exceptions, adopted: adopted}, nil
+	return &session{validation: sagaValidation, designDigests: graph.designDigests, snapshot: snapshot, requirements: graph.requirements, saga: doc, quality: qualityDocument, currency: graph.currency, exceptions: exceptions, adopted: adopted}, nil
 }
 
 func livingRootPresent(root, name string) bool {

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/twentyideas/changesaga/internal/coderef"
+	"github.com/twentyideas/changesaga/internal/compiledsaga"
 	"github.com/twentyideas/changesaga/internal/readiness"
 	"github.com/twentyideas/changesaga/internal/requirements"
 )
@@ -18,6 +19,11 @@ const (
 )
 
 type OpenOptions struct {
+	// LegacySnapshot keeps the existing CLI comparison snapshot namespace.
+	// Source.Base must be the resolved comparison merge-base.
+	LegacySnapshot bool
+	// Source optionally binds compiled evidence/coverage to exact source commits.
+	Source   compiledsaga.SourceContext
 	SagaRoot string
 	// Snapshot binds this composed projection to an enclosing read session.
 	// Transport adapters that already own the established saga/source snapshot
@@ -229,6 +235,11 @@ type Page struct {
 type Result struct {
 	Data any
 	Page Page
+}
+
+type ReadSession interface {
+	Session
+	Close() error
 }
 
 type Session interface {

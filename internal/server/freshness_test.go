@@ -253,8 +253,12 @@ func walkedSagaFingerprints(root string, full bool) (outline, documentation, fil
 		if err != nil {
 			return err
 		}
+		stamp, err := changeStamp(path, info)
+		if err != nil {
+			return err
+		}
 		line := func(digest hash.Hash) {
-			fmt.Fprintf(digest, "f\x00%s\x00%d\x00%d\x00", rel, info.Size(), info.ModTime().UnixNano())
+			fmt.Fprintf(digest, "f\x00%s\x00%d\x00%d\x00%s\x00", rel, info.Size(), info.ModTime().UnixNano(), stamp)
 		}
 		line(filesDigest)
 		if documentationSkip == "" {
