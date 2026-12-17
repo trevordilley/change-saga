@@ -70,6 +70,25 @@ preserve identities, human-input provenance and real evidence, validate after ed
 then render the Plan and inspect its essay, Tasks, assumptions and whiteboards.
 Human-supplied assumption rules apply whichever authoring method is used.
 
+## Remove a Plan
+
+Preview first: `change-saga plan remove --plan ID|URN --dry-run --json change.saga`.
+Remove it with the same command without `--dry-run`. This deletes the whole
+undelivered Plan across every feature, including its Tasks and essays, phases,
+checkpoints, assumptions, Data Model, walkthrough and assets. Delivered Plans
+cannot be removed. Git keeps history; features, stories, other Plans, linked
+prototypes and Reviews are preserved. Incoming Review Task links remain authored
+and are listed under `adjust`, with repair guidance; `status` and
+`check --covers health` continue reporting them. Arbitrary prose links are not
+scanned or repaired. Use the ordinary authoring interface; the native reader
+reflects canonical changes on navigation or reload.
+
+A Plan belongs to no feature. To stop it appearing under one feature while
+keeping the Plan, revise the Tasks and story links that derive that association
+with `task set` / `task remove`, preserving valid dependencies and walkthrough
+links. `plan remove` is never a feature-only detach and never deletes a feature's
+separate Roadmap `plan.json` metadata.
+
 ## Establish the approach before assigning implementation
 
 Read the relevant stories, current code, tests and data relationships. Trace the

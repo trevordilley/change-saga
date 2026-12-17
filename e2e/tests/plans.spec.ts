@@ -289,3 +289,60 @@ test("inline Plan essay images load by short ID and full Plan slide URN", async 
   await expect(page).toHaveURL(/\/plans\/tides\/walkthrough#/);
   await expect(page.locator('.review-deck-slide.active')).toHaveAttribute('data-slide-title', 'The nodes');
 });
+
+for (const crossFeature of [false, true]) {
+  test(`removing a ${crossFeature ? "cross-feature" : "single-feature"} Plan updates native navigation and preserves other work`, async ({ page, saga }, testInfo) => {
+    run(saga, "plan", "create", "--id", "remove-me", "--title", "Disposable delivery plan");
+    run(saga, "task", "add", "--plan", "remove-me", "--id", "work", "--title", "Read tide data",
+      "--story", "urn:change-saga:wave-one:story:read-the-tide");
+    run(saga, "plan", "create", "--id", "keep", "--title", "Retained delivery plan");
+    run(saga, "task", "add", "--plan", "keep", "--id", "work", "--title", "Keep tide data",
+      "--story", "urn:change-saga:wave-one:story:read-the-tide");
+    const features = ["tide-charts"];
+    if (crossFeature) {
+      run(saga, "story", "add", "--feature", "harbor-lights", "--id", "see-the-light", "--title", "See the harbor light",
+        "--statement", "As a skipper, I can see the harbor light.");
+      run(saga, "task", "add", "--plan", "remove-me", "--id", "light", "--title", "Display the light",
+        "--story", "urn:change-saga:wave-one:story:see-the-light");
+      features.push("harbor-lights");
+    }
+    for (const feature of features) {
+      await page.goto(`${saga.baseURL}/features/${feature}`);
+      await waitForSettledSaga(page);
+      const link = page.locator('[data-feature-plans] a[href="/plans/remove-me"]');
+      await expect(link).toBeVisible();
+      await link.click();
+      await expect(page.locator('[data-plan-overview]')).toBeVisible();
+    }
+    const preview = runCLI(saga, ["plan", "remove", "--plan", "remove-me", "--dry-run", "--json", saga.sagaRoot], saga.sagaRepo);
+    expect(preview.status, preview.stderr).toBe(0);
+    expect(JSON.parse(preview.stdout)).toMatchObject({ ok: true, dry_run: true, removed: ["___plans/remove-me.plan"] });
+    await page.reload();
+    await expect(page.locator('[data-plan-overview]')).toBeVisible();
+    run(saga, "plan", "remove", "--plan", "urn:change-saga:wave-one:plan:remove-me");
+    run(saga, "validate");
+    for (const feature of features) {
+      await page.goto(`${saga.baseURL}/features/${feature}`);
+      await waitForSettledSaga(page);
+      await expect(page.locator('[data-feature-plans] a[href="/plans/remove-me"]')).toHaveCount(0);
+      if (feature === "tide-charts") {
+        await expect(page.locator('[data-feature-plans] a[href="/plans/keep"]')).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath("feature-after-removal.png"), fullPage: true });
+        await page.locator('[data-feature-plans] a[href="/plans/keep"]').click();
+        await expect(page.locator('[data-plan-overview]')).toBeVisible();
+      }
+    }
+    await page.goto(`${saga.baseURL}/requirements/read-the-tide`);
+    await waitForSettledSaga(page);
+    await expect(page.locator('[data-story-plans] a[href="/plans/keep"]')).toBeVisible();
+    await expect(page.locator('[data-story-plans] a[href="/plans/remove-me"]')).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link", { name: "Plans", exact: true }).click();
+    await expect(page.locator('a[href="/plans/remove-me"]')).toHaveCount(0);
+    await expect(page.locator('main a[href="/plans/keep"]')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("plans-after-removal.png"), fullPage: true });
+    for (const route of ["/plans/remove-me", "/plans/remove-me/tasks", "/plans/remove-me/tasks/work", "/plans/remove-me/walkthrough",
+      `/records/${encodeURIComponent("urn:change-saga:wave-one:plan:remove-me:task:work")}`]) {
+      expect((await page.request.get(`${saga.baseURL}${route}`)).status(), route).toBe(404);
+    }
+  });
+}

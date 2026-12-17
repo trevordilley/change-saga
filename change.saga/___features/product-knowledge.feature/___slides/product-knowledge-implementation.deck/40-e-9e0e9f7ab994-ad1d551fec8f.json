@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "cc4dbcb4e526d13e7e36c9c822c03946f2335fce",
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
       "path": "internal/livingapp/compose.go",
-      "start": 510,
-      "end": 578,
-      "digest": "sha256:18251a1efdad3a30e4bc1d98b7e59be36c88b829a075e19a2696c9b566c5eb49",
+      "start": 317,
+      "end": 385,
+      "digest": "sha256:c281af0f52deceb3ec73a3722b3409ff6696f0e81e3f4d4f7ad6e86fa0083562",
       "note": "Indexes every implementation Item reference and matches exact or safely remapped source locations while rejecting changed content."
     },
     {

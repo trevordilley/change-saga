@@ -5,7 +5,7 @@
   "rank": 40,
   "kind": "node",
   "label": "Living application session",
-  "description": "Opening a session validates the Saga, loads quality, composes the living graph, and binds the projection to one snapshot.",
+  "description": "Opening identifies inputs and maps a matching compiled image. On a miss, the compiler validates authored files and composes quality and living semantics. Results belong to one snapshot.",
   "selector": {
     "type": "element",
     "element_id": "livingapp-composer"

@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "references": [
+    {
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+      "path": "internal/docmarkdown/markdown.go",
+      "start": 19,
+      "end": 53,
+      "digest": "sha256:ec9ca6edd58f00453b884cc2e5452274152b4d3daca5bf7e14041f5b0851497e",
+      "note": "Shared safe GFM engine and Markdown rendering used by the compiler and authored server path."
+    }
+  ]
+}

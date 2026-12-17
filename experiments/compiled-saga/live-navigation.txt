@@ -1,0 +1,21 @@
+Local viewer follow-up, same repository and compiled cache, warm server.
+Before retaining the immutable app graph/read image per verified generation:
+GET /                         559 ms
+GET /features/visual-review    620 ms
+GET /requirements             545 ms
+GET /                         530 ms
+
+After retaining the graph/read image, same live viewer URL:
+GET /                          54 ms
+GET /features/visual-review     35 ms
+GET /requirements              38 ms
+GET /                          31 ms
+GET /features/visual-review     34 ms
+
+BenchmarkWarmCompiledRoot (10 iterations):
+Before: 224721100 ns/op, 33728164 B/op, 339093 allocs/op
+After:   37745054 ns/op, 29269245 B/op, 333042 allocs/op
+
+These HTTP timings exclude browser DOM/layout and use warm/uncontrolled OS caches.
+Race/freshness tests include an authored edit with restored mtime and a GC between
+requests. The cache is invalidated on authored file generation or Saga HEAD change.

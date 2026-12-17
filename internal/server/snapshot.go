@@ -20,6 +20,7 @@ import (
 	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/gitexec"
 	"github.com/twentyideas/changesaga/internal/inventoryview"
+	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/saga"
 	"github.com/twentyideas/changesaga/internal/snapshotcache"
 )
@@ -227,7 +228,15 @@ func (a *app) fingerprints(ctx context.Context, manifest saga.Manifest) (sagaPri
 }
 
 func (a *app) buildSnapshot(ctx context.Context) (*reviewSnapshot, error) {
-	structural, validation, err := saga.Load(a.root)
+	var structural *saga.Saga
+	validation := saga.Validation{Valid: true}
+	err := livingapp.LoadCachedRecord(ctx, a.root, "saga", &structural)
+	if err == nil {
+		err = livingapp.LoadCachedRecord(ctx, a.root, "validation", &validation)
+	}
+	if err != nil {
+		structural, validation, err = saga.Load(a.root)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -544,7 +553,11 @@ func filteredTreeFingerprint(root string, selectEntry func(string, fs.DirEntry) 
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(digest, "f\x00%s\x00%d\x00%d\x00", filepath.ToSlash(relative), info.Size(), info.ModTime().UnixNano())
+		stamp, err := changeStamp(path, info)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(digest, "f\x00%s\x00%d\x00%d\x00%s\x00", filepath.ToSlash(relative), info.Size(), info.ModTime().UnixNano(), stamp)
 		return nil
 	})
 	if err != nil {

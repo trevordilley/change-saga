@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "9345691abe778141b60d527a350b7333812dacdd",
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
       "path": "internal/server/freshness.go",
       "start": 21,
       "end": 73,
-      "digest": "sha256:9ccf773a919693e484165055cadf4dd8543bcb9465dabaef31612cfe4d7dd6d4",
+      "digest": "sha256:58b8be19b93a68d8a815eba1a862810766c9b38a157a6ea0b2da0f69b7bf4b20",
       "note": "Source for the cache validity explanation."
     }
   ]

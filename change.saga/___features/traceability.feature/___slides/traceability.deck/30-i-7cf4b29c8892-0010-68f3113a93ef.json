@@ -5,7 +5,7 @@
   "rank": 10,
   "kind": "region",
   "label": "Shared snapshot",
-  "description": "The review and living sessions share one snapshot identity so cursors and results describe the same Saga state.",
+  "description": "Compiled product reads preserve the Saga/source snapshot contract without constructing reviewapp. Audit and fallback reads pass reviewapp snapshots to livingapp, keeping cursors and results comparable.",
   "selector": {
     "type": "element",
     "element_id": "shared-snapshot"

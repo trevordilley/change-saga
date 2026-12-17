@@ -4,8 +4,11 @@ import (
 	"context"
 	"strings"
 
+	"github.com/twentyideas/changesaga/internal/compiledsaga"
+	"github.com/twentyideas/changesaga/internal/gitdiff"
 	"github.com/twentyideas/changesaga/internal/livingapp"
 	"github.com/twentyideas/changesaga/internal/reviewapp"
+	"github.com/twentyideas/changesaga/internal/saga"
 )
 
 type reviewAppQuerySession struct {
@@ -34,6 +37,30 @@ type slideQueryContent struct {
 }
 
 func openReviewAppSession(ctx context.Context, options queryOpenOptions) (querySession, error) {
+	if isLivingQueryOperation(options.Operation) && options.Operation != "audit" {
+		// Resolve only the comparison catalog before opening the compiled living
+		// image. A warm query must not construct the review application's graph.
+		if manifest, err := saga.ReadManifest(options.SagaRoot); err == nil {
+			dir := options.SourceDir
+			if dir == "" {
+				dir = options.SagaRoot
+			}
+			head := options.Range.HeadRevision()
+			base := options.Range.Against
+			if base == "" {
+				base = head
+			}
+			if catalog, err := gitdiff.ReadCatalog(ctx, dir, manifest.Source.Repository, base, head); err == nil {
+				source := compiledsaga.SourceContext{Repository: dir, Head: catalog.HeadOID}
+				if options.Range.Against != "" {
+					source.Base = catalog.BaseOID
+				}
+				if session, err := livingapp.Open(ctx, livingapp.OpenOptions{SagaRoot: options.SagaRoot, Source: source, LegacySnapshot: true}); err == nil {
+					return &reviewAppQuerySession{livingSession: session, operation: options.Operation}, nil
+				}
+			}
+		}
+	}
 	if isLivingQueryOperation(options.Operation) {
 		// The existing review application owns the public saga/source snapshot.
 		// Reusing it keeps cursors and envelopes comparable across old and living
@@ -176,4 +203,13 @@ func isLivingQueryOperation(operation string) bool {
 	default:
 		return false
 	}
+}
+
+func (s *reviewAppQuerySession) Close() error {
+	if s.livingSession != nil {
+		if closer, ok := s.livingSession.(interface{ Close() error }); ok {
+			return closer.Close()
+		}
+	}
+	return nil
 }

@@ -347,6 +347,7 @@ func openFixture(t *testing.T, root string) Session {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = session.Close() })
 	return session
 }
 func hasBlocker(values []readiness.Blocker, code string) bool {

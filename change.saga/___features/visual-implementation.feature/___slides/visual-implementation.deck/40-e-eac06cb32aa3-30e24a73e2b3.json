@@ -2,11 +2,11 @@
   "version": 2,
   "references": [
     {
-      "commit": "b0ed9d46886e97832b54821de47a62fcbcc500ca",
+      "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
       "path": "internal/server/server.go",
-      "start": 1791,
-      "end": 1856,
-      "digest": "sha256:0ec745f19bd8aaaa73aafdf0fdd621ffe1430961eb0ef7f79bd8257855bf9adc",
+      "start": 2077,
+      "end": 2152,
+      "digest": "sha256:f520933b5938d1eeab2851b9210bb495c84f0e9437d1509fe44789dd8a797ac4",
       "note": "Builds the reviewer view, preserving Item landmarks and selecting the visual rendering path from media type."
     }
   ]

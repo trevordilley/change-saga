@@ -162,6 +162,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = cli.VerifyClaim(ctx, args[1:], stdout)
 	case "normalize":
 		err = cli.Normalize(ctx, args[1:], stdout)
+	case "compile":
+		err = cli.Compile(ctx, args[1:], stdout)
 	case "validate":
 		err = cli.Validate(ctx, args[1:], stdout)
 	case "reconcile":

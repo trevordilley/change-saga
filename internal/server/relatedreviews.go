@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/twentyideas/changesaga/internal/compiledsaga"
 	"log"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -56,14 +58,15 @@ type relatedReviewView struct {
 // rather than by view so a feature, a story, and a criterion all read from
 // one build.
 type relatedReviewIndex struct {
+	image    *compiledsaga.Reader
 	byRecord map[string][]relatedReviewView
 	// Reviews is how many reviews were intersected, and Elapsed how long the
 	// whole build took. Both are reported by the performance test rather than
 	// shown to a reader.
 	Reviews int
 	Elapsed time.Duration
-	// incomplete is set when some review's intersection panicked: the index
-	// answers the request that built it without that review, and is not kept.
+	// incomplete marks failed, provisional or panicking intersections. The
+	// current request can use the partial result, but it is never published.
 	incomplete bool
 }
 
@@ -71,6 +74,18 @@ type relatedReviewIndex struct {
 func (index *relatedReviewIndex) For(urn string) []relatedReviewView {
 	if index == nil || urn == "" {
 		return nil
+	}
+	if index.image != nil {
+		defer runtime.KeepAlive(index)
+		entity, ok, err := index.image.Lookup(urn)
+		if err != nil || !ok {
+			return nil
+		}
+		var rows []relatedReviewView
+		if compiledsaga.UnmarshalRecord(entity.Data, &rows) != nil {
+			return nil
+		}
+		return rows
 	}
 	return index.byRecord[urn]
 }
@@ -116,6 +131,13 @@ func (a *app) relatedReviews(ctx context.Context) *relatedReviewIndex {
 	if err == nil && a.related.index != nil && fingerprint == a.related.fingerprint {
 		return a.related.index
 	}
+	if compiled, compileErr := a.compiledRelatedReviews(ctx); compiled != nil {
+		if compileErr == nil {
+			a.related.fingerprint, a.related.index = fingerprint, compiled
+			a.related.builds++
+		}
+		return compiled
+	}
 	files := a.sagaFilesAt(state)
 	narrative := files.narrative()
 	if narrative == nil || len(narrative.Reviews) == 0 {
@@ -127,8 +149,8 @@ func (a *app) relatedReviews(ctx context.Context) *relatedReviewIndex {
 	}
 	// The narrative carries no code, so the intersection reads the Saga once
 	// with its references. Reviews live in the same document.
-	full, validation, loadErr := saga.Load(a.root)
-	if loadErr != nil || !validation.Valid {
+	full := a.fullDocument(ctx)
+	if full == nil {
 		return empty
 	}
 	// A resolver serves one build. What it reads is kept only for the build,
@@ -193,7 +215,7 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 		records map[string]bool
 	}
 	results := make([]*touchedReview, len(document.Reviews))
-	var panicked atomic.Bool
+	var incomplete atomic.Bool
 	relate := func(position int) {
 		review := document.Reviews[position]
 		// A worker runs outside the request's handler, so nothing else would
@@ -201,12 +223,13 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 		// out of this build instead, and the build is not kept.
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				panicked.Store(true)
+				incomplete.Store(true)
 				log.Printf("change-saga: relating review %s to the documentation panicked: %v\n%s", review.ID, recovered, debug.Stack())
 			}
 		}()
 		rng, err := reviewstate.ResolveRange(ctx, sourceDir, review)
 		if err != nil {
+			incomplete.Store(true)
 			return
 		}
 		key := rng.BaseOID + "\x00" + rng.HeadOID + "\x00" + code + "\x00" + attributes
@@ -218,11 +241,15 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 			settled := &settledResolver{resolver: resolver}
 			targets, err = touchedTargets(ctx, sourceDir, document, documented, rng, settled)
 			if err != nil {
+				incomplete.Store(true)
 				return
 			}
 			// Only an answer decided by the range and the code alone
 			// is kept under them: not one a failed or abandoned read,
 			// or a pinned commit this repository lacks, had a part in.
+			if settled.provisional.Load() {
+				incomplete.Store(true)
+			}
 			if !settled.provisional.Load() && ctx.Err() == nil {
 				touchedMutex.Lock()
 				touched[key] = targets
@@ -279,7 +306,7 @@ func buildRelatedReviews(ctx context.Context, sourceDir string, document *saga.S
 		rows := index.byRecord[record]
 		sort.SliceStable(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	}
-	index.incomplete = panicked.Load()
+	index.incomplete = incomplete.Load()
 	index.Elapsed = time.Since(started)
 	return index
 }
@@ -546,5 +573,21 @@ func changedFileTargets(document *saga.Saga, changes gitdiff.ChangeSet) func(fun
 				}
 			}
 		})
+	}
+}
+
+// Keep the resolver's bounded patch planning through this currency wrapper.
+// Otherwise coverage cannot see PrepareReferences and falls back to generating
+// whole-repository patches for every distinct evidence pin/view pair.
+func (settled *settledResolver) PrepareReferences(refs []coderef.Reference, views ...string) {
+	if p, ok := settled.resolver.(interface {
+		PrepareReferences([]coderef.Reference, ...string)
+	}); ok {
+		p.PrepareReferences(refs, views...)
+	}
+}
+func (settled *settledResolver) WarmReferences(ctx context.Context) {
+	if p, ok := settled.resolver.(interface{ WarmReferences(context.Context) }); ok {
+		p.WarmReferences(ctx)
 	}
 }

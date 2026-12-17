@@ -1,0 +1,38 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/twentyideas/changesaga/internal/compiledsaga
+cpu: Apple M3 Pro
+BenchmarkImage/1000/compile-11 	       3	   1433000 ns/op	    306354 artifact-B	 1444458 B/op	    4082 allocs/op
+BenchmarkImage/1000/mapped-open-11         	       3	    290403 ns/op	     701 B/op	       6 allocs/op
+BenchmarkImage/1000/lookup-11              	       3	      1736 ns/op	      74 B/op	       3 allocs/op
+BenchmarkImage/1000/relationships-11       	       3	      5680 ns/op	     634 B/op	      12 allocs/op
+BenchmarkImage/1000/reverse-evidence-11    	       3	      7236 ns/op	    1312 B/op	      14 allocs/op
+BenchmarkImage/10000/compile-11            	       3	   9863722 ns/op	   3061614 artifact-B	13815488 B/op	   40240 allocs/op
+BenchmarkImage/10000/mapped-open-11        	       3	   2399695 ns/op	     600 B/op	       6 allocs/op
+BenchmarkImage/10000/lookup-11             	       3	      2181 ns/op	      74 B/op	       3 allocs/op
+BenchmarkImage/10000/relationships-11      	       3	      3208 ns/op	     634 B/op	      12 allocs/op
+BenchmarkImage/10000/reverse-evidence-11   	       3	      3097 ns/op	    1312 B/op	      14 allocs/op
+BenchmarkImage/100000/compile-11           	       3	 121496292 ns/op	  30614214 artifact-B	133219277 B/op	  401373 allocs/op
+BenchmarkImage/100000/mapped-open-11       	       3	  25823444 ns/op	     600 B/op	       6 allocs/op
+BenchmarkImage/100000/lookup-11            	       3	      2486 ns/op	      74 B/op	       3 allocs/op
+BenchmarkImage/100000/relationships-11     	       3	      2403 ns/op	     634 B/op	      12 allocs/op
+BenchmarkImage/100000/reverse-evidence-11  	       3	      3347 ns/op	    1312 B/op	      14 allocs/op
+PASS
+ok  	github.com/twentyideas/changesaga/internal/compiledsaga	1.025s
+goos: darwin
+goarch: arm64
+pkg: github.com/twentyideas/changesaga/internal/livingapp
+cpu: Apple M3 Pro
+BenchmarkAuthoredOpen/0-11             	       3	4001771181 ns/op	437835621 B/op	 2173707 allocs/op
+BenchmarkAuthoredOpen/100-11           	       3	  32938611 ns/op	18818922 B/op	  184430 allocs/op
+BenchmarkAuthoredOpen/1000-11          	       3	 350887833 ns/op	188906658 B/op	 1836280 allocs/op
+BenchmarkCompiledOpen/0-11             	       3	 178183000 ns/op	  35376135 artifact-B	 3996944 B/op	    4156 allocs/op
+BenchmarkCompiledOpen/100-11           	       3	  22486056 ns/op	    711054 artifact-B	 1195405 B/op	    8604 allocs/op
+BenchmarkCompiledOpen/1000-11          	       3	 125515736 ns/op	   7031766 artifact-B	10811490 B/op	   81527 allocs/op
+BenchmarkInitialCompilation/0-11       	       3	7195846972 ns/op	1214704250 B/op	 6537274 allocs/op
+BenchmarkInitialCompilation/100-11     	       3	 143614278 ns/op	52018330 B/op	  524410 allocs/op
+BenchmarkInitialCompilation/1000-11    	       3	1234786695 ns/op	525695136 B/op	 5208846 allocs/op
+BenchmarkCompiledRequirementPage/100-11         	       3	     55250 ns/op	   27506 B/op	     367 allocs/op
+BenchmarkCompiledRequirementPage/1000-11        	       3	    100500 ns/op	   23432 B/op	     314 allocs/op
+PASS
+ok  	github.com/twentyideas/changesaga/internal/livingapp	54.738s

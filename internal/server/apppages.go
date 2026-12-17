@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
 
 	"github.com/twentyideas/changesaga/internal/applayout"
+	"github.com/twentyideas/changesaga/internal/compiledsaga"
 	"github.com/twentyideas/changesaga/internal/livingid"
 	"github.com/twentyideas/changesaga/internal/quality"
 	"github.com/twentyideas/changesaga/internal/qualityid"
@@ -31,6 +33,7 @@ func testCaseHref(id string) string { return "/tests/" + url.PathEscape(id) }
 // appGraph is everything the app-level pages link through, loaded once per
 // request.
 type appGraph struct {
+	readView     compiledsaga.View
 	document     *saga.Saga
 	requirements requirements.Document
 	quality      quality.Document
@@ -310,7 +313,7 @@ func (groups traceGroups) Empty() bool {
 
 func (graph *appGraph) traceTo(urn string) traceGroups {
 	var groups traceGroups
-	for _, relation := range graph.inbound[urn] {
+	for _, relation := range graph.incoming(urn) {
 		link := graph.link(relation.From)
 		link.Rationale, link.Relation = relation.Rationale, string(relation.Type)
 		switch {
@@ -333,7 +336,7 @@ func (graph *appGraph) traceTo(urn string) traceGroups {
 // Lifecycle prose is deliberately not searched for names or IDs.
 func (graph *appGraph) currentRequirementReplacements(target string) []traceLink {
 	var replacements []traceLink
-	for _, relation := range graph.inbound[target] {
+	for _, relation := range graph.incoming(target) {
 		if relation.Type != requirements.RelationSupersedes || relation.Stale {
 			continue
 		}
@@ -678,7 +681,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 				link := graph.link(criterion)
 				link.Preview = true
 				link.Note = "Missing case-level verifies mapping"
-				for _, relation := range graph.outbound[urn] {
+				for _, relation := range graph.outgoing(urn) {
 					if relation.Type == requirements.RelationVerifies && relation.To == criterion {
 						link.Note = ""
 						if relation.Stale {
@@ -721,7 +724,7 @@ func (a *app) testCasePage(ctx context.Context, graph *appGraph, id string) (*te
 	if len(view.Implementations) > 0 {
 		view.Definition = "bank implementations linked; inspect each bank for exact source and mapping currency"
 	}
-	for _, relation := range graph.outbound[urn] {
+	for _, relation := range graph.outgoing(urn) {
 		if relation.Type != requirements.RelationVerifies {
 			continue
 		}
@@ -848,4 +851,46 @@ func (graph *appGraph) citation(urn string) citationView {
 		}
 	}
 	return view
+}
+
+// newIndexedAppGraph keeps the renderer's existing domain projections while
+// taking relationship adjacency/currency directly from compiled indexes.
+func newIndexedAppGraph(document *saga.Saga, records requirements.Document, tests quality.Document, view compiledsaga.View) *appGraph {
+	if view == nil {
+		return newAppGraph(document, records, tests)
+	}
+	return &appGraph{document: document, requirements: records, quality: tests, locations: indexManifestTargets(document), targetFeature: featureTargets(document), readView: view}
+}
+func (graph *appGraph) related(target string, incoming bool) []requirements.Relation {
+	defer runtime.KeepAlive(graph)
+	if graph.readView == nil {
+		if incoming {
+			return graph.inbound[target]
+		}
+		return graph.outbound[target]
+	}
+	edges, err := graph.readView.Relationships("$render-node/"+target, incoming, "")
+	if err != nil {
+		return nil
+	}
+	rows := []requirements.Relation{}
+	for _, edge := range edges {
+		if !strings.HasPrefix(edge.Type, "render/") {
+			continue
+		}
+		var row requirements.Relation
+		if compiledsaga.UnmarshalRecord(edge.Data, &row) != nil {
+			return nil
+		}
+		rows = append(rows, row)
+	}
+	// Render traces retain the authored relation-ID order.
+	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
+	return rows
+}
+func (graph *appGraph) incoming(target string) []requirements.Relation {
+	return graph.related(target, true)
+}
+func (graph *appGraph) outgoing(target string) []requirements.Relation {
+	return graph.related(target, false)
 }

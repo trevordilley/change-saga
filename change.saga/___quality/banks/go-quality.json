@@ -129,12 +129,12 @@
       ],
       "implementation_under_test": [
         {
-          "commit": "c65763d46a228fe1cbe8c4d67d296c4402a93491",
+          "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
           "path": "internal/livingapp/review_test_plan.go",
           "start": 91,
           "end": 209,
-          "digest": "sha256:570e1b749bcf3ed96fa6c0d53a48320c6c6e01875dcab55e00e238295beac2b1",
-          "note": "Explicitly reassessed after Claude review against current authored behavior; no execution result asserted."
+          "digest": "sha256:1bf139c47654acd32372a6c08af1611c4eff6cb41a08744c16baae66afccee4b",
+          "note": "Test selection deliberately reads authored definitions; it does not recursively compile a query image."
         },
         {
           "commit": "c65763d46a228fe1cbe8c4d67d296c4402a93491",
@@ -173,11 +173,12 @@
           "digest": "sha256:2579ebd8a4158b25945b66a48e2d3299f8ef5dc9220267cebdf8c02bc7bbdbe3"
         },
         {
-          "commit": "c65763d46a228fe1cbe8c4d67d296c4402a93491",
+          "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
           "path": "internal/server/apppages.go",
-          "start": 657,
-          "end": 771,
-          "digest": "sha256:a601f4176d418bdbcbe1247e9e3ab87d4dbfa157f145da509176792cd629fa0b"
+          "start": 659,
+          "end": 773,
+          "digest": "sha256:e84100408462750aee19aae07929652f1046110faf12772fd40fec89b269c5a8",
+          "note": "Case rendering preserves mappings and evidence while relationship access uses the compiled adjacency adapter when available."
         },
         {
           "commit": "c65763d46a228fe1cbe8c4d67d296c4402a93491",

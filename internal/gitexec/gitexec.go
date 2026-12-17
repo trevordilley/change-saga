@@ -90,6 +90,10 @@ func BeginDetached(ctx context.Context) (context.Context, func()) {
 	return begin(ctx, outer != nil && outer.isolated)
 }
 
+// BeginSnapshot starts an independent isolated session for a compiler build.
+// It cannot inherit request memoization or diffs made under older attributes.
+func BeginSnapshot(ctx context.Context) (context.Context, func()) { return begin(ctx, true) }
+
 func begin(ctx context.Context, isolated bool) (context.Context, func()) {
 	session := &Session{memo: map[string]*call{}, pools: map[string]*batchPool{}, failures: map[string]int{}, digests: map[string]string{}, diffs: map[string][]byte{}, rewritten: map[string]bool{}, isolated: isolated}
 	session.cond = sync.NewCond(&session.mu)

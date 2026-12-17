@@ -4,11 +4,11 @@
   "deck": "ai-interface",
   "slide": "structured-query",
   "content": {
-    "asset": "24-a-d110df238cd83c7d9645d0f6c63a3c87a9c27cb23d02c8ab6406.svg",
-    "asset_digest": "sha256:d110df238cd83c7d9645d0f6c63a3c87a9c27cb23d02c8ab640632a965693738",
+    "asset": "24-a-4a34d8c128b8ea9012d829c9996ee3b57b2d67cfd4f30d5f434a.svg",
+    "asset_digest": "sha256:4a34d8c128b8ea9012d829c9996ee3b57b2d67cfd4f30d5f434a220b199cf17c",
     "diagram": {
-      "source": "24-a-f4f17980372d2bbd7371bdbb42bea94df2ce2db010303dbe962e.json",
-      "source_digest": "sha256:f4f17980372d2bbd7371bdbb42bea94df2ce2db010303dbe962e5b093a5c2f8d",
+      "source": "24-a-8b25618b78e03929b9ec0a17f2e1d8808e3264bcb6d438aafff4.json",
+      "source_digest": "sha256:8b25618b78e03929b9ec0a17f2e1d8808e3264bcb6d438aafff4d977f38174f6",
       "renderer": "change-saga-diagram/2"
     },
     "items": [
@@ -31,11 +31,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "c97ec42963179e744c774df9a3449896e1740d88",
+                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
                 "path": "internal/grammar/commands.go",
-                "start": 723,
-                "end": 794,
-                "digest": "sha256:8b6709aa47abd9900178ea4331c5d4292009cea31504ee49012f57e8e2705e34",
+                "start": 741,
+                "end": 818,
+                "digest": "sha256:c83d0c28abcdd87bbf9f45da9f912a853760658bb27522d5dec06d2b6fdd3ed7",
                 "note": "Published command shapes including review operations"
               }
             ]
@@ -186,7 +186,7 @@
           "rank": 40,
           "kind": "node",
           "label": "Product knowledge",
-          "description": "livingapp composes requirements, relations, traceability and readiness into bounded query results. A next_cursor continues the same operation and filters.",
+          "description": "livingapp reads indexed requirements, relations, traceability and readiness, with compatibility adapters for complex projections. A next_cursor continues the same operation and filters under the same snapshot.",
           "selector": {
             "type": "element",
             "element_id": "living-session"
@@ -215,7 +215,7 @@
                 "start": 172,
                 "end": 179,
                 "digest": "sha256:cf6af8941f58358a2d6d28e0621bd5f9df8e1e0d3ebe0639e958adaf8a9ba37c",
-                "note": "Routes living operations through a second domain session while reusing reviewapp's public snapshot so both projections stay comparable."
+                "note": "Compiled product routing with exact source context, and review-snapshot reuse on the audit/fallback path."
               }
             ]
           },
@@ -223,12 +223,12 @@
             "version": 2,
             "references": [
               {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
                 "path": "internal/cli/query_reviewapp.go",
-                "start": 35,
-                "end": 52,
-                "digest": "sha256:109f6e80e1d5f402994c36ce8f8023e9c9843d2bb7e64bb6599c94a4fc9584b5",
-                "note": "Routes living operations through a second domain session while reusing reviewapp's public snapshot so both projections stay comparable."
+                "start": 39,
+                "end": 80,
+                "digest": "sha256:dbc8f2612fbe354d242f7bf05fafdeb4f0aa0b168f10aaad8b358f983a70545a",
+                "note": "Compiled product routing with exact source context, and review-snapshot reuse on the audit/fallback path."
               }
             ]
           },
@@ -241,7 +241,20 @@
                 "start": 126,
                 "end": 135,
                 "digest": "sha256:3adfcc13e8a18f93360f95e23d976b6fc3ae6f0fa7395d087e499136b0b61b28",
-                "note": "Routes living operations through a second domain session while reusing reviewapp's public snapshot so both projections stay comparable."
+                "note": "Compiled product routing with exact source context, and review-snapshot reuse on the audit/fallback path."
+              }
+            ]
+          },
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+                "path": "internal/livingapp/compiled.go",
+                "start": 90,
+                "end": 108,
+                "digest": "sha256:fd8abd8bbfcf04e470b6de41af120d5ae3550fe281a13236faba93c3cdc3030d",
+                "note": "Compiled product snapshots retain the existing CLI Saga/source snapshot identity."
               }
             ]
           }
@@ -309,7 +322,7 @@
           "rank": 60,
           "kind": "callout",
           "label": "Product reads also depend on Git",
-          "description": "Product queries look independent of Git. They still open reviewapp first to share its Saga/source snapshot; if that open fails, the product query fails before livingapp is created.",
+          "description": "Product reads resolve exact Git source/comparison commits. The compiled route opens livingapp directly; audit and fallback reads share reviewapp snapshots. Source-history failures remain explicit.",
           "selector": {
             "type": "element",
             "element_id": "living-session"
@@ -322,11 +335,11 @@
             "version": 2,
             "references": [
               {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
                 "path": "internal/cli/query_reviewapp.go",
-                "start": 35,
-                "end": 52,
-                "digest": "sha256:109f6e80e1d5f402994c36ce8f8023e9c9843d2bb7e64bb6599c94a4fc9584b5",
+                "start": 39,
+                "end": 80,
+                "digest": "sha256:dbc8f2612fbe354d242f7bf05fafdeb4f0aa0b168f10aaad8b358f983a70545a",
                 "note": "Routes living operations through a second domain session while reusing reviewapp's public snapshot so both projections stay comparable."
               }
             ]
@@ -367,7 +380,7 @@
       "intent": "orient",
       "layout": "diagram",
       "media_type": "image/svg+xml",
-      "entrypoint": "24-a-d110df238cd83c7d9645d0f6c63a3c87a9c27cb23d02c8ab6406.svg",
+      "entrypoint": "24-a-4a34d8c128b8ea9012d829c9996ee3b57b2d67cfd4f30d5f434a.svg",
       "takeaway": "Use one CLI entry point to read code, review and product knowledge. Each command returns structured JSON.",
       "reading_order": [
         "caller",

@@ -83,6 +83,13 @@ func LoadStatusInputs(ctx context.Context, options StatusOptions) (StatusInputs,
 		Exceptions: []coverage.Exception{}, Report: options.Report, Changes: options.Changes, Diagnostics: []Diagnostic{},
 		Quality: quality.Document{SagaID: doc.Manifest.ID, TestCases: []quality.TestCase{}, Policies: []quality.Policy{}, PolicySets: []quality.PolicySet{}},
 	}
+	// Review Items may keep delivery links to Tasks after a Plan is removed.
+	// Preserve their authored content and expose those links through health.
+	for _, review := range doc.Reviews {
+		if review.Deck != nil {
+			inputs.RecordDecks = append(inputs.RecordDecks, review.Deck)
+		}
+	}
 	inputs.WhiteboardItems, err = requirements.CurrentWhiteboardItems(root, doc.Manifest.ID)
 	if err != nil {
 		return StatusInputs{}, err

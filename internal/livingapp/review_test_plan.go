@@ -98,7 +98,7 @@ func PlanQualityTests(ctx context.Context, root, checkout string, options TestSe
 	if scopes != 1 || options.Head != "" && options.Against == "" {
 		return ReviewTestPlan{}, fmt.Errorf("select exactly one of --against, --story, --criterion, --review, --ref, --all; --head requires --against")
 	}
-	opened, err := Open(ctx, OpenOptions{SagaRoot: root})
+	opened, err := openAuthored(ctx, OpenOptions{SagaRoot: root})
 	if err != nil {
 		return ReviewTestPlan{}, err
 	}

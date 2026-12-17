@@ -55,6 +55,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv(reviewstate.CacheDirEnv, cache)
+	os.Setenv("CHANGE_SAGA_CACHE_DIR", filepath.Join(cache, "compiled"))
 	code := m.Run()
 	_ = os.RemoveAll(cache)
 	templateDirs.Range(func(dir, _ any) bool {

@@ -82,7 +82,7 @@ func TestPersonaReadAndEightStoryReferencesAreExactBoundedAndTruthful(t *testing
 }
 
 func TestPersonaReferencesIncludeOnboardingItemOwnership(t *testing.T) {
-	opened := openFixture(t, livingFixture(t)).(*session)
+	opened := openAuthoredFixture(t, livingFixture(t))
 	persona := fixturePersona()
 	item := &saga.Item{Target: "urn:change-saga:test:item:intro", ItemManifest: saga.ItemManifest{Record: persona}}
 	opened.saga.Onboarding = []*saga.Deck{{Slides: []*saga.Slide{{Items: []*saga.Item{item}}}}}
@@ -133,7 +133,7 @@ func TestConflictedTermDoesNotFabricateCurrentContentOrCompleteReferences(t *tes
 	term := addFixtureTerm(t, root, "basket", nil, []string{fixturePersona()})
 	writeConflictingTermRevision(t, root, "basket", "branch-a", "Basket A")
 	writeConflictingTermRevision(t, root, "basket", "branch-b", "Basket B")
-	opened := openFixture(t, root).(*session)
+	opened := openAuthoredFixture(t, root)
 
 	result, err := opened.Query(context.Background(), Query{Operation: "term-references", Filters: Filters{Term: term}})
 	if err != nil {
@@ -213,7 +213,7 @@ func TestRecordSelectorsConflictsAndCursorsUseStructuredSemantics(t *testing.T) 
 }
 
 func TestPersonaConflictDetailsAreIndependentlyBoundedAndTraversable(t *testing.T) {
-	opened := openFixture(t, livingFixture(t)).(*session)
+	opened := openAuthoredFixture(t, livingFixture(t))
 	opened.requirements.Stories = nil
 	opened.requirements.Terms = nil
 	opened.requirements.Relations = nil
@@ -272,7 +272,7 @@ func TestPersonaConflictDetailsAreIndependentlyBoundedAndTraversable(t *testing.
 func TestTermConflictDetailsAreBoundedWhenNoReferencesResolve(t *testing.T) {
 	root := livingFixture(t)
 	subject := addFixtureTerm(t, root, "subject", nil, nil)
-	opened := openFixture(t, root).(*session)
+	opened := openAuthoredFixture(t, root)
 	base := *opened.requirements.FindTerm("subject")
 	opened.requirements.Terms = []requirements.Term{base}
 	opened.requirements.Stories = nil
@@ -434,4 +434,13 @@ func makeLegacyRecordFixture(t *testing.T, dir, schema, ownerKey, owner, eventSc
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func openAuthoredFixture(t *testing.T, root string) *session {
+	t.Helper()
+	s, err := openAuthored(context.Background(), OpenOptions{SagaRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.(*session)
 }

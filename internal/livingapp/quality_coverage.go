@@ -78,7 +78,7 @@ type StoryCoverage struct {
 }
 
 func QualityCoverage(ctx context.Context, root, checkout, head, feature string, filters ...AutomationFilter) (QualityCoverageReport, error) {
-	opened, err := Open(ctx, OpenOptions{SagaRoot: root})
+	opened, err := openAuthored(ctx, OpenOptions{SagaRoot: root})
 	if err != nil {
 		return QualityCoverageReport{}, err
 	}

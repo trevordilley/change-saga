@@ -86,7 +86,7 @@ func init() {
 		"label remove", "milestone remove",
 		"whiteboard abstraction edit", "whiteboard list", "whiteboard rename", "whiteboard assign-role", "whiteboard unassign-role",
 		"whiteboard archive", "whiteboard restore",
-		"plan set", "plan checkpoint", "plan expect", "plan pass", "plan widen", "plan create", "plan list", "plan guide", "plan add-phase", "plan remove-phase", "plan add-prototype", "plan link-review", "plan deliver",
+		"plan set", "plan remove", "plan checkpoint", "plan expect", "plan pass", "plan widen", "plan create", "plan list", "plan guide", "plan add-phase", "plan remove-phase", "plan add-prototype", "plan link-review", "plan deliver",
 		"task add", "task depend", "task set", "task done", "task remove", "task list",
 	} {
 		if command, ok := grammar.Lookup(name); ok {

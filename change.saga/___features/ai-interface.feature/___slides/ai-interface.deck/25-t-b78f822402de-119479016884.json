@@ -1,306 +1,312 @@
 {
   "$schema": "https://changesaga.dev/schema/v5/slide-current.schema.json",
+  "version": 2,
+  "deck": "ai-interface",
+  "slide": "query-runtime",
   "content": {
-    "asset": "24-a-855853c97469b2deeaa52f8cd071f836d31f725b8d2763df20d4.svg",
-    "asset_digest": "sha256:855853c97469b2deeaa52f8cd071f836d31f725b8d2763df20d47ab96068d0ac",
+    "asset": "24-a-0da5a45c85429957a8e12cf957b8df412319eeac4f996a9a291b.svg",
+    "asset_digest": "sha256:0da5a45c85429957a8e12cf957b8df412319eeac4f996a9a291b66e7e094f81f",
     "diagram": {
-      "renderer": "change-saga-diagram/2",
-      "source": "24-a-0ddb365d91d501a4d63b7f8e68482612508568bef3b584174f76.json",
-      "source_digest": "sha256:0ddb365d91d501a4d63b7f8e68482612508568bef3b584174f7668a3e0960d92"
+      "source": "24-a-370d5ab67d45b6ce917f737f7636c34cc72f394fa4aacc0aa5be.json",
+      "source_digest": "sha256:370d5ab67d45b6ce917f737f7636c34cc72f394fa4aacc0aa5bef888151eff40",
+      "renderer": "change-saga-diagram/2"
     },
     "items": [
       {
-        "criterion_links": [
-          {
-            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-invoke",
-            "rationale": "Explains the envelope behavior at 1. Start a query.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
-          }
-        ],
-        "evidence": [
-          {
-            "references": [
-              {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:b3786c657b615fdbdf2eab198ebde66445b4be1c13e503577acccd689fd8ba7b",
-                "end": 29,
-                "note": "Creates a fresh process invocation and interruptible context for each command-line request.",
-                "path": "cmd/change-saga/main.go",
-                "start": 18
-              }
-            ],
-            "version": 2
-          }
-        ],
         "item": {
-          "description": "Each invocation creates an interruptible command context. The example asks for children of one target; a later page is a new command carrying the returned cursor.",
+          "version": 4,
           "id": "invoke",
+          "slide": "query-runtime",
+          "rank": 10,
           "kind": "transition",
           "label": "1. Start a query",
-          "rank": 10,
+          "description": "Each invocation creates an interruptible command context. The example asks for children of one target; a later page is a new command carrying the returned cursor.",
           "selector": {
-            "element_id": "invoke",
-            "type": "element"
-          },
-          "slide": "query-runtime",
-          "version": 4
-        }
-      },
-      {
-        "criterion_links": [
-          {
-            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-dispatch",
-            "rationale": "Explains the envelope behavior at 2. Route the command.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
+            "type": "element",
+            "element_id": "invoke"
           }
-        ],
+        },
         "evidence": [
           {
+            "version": 2,
             "references": [
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:bd1bf491173b86e849dec9307e0260d5b51d470724b070047b0d5f92bd024cfb",
-                "end": 148,
-                "note": "Dispatches the query command directly to the structured CLI entrypoint, separate from the serving path.",
                 "path": "cmd/change-saga/main.go",
-                "start": 147
+                "start": 18,
+                "end": 29,
+                "digest": "sha256:b3786c657b615fdbdf2eab198ebde66445b4be1c13e503577acccd689fd8ba7b",
+                "note": "Creates a fresh process invocation and interruptible context for each command-line request."
               }
-            ],
-            "version": 2
-          },
-          {
-            "references": [
-              {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:ab5a370581615c24cdbea65cb9bfbbc521c2821441e19d99c5f461a7d12793fe",
-                "end": 32,
-                "note": "Dispatches the query command directly to the structured CLI entrypoint, separate from the serving path.",
-                "path": "cmd/change-saga/main.go",
-                "start": 22
-              }
-            ],
-            "version": 2
+            ]
           }
         ],
+        "criterion_links": [
+          {
+            "id": "ai-info-query-runtime-invoke",
+            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 1. Start a query."
+          }
+        ]
+      },
+      {
         "item": {
-          "description": "The executable sends query to the structured CLI handler. It does not start the browser server to answer this request.",
+          "version": 4,
           "id": "dispatch",
+          "slide": "query-runtime",
+          "rank": 20,
           "kind": "transition",
           "label": "2. Route the command",
-          "rank": 20,
+          "description": "The executable sends query to the structured CLI handler. It does not start the browser server to answer this request.",
           "selector": {
-            "element_id": "dispatch",
-            "type": "element"
-          },
-          "slide": "query-runtime",
-          "version": 4
-        }
-      },
-      {
-        "criterion_links": [
-          {
-            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-open-snapshot",
-            "rationale": "Explains the envelope behavior at 3. Load Saga state.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
+            "type": "element",
+            "element_id": "dispatch"
           }
-        ],
+        },
         "evidence": [
           {
+            "version": 2,
             "references": [
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:724374d09eed5688240fbf304f344f0a52653581fcc45f8159a04b55a359b86d",
-                "end": 56,
-                "note": "Chooses reviewapp alone or reviewapp plus livingapp and shares the authoritative snapshot across both.",
-                "path": "internal/cli/query_reviewapp.go",
-                "start": 35
+                "path": "cmd/change-saga/main.go",
+                "start": 147,
+                "end": 148,
+                "digest": "sha256:bd1bf491173b86e849dec9307e0260d5b51d470724b070047b0d5f92bd024cfb",
+                "note": "Dispatches the query command directly to the structured CLI entrypoint, separate from the serving path."
               }
-            ],
-            "version": 2
+            ]
           },
           {
+            "version": 2,
             "references": [
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:dc96bce5302ed739dcd3b08531eb85e89c954802a270873766498493933aa797",
-                "end": 385,
-                "note": "Validates parsed query options and opens the application session only after the transport request is accepted.",
-                "path": "internal/cli/query.go",
-                "start": 367
+                "path": "cmd/change-saga/main.go",
+                "start": 22,
+                "end": 32,
+                "digest": "sha256:ab5a370581615c24cdbea65cb9bfbbc521c2821441e19d99c5f461a7d12793fe",
+                "note": "Dispatches the query command directly to the structured CLI entrypoint, separate from the serving path."
               }
-            ],
-            "version": 2
+            ]
           }
         ],
+        "criterion_links": [
+          {
+            "id": "ai-info-query-runtime-dispatch",
+            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 2. Route the command."
+          }
+        ]
+      },
+      {
         "item": {
-          "description": "For this children query, the CLI validates inputs before opening reviewapp. Product operations also open livingapp using the review session snapshot.",
+          "version": 4,
           "id": "open-snapshot",
+          "slide": "query-runtime",
+          "rank": 30,
           "kind": "transition",
           "label": "3. Load Saga state",
-          "rank": 30,
+          "description": "After input validation, this children query opens reviewapp. Product queries can open compiled livingapp from the exact Git source catalog; audit and fallback paths reuse the review snapshot.",
           "selector": {
-            "element_id": "open-snapshot",
-            "type": "element"
-          },
-          "slide": "query-runtime",
-          "version": 4
-        }
-      },
-      {
-        "criterion_links": [
-          {
-            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-project",
-            "rationale": "Explains the envelope behavior at 4. Read one page.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
+            "type": "element",
+            "element_id": "open-snapshot"
           }
-        ],
+        },
         "evidence": [
           {
+            "version": 2,
+            "references": [
+              {
+                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+                "path": "internal/cli/query_reviewapp.go",
+                "start": 39,
+                "end": 84,
+                "digest": "sha256:57698bedf00662fbe2174f3fc203f2a549910312ad5461dc0429542a093bbcfe",
+                "note": "Chooses reviewapp alone or reviewapp plus livingapp and shares the authoritative snapshot across both."
+              }
+            ]
+          },
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "path": "internal/cli/query.go",
+                "start": 367,
+                "end": 385,
+                "digest": "sha256:dc96bce5302ed739dcd3b08531eb85e89c954802a270873766498493933aa797",
+                "note": "Validates parsed query options and opens the application session only after the transport request is accepted."
+              }
+            ]
+          }
+        ],
+        "criterion_links": [
+          {
+            "id": "ai-info-query-runtime-open-snapshot",
+            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 3. Load Saga state."
+          }
+        ]
+      },
+      {
+        "item": {
+          "version": 4,
+          "id": "project",
+          "slide": "query-runtime",
+          "rank": 40,
+          "kind": "transition",
+          "label": "4. Read one page",
+          "description": "The adapter passes typed inputs such as parent, cursor and limit to the application. The application returns the selected records and continuation metadata.",
+          "selector": {
+            "type": "element",
+            "element_id": "project"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
             "references": [
               {
                 "commit": "f246ec2cd1278ac04b451beec94d46434a139191",
-                "digest": "sha256:7a66b467a07d087261b1a9f41f4286eb89844fc8d12d7402cf54918e420cc775",
-                "end": 110,
-                "note": "Adapts typed CLI requests into bounded reviewapp and livingapp domain projections.",
                 "path": "internal/cli/query_reviewapp.go",
-                "start": 65
+                "start": 65,
+                "end": 110,
+                "digest": "sha256:7a66b467a07d087261b1a9f41f4286eb89844fc8d12d7402cf54918e420cc775",
+                "note": "Adapts typed CLI requests into bounded reviewapp and livingapp domain projections."
               }
-            ],
-            "version": 2
+            ]
           },
           {
+            "version": 2,
             "references": [
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:a4f7701dea87a5b3bee296f3fa4b743deaab188a78d9c7ccd41735c56b16bbd5",
-                "end": 134,
-                "note": "Adapts typed CLI requests into bounded reviewapp and livingapp domain projections.",
                 "path": "internal/cli/query_reviewapp.go",
-                "start": 126
+                "start": 126,
+                "end": 134,
+                "digest": "sha256:a4f7701dea87a5b3bee296f3fa4b743deaab188a78d9c7ccd41735c56b16bbd5",
+                "note": "Adapts typed CLI requests into bounded reviewapp and livingapp domain projections."
               }
-            ],
-            "version": 2
+            ]
           }
         ],
-        "item": {
-          "description": "The adapter passes typed inputs such as parent, cursor and limit to the application. The application returns the selected records and continuation metadata.",
-          "id": "project",
-          "kind": "transition",
-          "label": "4. Read one page",
-          "rank": 40,
-          "selector": {
-            "element_id": "project",
-            "type": "element"
-          },
-          "slide": "query-runtime",
-          "version": 4
-        }
-      },
-      {
         "criterion_links": [
           {
+            "id": "ai-info-query-runtime-project",
             "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-envelope",
-            "rationale": "Explains the envelope behavior at 5. Encode JSON.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 4. Read one page."
           }
-        ],
-        "evidence": [
-          {
-            "references": [
-              {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:dbcedc8cd1cc31d7c88bfd8925184268a6ad11eb035a9194d198f9984e7c34fb",
-                "end": 942,
-                "note": "Encodes success and failure as the single versioned JSON envelope written by every ordinary query outcome.",
-                "path": "internal/cli/query.go",
-                "start": 910
-              }
-            ],
-            "version": 2
-          }
-        ],
+        ]
+      },
+      {
         "item": {
-          "description": "The success envelope includes schema, ok, snapshot, data and page. The snapshot identifies the state read; pagination tells the caller whether another request is needed.",
+          "version": 4,
           "id": "envelope",
+          "slide": "query-runtime",
+          "rank": 50,
           "kind": "statement",
           "label": "5. Encode JSON",
-          "rank": 50,
+          "description": "The success envelope includes schema, ok, snapshot, data and page. The snapshot identifies the state read; pagination tells the caller whether another request is needed.",
           "selector": {
-            "element_id": "envelope",
-            "type": "element"
-          },
-          "slide": "query-runtime",
-          "version": 4
-        }
-      },
-      {
-        "criterion_links": [
-          {
-            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
-            "id": "ai-info-query-runtime-exit",
-            "rationale": "Explains the envelope behavior at 6. Finish the command.",
-            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142"
+            "type": "element",
+            "element_id": "envelope"
           }
-        ],
+        },
         "evidence": [
           {
+            "version": 2,
             "references": [
               {
                 "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:05f08a26f1214f49af674880d501b659646e40301d37f519c8c6f83f0c446f41",
-                "end": 46,
-                "note": "Proves query success and failure keep stderr empty and stdout to exactly one JSON value.",
-                "path": "cmd/change-saga/main_test.go",
-                "start": 15
+                "path": "internal/cli/query.go",
+                "start": 910,
+                "end": 942,
+                "digest": "sha256:dbcedc8cd1cc31d7c88bfd8925184268a6ad11eb035a9194d198f9984e7c34fb",
+                "note": "Encodes success and failure as the single versioned JSON envelope written by every ordinary query outcome."
               }
-            ],
-            "version": 2
-          },
-          {
-            "references": [
-              {
-                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
-                "digest": "sha256:ef12ef853b5357b2b779797299a022eec8af62ba9eeb2f788852e3486bde50e4",
-                "end": 181,
-                "note": "Returns the already-rendered structured status without printing a second error for StatusError outcomes.",
-                "path": "cmd/change-saga/main.go",
-                "start": 165
-              }
-            ],
-            "version": 2
+            ]
           }
         ],
+        "criterion_links": [
+          {
+            "id": "ai-info-query-runtime-envelope",
+            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 5. Encode JSON."
+          }
+        ]
+      },
+      {
         "item": {
-          "description": "Ordinary failures are already encoded as JSON. The executable returns their mapped exit status without printing a second error message to stderr.",
+          "version": 4,
           "id": "exit",
+          "slide": "query-runtime",
+          "rank": 60,
           "kind": "transition",
           "label": "6. Finish the command",
-          "rank": 60,
+          "description": "Ordinary failures are already encoded as JSON. The executable returns their mapped exit status without printing a second error message to stderr.",
           "selector": {
-            "element_id": "exit",
-            "type": "element"
+            "type": "element",
+            "element_id": "exit"
+          }
+        },
+        "evidence": [
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "path": "cmd/change-saga/main_test.go",
+                "start": 15,
+                "end": 46,
+                "digest": "sha256:05f08a26f1214f49af674880d501b659646e40301d37f519c8c6f83f0c446f41",
+                "note": "Proves query success and failure keep stderr empty and stdout to exactly one JSON value."
+              }
+            ]
           },
-          "slide": "query-runtime",
-          "version": 4
-        }
+          {
+            "version": 2,
+            "references": [
+              {
+                "commit": "81849f13166215d3e2c3da6423404135606dfa39",
+                "path": "cmd/change-saga/main.go",
+                "start": 165,
+                "end": 181,
+                "digest": "sha256:ef12ef853b5357b2b779797299a022eec8af62ba9eeb2f788852e3486bde50e4",
+                "note": "Returns the already-rendered structured status without printing a second error for StatusError outcomes."
+              }
+            ]
+          }
+        ],
+        "criterion_links": [
+          {
+            "id": "ai-info-query-runtime-exit",
+            "criterion": "urn:change-saga:change-saga:story:structured-ai-contract:criterion:envelope",
+            "story_revision": "sha256:3b2841b06ec70b1a1bf19bbc6059a4e28e6d6841902e5176950754021a097142",
+            "rationale": "Explains the envelope behavior at 6. Finish the command."
+          }
+        ]
       }
     ],
     "slide": {
-      "deck": "ai-interface",
-      "entrypoint": "24-a-855853c97469b2deeaa52f8cd071f836d31f725b8d2763df20d4.svg",
       "front": [
         "A query validates its arguments, reads the selected Saga data, returns one JSON response, and exits."
       ],
+      "version": 4,
       "id": "query-runtime",
+      "deck": "ai-interface",
+      "title": "From query command to JSON response",
+      "rank": 10,
       "intent": "trace",
       "layout": "sequence",
       "media_type": "image/svg+xml",
-      "rank": 10,
+      "entrypoint": "24-a-0da5a45c85429957a8e12cf957b8df412319eeac4f996a9a291b.svg",
+      "takeaway": "A query validates its arguments, reads the selected Saga data, returns one JSON response, and exits.",
       "reading_order": [
         "invoke",
         "dispatch",
@@ -308,13 +314,7 @@
         "project",
         "envelope",
         "exit"
-      ],
-      "takeaway": "A query validates its arguments, reads the selected Saga data, returns one JSON response, and exits.",
-      "title": "From query command to JSON response",
-      "version": 4
+      ]
     }
-  },
-  "deck": "ai-interface",
-  "slide": "query-runtime",
-  "version": 2
+  }
 }

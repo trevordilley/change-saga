@@ -450,6 +450,9 @@ func queryWithOpener(ctx context.Context, args []string, out io.Writer, open que
 		return writeQueryFailure(out, normalizeQueryError(err))
 	}
 
+	if closer, ok := session.(interface{ Close() error }); ok {
+		defer closer.Close()
+	}
 	var result any
 	var responsePage *queryPageEnvelope
 	switch request := request.(type) {

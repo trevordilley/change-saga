@@ -95,13 +95,14 @@ func (e *StatusError) Error() string { return "command reported a non-success st
 // overview, the per-command -h banner, and argument errors cannot drift apart.
 var commandOrder = []string{
 	"label", "milestone", "deprecation", "init", "setup-initial-saga", "feature-theme", "feature", "overview", "inventory", "component", "system", "data-entity", "erd", "erd-overlay", "term", "persona", "flag", "prototype", "story", "criterion", "citation", "relation", "design", "plan", "task", "quality", "deck", "add-deck", "add-slide", "apply-slide", "diagram", "whiteboard", "set-slide-content", "add-item", "add-chapter", "add-section", "add-fragment", "set-fragment-content", "add-landmark", "revise-deck", "remove-deck", "revise-slide", "remove-slide", "revise-item", "remove-item", "revise-chapter", "remove-chapter", "revise-section", "remove-section", "revise-fragment", "remove-fragment", "cover", "remove-coverage", "replace-coverage", "references", "repin", "sync", "add-claim", "verify-claim",
-	"review", "doctor", "validate", "status", "reconcile", "check", "preintegrate", "query", "visual-qa",
+	"review", "doctor", "compile", "validate", "status", "reconcile", "check", "preintegrate", "query", "visual-qa",
 	"setup-ci",
 	"move-deck", "move-slide", "move-chapter", "move-section", "move-fragment",
 	"theme", "serve", "open", "install-skill", "spec",
 }
 
 var commandUsage = map[string]string{
+	"compile":               "change-saga compile [--inspect|--discard] [--keep N] [--repo PATH --head REV --against REV] [--json] <saga>",
 	"deprecation":           "change-saga deprecation <add|revise|set-state> [flags] <saga>",
 	"deprecation add":       "change-saga deprecation add --id ID --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",
 	"deprecation revise":    "change-saga deprecation revise --deprecation URN --revision ID --parent URN... --target URN --scope content|code --reason TEXT [--ref LOCATION...] [--replacement URN] [flags] <saga>",
@@ -188,7 +189,7 @@ var commandUsage = map[string]string{
 	"design-add-fragment":           "change-saga design add-fragment (--feature ID | --section TARGET) [flags] <saga>",
 	"design-set-fragment-content":   "change-saga design set-fragment-content --target TARGET --source FILE|- [--feature ID] [--json|--quiet] <saga>",
 	"task":                          "change-saga task <add|depend|set|done|remove|list> [flags] <saga>",
-	"plan":                          "change-saga plan <create|list|guide|set|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
+	"plan":                          "change-saga plan <create|list|guide|set|remove|add-phase|remove-phase|add-prototype|link-review|checkpoint|expect|pass|widen|deliver> [flags] <saga>",
 	"quality":                       "change-saga quality <list|exec|coverage|bank|execution|test-case|policy|evidence|run> [operation] [flags] <saga>",
 	"quality list":                  "change-saga quality list (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--repo PATH] [--bank ID|URN] [--platform ID] [--json] <saga>",
 	"quality exec":                  "change-saga quality exec (--against REV [--head REV] | --story ID|URN | --criterion URN | --review ID | --ref LOCATION | --all) [--bank ID|URN] [--platform ID] [--repo PATH] <saga>",
@@ -1532,6 +1533,7 @@ func Spec(args []string, out io.Writer) error {
 				"task_states": []string{saga.TaskPlanned, saga.TaskInProgress, saga.TaskDone},
 				"checkpoints": "optional checkpoint phases hold later Tasks until an explicit pass; expectations, pass judgments and review links are preserved; Git owns content history",
 				"story_rule":  "every Task names a user story or unblocks a Task that leads to one; a write that would leave a Task with no path to a story is refused",
+				"removal":     "plan remove --plan ID|URN [--dry-run] [--json] deletes the whole undelivered Plan and owned Tasks, checkpoints, assumptions, Data Model and walkthrough across all features; preserves stories, features, prototypes and Reviews; reports retained incoming Task links; never detaches from one feature",
 				"delivered":   "plan deliver is explicit and refused until every Task is done and every linked Review has merged; a delivered Plan is hidden by default and refuses edits",
 			},
 			"reviews": map[string]any{
