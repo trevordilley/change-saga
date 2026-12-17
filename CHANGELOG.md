@@ -10,6 +10,14 @@ tool, and what they have to do about it.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental immutable, indexed Saga read images for local queries and
+  documentation navigation, with memory mapping on supported Unix systems and a
+  portable buffer fallback. `change-saga compile` builds and manages derived
+  images; authored Saga files remain authoritative, and browser reads fall back
+  to them when edits invalidate an image.
+
 ## [0.12.1] - 2026-12-14
 
 ### Changed
