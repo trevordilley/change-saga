@@ -102,9 +102,17 @@ func testGitIdentity(t *testing.T, identify func(context.Context, string, Source
 	run("config", "user.name", "Compiler test")
 	run("config", "user.email", "compiler@example.test")
 	root := filepath.Join(repo, "change.saga")
-	os.Mkdir(root, 0755)
+	if err := os.Mkdir(root, 0755); err != nil {
+		t.Fatal(err)
+	}
 	path := filepath.Join(root, "saga.json")
-	os.WriteFile(path, []byte("one"), 0600)
+	writeSaga := func(contents string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(contents), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeSaga("one")
 	run("add", ".")
 	run("commit", "-m", "one")
 	first := run("rev-parse", "HEAD")
@@ -116,16 +124,28 @@ func testGitIdentity(t *testing.T, identify func(context.Context, string, Source
 	if err != nil || a.Kind != wantKind {
 		t.Fatalf("clean identity %+v %v", a, err)
 	}
-	info, _ := os.Stat(path)
-	os.WriteFile(path, []byte("two"), 0600)
-	os.Chtimes(path, info.ModTime(), info.ModTime())
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeSaga("two")
+	if err := os.Chtimes(path, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
 	b, err := identify(ctx, root, SourceContext{})
 	if err != nil || a.Digest() == b.Digest() || b.Kind != "working-tree" {
 		t.Fatalf("dirty identity %+v %v", b, err)
 	}
-	run("add", ".")
+	// Git can treat the edit as clean on Windows. Stage its bytes explicitly
+	// so the commit-switch part of the fixture does not rely on a stat check.
+	const gitPath = "change.saga/saga.json"
+	blob := run("hash-object", "-w", "--", gitPath)
+	run("update-index", "--cacheinfo", "100644,"+blob+","+gitPath)
 	run("commit", "-m", "two")
 	second := run("rev-parse", "HEAD")
+	if got := run("show", "HEAD:"+gitPath); got != "two" {
+		t.Fatalf("second commit contains %q, want %q", got, "two")
+	}
 	c, err := identify(ctx, root, SourceContext{})
 	if err != nil || c.Digest() == a.Digest() {
 		t.Fatal("commit identity unchanged", err)
@@ -136,8 +156,8 @@ func testGitIdentity(t *testing.T, identify func(context.Context, string, Source
 		t.Fatalf("commit return identity differs %+v %+v %v", again, a, err)
 	}
 	run("checkout", "--detach", second)
-	run("update-index", "--assume-unchanged", "change.saga/saga.json")
-	os.WriteFile(path, []byte("tri"), 0600)
+	run("update-index", "--assume-unchanged", gitPath)
+	writeSaga("tri")
 	hidden, err := identify(ctx, root, SourceContext{})
 	if err != nil || hidden.Kind != "working-tree" || hidden.Digest() == c.Digest() {
 		t.Fatalf("assume-unchanged edit hidden %+v %v", hidden, err)
