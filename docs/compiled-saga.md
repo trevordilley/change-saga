@@ -168,6 +168,12 @@ fsmonitor, untracked-cache and ignorestat shortcuts while requiring ctime
 checks. Assume-unchanged and skip-worktree entries disable the clean fast path.
 A branch name is never an identity.
 
+Windows and other platforms without a reliable Git change-time proof always use
+the content-hashed working-tree identity, even when Git reports a clean index.
+This conservatively identifies the actual bytes and detects same-size edits that
+restore modification time. Warm opens on those platforms still read authored
+bytes to establish identity; they do not parse or reconstruct the graph.
+
 A dirty/non-Git Saga is hashed by contents, sorted relative names, entry kinds
 and lengths, including ignored and untracked inputs. Symlinks and special files
 are refused. A reusable copy buffer bounds hashing allocation; mtime/size alone

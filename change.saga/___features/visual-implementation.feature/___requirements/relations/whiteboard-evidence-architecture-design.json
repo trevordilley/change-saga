@@ -6,9 +6,9 @@
   "from": "urn:change-saga:change-saga:fragment:change-saga-technical-design-architecture",
   "to": "urn:change-saga:change-saga:story:whiteboard-element-evidence",
   "scope": "self",
-  "rationale": "Architecture notes retain native element ownership, explicit stale-pin reassessment, Git-backed historical inspection and independent review coverage. The compiled-read addition explains generation invalidation without changing these evidence rules.",
+  "rationale": "Architecture notes preserve native evidence ownership, explicit reassessment and Git-backed history. The portable compiled-reader clarification describes byte-based identity when change time is unavailable without altering those evidence rules.",
   "to_revision": "sha256:334806517d80b7139f2de7b61a49fbebdf39f5f7802d281fa366dd7daadf119a",
-  "from_content_digest": "sha256:ecb6746901f68335930aec1b7ec8fb4a1495dc95d3285931df7d549517bb356a",
+  "from_content_digest": "sha256:ff42d548a41c7db81e6a3b957c1718a696f5e078ea4a6ea31a6985e7d01215e8",
   "state": "active",
   "created_at": "2026-11-02T22:13:46.383809Z"
 }

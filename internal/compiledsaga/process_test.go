@@ -77,6 +77,17 @@ func TestCompilationAcrossProcessesAndRestart(t *testing.T) {
 	}
 }
 func TestGitIdentityCommitSwitchDirtyAndHiddenFiles(t *testing.T) {
+	t.Run("native", func(t *testing.T) {
+		testGitIdentity(t, Identify, gitStatProofAvailable())
+	})
+	t.Run("content-proof", func(t *testing.T) {
+		testGitIdentity(t, func(ctx context.Context, root string, source SourceContext) (Inputs, error) {
+			return identify(ctx, root, source, false)
+		}, false)
+	})
+}
+
+func testGitIdentity(t *testing.T, identify func(context.Context, string, SourceContext) (Inputs, error), committedProof bool) {
 	ctx := context.Background()
 	repo := t.TempDir()
 	run := func(args ...string) string {
@@ -97,39 +108,43 @@ func TestGitIdentityCommitSwitchDirtyAndHiddenFiles(t *testing.T) {
 	run("add", ".")
 	run("commit", "-m", "one")
 	first := run("rev-parse", "HEAD")
-	a, err := Identify(ctx, root, SourceContext{})
-	if err != nil || a.Kind != "committed" {
+	wantKind := "working-tree"
+	if committedProof {
+		wantKind = "committed"
+	}
+	a, err := identify(ctx, root, SourceContext{})
+	if err != nil || a.Kind != wantKind {
 		t.Fatalf("clean identity %+v %v", a, err)
 	}
 	info, _ := os.Stat(path)
 	os.WriteFile(path, []byte("two"), 0600)
 	os.Chtimes(path, info.ModTime(), info.ModTime())
-	b, err := Identify(ctx, root, SourceContext{})
+	b, err := identify(ctx, root, SourceContext{})
 	if err != nil || a.Digest() == b.Digest() || b.Kind != "working-tree" {
 		t.Fatalf("dirty identity %+v %v", b, err)
 	}
 	run("add", ".")
 	run("commit", "-m", "two")
 	second := run("rev-parse", "HEAD")
-	c, err := Identify(ctx, root, SourceContext{})
+	c, err := identify(ctx, root, SourceContext{})
 	if err != nil || c.Digest() == a.Digest() {
 		t.Fatal("commit identity unchanged", err)
 	}
 	run("checkout", "--detach", first)
-	again, err := Identify(ctx, root, SourceContext{})
+	again, err := identify(ctx, root, SourceContext{})
 	if err != nil || again != a {
 		t.Fatalf("commit return identity differs %+v %+v %v", again, a, err)
 	}
 	run("checkout", "--detach", second)
 	run("update-index", "--assume-unchanged", "change.saga/saga.json")
 	os.WriteFile(path, []byte("tri"), 0600)
-	hidden, err := Identify(ctx, root, SourceContext{})
+	hidden, err := identify(ctx, root, SourceContext{})
 	if err != nil || hidden.Kind != "working-tree" || hidden.Digest() == c.Digest() {
 		t.Fatalf("assume-unchanged edit hidden %+v %v", hidden, err)
 	}
 	os.WriteFile(filepath.Join(root, "ignored.json"), []byte("input"), 0600)
 	os.WriteFile(filepath.Join(repo, ".gitignore"), []byte("ignored.json\n"), 0600)
-	ignored, err := Identify(ctx, root, SourceContext{})
+	ignored, err := identify(ctx, root, SourceContext{})
 	if err != nil || ignored.Digest() == hidden.Digest() {
 		t.Fatal("ignored compiler input hidden", err)
 	}

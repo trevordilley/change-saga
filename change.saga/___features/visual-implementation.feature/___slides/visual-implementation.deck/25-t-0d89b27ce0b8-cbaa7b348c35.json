@@ -168,11 +168,11 @@
                 "note": "headReader and its use in the freshness check."
               },
               {
-                "commit": "8e06d8a03f6353284cc92d73e3b94ac6661b164f",
+                "commit": "85cb8b7bdbc53378e980970c572bff0b5f5956dc",
                 "path": "internal/server/freshness.go",
                 "start": 41,
-                "end": 71,
-                "digest": "sha256:193bc01b23e689ab13ed5f32d60afb00698a69e0f0977a3ea110118ca20a77a3",
+                "end": 77,
+                "digest": "sha256:96dfb81f58d5a03186a4ef7cb61ebba606c5d038b5235c20e6bd8255cf8dc962",
                 "note": "headReader and its use in the freshness check."
               }
             ]
